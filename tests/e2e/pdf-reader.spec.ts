@@ -1732,7 +1732,12 @@ test('клик по подсветке открывает панель заме�
  * выбранный тип действует, пока меню открыто. Закрывает его только пользователь.
  */
 async function selectTool(page: Page, name: string) {
-  if (!(await page.getByTestId('note-tool-menu').isVisible().catch(() => false))) {
+  if (
+    !(await page
+      .getByTestId('note-tool-menu')
+      .isVisible()
+      .catch(() => false))
+  ) {
     await page.getByTestId('note-tool-toggle').click();
   }
   await page.getByTestId('note-tool-menu').getByRole('button', { name }).click();
@@ -2178,7 +2183,12 @@ test('полоса выделения стыкуется по межстрочн
       elements
         .map((element) => element.getBoundingClientRect())
         .sort((a, b) => a.top - b.top)
-        .map((rect) => ({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right })),
+        .map((rect) => ({
+          top: rect.top,
+          bottom: rect.bottom,
+          left: rect.left,
+          right: rect.right,
+        })),
     );
   expect(bands.length).toBeGreaterThanOrEqual(2);
   // Полосы соседних строк стыкуются по шагу: ни щелей, ни нахлёста. Прежний

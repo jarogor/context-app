@@ -59,6 +59,12 @@ export interface CanvasInfo {
 export interface ViewerState {
   /** Документ pdf.js текущей книги. */
   doc: PdfDocument | null;
+  /** Задача загрузки документа: закрытие книги идёт через неё.
+   *
+   * pdf.js 6 убрал `PDFDocumentProxy.destroy()`: документ освобождается
+   * `destroy()` у задачи загрузки, и без её хранения открытая книга держала бы
+   * в памяти разобранные страницы и воркер. */
+  docTask: { destroy(): Promise<void> } | null;
   /** Общее число страниц. */
   pageCount: number;
   /** Текущий масштаб в процентах. */
@@ -104,6 +110,7 @@ export interface ViewerState {
 /** Состояние модуля рисования. */
 export const state: ViewerState = {
   doc: null,
+  docTask: null,
   pageCount: 0,
   zoom: 100,
   initialZoom: 100,

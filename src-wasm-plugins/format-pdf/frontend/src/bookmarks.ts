@@ -71,7 +71,7 @@ async function destinationPage(
  * срыв открытия книги.
  */
 export async function readBookmarks(doc: PdfDocument): Promise<ViewerBookmark[]> {
-  let outline: OutlineNode[] = [];
+  let outline: OutlineNode[];
   try {
     outline = ((await doc.getOutline()) ?? []) as OutlineNode[];
   } catch {

@@ -118,7 +118,8 @@ async function openNotesRegistry(page: import('@playwright/test').Page) {
 
 /** Триггер выпадающего списка наборов заметок. */
 function noteSetSelect(page: import('@playwright/test').Page) {
-  return page.getByRole('button', { name: 'Набор заметок' });
+  // Поле выбора набора — комбобокс (WAI-ARIA), а не кнопка.
+  return page.getByRole('combobox', { name: 'Набор заметок' });
 }
 
 /** Выбор набора заметок в выпадающем списке. */

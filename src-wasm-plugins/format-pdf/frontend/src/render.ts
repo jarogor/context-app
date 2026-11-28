@@ -299,7 +299,7 @@ export async function renderPage(
     // Аннотации в растр не входят: встроенные в файл пометки — чужой слой,
     // сделанный неизвестно кем, и по умолчанию их не показывают. Они
     // включаются по одной из панели свойств и рисуются своим слоем.
-    await page.render({ canvasContext: context, viewport, transform, annotationMode: 0 }).promise;
+    await page.render({ canvas, canvasContext: context, viewport, transform, annotationMode: 0 }).promise;
     if (epoch !== state.renderEpoch) {
       throw new Error('отрисовка устарела из-за смены масштаба');
     }

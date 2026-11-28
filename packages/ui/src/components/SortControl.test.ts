@@ -43,7 +43,7 @@ describe('SortControl', () => {
       },
     });
 
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Сортировка' }), {
+    await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Сортировка' }), {
       button: 0,
     });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'По дате добавления' }));

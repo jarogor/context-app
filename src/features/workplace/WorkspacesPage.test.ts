@@ -366,12 +366,9 @@ describe('порядок рабочих мест', () => {
     // Свежее созданное место — первым.
     expect(names()).toEqual(['Альфа', 'Бета']);
 
-    await fireEvent.pointerDown(
-      screen
-        .getAllByRole('button')
-        .find((button) => button.getAttribute('aria-label') === 'Порядок рабочих мест')!,
-      { button: 0 },
-    );
+    await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Порядок рабочих мест' }), {
+      button: 0,
+    });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'По алфавиту' }));
 
     await waitFor(() => expect(names()).toEqual(['Альфа', 'Бета']));

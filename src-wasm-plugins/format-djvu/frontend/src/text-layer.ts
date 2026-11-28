@@ -643,9 +643,10 @@ export function alignTextLayerToRaster(
           continue;
         }
         if (middle > high) {
+          /* Правый край окна — последний шанс найти ближайший разрыв: дальше
+             участки только дальше, и кандидат берётся один раз. */
           if (nearest < 0) {
             nearest = run;
-            nearestDistance = middle - high;
           }
           break;
         }

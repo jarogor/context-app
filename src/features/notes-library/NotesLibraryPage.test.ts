@@ -467,7 +467,7 @@ describe('полоса управления реестра заметок', () =
     // По умолчанию — по дате изменения, свежие сверху.
     expect(names()).toEqual(['Альфа', 'Бета']);
 
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Порядок наборов' }), {
+    await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Порядок наборов' }), {
       button: 0,
     });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'По алфавиту' }));

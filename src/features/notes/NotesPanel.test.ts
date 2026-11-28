@@ -281,7 +281,7 @@ describe('панель заметок-цитат', () => {
       },
     });
 
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Набор заметок' }), {
+    await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Набор заметок' }), {
       button: 0,
     });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'Конспект (0)' }));

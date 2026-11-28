@@ -10,10 +10,10 @@
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "djvu-rs": "0.43.0",
+    "djvu-rs": "^0.46.0",
     "jsdom": "^29.1.1",
     "typescript": "~6.0.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.2"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

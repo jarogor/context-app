@@ -113,8 +113,12 @@ test('на панели вкладки имя вкладки, а без него
   await expect(active.getByTestId('workplace-tab-name')).toHaveText('Черновик');
   // Вторая строка набрана мельче первой.
   const [bookSize, nameSize] = await active.evaluate((el) => [
-    Number.parseFloat(getComputedStyle(el.querySelector('[data-testid="workplace-tab"]')!).fontSize),
-    Number.parseFloat(getComputedStyle(el.querySelector('[data-testid="workplace-tab-name"]')!).fontSize),
+    Number.parseFloat(
+      getComputedStyle(el.querySelector('[data-testid="workplace-tab"]')!).fontSize,
+    ),
+    Number.parseFloat(
+      getComputedStyle(el.querySelector('[data-testid="workplace-tab-name"]')!).fontSize,
+    ),
   ]);
   expect(nameSize).toBeLessThan(bookSize);
   // Подсказка по-прежнему называет книгу: по одному имени вкладки её не узнать.
@@ -473,7 +477,9 @@ test('перестановка вкладок не перезагружает к
   await page.mouse.up();
   await expect
     .poll(async () =>
-      items.evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.tabId)),
+      items.evaluateAll((elements) =>
+        elements.map((element) => (element as HTMLElement).dataset.tabId),
+      ),
     )
     .toEqual([ids[1], ids[0]]);
 

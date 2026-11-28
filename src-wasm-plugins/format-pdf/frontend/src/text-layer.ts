@@ -84,7 +84,7 @@ export async function isInvisibleScan(
   if (invisibleScan.has(number)) {
     return invisibleScan.get(number) as boolean;
   }
-  let result = false;
+  let result: boolean;
   try {
     const operations = await page.getOperatorList();
     let mode = 0;
@@ -138,7 +138,7 @@ export async function waitForRasterInk(
   // «Чернилом» считается заметно тёмный непрозрачный пиксель — тот же признак,
   // что и в `alignTextLayer`, поэтому ожидание и выравнивание согласованы.
   const hasInk = (): boolean => {
-    let context: CanvasRenderingContext2D | null = null;
+    let context: CanvasRenderingContext2D | null;
     try {
       context = canvas.getContext('2d', { willReadFrequently: true }) || canvas.getContext('2d');
     } catch (error) {

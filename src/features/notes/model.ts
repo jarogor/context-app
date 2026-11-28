@@ -6,11 +6,7 @@
  */
 
 import { t } from '@context/i18n';
-import {
-  ACCENT_COLORS,
-  ACCENT_COLOR_SWATCHES,
-  type AccentMarkStyle,
-} from '@context/ui';
+import { ACCENT_COLORS, ACCENT_COLOR_SWATCHES, type AccentMarkStyle } from '@context/ui';
 
 /** Идентификатор активной библиотеки в ключе книги. */
 const NO_LIBRARY = 'no-library';

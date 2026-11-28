@@ -108,12 +108,12 @@ function linkBox(annotation: LinkAnnotation, viewport: PdfViewport): LinkBox | n
   if (![x1, y1, x2, y2].every(Number.isFinite)) {
     return null;
   }
-  const corners = viewport.convertToViewportRectangle([
-    Math.min(x1, x2),
-    Math.min(y1, y2),
-    Math.max(x1, x2),
-    Math.max(y1, y2),
-  ]);
+  /* pdf.js 6 убрал `convertToViewportRectangle`: углы прямоугольника
+     переводятся по одному — результат тот же, а преобразование вида остаётся
+     единственным источником перевода координат. */
+  const first = viewport.convertToViewportPoint(Math.min(x1, x2), Math.min(y1, y2));
+  const second = viewport.convertToViewportPoint(Math.max(x1, x2), Math.max(y1, y2));
+  const corners = [first[0], first[1], second[0], second[1]];
   const left = Math.min(corners[0], corners[2]);
   const top = Math.min(corners[1], corners[3]);
   const width = Math.abs(corners[2] - corners[0]);
@@ -174,7 +174,7 @@ export async function renderLinks(
   pageEl: HTMLElement,
   viewport: PdfViewport,
 ): Promise<void> {
-  let annotations: LinkAnnotation[] = [];
+  let annotations: LinkAnnotation[];
   try {
     annotations = (await page.getAnnotations({ intent: 'display' })) as LinkAnnotation[];
   } catch {

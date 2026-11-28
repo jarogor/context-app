@@ -12,14 +12,15 @@ describe('Select', () => {
   it('показывает выбранный вариант в триггере', () => {
     render(Select, { props: { value: 'b', items: ITEMS } });
 
-    expect(screen.getByRole('button', { name: 'Второй' })).toBeTruthy();
+    // Триггер списка — комбобокс (WAI-ARIA), а подпись читается его текстом.
+    expect(screen.getByRole('combobox').textContent).toContain('Второй');
   });
 
   it('передаёт выбранное значение в обработчик', async () => {
     const onchange = vi.fn();
     render(Select, { props: { value: 'a', items: ITEMS, onchange } });
 
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Первый' }), { button: 0 });
+    await fireEvent.pointerDown(screen.getByRole('combobox'), { button: 0 });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'Второй' }));
 
     expect(onchange).toHaveBeenCalledWith('b');
@@ -28,6 +29,6 @@ describe('Select', () => {
   it('показывает подпись-заглушку при пустом значении', () => {
     render(Select, { props: { value: '', items: ITEMS, placeholder: 'Выберите' } });
 
-    expect(screen.getByRole('button', { name: 'Выберите' })).toBeTruthy();
+    expect(screen.getByRole('combobox').textContent).toContain('Выберите');
   });
 });

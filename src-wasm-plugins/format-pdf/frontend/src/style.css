@@ -43,6 +43,15 @@ body {
 }
 .page {
   position: relative;
+  /* Масштаб слоя pdf.js: с шестой версии кегль и поворот спанов считаются от
+     `--total-scale-factor`, а не задаются инлайном. Страница даёт общий
+     множитель, текстовый слой — производные от него (см. `.textLayer`). Без
+     этих переменных буквы невидимого слоя схлопывались к нулевому кеглю, и
+     выделение шло по пустым прямоугольникам. */
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor, 1) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
   /* Пока страница не отрисована (или показана окном при сильном
      увеличении), виден фон рамки: в тёмной теме он тоже тёмный, иначе
      белые прямоугольники вспыхивали бы на тёмном окружении. */
@@ -281,6 +290,11 @@ body[data-editing='move'] .overlay [data-note-id] {
   -webkit-text-size-adjust: none;
   transform-origin: 0 0;
 }
+.textLayer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
 .textLayer span,
 .textLayer br {
   color: transparent;
@@ -288,6 +302,14 @@ body[data-editing='move'] .overlay [data-note-id] {
   white-space: pre;
   cursor: text;
   transform-origin: 0% 0%;
+  /* Кегль, поворот и растяжение слова pdf.js 6 передаёт переменными. Строки
+     `.textLayer > span` повторяют правила самого pdf.js: без них кегль был
+     нулевым, а поворот и `scaleX` терялись — буквы не совпадали с растром. */
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor, 1) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv, 1));
 }
 /* Выделение текста рисует собственный слой (см. `renderSelection`), а не
    браузер: браузер кладёт прямоугольник на каждую строку, и при плотном

@@ -50,7 +50,7 @@ export async function loadCovers(paths: readonly string[]): Promise<void> {
   if (missing.length === 0) {
     return;
   }
-  let response: Record<string, CoverResponse> | null = null;
+  let response: Record<string, CoverResponse> | null;
   try {
     response = (await invokeCommand('workspace_covers', {
       paths: missing,

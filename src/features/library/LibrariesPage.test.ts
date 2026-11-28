@@ -285,7 +285,7 @@ describe('порядок списка библиотек', () => {
 
     await waitFor(() => expect(screen.getAllByTestId('library-item')).toHaveLength(3));
     // Триггер списка подписан доступным именем, значение — выбранный порядок.
-    await fireEvent.pointerDown(screen.getByRole('button', { name: 'Порядок библиотек' }), {
+    await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Порядок библиотек' }), {
       button: 0,
     });
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'По алфавиту' }));

@@ -384,7 +384,7 @@ describe('сортировка и фильтры библиотеки', () => {
     const controls = screen.getByTestId('library-controls');
     // Поле порядка и переключатель направления — один контрол в полосе.
     const sort = within(controls).getByTestId('library-sort');
-    expect(within(sort).getByRole('button', { name: 'Сортировка' })).toBeTruthy();
+    expect(within(sort).getByRole('combobox', { name: 'Сортировка' })).toBeTruthy();
     const direction = within(sort).getByTestId('library-sort-direction');
     expect(direction.getAttribute('aria-label')).toBe('По убыванию');
 

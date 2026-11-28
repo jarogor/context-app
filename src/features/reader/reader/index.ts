@@ -175,7 +175,9 @@ export async function readWorkplaceBook(
 ): Promise<string> {
   const parts: string[] = [];
   let offset = 0;
-  let total = 0;
+  /* Полный размер книги приходит с каждой порцией; до первой он неизвестен,
+     и прогресс не показывается. */
+  let total: number;
   for (;;) {
     const result = (await backend.invoke('reader_book_chunk', {
       path,

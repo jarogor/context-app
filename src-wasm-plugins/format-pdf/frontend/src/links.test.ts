@@ -8,16 +8,16 @@ vi.mock('./protocol', () => ({ post: vi.fn() }));
 import { gotoPage } from './navigation';
 import { post } from './protocol';
 
-/** Вид страницы с преобразованием координат один к одному. */
+/**
+ * Вид страницы с преобразованием координат один к одному.
+ *
+ * pdf.js 6 переводит точки, а не прямоугольники: углы считаются по одному, как
+ * и в `links.ts`. Система координат PDF начинается снизу, поэтому верх страницы —
+ * её высота.
+ */
 function viewport() {
   return {
-    convertToViewportRectangle: (rect: number[]) => [
-      rect[0],
-      // Система координат PDF начинается снизу: верх страницы — её высота.
-      800 - rect[3],
-      rect[2],
-      800 - rect[1],
-    ],
+    convertToViewportPoint: (x: number, y: number) => [x, 800 - y],
   } as never;
 }
 

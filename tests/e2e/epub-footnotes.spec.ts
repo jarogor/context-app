@@ -186,9 +186,7 @@ test('меню сноски следует теме интерфейса, а н�
     await content(page).locator('a[epub\\:type="noteref"]').click();
     const menu = page.getByTestId('footnote-menu');
     await expect(menu).toBeVisible();
-    const background = await menu.evaluate(
-      (element) => getComputedStyle(element).backgroundColor,
-    );
+    const background = await menu.evaluate((element) => getComputedStyle(element).backgroundColor);
     await page.getByTestId('footnote-menu').getByRole('button', { name: 'Закрыть' }).click();
     await expect(menu).toHaveCount(0);
     return background;

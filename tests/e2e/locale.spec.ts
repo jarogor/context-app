@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 /** Выбор значения поля «Язык интерфейса» и сохранение страницы настроек. */
 async function chooseLanguage(page: import('@playwright/test').Page, option: string) {
-  await page.locator('main').getByRole('button', { name: 'Язык интерфейса' }).click();
+  // Поле списка — комбобокс (WAI-ARIA), а не кнопка.
+  await page.locator('main').getByRole('combobox', { name: 'Язык интерфейса' }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
   await page.getByTestId('settings-page').getByRole('button', { name: 'Сохранить' }).click();
 }
@@ -27,7 +28,7 @@ test('выбор языка переводит интерфейс без пер�
   await expect(page.locator('main').getByRole('button', { name: 'General' })).toBeVisible();
   // Поле осталось выбранным и показывает тот же язык уже по-английски.
   await expect(
-    page.locator('main').getByRole('button', { name: 'Interface language' }),
+    page.locator('main').getByRole('combobox', { name: 'Interface language' }),
   ).toBeVisible();
 
   // Разделы приложения переводятся вместе со всем интерфейсом.
@@ -41,7 +42,7 @@ test('выбор языка переводит интерфейс без пер�
   await expect(page.getByTestId('app-name')).toHaveAttribute('aria-label', 'Context');
 
   await page.getByLabel('Settings', { exact: true }).click();
-  await page.locator('main').getByRole('button', { name: 'Interface language' }).click();
+  await page.locator('main').getByRole('combobox', { name: 'Interface language' }).click();
   await page.getByRole('option', { name: 'Русский', exact: true }).click();
   await page.getByTestId('settings-page').getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');

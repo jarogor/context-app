@@ -13,9 +13,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "vitest": "^3.2.4",
-    "@sveltejs/vite-plugin-svelte": "^7.3.0",
-    "svelte": "^5.57.0"
+    "vitest": "^5.1.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "svelte": "^5.59.2"
   },
   "dependencies": {
     "@context/i18n": "*"

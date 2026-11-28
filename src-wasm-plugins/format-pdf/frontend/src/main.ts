@@ -59,11 +59,14 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
   resetAnnotations();
   // Прежний документ закрывается: pdf.js держит разобранные страницы и их
   // операторы, и без закрытия каждая новая книга оставляла бы всю прежнюю.
-  await state.doc?.destroy();
+  await state.docTask?.destroy();
+  state.docTask = null;
   state.doc = null;
   try {
     const lib = await loadEngine();
-    state.doc = await lib.getDocument({ data: decodeBase64(data) }).promise;
+    const task = lib.getDocument({ data: decodeBase64(data) });
+    state.docTask = task;
+    state.doc = await task.promise;
     state.pageCount = state.doc.numPages;
     state.initialZoom = Number(zoomValue) || 100;
     state.zoom = state.initialZoom;

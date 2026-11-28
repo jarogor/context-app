@@ -10,7 +10,9 @@ async function openSettings(page: import('@playwright/test').Page) {
 
 /** Выбор значения в выпадающем списке настроек по его подписи. */
 async function chooseSelect(page: import('@playwright/test').Page, label: string, option: string) {
-  await page.locator('main').getByRole('button', { name: label }).click();
+  // Поле списка в настройках — комбобокс (WAI-ARIA): так его называет
+  // всплывающий список, а не кнопка.
+  await page.locator('main').getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option }).click();
 }
 
@@ -98,8 +100,8 @@ test('тема оформления есть и кнопкой, и настро�
 
   // Тема интерфейса остаётся настройкой: кнопка в шапке не даёт режим «как в
   // системе», поэтому без поля его было бы не вернуть.
-  await expect(settings.getByRole('button', { name: 'Тема оформления' })).toBeVisible();
-  await expect(settings.getByRole('button', { name: 'Палитра оформления' })).toBeVisible();
+  await expect(settings.getByRole('combobox', { name: 'Тема оформления' })).toBeVisible();
+  await expect(settings.getByRole('combobox', { name: 'Палитра оформления' })).toBeVisible();
 });
 
 test('выбор палитры в настройках меняет цвета интерфейса', async ({ page }) => {
@@ -125,8 +127,8 @@ test('то, что переключается кнопкой в чтении, в
 
   // Гарнитура книги и тема области чтения переключаются кнопками в панели
   // чтения; дублировать их полями настроек — лишний путь к тому же значению.
-  await expect(settings.getByRole('button', { name: 'Шрифт книги' })).toHaveCount(0);
-  await expect(settings.getByRole('button', { name: 'Тема области чтения' })).toHaveCount(0);
+  await expect(settings.getByRole('combobox', { name: 'Шрифт книги' })).toHaveCount(0);
+  await expect(settings.getByRole('combobox', { name: 'Тема области чтения' })).toHaveCount(0);
   // Палитра кнопки не имеет — остаётся настройкой.
-  await expect(settings.getByRole('button', { name: 'Палитра оформления' })).toBeVisible();
+  await expect(settings.getByRole('combobox', { name: 'Палитра оформления' })).toBeVisible();
 });

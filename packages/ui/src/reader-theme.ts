@@ -202,7 +202,10 @@ export interface ReaderNoteHighlight {
  * рисуется в растре страницы и не может прочитать CSS-переменную оболочки,
  * поэтому пара передаётся плагину данными.
  */
-export const NOTE_HIGHLIGHTS: Record<'light' | 'dark', Record<ReaderNoteColorId, ReaderNoteHighlight>> = {
+export const NOTE_HIGHLIGHTS: Record<
+  'light' | 'dark',
+  Record<ReaderNoteColorId, ReaderNoteHighlight>
+> = {
   light: {
     yellow: { fill: '#f2cd52', ink: '#23180a' },
     green: { fill: '#82d991', ink: '#23180a' },

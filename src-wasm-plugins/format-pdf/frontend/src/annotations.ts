@@ -310,7 +310,7 @@ export function annotationsFromRaw(
 /** Разбор аннотаций одной страницы. */
 async function parsePage(page: PdfPage, pageNumber: number): Promise<ViewerAnnotation[]> {
   const base = page.getViewport({ scale: 1 });
-  let raw: RawAnnotation[] = [];
+  let raw: RawAnnotation[];
   try {
     raw = (await page.getAnnotations({ intent: 'display' })) as RawAnnotation[];
   } catch {
@@ -327,7 +327,7 @@ async function fillQuotes(page: PdfPage, annotations: ViewerAnnotation[]): Promi
   if (highlighted.length === 0) {
     return;
   }
-  let items: TextItem[] = [];
+  let items: TextItem[];
   try {
     const content = await page.getTextContent();
     items = content.items as TextItem[];

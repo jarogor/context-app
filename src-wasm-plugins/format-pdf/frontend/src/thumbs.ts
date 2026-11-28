@@ -88,7 +88,7 @@ async function renderThumb(pageNumber: number, width: number): Promise<Thumb | n
       }
       // Аннотации в миниатюру не рисуются: обзор показывает страницу, а
       // разбор аннотаций — отдельная задача панели свойств.
-      await page.render({ canvasContext: context, viewport, annotationMode: 0 }).promise;
+      await page.render({ canvas, canvasContext: context, viewport, annotationMode: 0 }).promise;
       const thumbCanvas = document.createElement('canvas');
       thumbCanvas.width = Math.max(1, Math.round(width));
       thumbCanvas.height = Math.max(

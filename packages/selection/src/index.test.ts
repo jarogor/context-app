@@ -44,17 +44,12 @@ describe('оформление полосы', () => {
 
   it('высота обводки равна высоте полосы', () => {
     const layer = document.createElement('div');
-    fillBands(
-      layer,
-      [band(10, 20, 100, 40), band(10, 60, 100, 25)],
-      STYLE,
-      (value) => ({
-        left: `${value.x}px`,
-        top: `${value.y}px`,
-        width: `${value.width}px`,
-        height: `${value.height}px`,
-      }),
-    );
+    fillBands(layer, [band(10, 20, 100, 40), band(10, 60, 100, 25)], STYLE, (value) => ({
+      left: `${value.x}px`,
+      top: `${value.y}px`,
+      width: `${value.width}px`,
+      height: `${value.height}px`,
+    }));
     const bands = layer.querySelectorAll<HTMLElement>('.context-selection-band');
     expect(bands).toHaveLength(2);
     // Обводка — тень элемента, у которого своя высота: подгонять нечего.

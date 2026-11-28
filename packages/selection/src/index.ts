@@ -59,8 +59,7 @@ export function mergeLineBands(rects: SelectionBand[]): SelectionBand[] {
   for (const rect of items) {
     const line = lines[lines.length - 1];
     if (line) {
-      const overlap =
-        Math.min(line.bottom, rect.y + rect.height) - Math.max(line.top, rect.y);
+      const overlap = Math.min(line.bottom, rect.y + rect.height) - Math.max(line.top, rect.y);
       const minHeight = Math.min(line.bottom - line.top, rect.height);
       if (overlap > minHeight * 0.5) {
         line.top = Math.min(line.top, rect.y);
@@ -92,8 +91,7 @@ export function mergeLineBands(rects: SelectionBand[]): SelectionBand[] {
        следующей строки. Между блоками заливки нет: у абзаца отступ остаётся
        чистым, поэтому низ последней строки блока — рамка её букв. */
     const next = lines[index + 1];
-    const sameBlock =
-      next !== undefined && line.block !== undefined && next.block === line.block;
+    const sameBlock = next !== undefined && line.block !== undefined && next.block === line.block;
     const bottom = sameBlock ? Math.max(line.bottom, next.top) : line.bottom;
     if (bottom > top) {
       result.push({
