@@ -74,7 +74,13 @@ const BASE_STYLE = [
      средство копирования, и его заливка от движка шла своим прямоугольником,
      не совпадая с полосой слоя. */
   `::selection{background:transparent;}`,
-  `.${SELECTION_LAYER_CLASS}{position:absolute;left:0;top:0;pointer-events:none;z-index:1;}`,
+  `.${SELECTION_LAYER_CLASS}{position:absolute;left:0;top:0;pointer-events:none;z-index:1;`,
+  /* Заливка ложится умножением: слой прозрачной плёнкой над текстом без режима
+     наложения затемнял буквы, и они мутнели. Умножение красит бумагу, а буквы
+     остаются прежнего цвета — так же, как в растре страничных форматов. На
+     тёмной стороне `screen` не осветляет то, что ярче тона. */
+  'mix-blend-mode:multiply;}',
+  `html[data-reader-theme="dark"] .${SELECTION_LAYER_CLASS}{mix-blend-mode:screen;}`,
   /* Скругления нет: полоса служит ещё и рамкой обводки, а радиус обрезал бы
      её концы. */
   `.${SELECTION_BAND_CLASS}{position:absolute;border-radius:0;}`,

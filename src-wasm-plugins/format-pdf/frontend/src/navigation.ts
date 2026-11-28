@@ -28,6 +28,20 @@ export function pageAtTop(): number {
   return result;
 }
 
+/** Номер страницы, на которую попадает смещение по вертикали (0-based индекс). */
+export function pageIndexAtOffset(top: number): number {
+  let result = 0;
+  for (let index = 0; index < pagesEl.children.length; index += 1) {
+    const pageEl = pagesEl.children[index] as HTMLElement;
+    if (pageEl.offsetTop <= top) {
+      result = index;
+    } else {
+      break;
+    }
+  }
+  return result;
+}
+
 /** Обновление текущей страницы и прогресса после прокрутки. */
 export function handleScroll(): void {
   if (!state.doc || state.scrollScheduled) {

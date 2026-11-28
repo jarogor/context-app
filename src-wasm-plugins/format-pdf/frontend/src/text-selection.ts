@@ -356,22 +356,18 @@ export function clampTextSelection(): void {
         applyWordDrag(dragPoint.x, dragPoint.y);
         return;
     }
-    if (selection.rangeCount === 0 || selection.isCollapsed) {
+    /* Свободная протяжка: пока указатель движется, диапазон целиком строится
+       вьюером по последней точке, а не берётся из выделения движка. Движок
+       дописывает своё выделение на каждом шаге, и для точки между абзацами он
+       достраивает диапазон до края текста — выделялась вся страница. Своё
+       выделение перетиралось им же до следующего кадра. Перестройка по точке
+       держит конец выделения там, где стоит указатель. */
+    if (anchorMoved && dragPoint) {
+        applyFreeDrag(dragPoint.x, dragPoint.y);
         return;
     }
-    /* Пока идёт протяжка, выделение ведёт вьюер. Движок может свернуть его в
-       каретку или увести за слой — тогда диапазон восстанавливается по
-       последней точке указателя, а не снимается: иначе выделение пропадало
-       посреди протяжки и появлялось снова только на «удобном» месте. */
-    if (anchorMoved && dragPoint) {
-        if (selection.isCollapsed) {
-            if (anchorWord) {
-                applyWordDrag(dragPoint.x, dragPoint.y);
-            } else {
-                applyFreeDrag(dragPoint.x, dragPoint.y);
-            }
-            return;
-        }
+    if (selection.rangeCount === 0 || selection.isCollapsed) {
+        return;
     }
     const clamped = clampRange(selection.getRangeAt(0), anchorLayer);
     if (!clamped) {

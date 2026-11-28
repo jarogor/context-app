@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { edgeRects, layerCaretAtPoint } from './carets';
+import { edgeRects, layerCaretAtPoint, lineEdgeCaretAtPoint } from './carets';
 import type { Rect } from './types';
 
 /** Прямоугольник в долях страницы. */
@@ -101,5 +101,58 @@ describe('edgeRects', () => {
     const rects = [rect(0.5, 0.3), rect(0.1, 0.1)];
     edgeRects(rects);
     expect(rects[0].y).toBe(0.3);
+  });
+});
+
+describe('lineEdgeCaretAtPoint', () => {
+  it('не тянет выделение до края текста для точки между абзацами', () => {
+    /* Дефект файла «Данные договора»: протяжка от заголовка вниз, указатель
+       между заголовком и абзацем. Точка ниже последней строки заголовка, но
+       выше следующего абзаца, и прежняя проверка «ниже последней строки слоя»
+       ошибочно считала её краем текста — выделялась вся страница. Край берётся
+       только для строк, действительно крайних по вертикали. */
+    const layer = layerWithPieces([
+      { text: 'Идентификация', left: 0, top: 0 },
+      { text: 'не пройдена', left: 0, top: 40 },
+      { text: 'Абзац', left: 0, top: 120 },
+      { text: 'договора', left: 0, top: 160 },
+    ]);
+    // Точка в зазоре между заголовком и абзацем.
+    expect(lineEdgeCaretAtPoint(layer, 80)).toBeNull();
+    layer.remove();
+  });
+
+
+  it('не тянет до края текста, когда строки слоя идут не по порядку', () => {
+    /* Порядок строк в слое PDF — порядок содержимого файла, а не страницы.
+       Заголовок «Идентификация не пройдена» может оказаться последней строкой
+       списка, хотя стоит вверху. Точка в зазоре под ним попадала «ниже
+       последней строки», и выделение доводилось до конца страницы. */
+    const layer = layerWithPieces([
+      { text: 'Абзац', left: 0, top: 120 },
+      { text: 'договора', left: 0, top: 160 },
+      { text: 'Идентификация', left: 0, top: 0 },
+    ]);
+    expect(lineEdgeCaretAtPoint(layer, 80)).toBeNull();
+    layer.remove();
+  });
+
+  it('доводит выделение до конца текста ниже последней строки', () => {
+    const layer = layerWithPieces([
+      { text: 'итог', left: 0, top: 0 },
+      { text: 'вывод', left: 0, top: 40 },
+    ]);
+    const caret = lineEdgeCaretAtPoint(layer, 400);
+    expect(caret?.node.data).toBe('вывод');
+    expect(caret?.offset).toBe('вывод'.length);
+    layer.remove();
+  });
+
+  it('доводит выделение до начала текста выше первой строки', () => {
+    const layer = layerWithPieces([{ text: 'начало', left: 0, top: 100 }]);
+    const caret = lineEdgeCaretAtPoint(layer, 10);
+    expect(caret?.node.data).toBe('начало');
+    expect(caret?.offset).toBe(0);
+    layer.remove();
   });
 });

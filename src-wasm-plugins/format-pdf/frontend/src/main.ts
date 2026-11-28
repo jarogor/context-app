@@ -30,7 +30,7 @@ import {
   startObserver,
   wakeViewerScroll,
 } from './render';
-import { gotoNote, gotoPage, handleScroll, pageAtTop, pageToEdge, scrollToFraction } from './navigation';
+import { gotoNote, gotoPage, handleScroll, pageAtTop, pageIndexAtOffset, pageToEdge, scrollToFraction } from './navigation';
 import { applyReaderTheme } from './theme';
 import { state } from './state';
 import { clampTextSelection, endTextSelection } from './text-selection';
@@ -94,7 +94,13 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
   }
 }
 
-/** Применение масштаба с удержанием опорной страницы на месте. */
+/** Применение масштаба с удержанием центра области чтения на месте.
+ *
+ * Опорой служит не номер страницы, а доля той страницы, что стоит в центре
+ * области: при смене масштаба высоты страниц меняются, и привязка к верхней
+ * странице уводила содержимое вверх. Доля измеряется до пересчёта и
+ * восстанавливается после, поэтому центр остаётся центром.
+ */
 function applyZoom(value: number): void {
   if (!state.doc) {
     return;
@@ -103,8 +109,13 @@ function applyZoom(value: number): void {
   if (next === state.zoom) {
     return;
   }
-  const anchorEl = pagesEl.children[state.currentPage - 1] as HTMLElement | undefined;
-  const offsetBefore = anchorEl ? anchorEl.offsetTop - viewer.scrollTop : 0;
+  // Центр области чтения в координатах списка и доля страницы под ним.
+  const centerY = viewer.scrollTop + viewer.clientHeight / 2;
+  const index = pageIndexAtOffset(centerY);
+  const anchorEl = pagesEl.children[index] as HTMLElement | undefined;
+  const anchorTop = anchorEl ? anchorEl.offsetTop : 0;
+  const anchorHeight = anchorEl ? Math.max(1, anchorEl.offsetHeight) : 1;
+  const fraction = Math.max(0, Math.min(1, (centerY - anchorTop) / anchorHeight));
   state.zoom = next;
   // Смена масштаба отменяет незавершённые отрисовки: иначе они завершатся в старом
   // масштабе и оставят страницу белой.
@@ -121,7 +132,8 @@ function applyZoom(value: number): void {
     }
   }
   if (anchorEl) {
-    viewer.scrollTop = anchorEl.offsetTop - offsetBefore;
+    const newHeight = Math.max(1, anchorEl.offsetHeight);
+    viewer.scrollTop = anchorEl.offsetTop + newHeight * fraction - viewer.clientHeight / 2;
   }
   reportState();
 }

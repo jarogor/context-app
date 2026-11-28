@@ -728,7 +728,7 @@
   --reader-foreground: #1e1b18;
   --reader-muted-foreground: #5c554b;
   --reader-link: #145442;
-  --reader-selection: rgba(96, 140, 180, 0.32);
+  --reader-selection: rgba(96, 140, 180, 0.52);
   --reader-note-mark: #f2cd52;
 }
 
@@ -737,7 +737,7 @@
   --reader-foreground: #ede7df;
   --reader-muted-foreground: #a8a199;
   --reader-link: #83c8ae;
-  --reader-selection: rgba(120, 160, 195, 0.33);
+  --reader-selection: rgba(120, 160, 195, 0.5);
   --reader-note-mark: rgba(214, 158, 46, 0.75);
 }
 
@@ -746,7 +746,7 @@
   --reader-foreground: #151a20;
   --reader-muted-foreground: #4c5767;
   --reader-link: #0e398e;
-  --reader-selection: rgba(59, 130, 246, 0.28);
+  --reader-selection: rgba(59, 130, 246, 0.45);
   --reader-note-mark: #f2cd52;
 }
 
@@ -755,7 +755,7 @@
   --reader-foreground: #e3e8f0;
   --reader-muted-foreground: #909aa8;
   --reader-link: #87b1fd;
-  --reader-selection: rgba(96, 165, 250, 0.3);
+  --reader-selection: rgba(96, 165, 250, 0.46);
   --reader-note-mark: rgba(202, 150, 40, 0.75);
 }
 
@@ -764,7 +764,7 @@
   --reader-foreground: #261f18;
   --reader-muted-foreground: #5e5142;
   --reader-link: #913a02;
-  --reader-selection: rgba(196, 130, 60, 0.32);
+  --reader-selection: rgba(196, 130, 60, 0.5);
   --reader-note-mark: #f2cd52;
 }
 
@@ -773,7 +773,7 @@
   --reader-foreground: #f8e4d4;
   --reader-muted-foreground: #a79585;
   --reader-link: #fca466;
-  --reader-selection: rgba(220, 165, 90, 0.3);
+  --reader-selection: rgba(220, 165, 90, 0.46);
   --reader-note-mark: rgba(214, 158, 46, 0.75);
 }
 
@@ -782,7 +782,7 @@
   --reader-foreground: #191a1c;
   --reader-muted-foreground: #56595d;
   --reader-link: #373b41;
-  --reader-selection: rgba(59, 130, 246, 0.32);
+  --reader-selection: rgba(59, 130, 246, 0.5);
   --reader-note-mark: #f2cd52;
 }
 
@@ -791,7 +791,7 @@
   --reader-foreground: #eaebed;
   --reader-muted-foreground: #9a9da2;
   --reader-link: #e6e8ea;
-  --reader-selection: rgba(96, 165, 250, 0.33);
+  --reader-selection: rgba(96, 165, 250, 0.5);
   --reader-note-mark: rgba(202, 150, 40, 0.75);
 }
 

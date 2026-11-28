@@ -121,13 +121,20 @@ function lineAt(lines: TextLine[], clientY: number, forward?: boolean): TextLine
   return best;
 }
 
-/** Каретка на краю текстового блока, если точка за его пределами.
+/** Каретка на краю текстового блока, если точка ушла выше текста или ниже него.
  *
  * Внутри блока и в промежутках между строками текстовой позиции нет только по
  * вертикали, но горизонталь известна: там каретка считается по ближайшей строке
- * (см. `layerCaretAtPoint`). Край нужен лишь когда точка ушла выше первой строки
- * или ниже последней — тогда выделение доводится до начала или до конца текста,
- * как это делает движок.
+ * (см. `layerCaretAtPoint`). Край нужен лишь когда точка вышла за весь текст —
+ * тогда выделение доводится до его начала или конца, как это делает движок.
+ *
+ * Границы текста считаются по объединению всех строк, а не по первой и
+ * последней в порядке следования. Порядок строк в слое PDF не совпадает с
+ * визуальным: куски идут в порядке содержимого файла, и «последняя» строка
+ * списка могла стоять в середине страницы. Тогда точка в зазоре между
+ * заголовком и абзацем оказывалась ниже «последней» строки, выделение
+ * доводилось до конца текста — и выделялась вся страница (дефект файла
+ * «Данные договора»).
  */
 export function lineEdgeCaretAtPoint(
   layer: Element,
@@ -137,14 +144,24 @@ export function lineEdgeCaretAtPoint(
   if (lines.length === 0) {
     return null;
   }
-  const first = lines[0];
-  const last = lines[lines.length - 1];
-  if (clientY >= first.bounds.top && clientY <= last.bounds.bottom) {
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const line of lines) {
+    top = Math.min(top, line.bounds.top);
+    bottom = Math.max(bottom, line.bounds.bottom);
+  }
+  // Точка внутри габаритов текста: край не нужен, работает ближайшая строка.
+  if (clientY >= top && clientY <= bottom) {
     return null;
   }
-  const above = clientY < first.bounds.top;
-  const line = above ? first : last;
-  const span = above ? line.spans[0] : line.spans[line.spans.length - 1];
+  const above = clientY < top;
+  let edge = lines[0];
+  for (const line of lines) {
+    if (above ? line.bounds.top < edge.bounds.top : line.bounds.bottom > edge.bounds.bottom) {
+      edge = line;
+    }
+  }
+  const span = above ? edge.spans[0] : edge.spans[edge.spans.length - 1];
   if (!span) {
     return null;
   }

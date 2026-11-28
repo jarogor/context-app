@@ -266,6 +266,15 @@ function restoreRendered(pageEl: HTMLElement, entry: RenderedEntry | null): void
   }
 }
 
+/**
+ * Доля разрешения предпросмотра от полного.
+ *
+ * Предпросмотр нужен только как первый кадр при быстрой прокрутке и стоит
+ * десятки миллисекунд. Четверть разрешения читалась как «размытая страница»,
+ * поэтому он вдвое крупнее: текст уже разборчив, а кадр всё ещё дешёвый.
+ */
+const PREVIEW_SCALE = 1 / 2;
+
 /** Разрешение файла, по которому считается натуральный размер страницы.
  *
  * Защита от заведомо неверного DPI в метаданных (0 или 1): по нему страница
@@ -372,7 +381,7 @@ export function renderPage(
   // страницы делает композитор. Раньше он рисовался в полный канвас (14 МП), и
   // одно масштабирование стоило 440–590 мс — страница всё равно белела.
   const preview = document.createElement('canvas');
-  const previewSide = Math.max(64, Math.round(info.width / 4));
+  const previewSide = Math.max(64, Math.round(info.width * PREVIEW_SCALE));
   preview.width = Math.max(1, previewSide);
   preview.height = Math.max(1, Math.round((previewSide * info.height) / Math.max(1, info.width)));
   preview.style.left = info.x + 'px';
@@ -380,7 +389,7 @@ export function renderPage(
   preview.style.width = info.width + 'px';
   preview.style.height = info.height + 'px';
   try {
-    drawRaster(page, preview, info, viewport, Math.max(1, Math.round(dpi / 4)));
+    drawRaster(page, preview, info, viewport, Math.max(1, Math.round(dpi * PREVIEW_SCALE)));
     /* Предварительный кадр перекрашивается под тему сразу. Без этого в тёмной
        теме он вставлялся светлым и только полный кадр делал страницу тёмной:
        пользователь видел белую вспышку на месте каждой новой страницы. */
@@ -781,7 +790,6 @@ function scheduleRenderQueue(): void {
 function renderWindow(): void {
   const viewerRect = viewer.getBoundingClientRect();
   const visible: HTMLElement[] = [];
-  const nearby: HTMLElement[] = [];
   const rerender: Array<[HTMLElement, RenderedEntry | null]> = [];
   for (let page = state.windowStart; page <= state.windowEnd; page += 1) {
     const pageEl = state.pages.get(page);
@@ -791,11 +799,11 @@ function renderWindow(): void {
     const rect = pageEl.getBoundingClientRect();
     const onScreen = rect.bottom > viewerRect.top && rect.top < viewerRect.bottom;
     if (!onScreen) {
-      if (rect.bottom > viewerRect.top - 320 && rect.top < viewerRect.bottom + 320) {
-        nearby.push(pageEl);
-      } else {
-        releasePage(pageEl);
-      }
+      /* Растр страницы за экраном держится, пока она в окне разметки: при
+         обратной прокрутке страница показывается готовой, а не размытым
+         предпросмотром на время полной отрисовки. Снимается растр только с
+         уходом из окна (см. `realizeWindow`). Недостающие кадры страниц окна
+         заранее рисует `warmNearbyPreviews`. */
       continue;
     }
     const entry = state.rendered.get(pageEl);
@@ -821,11 +829,6 @@ function renderWindow(): void {
     enqueue(pageEl, preserve);
   }
   for (const pageEl of visible) {
-    if (!state.rendered.has(pageEl)) {
-      enqueue(pageEl);
-    }
-  }
-  for (const pageEl of nearby) {
     if (!state.rendered.has(pageEl)) {
       enqueue(pageEl);
     }
@@ -880,6 +883,21 @@ export function scheduleWindowRefresh(): void {
 }
 
 /**
+ * Заранее подготовить страницы окна, которые ещё не видны.
+ *
+ * Вызывается после открытия книги: страницы, стоящие рядом с видимой, успевают
+ * отрисоваться в полном разрешении до первой прокрутки. Без этого пользователь,
+ * прокрутив книгу сразу после открытия, видел мягкий предпросмотр — полный
+ * растр приходил только по паузе.
+ */
+export function warmWindowPages(): void {
+  if (!state.doc) {
+    return;
+  }
+  warmNearbyPreviews();
+}
+
+/**
  * Уведомление о прокрутке: окно пересобирается сразу, а растр — после паузы.
  *
  * Пересборка окна дешёвая (несколько узлов), поэтому она идёт на каждом кадре и
@@ -914,12 +932,13 @@ export function notifyScrolling(): void {
 }
 
 /**
- * Прогрев предпросмотров страниц про запас.
+ * Прогрев полных растров страниц окна, стоящих за экраном.
  *
- * Разбор страницы движком при первом обращении стоит около сотни миллисекунд,
- * и предпросмотр видимой страницы не успевал появиться в том же кадре. Страницы
- * окна рисуются заранее, пока прокрутка ещё не дошла до них: тогда и разбор, и
- * кадр оказываются позади.
+ * Пользователь не должен видеть размытую картинку: раньше прогрев рисовал
+ * только предпросмотр в четверть разрешения, и при въезде страницы в область
+ * чтения полный растр приходил лишь спустя паузу — всё это время текст был
+ * мягким. Теперь страницы окна рисуются полностью, пока они ещё вне экрана:
+ * к моменту прокрутки готовый растр уже лежит в разметке.
  */
 function warmNearbyPreviews(): void {
   if (warmTimer !== null || state.doc === null) {
@@ -936,16 +955,14 @@ function warmNearbyPreviews(): void {
       if (!pageEl || state.pending.has(pageEl) || state.rendered.has(pageEl)) {
         continue;
       }
-      if (pageEl.querySelector('canvas')) {
-        continue;
-      }
       const rect = pageEl.getBoundingClientRect();
-      // Только страницы вне экрана: видимые уже получили кадр.
+      // Только страницы вне экрана: видимые уже стоят в очереди отрисовки.
       if (rect.bottom > viewerRect.top && rect.top < viewerRect.bottom) {
         continue;
       }
-      drawPreviewFor(pageEl, page);
+      enqueue(pageEl);
     }
+    scheduleRenderQueue();
   }, 120);
 }
 
@@ -1003,7 +1020,7 @@ function drawPreviewFor(pageEl: HTMLElement, page: number): void {
   pageEl.style.height = viewport.height + 'px';
   const setup = setupCanvas(pageEl, viewport, nativePixelsPerCss(pageView, viewport));
   const preview = document.createElement('canvas');
-  const previewSide = Math.max(64, Math.round(setup.info.width / 4));
+  const previewSide = Math.max(64, Math.round(setup.info.width * PREVIEW_SCALE));
   preview.width = Math.max(1, previewSide);
   preview.height = Math.max(
     1,
@@ -1015,7 +1032,7 @@ function drawPreviewFor(pageEl: HTMLElement, page: number): void {
   preview.style.height = setup.info.height + 'px';
   try {
     const dpi = rasterDpi(pageView, setup.canvas);
-    drawRaster(pageView, preview, setup.info, viewport, Math.max(1, Math.round(dpi / 4)));
+    drawRaster(pageView, preview, setup.info, viewport, Math.max(1, Math.round(dpi * PREVIEW_SCALE)));
     recolorCanvas(preview, state.readerTheme, state.pageColors);
   } catch {
     return;

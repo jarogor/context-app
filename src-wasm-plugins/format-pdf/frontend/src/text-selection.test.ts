@@ -177,6 +177,39 @@ describe('clampTextSelection', () => {
         endTextSelection();
     });
 
+
+    it('протяжка не отдаёт конец выделения движку', () => {
+        /* Дефект файла «Данные договора»: протяжка от заголовка вниз, указатель
+           между заголовком и абзацем. Движок на каждом шаге дописывал своё
+           выделение до края текста, и выделялась вся страница. Пока указатель
+           движется, диапазон строится вьюером по последней точке, а не берётся
+           из ответа движка. */
+        const layer = layerWith('первое', 'второе');
+        const spans = layer.querySelectorAll('span');
+        const firstSpan = spans[0] as HTMLElement;
+        // Геометрия строк: jsdom раскладку не считает.
+        firstSpan.getBoundingClientRect = () =>
+            ({ left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 }) as DOMRect;
+        const secondSpan = spans[1] as HTMLElement;
+        secondSpan.getBoundingClientRect = () =>
+            ({ left: 0, top: 100, right: 100, bottom: 120, width: 100, height: 20 }) as DOMRect;
+
+        beginTextSelection(pointerDownOn(firstSpan, 0, 'mouse', { x: 5, y: 10 }));
+        // Сдвиг больше порога протяжки; точка в зазоре между строками.
+        moveTextSelection(new PointerEvent('pointermove', { clientX: 5, clientY: 60 }));
+        // Движок «дотянул» выделение до конца текста — вьюер это не принимает.
+        const selection = document.getSelection();
+        const range = document.createRange();
+        range.setStart(textOf(firstSpan), 0);
+        range.setEnd(textOf(secondSpan), 'второе'.length);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        clampTextSelection();
+
+        expect(selection?.toString() ?? '').not.toContain('второе');
+        endTextSelection();
+    });
+
     it('протяжка вниз от двойного клика начинается со слова и идёт словами', () => {
         const layer = layerWith('первое', 'второе');
         const word = wordRange(layer, 0, 'первое'.length);

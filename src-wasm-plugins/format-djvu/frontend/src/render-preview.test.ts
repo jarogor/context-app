@@ -29,8 +29,38 @@ describe('показ страницы DjVu', () => {
   it('рисует предварительный кадр в маленький канвас', () => {
     // Раньше предварительный растр выводился в полный канвас: масштабирование
     // 14 МП на процессоре стоило 440–590 мс, и страница всё равно белела.
-    expect(source).toMatch(/previewSide = Math\.max\(64, Math\.round\(info\.width \/ 4\)\)/);
+    expect(source).toMatch(
+      /previewSide = Math\.max\(64, Math\.round\(info\.width \* PREVIEW_SCALE\)\)/,
+    );
     expect(source).toContain('drawRaster(page, preview, info, viewport');
+  });
+
+
+  it('прогревает страницы окна полным растром, а не предпросмотром', () => {
+    /* Дефект: при прокрутке страница теряла полный растр и показывала размытый
+       предпросмотр, пока не отработает полная отрисовка — пользователь видел
+       мягкий текст. Прогрев страниц окна ставит их в очередь полной отрисовки,
+       поэтому к моменту прокрутки готовый растр уже лежит в разметке. */
+    const warmBody = source.slice(
+      at('function warmNearbyPreviews(): void {'),
+      at('function drawVisiblePreviews(): void {'),
+    );
+    expect(warmBody).toContain('enqueue(pageEl);');
+    expect(warmBody).not.toContain('drawPreviewFor(pageEl, page);');
+  });
+
+  it('держит растр страницы, пока она остаётся в окне разметки', () => {
+    /* При обратной прокрутке страница должна показываться готовой: снятие
+       растра на выходе из видимой части возвращало размытый предпросмотр. */
+    const windowBody = source.slice(
+      at('function renderWindow(): void {'),
+      at('function coversVisible('),
+    );
+    expect(windowBody).not.toContain('releasePage(pageEl);');
+  });
+
+  it('прогревает соседние страницы сразу после открытия книги', () => {
+    expect(source).toContain('export function warmWindowPages(): void {');
   });
 
   it('держит полный кадр до готовности предварительных у остальных страниц', () => {

@@ -30,8 +30,11 @@ import {
   scheduleWindowRefresh,
   settleRender,
   wakeViewerScroll,
+  warmWindowPages,
 } from './render';
-import { centerHorizontally, gotoNote, gotoPage, handleScroll, pageAtTop, pageToEdge, scrollToFraction } from './navigation';import { applyReaderTheme } from './theme';
+import { centerHorizontally, gotoNote, gotoPage, handleScroll, pageAtTop, pageToEdge, scrollToFraction } from './navigation';
+import { LIST_PADDING_TOP, PAGE_GAP, pageAtOffset } from './list';
+import { applyReaderTheme } from './theme';
 import { state } from './state';
 import { clampTextSelection, endTextSelection } from './text-selection';
 import { resetSearchTexts, searchBook, stepSearch } from './search';
@@ -85,6 +88,9 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
     centerHorizontally();
     state.currentPage = pageAtTop();
     reportState();
+    // Соседние с видимой страницы готовятся в полном разрешении: первая
+    // прокрутка не должна показывать размытый предпросмотр.
+    warmWindowPages();
     // Оглавление книги: встроенные закладки файла. Пункты, ссылающиеся на файл
     // страницы составной книги, разрешаются по его каталогу.
     post({
@@ -97,11 +103,17 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
   }
 }
 
-/** Применение масштаба с удержанием опорной страницы на месте.
+/** Применение масштаба с удержанием центра области чтения на месте.
  *
  * Склейки серии нажатий здесь нет: её делает общий слой чтения
  * (`ReaderPage`), потому что кнопки масштаба общие для всех форматов. Плагин
  * получает уже окончательное значение серии.
+ *
+ * Опорой служит не номер страницы, а доля той страницы, что стоит в центре
+ * области: при смене масштаба список страниц пересчитывается, и привязка к
+ * верхней странице уводила содержимое вверх — пользователь видел не то место,
+ * где было. Доля измеряется до пересчёта и восстанавливается после, поэтому
+ * центр остаётся центром.
  */
 function applyZoom(value: number): void {
   if (!state.doc) {
@@ -111,15 +123,21 @@ function applyZoom(value: number): void {
   if (next === state.zoom) {
     return;
   }
-  const anchorPage = state.currentPage;
-  const offsetBefore = offsetOfPage(anchorPage) - viewer.scrollTop;
+  // Центр области чтения в координатах списка и доля страницы под ним.
+  const centerY = viewer.scrollTop + viewer.clientHeight / 2;
+  const anchorPage = pageAtOffset(Math.max(0, centerY - LIST_PADDING_TOP));
+  const anchorTop = offsetOfPage(anchorPage);
+  const anchorHeight = Math.max(1, offsetOfPage(anchorPage + 1) - anchorTop - PAGE_GAP);
+  const fraction = Math.max(0, Math.min(1, (centerY - anchorTop) / anchorHeight));
   state.zoom = next;
   // Смена масштаба пересчитывает виртуальную раскладку и сбрасывает растры
   // окна: перерисовываются только его страницы. Прежний растр остаётся видимым
   // до готовности нового, поэтому пустой страницы на время отрисовки нет.
   releaseWindowPages();
   resizePages();
-  viewer.scrollTop = offsetOfPage(anchorPage) - offsetBefore;
+  const newTop = offsetOfPage(anchorPage);
+  const newHeight = Math.max(1, offsetOfPage(anchorPage + 1) - newTop - PAGE_GAP);
+  viewer.scrollTop = newTop + newHeight * fraction - viewer.clientHeight / 2;
   // Размер области после смены содержимого не менялся: запоминаем его, чтобы
   // `ResizeObserver` не запустил пересчёт второй раз на то же изменение.
   state.lastViewerWidth = viewer.clientWidth;

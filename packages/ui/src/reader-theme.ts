@@ -377,7 +377,7 @@ const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     link: '#2e5c52',
     // Выделение в тон тёплой бумаги: приглушённый стально-синий, а не
     // стерильный системный синий. В PDF ложится умножением на светлую страницу.
-    selection: 'rgba(96, 140, 180, 0.32)',
+    selection: 'rgba(96, 140, 180, 0.52)',
     // Метки по краям живого выделения: тот же синий, но плотнее фоновой заливки,
     // чтобы признак читался без опоры только на цвет.
     selectionEdge: 'rgba(60, 100, 145, 0.9)',
@@ -389,7 +389,7 @@ const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     muted: '#616a77',
     link: '#1d47a8',
     // Выделение «Инея» — привычный синеватый цвет.
-    selection: 'rgba(59, 130, 246, 0.28)',
+    selection: 'rgba(59, 130, 246, 0.45)',
     selectionEdge: 'rgba(37, 99, 235, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -400,7 +400,7 @@ const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     text: '#3c3836',
     muted: '#715e49',
     link: '#9c4a08',
-    selection: 'rgba(196, 130, 60, 0.32)',
+    selection: 'rgba(196, 130, 60, 0.5)',
     selectionEdge: 'rgba(150, 85, 20, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -410,7 +410,7 @@ const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     muted: '#6b7280',
     link: '#454b52',
     // «Туман» — нейтральная палитра: выделение серое, без синевы «Инея».
-    selection: 'rgba(120, 130, 140, 0.32)',
+    selection: 'rgba(120, 130, 140, 0.5)',
     selectionEdge: 'rgba(70, 78, 86, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -425,7 +425,7 @@ const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     link: '#7db9a7',
     // На тёмной странице заливка ложится осветлением: цвет светлее и чуть
     // плотнее, чтобы выделение читалось на тёмной бумаге и не уходило в фиолет.
-    selection: 'rgba(120, 160, 195, 0.33)',
+    selection: 'rgba(120, 160, 195, 0.5)',
     selectionEdge: 'rgba(150, 190, 220, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -434,7 +434,7 @@ const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     text: '#e4e9f4',
     muted: '#90a0bd',
     link: '#6f9bf0',
-    selection: 'rgba(96, 165, 250, 0.3)',
+    selection: 'rgba(96, 165, 250, 0.46)',
     selectionEdge: 'rgba(147, 197, 253, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -443,7 +443,7 @@ const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     text: '#ebdbb2',
     muted: '#b3a08c',
     link: '#e3a24a',
-    selection: 'rgba(220, 165, 90, 0.3)',
+    selection: 'rgba(220, 165, 90, 0.46)',
     selectionEdge: 'rgba(240, 200, 140, 0.9)',
     selectionEdgeWidth: 1,
   },
@@ -453,7 +453,7 @@ const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
     muted: '#9aa0a6',
     link: '#b4bbc3',
     // Нейтральные серые тона выделения: без синевы «Инея».
-    selection: 'rgba(150, 158, 166, 0.3)',
+    selection: 'rgba(150, 158, 166, 0.46)',
     selectionEdge: 'rgba(200, 206, 212, 0.9)',
     selectionEdgeWidth: 1,
   },
