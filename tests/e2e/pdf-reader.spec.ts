@@ -629,6 +629,70 @@ async function paperColor(
   });
 }
 
+test('выделение видно и на тёмной стороне темы', async ({ page }) => {
+  await openPdf(page, 1, true);
+  await page.getByLabel('Тёмная тема области чтения').click();
+  await expect(content(page).locator('html')).toHaveAttribute('data-reader-theme', 'dark');
+  await expect
+    .poll(async () => {
+      const paper = await paperColor(content(page).locator('.page canvas').first());
+      return paper !== null && paper.r < 140;
+    })
+    .toBe(true);
+
+  const painted = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate((pageEl) => {
+      const layer = pageEl.querySelector('.textLayer') as HTMLElement | null;
+      const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement | null;
+      if (!layer || !canvas) {
+        return null;
+      }
+      const spans = Array.from(layer.querySelectorAll('span')).filter((span) => span.firstChild);
+      if (spans.length === 0) {
+        return null;
+      }
+      const document = layer.ownerDocument;
+      const range = document.createRange();
+      range.setStartBefore(spans[0]);
+      range.setEndAfter(spans[0]);
+      const selection = document.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      return true;
+    });
+  expect(painted).toBe(true);
+  // Тон на тёмной странице берётся из шкалы «чернила ↔ бумага» темы: пиксель
+  // полосы выделения отличается от бумаги рядом.
+  await expect
+    .poll(async () => {
+      const canvas = content(page).locator('.page canvas').first();
+      return canvas.evaluate((element) => {
+        const target = element as HTMLCanvasElement;
+        const context = target.getContext('2d');
+        const band = document.querySelector('.context-selection-band') as HTMLElement | null;
+        if (!context || !band) {
+          return false;
+        }
+        const canvasBox = target.getBoundingClientRect();
+        const bandBox = band.getBoundingClientRect();
+        const ratio = target.width / canvasBox.width;
+        const x = Math.round((bandBox.left - canvasBox.left + 1) * ratio);
+        const y = Math.round((bandBox.top - canvasBox.top + bandBox.height / 2) * ratio);
+        const inside = context.getImageData(x, y, 1, 1).data;
+        const above = context.getImageData(
+          x,
+          Math.max(0, Math.round(y - bandBox.height * ratio)),
+          1,
+          1,
+        ).data;
+        return inside[2] !== above[2] || inside[0] !== above[0];
+      });
+    })
+    .toBe(true);
+});
+
 test('смена темы области чтения перекрашивает страницу без шевеления', async ({ page }) => {
   await openPdf(page, 4);
 

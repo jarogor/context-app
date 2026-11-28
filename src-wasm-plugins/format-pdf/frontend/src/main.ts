@@ -33,7 +33,7 @@ import {
 import { gotoNote, gotoPage, handleScroll, pageAtTop, pageIndexAtOffset, pageToEdge, scrollToFraction } from './navigation';
 import { applyReaderTheme } from './theme';
 import { state } from './state';
-import { clampTextSelection, endTextSelection } from './text-selection';
+import { blockNativeSelection, clampTextSelection, endTextSelection } from './text-selection';
 import { resetSearchTexts, searchBook, stepSearch } from './search';
 import { setViewerLocale, viewerText } from './locale';
 import { readBookmarks } from './bookmarks';
@@ -248,7 +248,11 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       state.readerTheme = applied.theme;
       state.paintKey = applied.paintKey;
       state.pageColors = applied.pageColors;
+      /* Обе стороны страницы готовы заранее, поэтому смена темы — копирование
+         готовых кадров: страницы не декодируются заново и не идут очередью, и
+         переключение видно сразу, а серия нажатий не «догоняет» предыдущие. */
       repaintDirtyPages();
+      // Подсветки и заметки лежат в растре: кадр собран заново — рисунок тоже.
       redrawAllNotes(state.notes);
       break;
     }
@@ -312,6 +316,12 @@ function bindEvents(): void {
   pagesEl.addEventListener('pointerup', endTextSelection);
   pagesEl.addEventListener('pointercancel', endTextSelection);
   viewer.addEventListener('mouseup', endTextSelection);
+  /* Нативное выделение гасится в фазе перехвата: в WebKitGTK оно начинается на
+     `mousedown`, а не на `pointerdown`, и отмена указателя его не останавливала.
+     Движок достраивал своё выделение до края блока — для точки в промежутке
+     между абзацами это весь текст страницы. */
+  viewer.addEventListener('mousedown', blockNativeSelection, true);
+  viewer.addEventListener('dragstart', blockNativeSelection, true);
   document.addEventListener('selectionchange', clampTextSelection);
   document.addEventListener('selectionchange', handleSelectionChange);
   /* Клик по заметке: приложение выбирает её, а вьюер показывает меню действий. */

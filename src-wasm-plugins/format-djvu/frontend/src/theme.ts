@@ -40,6 +40,47 @@ export function parseTone(value: string): { r: number; g: number; b: number } | 
   return { r: (number >> 16) & 255, g: (number >> 8) & 255, b: number & 255 };
 }
 
+/** Цвет CSS в каналах: `#rrggbb`, `rgb(...)` или `rgba(...)`. */
+export interface CssColor {
+  /** Красный канал, 0–255. */
+  r: number;
+  /** Зелёный канал, 0–255. */
+  g: number;
+  /** Синий канал, 0–255. */
+  b: number;
+  /** Непрозрачность, 0–1. */
+  a: number;
+}
+
+/** Разбор цвета CSS.
+ *
+ * Заливка выделения приходит токеном темы в виде `rgba(...)`, а тонирование
+ * бумаги работает с каналами: строку `fillStyle` там не применить.
+ */
+export function parseCssColor(value: string): CssColor | null {
+  const text = value.trim();
+  const hex = /^#([0-9a-f]{6})$/i.exec(text);
+  if (hex) {
+    const number = Number.parseInt(hex[1], 16);
+    return { r: (number >> 16) & 255, g: (number >> 8) & 255, b: number & 255, a: 1 };
+  }
+  const parts = /^rgba?\(([^)]+)\)$/i.exec(text);
+  if (!parts) {
+    return null;
+  }
+  const channels = parts[1].split(/[\s,]+/).filter(Boolean).map(Number);
+  if (channels.length < 3 || channels.slice(0, 3).some((channel) => !Number.isFinite(channel))) {
+    return null;
+  }
+  const alpha = channels.length > 3 && Number.isFinite(channels[3]) ? channels[3] : 1;
+  return {
+    r: Math.max(0, Math.min(255, channels[0])),
+    g: Math.max(0, Math.min(255, channels[1])),
+    b: Math.max(0, Math.min(255, channels[2])),
+    a: Math.max(0, Math.min(1, alpha)),
+  };
+}
+
 /** Пара подсветки заметки; неизвестный цвет даёт жёлтый. */
 export function highlightPair(color: string | undefined): HighlightPair {
   const key = color || 'yellow';
@@ -227,6 +268,31 @@ export function recolorImageData(data: Uint8ClampedArray, colors: PageColors): v
       ink.b * inkWeight + paper.b * paperWeight + (data[offset + 2] - luminance),
     );
   }
+}
+
+/** Перекраска пикселей канваса под тему области чтения.
+ *
+ * Отдельно от `recolorCanvas`, чтобы обе стороны страницы можно было готовить
+ * заранее: смена темы потом только выбирает готовый растр, а не перекрашивает
+ * пиксели заново.
+ */
+export function recolorPixels(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  colors: PageColors,
+): void {
+  if (!width || !height) {
+    return;
+  }
+  let image;
+  try {
+    image = context.getImageData(0, 0, width, height);
+  } catch (error) {
+    return;
+  }
+  recolorImageData(image.data, colors);
+  context.putImageData(image, 0, 0);
 }
 
 /** Перекраска растра страницы под тему области чтения. */

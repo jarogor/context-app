@@ -248,7 +248,11 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       state.readerTheme = applied.theme;
       state.paintKey = applied.paintKey;
       state.pageColors = applied.pageColors;
+      /* Обе стороны страницы готовы заранее, поэтому смена темы — копирование
+         готовых кадров: страницы не декодируются заново и не идут очередью, и
+         переключение видно сразу, а серия нажатий не «догоняет» предыдущие. */
       repaintDirtyPages();
+      // Подсветки и заметки лежат в растре: кадр собран заново — рисунок тоже.
       redrawAllNotes(state.notes);
       break;
     }

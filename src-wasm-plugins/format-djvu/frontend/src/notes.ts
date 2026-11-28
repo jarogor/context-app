@@ -16,8 +16,8 @@ import { parseGeometry, shapeElement, shapeHitElement } from './geometry';
 import { tileLineRects } from './lines';
 import { TEXT_LAYER_CLASS } from './dom';
 import { state, type RenderedEntry } from './state';
-import { highlightPair, parseTone } from './theme';
-import type { NoteAnchor, Rect, ViewerNote } from './types';
+import { highlightPair, parseCssColor, parseTone } from './theme';
+import type { NoteAnchor, Rect, Rgb, ViewerNote } from './types';
 
 /** Разбор якоря заметки; повреждённая строка даёт null. */
 export function anchorOf(note: ViewerNote | null | undefined): NoteAnchor | null {
@@ -224,7 +224,7 @@ function paintHighlights(
   if (box) {
     context.clearRect(box.x, box.y, box.width, box.height);
     context.drawImage(
-      entry.base,
+      entry.base(),
       box.x,
       box.y,
       box.width,
@@ -236,7 +236,7 @@ function paintHighlights(
     );
   } else {
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(entry.base, 0, 0);
+    context.drawImage(entry.base(), 0, 0);
   }
 
   const index = Number(pageEl.dataset.page);
@@ -252,24 +252,49 @@ function paintHighlights(
 
   /* Живое выделение — первым слоем, заметки поверх. Заливка рисуется здесь, в
      растре: полоса слоем над текстом ложится плёнкой на буквы, и текст мутнеет.
-     Наложение делает канвас (`multiply` на светлой стороне, `screen` на тёмной):
-     бумага получает тон, а буквы остаются прежними — на тёмной стороне `screen`
-     не осветляет то, что ярче тона. Попиксельный цикл не нужен: он стоил около
-     десяти миллисекунд на каждое движение указателя. */
+     Тон ложится на бумагу, а чернила остаются ровно своего цвета: полупрозрачная
+     заливка поверх растра уменьшала яркость и букв тоже, и текст под выделением
+     выцветал. Перерисовывается только объединённый участок полос. */
   const selection = selectionBandsOf(pageEl);
   if (selection.length > 0) {
-    const color = selectionColor();
-    context.globalCompositeOperation = state.readerTheme === 'dark' ? 'screen' : 'multiply';
-    context.fillStyle = color;
-    for (const rect of selection) {
-      context.fillRect(
-        offsetX + rect.x * pageWidth * ratioX,
-        offsetY + rect.y * pageHeight * ratioY,
-        rect.width * pageWidth * ratioX,
-        rect.height * pageHeight * ratioY,
-      );
+    const tone = parseCssColor(selectionColor());
+    /* Шкала тона: на светлой стороне бумага белая, на тёмной — цвета темы;
+       чернила на тёмной стороне светлее бумаги. */
+    const dark = state.readerTheme === 'dark';
+    const paperLuminance = dark
+      ? 0.299 * state.pageColors.paper.r +
+        0.587 * state.pageColors.paper.g +
+        0.114 * state.pageColors.paper.b
+      : 255;
+    const inkLuminance = dark
+      ? 0.299 * state.pageColors.ink.r +
+        0.587 * state.pageColors.ink.g +
+        0.114 * state.pageColors.ink.b
+      : 0;
+    if (tone) {
+      /* Каждая полоса тонируется отдельно: объединение полос захватило бы
+         промежуток между абзацами, и выделение закрасило бы пустое место.
+         Кадр строится от чистой копии — повторное наложение не копит тон. */
+      for (const rect of selection) {
+        const box = canvasBox(rect, canvas, pageEl, entry);
+        if (!box) {
+          continue;
+        }
+        context.clearRect(box.x, box.y, box.width, box.height);
+        context.drawImage(
+          entry.base(),
+          box.x,
+          box.y,
+          box.width,
+          box.height,
+          box.x,
+          box.y,
+          box.width,
+          box.height,
+        );
+        paintSelectionTint(context, box, tone, tone.a, paperLuminance, inkLuminance);
+      }
     }
-    context.globalCompositeOperation = 'source-over';
   }
 
   for (const note of notes) {
@@ -291,7 +316,7 @@ function paintHighlights(
       // остаётся читаемым: у синего подпись светлая, у жёлтого и красного —
       // тёмная, как в лейблах.
       const pair = highlightPair(note.color);
-      const source = state.readerTheme === 'dark' ? entry.light : entry.base;
+      const source = entry.base();
       paintDuotone(context, source, x, y, width, height, pair.fill, pair.ink);
     }
   }
@@ -346,7 +371,55 @@ function paintDuotone(
   context.putImageData(image, box.x, box.y);
 }
 
+/** Тонирование бумаги под выделением без затемнения букв.
+ *
+ * Заливка полупрозрачным цветом поверх растра уменьшает яркость и букв, и
+ * бумаги: текст под выделением мутнеет. Здесь тон ложится только на бумагу —
+ * доля тона в пикселе равна его близости к бумаге, поэтому чернила остаются
+ * ровно своего цвета и остаются резкими.
+ *
+ * Шкала «чернила ↔ бумага» задаётся вызывающим: на светлой стороне бумага
+ * белая, а на тёмной — цвет `paper` из темы. Перепутать их значит не наложить
+ * тон вовсе: белая бумага не считается бумагой на тёмной шкале.
+ */
+function paintSelectionTint(
+  context: CanvasRenderingContext2D,
+  box: { x: number; y: number; width: number; height: number },
+  tone: Rgb,
+  strength: number,
+  paperLuminance: number,
+  inkLuminance: number,
+): void {
+  if (box.width <= 0 || box.height <= 0) {
+    return;
+  }
+  let image: ImageData;
+  try {
+    image = context.getImageData(box.x, box.y, box.width, box.height);
+  } catch (error) {
+    return;
+  }
+  const data = image.data;
+  const span = paperLuminance - inkLuminance;
+  const scale = Math.abs(span) > 1 ? 1 / span : 0;
+  for (let offset = 0; offset < data.length; offset += 4) {
+    const luminance =
+      0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
+    // 1 — бумага, 0 — чернила.
+    const paper = Math.max(0, Math.min(1, (luminance - inkLuminance) * scale));
+    if (paper <= 0) {
+      continue;
+    }
+    const weight = paper * strength;
+    data[offset] = Math.round(data[offset] + (tone.r - data[offset]) * weight);
+    data[offset + 1] = Math.round(data[offset + 1] + (tone.g - data[offset + 1]) * weight);
+    data[offset + 2] = Math.round(data[offset + 2] + (tone.b - data[offset + 2]) * weight);
+  }
+  context.putImageData(image, box.x, box.y);
+}
+
 /** Цвет живой полосы выделения: токен темы или запасной тон. */
+
 function selectionColor(): string {
   const value = getComputedStyle(document.documentElement)
     .getPropertyValue('--reader-selection')

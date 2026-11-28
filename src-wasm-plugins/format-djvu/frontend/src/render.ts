@@ -20,7 +20,7 @@ import { post } from './protocol';
 import { renderSelection } from './selection';
 import { state, type CanvasInfo, type RenderedEntry } from './state';
 import { alignTextLayerToRaster, buildTextLayer, fitTextLayer } from './text-layer';
-import { recolorCanvas } from './theme';
+import { recolorCanvas, recolorPixels } from './theme';
 import { markPage } from './search';
 import { boundedRatio, desiredWindow, snapToDevice, type WindowBox } from './viewport';
 
@@ -480,12 +480,18 @@ function renderFullPage(
   const pixelsPerCss = page.width_at(dpi) / Math.max(1, viewport.width);
   const textLayerEl = document.createElement('div');
   textLayerEl.className = TEXT_LAYER_CLASS;
-  const baseCanvas = document.createElement('canvas');
   const lightCanvas = document.createElement('canvas');
+  const darkCanvas = document.createElement('canvas');
+  // Новый canvas по умолчанию 300×150: нулевой размер — признак «сторона ещё
+  // не подготовлена», иначе кэш отдал бы пустой кадр.
+  darkCanvas.width = 0;
+  darkCanvas.height = 0;
   const entry: RenderedEntry = {
     canvas,
-    base: baseCanvas,
     light: lightCanvas,
+    dark: darkCanvas,
+    // Кадр подсветок строится от готовой стороны страницы.
+    base: () => sideCanvas(entry),
     textLayer: textLayerEl,
     info,
     paint: state.paintKey,
@@ -500,16 +506,18 @@ function renderFullPage(
     // в WebKitGTK подложка канваса без этого режима теряет содержимое, и кадр
     // подсветок (страница рисуется из копии) оставался пустым — текст книги
     // пропадал целиком.
+    /* Светлая сторона копится здесь, пока растр под рукой: на неё опирается
+       переключение темы. Тёмная сторона готовится по первому требованию (см.
+       `sideCanvas`): в светлой теме она не нужна и не стоит времени. */
     lightCanvas.width = canvas.width;
     lightCanvas.height = canvas.height;
     lightCanvas.getContext('2d', { willReadFrequently: true })?.drawImage(canvas, 0, 0);
-    // Перекраска растра в тёмной теме: светлый фон страницы становится тёмным,
-    // тёмный текст — светлым, оттенок сохраняется.
-    recolorCanvas(canvas, state.readerTheme, state.pageColors);
-    // Копия чистого растра: каждый кадр подсветок начинается с неё.
-    baseCanvas.width = canvas.width;
-    baseCanvas.height = canvas.height;
-    baseCanvas.getContext('2d', { willReadFrequently: true })?.drawImage(canvas, 0, 0);
+    // В тёмной теме канвас перекрашивается сразу: страницу видно в следующем
+    // кадре, а не после переключения.
+    if (state.readerTheme === 'dark') {
+      recolorCanvas(canvas, 'dark', state.pageColors);
+    }
+
     const zones = page.text_zones_json(dpi);
     if (zones) {
       // Слова строятся прямо в слое страницы: `buildTextLayer` собирает готовый
@@ -1067,17 +1075,69 @@ export function settleRender(): void {
   }, SETTLE_DELAY);
 }
 
-/** Доведение отрисовки после смены раскраски или возврата видимости.
+/**
+ * Готовый растр страницы для нужной стороны темы.
  *
- * Устаревшие (под прежний отпечаток раскраски) страницы рисуются заново при
- * первой видимости. Пока область содержимого скрыта (открыт раздел настроек), у
- * неё нулевой размер — рисовать нечем, и пересчёт откладывается до появления
- * размера (сообщение `show` от хоста).
+ * Светлая сторона снимается при отрисовке страницы; тёмная готовится здесь и
+ * кэшируется в записи страницы. Так переключение темы не декодирует страницу
+ * заново: кадр берётся из копии, а перекраска — один проход по пикселям.
  */
+function sideCanvas(entry: RenderedEntry): HTMLCanvasElement {
+  if (state.readerTheme !== 'dark') {
+    return entry.light;
+  }
+  if (!entry.dark.width || entry.dark.height === 0) {
+    entry.dark.width = entry.light.width;
+    entry.dark.height = entry.light.height;
+    const context = entry.dark.getContext('2d', { willReadFrequently: true });
+    if (context) {
+      context.drawImage(entry.light, 0, 0);
+      recolorPixels(context, entry.dark.width, entry.dark.height, state.pageColors);
+    }
+  }
+  return entry.dark;
+}
+
+/**
+ * Переключение стороны темы без повторного декодирования страниц.
+ *
+ * Обе стороны страницы готовы заранее (`light` и `dark`), поэтому смена темы —
+ * это копирование готового кадра в канвас страницы: ни движок, ни очередь
+ * отрисовки не участвуют. Раньше каждая страница декодировалась заново, и
+ * пользователь видел ступенчатое появление — фон, затем мягкий текст, затем
+ * чёткий; серия быстрых нажатий «догоняла» предыдущие.
+ *
+ * Страница без готовой копии помечается устаревшей (`paint`), и её дорисует
+ * обычный путь.
+ */
+export function repaintForTheme(): void {
+  if (!state.doc) {
+    return;
+  }
+  for (const pageEl of state.pages.values()) {
+    const entry = state.rendered.get(pageEl);
+    if (!entry) {
+      continue;
+    }
+    const source = sideCanvas(entry);
+    const context = entry.canvas.getContext('2d');
+    if (!source.width || !source.height || !context) {
+      entry.paint = '';
+      continue;
+    }
+    context.globalCompositeOperation = 'source-over';
+    context.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+    context.drawImage(source, 0, 0);
+    entry.paint = state.paintKey;
+  }
+}
+
+/** Перерисовка растра под текущую раскраску после смены темы. */
 export function repaintDirtyPages(): void {
   if (!state.doc) {
     return;
   }
+  repaintForTheme();
   refreshWindows();
   scheduleWindowRefresh();
 }

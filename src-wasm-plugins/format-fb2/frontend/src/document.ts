@@ -30,12 +30,14 @@ export const ZOOM_ANCHOR_MARGIN = 18;
 
 /** Оформление документа: то, что не зависит от палитры и стороны темы. */
 const BASE_STYLE = [
-  'html{font-size:100%;position:relative;}',
+  /* Фон бумаги лежит на корне документа, а не на `body`: слой выделения
+     поднят под текст, и фон `body` перекрыл бы его. */
+  'html{font-size:100%;position:relative;background:var(--rt-background);}',
   // Поля и ширина колонки принадлежат читалке, а не книге: `!important`
   // защищает каркас от издательских правил, которые всё же доходят до `body`.
   'body{margin:0 auto !important;width:100% !important;',
   'max-width:48rem !important;padding:1.5rem 2rem !important;box-sizing:border-box;}',
-  'body{background:var(--rt-background);color:var(--rt-foreground);line-height:1.6;',
+  'body{background:transparent;color:var(--rt-foreground);line-height:1.6;',
   'font-family:var(--rt-font);}',
   // Типографика книги: правила слабые (в `em`), чтобы следовать за масштабом.
   'img{max-width:100%;height:auto;}',
@@ -74,13 +76,12 @@ const BASE_STYLE = [
      средство копирования, и его заливка от движка шла своим прямоугольником,
      не совпадая с полосой слоя. */
   `::selection{background:transparent;}`,
-  `.${SELECTION_LAYER_CLASS}{position:absolute;left:0;top:0;pointer-events:none;z-index:1;`,
-  /* Заливка ложится умножением: слой прозрачной плёнкой над текстом без режима
-     наложения затемнял буквы, и они мутнели. Умножение красит бумагу, а буквы
-     остаются прежнего цвета — так же, как в растре страничных форматов. На
-     тёмной стороне `screen` не осветляет то, что ярче тона. */
-  'mix-blend-mode:multiply;}',
-  `html[data-reader-theme="dark"] .${SELECTION_LAYER_CLASS}{mix-blend-mode:screen;}`,
+  /* Заливка лежит ПОД текстом: отрицательный слой в корневом контексте
+     наложения рисуется над фоном бумаги, но раньше букв. Плёнка поверх текста
+     затемняла буквы даже полупрозрачной — текст под выделением мутнел. Режим
+     наложения не нужен и не работает: в WebKitGTK `mix-blend-mode` на таких
+     слоях не применяется, и заливка оставалась обычной плёнкой поверх букв. */
+  `.${SELECTION_LAYER_CLASS}{position:absolute;left:0;top:0;pointer-events:none;z-index:-1;}`,
   /* Скругления нет: полоса служит ещё и рамкой обводки, а радиус обрезал бы
      её концы. */
   `.${SELECTION_BAND_CLASS}{position:absolute;border-radius:0;}`,

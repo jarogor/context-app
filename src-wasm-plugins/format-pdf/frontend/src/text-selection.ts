@@ -208,6 +208,21 @@ function wordAtPoint(layer: Element, clientX: number, clientY: number): Range | 
     return wordRangeAt(caret.startOffset) ?? wordRangeAt(caret.startOffset - 1);
 }
 
+/** Запрет нативного выделения на время жеста в текстовом слое.
+ *
+ * В WebKitGTK нативное выделение запускает `mousedown`, а не `pointerdown`, и
+ * отмена `pointerdown` его не останавливает: движок начинает своё выделение и
+ * на каждом шаге достраивает его до края блока. Для точки между абзацами край —
+ * весь текст страницы, поэтому выделение разрасталось на страницу целиком.
+ *
+ * Отмена `mousedown` не мешает выделению, которое строит вьюер: оно ставится
+ * программно (см. `applySelectionRange`). `dragstart` гасится вместе с ним —
+ * протяжка не должна начать перетаскивание.
+ */
+export function blockNativeSelection(event: Event): void {
+    event.preventDefault();
+}
+
 /** Начало протяжки выделения по указателю.
  *
  * Протяжка, начатая на слове текстового слоя, разрешает выделение только этому
@@ -367,6 +382,27 @@ export function clampTextSelection(): void {
         return;
     }
     if (selection.rangeCount === 0 || selection.isCollapsed) {
+        return;
+    }
+    /* Выделение целиком должно лежать в слое протяжки. Если движок увёл его за
+       слой (в разметку страницы), оно обрезается краями слоя — иначе
+       копировался и подсвечивался текст всей страницы. */
+    const range = selection.getRangeAt(0);
+    if (
+        !anchorLayer.contains(range.startContainer) ||
+        !anchorLayer.contains(range.endContainer)
+    ) {
+        const clamped = clampRange(range, anchorLayer);
+        if (!clamped) {
+            return;
+        }
+        clamping = true;
+        try {
+            selection.removeAllRanges();
+            selection.addRange(clamped);
+        } finally {
+            clamping = false;
+        }
         return;
     }
     const clamped = clampRange(selection.getRangeAt(0), anchorLayer);
