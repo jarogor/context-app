@@ -81,7 +81,7 @@
     Это действия над открытой книгой, поэтому они стоят рядом с её названием.
     Открытие новой книги живёт в панели вкладок: новую вкладку создаёт книга.
   -->
-  <div class="flex flex-none items-center gap-0.5 py-2" data-testid="workplace-open-actions">
+  <div class="flex flex-none items-center gap-0.5 py-2.5" data-testid="workplace-open-actions">
     <Button
       variant={booksOpen ? 'primary' : 'ghost'}
       size="icon"
@@ -193,7 +193,7 @@
     книгу, а не действует на текущую.
   -->
   <div
-    class="ml-auto flex flex-none items-center gap-0.5 py-2 large-tablet:ml-0"
+    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0"
     data-testid="workplace-tabs-actions"
   >
     {#if onToggleFocus}
