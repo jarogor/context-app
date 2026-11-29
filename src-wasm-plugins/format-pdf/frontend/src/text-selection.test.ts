@@ -178,6 +178,35 @@ describe('clampTextSelection', () => {
     });
 
 
+    it('диапазон от элемента слоя обрезается до текста', () => {
+        /* Дефект файла «Данные договора»: нажатие между заголовком и абзацем
+           приходило не в слово, а в сам слой. Движок строил диапазон от элемента
+           слоя, и выделялась вся страница: проверено в WebKitGTK — диапазон от
+           `textLayer` до слова даёт текст с начала страницы. Конец на элементе
+           слоя считается «вне текста» и обрезается краем. */
+        const layer = layerWith('заголовок', 'абзац');
+        const spans = layer.querySelectorAll('span');
+        const range = document.createRange();
+        range.setStart(layer, 0);
+        range.setEnd(textOf(spans[1]), 5);
+        const clamped = clampRange(range, layer);
+        expect(clamped).not.toBeNull();
+        expect(clamped?.startContainer.nodeType).toBe(3);
+        expect(clamped?.startContainer.parentElement?.closest('.textLayer')).toBe(layer);
+    });
+
+    it('нажатие в пустоте не начинает протяжку', () => {
+        /* Нажатие мимо слова не выделяет текст: протяжка от поля страницы до
+           текста иначе захватывала бы текст, хотя начата мимо него. Нативное
+           выделение гасится отдельно (`blockNativeSelection`). */
+        const layer = layerWith('заголовок', 'абзац');
+        const event = pointerDownOn(layer, 0, 'mouse', { x: 5, y: 70 });
+        beginTextSelection(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(document.getSelection()?.toString() ?? '').toBe('');
+        endTextSelection();
+    });
+
     it('протяжка не отдаёт конец выделения движку', () => {
         /* Дефект файла «Данные договора»: протяжка от заголовка вниз, указатель
            между заголовком и абзацем. Движок на каждом шаге дописывал своё

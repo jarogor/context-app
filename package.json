@@ -11,11 +11,12 @@
     "src-wasm-plugins/format-fb2/frontend"
   ],
   "scripts": {
-    "dev": "npm run build:plugins && vite",
+    "dev": "npm run check:tauri && npm run build:plugins && vite",
     "dev:test": "npm run build:plugins && VITE_MOCK_BRIDGE=1 vite",
     "tauri": "tauri",
-    "build": "npm run build:plugins && vite build",
+    "build": "npm run check:tauri && npm run build:plugins && vite build",
     "build:plugins": "bash ./scripts/build-wasm-plugins.sh",
+    "check:tauri": "node scripts/check-tauri-versions.mjs",
     "check:artifacts": "node scripts/plugin-artifacts.mjs check",
     "preview": "vite preview",
     "test": "npm run test:unit",
@@ -33,7 +34,7 @@
     "@playwright/test": "^1.65.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/cli": "^2.13.0",
+    "@tauri-apps/cli": "~2.12.6",
     "@testing-library/svelte": "^5.4.2",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^26.6.11",
@@ -56,7 +57,7 @@
   "dependencies": {
     "@context/i18n": "*",
     "@context/ui": "*",
-    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/api": "~2.12.5",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "pdfjs-dist": "^6.5.438"
   }

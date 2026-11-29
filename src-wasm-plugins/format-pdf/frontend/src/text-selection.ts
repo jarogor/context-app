@@ -57,10 +57,27 @@ let lastPress = { time: 0, x: 0, y: 0, count: 0 };
 /** Защита от повторного входа при собственной правке выделения. */
 let clamping = false;
 
-/** Текстовый слой и слово, на котором начата протяжка, или null. */
-function anchorOf(target: EventTarget | null): Element | null {
-    const span = target instanceof Element ? target.closest(`.${TEXT_LAYER_CLASS} span`) : null;
-    return span ? span.closest(`.${TEXT_LAYER_CLASS}`) : null;
+/** Текстовый слой страницы под указателем, на котором начата протяжка.
+ *
+ * Слой находится и по нажатию в пустоте — между строками или в поле страницы:
+ * нажатие там приходит в сам слой, а не в `span`. Искать только `span` нельзя:
+ * тогда нажатие в пустоте не начинало протяжку, вьюер самоустранялся, и
+ * выделение строило ядро движка — от начала слоя до края текста, то есть вся
+ * страница.
+ */
+function layerAt(target: EventTarget | null): Element | null {
+    if (!(target instanceof Element)) {
+        return null;
+    }
+    return target.closest(`.${TEXT_LAYER_CLASS}`);
+}
+
+/** Нажатие пришлось на слово текстового слоя, а не в пустоту слоя. */
+function wordAt(target: EventTarget | null): Element | null {
+    if (!(target instanceof Element)) {
+        return null;
+    }
+    return target.closest(`.${TEXT_LAYER_CLASS} span`);
 }
 
 /** Крайние текстовые позиции слоя в порядке чтения. */
@@ -91,10 +108,17 @@ export function layerEdges(layer: Element): { start: Edge; end: Edge } | null {
  * Возвращает `null`, если диапазон целиком лежит в слое и менять его не нужно.
  * Концы, оказавшиеся вне слоя, ставятся на крайний текст страницы, поэтому
  * выделение не выходит за её пределы и не превращается в область документа.
+ *
+ * Внутри слоя считается только текстовый узел. Концом на самом элементе слоя
+ * движок выделяет весь его текст — проверено в WebKitGTK: диапазон от элемента
+ * `textLayer` до любого слова даёт текст с начала страницы. Такой конец
+ * ставится на край текста, а не принимается как есть.
  */
 export function clampRange(range: Range, layer: Element): Range | null {
-    const startInside = layer.contains(range.startContainer);
-    const endInside = layer.contains(range.endContainer);
+    const inside = (node: Node): boolean =>
+        node.nodeType === Node.TEXT_NODE && layer.contains(node);
+    const startInside = inside(range.startContainer);
+    const endInside = inside(range.endContainer);
     if (startInside && endInside) {
         return null;
     }
@@ -235,8 +259,16 @@ export function blockNativeSelection(event: Event): void {
 export function beginTextSelection(event: PointerEvent): void {
     const count = pressCount(event);
     endTextSelection();
-    const layer = anchorOf(event.target);
-    if (layer) {
+    /* Касанием прокручивают книгу, а средней кнопкой вставляют выделенное:
+       ни то, ни другое выделение не начинает и не отменяется. */
+    if (event.pointerType === 'touch' || event.button !== 0) {
+        return;
+    }
+    const layer = layerAt(event.target);
+    /* Протяжка начинается только со слова текста. Нажатие в пустоте — в поле
+       страницы или между строками — выделение не начинает: иначе протяжка от
+       поля до текста выделяла бы текст, хотя пользователь начал мимо него. */
+    if (layer && wordAt(event.target)) {
         anchorLayer = layer;
         /* Точка нажатия нужна на любом нажатии: по ней отличается клик от
            протяжки. */
@@ -284,11 +316,7 @@ export function beginTextSelection(event: PointerEvent): void {
         }
         return;
     }
-    // Касанием прокручивают книгу, а средней кнопкой вставляют выделенное:
-    // отмена такого нажатия сломала бы прокрутку и вставку.
-    if (event.pointerType === 'touch' || event.button !== 0) {
-        return;
-    }
+    // Нажатие мимо текста: выделение вьюера не начинается, нативное гасится.
     event.preventDefault();
     clearSelection();
 }
@@ -382,27 +410,6 @@ export function clampTextSelection(): void {
         return;
     }
     if (selection.rangeCount === 0 || selection.isCollapsed) {
-        return;
-    }
-    /* Выделение целиком должно лежать в слое протяжки. Если движок увёл его за
-       слой (в разметку страницы), оно обрезается краями слоя — иначе
-       копировался и подсвечивался текст всей страницы. */
-    const range = selection.getRangeAt(0);
-    if (
-        !anchorLayer.contains(range.startContainer) ||
-        !anchorLayer.contains(range.endContainer)
-    ) {
-        const clamped = clampRange(range, anchorLayer);
-        if (!clamped) {
-            return;
-        }
-        clamping = true;
-        try {
-            selection.removeAllRanges();
-            selection.addRange(clamped);
-        } finally {
-            clamping = false;
-        }
         return;
     }
     const clamped = clampRange(selection.getRangeAt(0), anchorLayer);

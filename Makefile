@@ -25,6 +25,7 @@ check-artifacts: ## Проверить, что артефакты плагино
 	node scripts/plugin-artifacts.mjs check
 
 dev: ## Запустить desktop-приложение (сборка плагинов — в beforeDevCommand)
+	npm run check:tauri
 	npm run tauri dev
 
 dev-test: ## Поднять Vite с мок-мостом Tauri (для UI без десктопа)
@@ -64,6 +65,7 @@ rust-check: ## Clippy без предупреждений и проверка ф
 	cargo fmt --manifest-path src-wasm-sdk/Cargo.toml --all -- --check
 
 verify: ## Полный набор проверок перед завершением задачи
+	npm run check:tauri
 	$(MAKE) plugins
 	$(MAKE) check-artifacts
 	$(MAKE) test
