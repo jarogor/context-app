@@ -1490,7 +1490,6 @@
       {settingsOpen}
       settingsAlert={settingsNeedsAttention}
       theme={resolvedTheme}
-      themeNext={oppositeTheme(resolvedTheme)}
       collapsed={navCollapsed}
       onWorkspace={toggleWorkspace}
       onLibrary={toggleLibraries}
@@ -1792,7 +1791,6 @@
         {settingsOpen}
         settingsAlert={settingsNeedsAttention}
         theme={resolvedTheme}
-        themeNext={oppositeTheme(resolvedTheme)}
         mobile
         onWorkspace={toggleWorkspace}
         onLibrary={toggleLibraries}

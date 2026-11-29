@@ -33,16 +33,16 @@ test('кнопка в шапке переключает только светл�
   // Исходно системная тема; в тесте ОС светлая. Кнопка показывает текущую
   // сторону и не ведёт в режим «как в системе».
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 
   await themeButton(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
 
   await themeButton(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 });
 
 test('нажатие кнопки в режиме «как в системе» ставит противоположную теме ОС', async ({ page }) => {
@@ -51,12 +51,12 @@ test('нажатие кнопки в режиме «как в системе» �
 
   // Предпочтение системное, интерфейс показывает тёмную тему ОС.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
 
   // Первое нажатие ставит противоположную явную сторону, а не третий режим.
   await themeButton(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 });
 
 test('режим «как в системе» ставится в настройках', async ({ page }) => {
@@ -71,7 +71,7 @@ test('режим «как в системе» ставится в настрой
   await chooseAndSave(page, 'Тема оформления', 'Как в системе');
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
+  await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
   expect(settings).toBeTruthy();
 });
 

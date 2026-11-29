@@ -11,7 +11,6 @@ function props(overrides: Record<string, unknown> = {}) {
     notesActive: false,
     settingsOpen: false,
     theme: 'light' as const,
-    themeNext: 'dark' as const,
     mobile: false,
     onWorkspace: vi.fn(),
     onLibrary: vi.fn(),

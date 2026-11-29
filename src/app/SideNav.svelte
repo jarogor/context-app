@@ -30,8 +30,6 @@
     settingsAlert?: boolean;
     /** Показанная сейчас сторона темы. */
     theme: ResolvedTheme;
-    /** Сторона, которую поставит нажатие кнопки. */
-    themeNext: ResolvedTheme;
     /** Меню свёрнуто: только иконки, без подписей. */
     collapsed: boolean;
     /** Выбор раздела «Рабочие места». */
@@ -55,7 +53,6 @@
     settingsOpen,
     settingsAlert = false,
     theme,
-    themeNext,
     collapsed,
     onWorkspace,
     onLibrary,
@@ -68,10 +65,10 @@
   /** Иконка кнопки темы: показывает текущую сторону. */
   const themeIcon: IconName = $derived(theme === 'dark' ? 'moon' : 'sun');
 
-  /** Подпись кнопки темы: называет сторону, на которую она переключит. */
+  /** Подпись кнопки темы: называет показанную сейчас сторону. */
   const themeTitle = $derived(
     t('app.theme.title', {
-      theme: themeNext === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
+      theme: theme === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
     }),
   );
 

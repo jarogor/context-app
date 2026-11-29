@@ -32,8 +32,6 @@
     settingsAlert?: boolean;
     /** Показанная сейчас сторона темы (телефонная компоновка). */
     theme?: 'light' | 'dark';
-    /** Сторона, которую поставит нажатие кнопки темы (телефонная компоновка). */
-    themeNext?: 'light' | 'dark';
     /** Телефонная компоновка: нижняя навигация вместо вкладок. */
     mobile?: boolean;
     /**
@@ -66,7 +64,6 @@
     settingsOpen = false,
     settingsAlert = false,
     theme = 'light',
-    themeNext = 'dark',
     mobile,
     layout = mobile === true ? 'mobile' : 'tabs',
     collapsed = false,
@@ -107,9 +104,11 @@
   /** Иконка кнопки темы: показывает текущую сторону темы. */
   const themeIcon: IconName = $derived(theme === 'dark' ? 'moon' : 'sun');
 
-  /** Подпись кнопки темы: называет сторону, на которую она переключит. */
+  /** Подпись кнопки темы: называет показанную сейчас сторону. */
   const themeLabel = $derived(
-    themeNext === 'dark' ? t('app.theme.toDark') : t('app.theme.toLight'),
+    t('app.theme.title', {
+      theme: theme === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
+    }),
   );
 
   /** Обработчик раздела по идентификатору. */

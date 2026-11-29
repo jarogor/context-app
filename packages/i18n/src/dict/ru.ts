@@ -36,8 +36,6 @@ export const ru = {
 
   'app.theme.switch': 'Переключить тему',
   'app.theme.short': 'Тема',
-  'app.theme.toDark': 'Переключить на тёмную тему',
-  'app.theme.toLight': 'Переключить на светлую тему',
   'app.theme.title': 'Тема: {theme}',
   'app.theme.light': 'светлая',
   'app.theme.dark': 'тёмная',
@@ -560,8 +558,6 @@ export const ru = {
 
   'app.theme.reader.light': 'Светлая тема области чтения',
   'app.theme.reader.dark': 'Тёмная тема области чтения',
-  'app.theme.reader.toLight': 'Переключить на светлую тему',
-  'app.theme.reader.toDark': 'Переключить на тёмную тему',
   'app.font.toSans': 'Шрифт без засечек',
   'app.font.toSerif': 'Шрифт с засечками',
   'app.font.switchToSans': 'Переключить на шрифт без засечек',

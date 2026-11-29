@@ -36,8 +36,6 @@ export const en: Dictionary = {
 
   'app.theme.switch': 'Switch theme',
   'app.theme.short': 'Theme',
-  'app.theme.toDark': 'Switch to the dark theme',
-  'app.theme.toLight': 'Switch to the light theme',
   'app.theme.title': 'Theme: {theme}',
   'app.theme.light': 'light',
   'app.theme.dark': 'dark',
@@ -578,8 +576,6 @@ export const en: Dictionary = {
 
   'app.theme.reader.light': 'Light reading area theme',
   'app.theme.reader.dark': 'Dark reading area theme',
-  'app.theme.reader.toLight': 'Switch to the light theme',
-  'app.theme.reader.toDark': 'Switch to the dark theme',
   'app.font.toSans': 'Sans-serif font',
   'app.font.toSerif': 'Serif font',
   'app.font.switchToSans': 'Switch to a sans-serif font',

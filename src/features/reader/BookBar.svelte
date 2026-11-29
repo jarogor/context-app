@@ -128,9 +128,11 @@
     pageDraft = null;
   }
 
-  /** Подпись кнопки темы: называет сторону, на которую она переключит. */
+  /** Подпись кнопки темы: называет показанную сейчас сторону. */
   const themeTitle = $derived(
-    readerTheme === 'dark' ? t('app.theme.reader.toLight') : t('app.theme.reader.toDark'),
+    t('app.theme.title', {
+      theme: readerTheme === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
+    }),
   );
 
   /** Доступное имя кнопки темы: называет текущую сторону, как у значка. */
@@ -285,6 +287,6 @@
       testId="reader-theme-toggle"
       onclick={onToggleTheme}
     >
-      <Icon name={readerTheme === 'dark' ? 'sun' : 'moon'} />
+      <Icon name={readerTheme === 'dark' ? 'moon' : 'sun'} />
     </Button>
   {/if}</div>
