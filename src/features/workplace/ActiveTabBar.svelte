@@ -30,6 +30,13 @@
     searchOpen?: boolean;
     /** Переключение поиска по книге. */
     onToggleSearch?: () => void;
+    /**
+     * Порядок вкладок, который получится, если отпустить перенос.
+     *
+     * Пока вкладку держат, номер на панели показывает будущее место — то же,
+     * что уже видно в списке. `null` — переноса нет, порядок обычный.
+     */
+    previewOrder?: readonly string[] | null;
   }
 
   let {
@@ -45,15 +52,27 @@
     onToggleFocus,
     searchOpen = false,
     onToggleSearch,
+    previewOrder = null,
   }: Props = $props();
 
   /** Активная вкладка — единственная, о которой говорит панель. */
   const tab = $derived(tabs.find((item) => item.id === activeTabId) ?? null);
 
-  /** Номер активной вкладки: её место в составе рабочего места. */
-  const tabNumber = $derived(
-    tab ? tabs.findIndex((item) => item.id === tab.id) + 1 : null,
-  );
+  /** Номер активной вкладки: её место в составе рабочего места.
+   *
+   * Во время переноса берётся из превью: номер показывает результат, который
+   * получится после отпускания, а не прежнее место.
+   */
+  const tabNumber = $derived.by(() => {
+    if (tab === null) {
+      return null;
+    }
+    const previewIndex = previewOrder?.indexOf(tab.id) ?? -1;
+    if (previewIndex >= 0) {
+      return previewIndex + 1;
+    }
+    return tabs.findIndex((item) => item.id === tab.id) + 1;
+  });
 
   /** Пользовательский цвет вкладки — на номере, как в списке вкладок. */
   const mark = $derived(tab ? tabColorMark(tab.color, { active: true }) : undefined);

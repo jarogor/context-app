@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { trackPointerDrag } from './pointer-drag';
+import { dismissTopLayer, resetDismissLayers } from '../hotkeys/dismiss-layer';
 
 /** Отправка события указателя на окно. */
 function fire(type: string, init: PointerEventInit = {}): void {
@@ -9,6 +10,10 @@ function fire(type: string, init: PointerEventInit = {}): void {
 }
 
 describe('перетаскивание указателем', () => {
+  afterEach(() => {
+    resetDismissLayers();
+  });
+
   it('не начинает перенос от случайного сдвига', () => {
     // Дефект: нативный перенос начинался от любого движения и оставлял элемент
     // серым. Здесь перенос стартует только после заметного сдвига.
@@ -108,7 +113,7 @@ describe('перетаскивание указателем', () => {
     fire('pointermove', { clientX: 30, clientY: 0 });
     window.addEventListener('click', onClick);
     fire('pointerup', { clientX: 30, clientY: 0 });
-    window.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    window.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -128,5 +133,94 @@ describe('перетаскивание указателем', () => {
     window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }));
 
     expect(onEnd).not.toHaveBeenCalled();
+  });
+
+  it('отменяет перенос по Escape до того, как отпустили указатель', () => {
+    // Дефект: начатый перенос нельзя было остановить — оставалось только
+    // отпустить кнопку и получить чужой порядок. Escape возвращает всё как было.
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    trackPointerDrag({
+      pointerId: 1,
+      startX: 0,
+      startY: 0,
+      hitTest: () => 'b',
+      onStart,
+      onMove: vi.fn(),
+      onEnd,
+    });
+
+    fire('pointermove', { clientX: 0, clientY: 30 });
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(dismissTopLayer()).toBe(true);
+    // Перенос окончен без цели: переставлять нечего.
+    expect(onEnd).toHaveBeenCalledWith(null, true);
+    expect(document.documentElement.hasAttribute('data-dragging')).toBe(false);
+
+    // Отпускание после отмены не завершает перенос второй раз.
+    fire('pointerup', { clientX: 0, clientY: 30 });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('отменяет перенос по Escape и до первого сдвига', () => {
+    const onStart = vi.fn();
+    const onEnd = vi.fn();
+    trackPointerDrag({
+      pointerId: 1,
+      startX: 0,
+      startY: 0,
+      hitTest: () => 'b',
+      onStart,
+      onMove: vi.fn(),
+      onEnd,
+    });
+
+    expect(dismissTopLayer()).toBe(true);
+
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledWith(null, false);
+    fire('pointerup', { clientX: 0, clientY: 0 });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('после отмены по Escape отпускание не выбирает вкладку под курсором', () => {
+    // Клик после отпускания не должен сработать: пользователь отменил перенос и
+    // отпускает кнопку там, где оказалась мышь, а не там, где нажимал.
+    const onClick = vi.fn();
+    trackPointerDrag({
+      pointerId: 1,
+      startX: 0,
+      startY: 0,
+      hitTest: () => 'b',
+      onStart: vi.fn(),
+      onMove: vi.fn(),
+      onEnd: vi.fn(),
+    });
+
+    fire('pointermove', { clientX: 0, clientY: 30 });
+    dismissTopLayer();
+    window.addEventListener('click', onClick);
+    fire('pointerup', { clientX: 0, clientY: 30 });
+    window.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('снимает слой отмены при обычном окончании переноса', () => {
+    trackPointerDrag({
+      pointerId: 1,
+      startX: 0,
+      startY: 0,
+      hitTest: () => 'b',
+      onStart: vi.fn(),
+      onMove: vi.fn(),
+      onEnd: vi.fn(),
+    });
+
+    fire('pointermove', { clientX: 0, clientY: 30 });
+    fire('pointerup', { clientX: 0, clientY: 30 });
+
+    // Escape после окончания переноса не должен ничего отменять.
+    expect(dismissTopLayer()).toBe(false);
   });
 });

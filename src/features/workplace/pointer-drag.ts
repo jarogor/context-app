@@ -9,7 +9,14 @@
  *
  * Модуль не знает о вкладках и элементах: он сообщает начало, смену цели и
  * конец перетаскивания, а разметку и порядок меняет вызывающий.
+ *
+ * Перенос можно отменить клавишей Escape на любом шаге — и до сдвига, и во
+ * время движения. Отмена возвращает всё как было, а отпускание указателя после
+ * неё не считается нажатием: иначе вкладка ещё и выбиралась бы там, где
+ * оказалась мышь.
  */
+
+import { pushDismissLayer } from '../hotkeys/dismiss-layer';
 
 /** Сдвиг указателя в пикселях, после которого нажатие считается переносом.
  *
@@ -63,15 +70,7 @@ export function trackPointerDrag(options: PointerDragOptions): void {
   const { pointerId, startX, startY } = options;
   let started = false;
   let targetId: string | null = null;
-
-  /** Окончание слежения: снятие слушателей и оформления. */
-  const cleanup = (): void => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', finish);
-    window.removeEventListener('pointercancel', cancel);
-    window.removeEventListener('blur', cancel);
-    resetPageStyles();
-  };
+  let done = false;
 
   /** Отмена нажатия после переноса.
    *
@@ -79,44 +78,82 @@ export function trackPointerDrag(options: PointerDragOptions): void {
    * `click`. Без отмены перенос вкладки ещё и выбирал бы её, а перенос по
    * кнопке меню открывал бы меню.
    *
-   * Слушатель одноразовый: он снимает себя и при отмене, и после первого
-   * нажатия, чтобы не глушить обычные клики дальше по интерфейсу.
+   * Гасится только настоящее нажатие пользователя (`detail > 0`); программный
+   * `click()` проходит как обычно. Слушатель одноразовый и снимается при любом
+   * следующем нажатии, поэтому обычные клики дальше по интерфейсу не глушатся.
    */
   const suppressClick = (event: MouseEvent): void => {
+    stopSuppressingClick();
+    if (event.detail === 0) {
+      return;
+    }
     event.stopPropagation();
     event.preventDefault();
-    window.removeEventListener('click', suppressClick, true);
-    window.removeEventListener('pointerdown', suppressClickStart, true);
   };
 
   /** Снятие отмены нажатия, если нажатия так и не последовало. */
   const suppressClickStart = (): void => {
-    window.removeEventListener('click', suppressClick, true);
-    window.removeEventListener('pointerdown', suppressClickStart, true);
+    stopSuppressingClick();
   };
 
+  /** Снятие одноразовых слушателей отмены нажатия. */
+  function stopSuppressingClick(): void {
+    window.removeEventListener('click', suppressClick, true);
+    window.removeEventListener('pointerdown', suppressClickStart, true);
+  }
+
+  /** Отмена ближайшего нажатия сразу после отпускания или Escape. */
+  function suppressNextClick(): void {
+    stopSuppressingClick();
+    window.addEventListener('click', suppressClick, true);
+    window.addEventListener('pointerdown', suppressClickStart, true);
+  }
+
+  /** Окончание слежения: снятие слушателей, слоя отмены и оформления. */
+  const cleanup = (): void => {
+    removeDismissLayer();
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', finish);
+    window.removeEventListener('pointercancel', cancel);
+    window.removeEventListener('blur', cancel);
+    resetPageStyles();
+  };
+
+  /** Окончание переноса отпусканием указателя. */
   const finish = (event: PointerEvent): void => {
-    if (event.pointerId !== pointerId) {
+    if (done || event.pointerId !== pointerId) {
       return;
     }
+    done = true;
     const moved = started;
     cleanup();
     options.onEnd(targetId, moved);
     if (moved) {
       // `click` приходит сразу после `pointerup`, поэтому отмена ставится
       // здесь же и снимает себя первым нажатием.
-      window.addEventListener('click', suppressClick, true);
-      window.addEventListener('pointerdown', suppressClickStart, true);
+      suppressNextClick();
     }
   };
 
+  /** Отмена переноса: возврат к исходному порядку без перестановки.
+   *
+   * Escape отменяет перенос на любом шаге. Отпускание указателя после отмены не
+   * должно превращаться в нажатие по тому месту, где оказался курсор, поэтому
+   * ближайший `click` гасится.
+   */
   const cancel = (): void => {
+    if (done) {
+      return;
+    }
+    done = true;
+    const moved = started;
     cleanup();
-    options.onEnd(null, started);
+    options.onEnd(null, moved);
+    suppressNextClick();
   };
 
   const move = (event: PointerEvent): void => {
-    if (event.pointerId !== pointerId) {
+    if (done || event.pointerId !== pointerId) {
       return;
     }
     if (!started) {
@@ -137,6 +174,10 @@ export function trackPointerDrag(options: PointerDragOptions): void {
       options.onMove(next);
     }
   };
+
+  // Слой отмены ставится сразу при нажатии: сбросить перенос можно и до того,
+  // как указатель сдвинулся, — «взял вкладку и передумал».
+  const removeDismissLayer = pushDismissLayer(cancel);
 
   window.addEventListener('pointermove', move, { passive: false });
   window.addEventListener('pointerup', finish);

@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OpenBooksPanel from './OpenBooksPanel.svelte';
 import type { WorkspaceTab } from './workplace';
+import { dismissTopLayer, resetDismissLayers } from '../hotkeys/dismiss-layer';
 
 vi.mock('../reader/reader', () => ({
   openBookFile: vi.fn(),
@@ -13,6 +14,10 @@ const openExternal = vi.mocked(openBookFile);
 
 beforeEach(() => {
   openExternal.mockReset();
+});
+
+afterEach(() => {
+  resetDismissLayers();
 });
 
 /** Вкладка с заданным оформлением. */
@@ -432,6 +437,146 @@ describe('панель открытых книг: открытие книги в
     expect(base.onClose).not.toHaveBeenCalled();
     expect(base.onDuplicate).not.toHaveBeenCalled();
     expect(base.onEditAppearance).not.toHaveBeenCalled();
+  });
+});
+
+describe('панель открытых книг: живой порядок при переносе', () => {
+  /** Прямоугольник элемента с заданными границами. */
+  function rect(top: number, bottom: number): DOMRect {
+    return {
+      top,
+      bottom,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: bottom - top,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
+  }
+
+  /** Строки списка с искусственными границами: по 40px друг под другом. */
+  function mockRows() {
+    screen.getByTestId('open-books-list').getBoundingClientRect = () => rect(0, 400);
+    screen
+      .getAllByTestId('open-books-item')
+      .forEach(
+        (item, index) => (item.getBoundingClientRect = () => rect(index * 40, index * 40 + 40)),
+      );
+  }
+
+  /** Нажатие на строку с заданным идентификатором. */
+  async function pressRow(id: string) {
+    const row = screen.getAllByTestId('open-books-item').find((item) => item.dataset.tabId === id);
+    if (!row) {
+      throw new Error(`строка ${id} не найдена`);
+    }
+    const box = row.getBoundingClientRect();
+    await fireEvent.pointerDown(row, {
+      pointerId: 1,
+      button: 0,
+      clientX: 10,
+      clientY: box.top + 20,
+    });
+  }
+
+  /** Движение указателя на окно. */
+  async function movePointer(y: number) {
+    window.dispatchEvent(
+      new PointerEvent('pointermove', { pointerId: 1, clientX: 10, clientY: y }),
+    );
+  }
+
+  /** Порядок вкладок в списке по идентификаторам. */
+  function order(): string[] {
+    return screen.getAllByTestId('open-books-item').map((item) => item.dataset.tabId ?? '');
+  }
+
+  it('показывает будущий порядок и набросок до отпускания указателя', async () => {
+    // Дефект: при переносе менялась только обводка, а строки стояли на месте —
+    // что получится после отпускания, видно не было.
+    const base = handlers();
+    render(OpenBooksPanel, {
+      props: { ...base, tabs: [tab('t1'), tab('t2'), tab('t3')], activeTabId: 't1' },
+    });
+    mockRows();
+
+    await pressRow('t1');
+    await movePointer(60);
+
+    // Первая вкладка уже стоит на месте второй, а её строка — набросок.
+    expect(order()).toEqual(['t2', 't1', 't3']);
+    const draft = screen
+      .getAllByTestId('open-books-item')
+      .find((item) => item.dataset.tabId === 't1');
+    expect(draft?.className).toContain('drag-draft');
+    expect(draft?.dataset.dragging).toBe('true');
+    // Номер показывает будущее место: первая вкладка стала второй.
+    const numbers = screen.getAllByTestId('open-books-item-number').map((item) => item.textContent);
+    expect(numbers).toEqual(['1', '2', '3']);
+    // Порядок в состоянии ещё не менялся: перестановка — по отпусканию.
+    expect(base.onReorder).not.toHaveBeenCalled();
+  });
+
+  it('рисует набросок одинаково у активной и неактивной вкладки', async () => {
+    // Дефект: набросок брал заливку строки, и у выбранной вкладки сетка была
+    // контрастнее. Теперь у наброска свой тон, а заливка строки не применяется.
+    render(OpenBooksPanel, {
+      props: { ...handlers(), tabs: [tab('t1'), tab('t2')], activeTabId: 't1' },
+    });
+    mockRows();
+
+    // Переносим неактивную вторую вкладку на место активной первой.
+    await pressRow('t2');
+    await movePointer(20);
+
+    const draft = screen
+      .getAllByTestId('open-books-item')
+      .find((item) => item.dataset.tabId === 't2');
+    expect(draft?.className).toContain('drag-draft');
+    // Заливка активной и неактивной строки у наброска не применяется.
+    expect(draft?.className).not.toContain('bg-[var(--tab-active-surface)]');
+    expect(draft?.className).not.toContain('bg-[var(--tab-inactive-surface)]');
+
+    dismissTopLayer();
+  });
+
+  it('по отпусканию фиксирует показанный порядок', async () => {    const base = handlers();
+    render(OpenBooksPanel, {
+      props: { ...base, tabs: [tab('t1'), tab('t2'), tab('t3')], activeTabId: 't1' },
+    });
+    mockRows();
+
+    await pressRow('t1');
+    await movePointer(60);
+    await fireEvent.pointerUp(window, { pointerId: 1, clientX: 10, clientY: 60 });
+
+    expect(base.onReorder).toHaveBeenCalledWith('t1', 1);
+    // Наброска больше нет.
+    expect(
+      screen.getByText('Книга t1').closest('[data-testid="open-books-item"]')?.className,
+    ).not.toContain('drag-draft');
+  });
+
+  it('по Escape возвращает исходный порядок и ничего не переставляет', async () => {
+    const base = handlers();
+    render(OpenBooksPanel, {
+      props: { ...base, tabs: [tab('t1'), tab('t2'), tab('t3')], activeTabId: 't1' },
+    });
+    mockRows();
+
+    await pressRow('t1');
+    await movePointer(60);
+    expect(order()).toEqual(['t2', 't1', 't3']);
+
+    expect(dismissTopLayer()).toBe(true);
+    await fireEvent.pointerUp(window, { pointerId: 1, clientX: 10, clientY: 60 });
+
+    // Порядок вернулся, перестановки не было, отпускание ничего не выбрало.
+    expect(order()).toEqual(['t1', 't2', 't3']);
+    expect(base.onReorder).not.toHaveBeenCalled();
+    expect(base.onSelect).not.toHaveBeenCalled();
   });
 });
 

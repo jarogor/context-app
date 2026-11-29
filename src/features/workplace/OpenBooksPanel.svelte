@@ -54,6 +54,13 @@
     onDuplicate: (id: string) => void;
     /** Перемещение вкладки на новую позицию в составе рабочего места. */
     onReorder: (id: string, toIndex: number) => void;
+    /**
+     * Будущий порядок вкладок во время переноса; `null` — переноса нет.
+     *
+     * Номер на панели активной вкладки показывает то же, что уже видно в
+     * списке: результат, который получится после отпускания.
+     */
+    onPreviewOrder?: (order: readonly string[] | null) => void;
     /** Правка оформления вкладки. */
     onEditAppearance: (id: string, patch: TabAppearancePatch) => void;
     /** Добавление книги (переход в библиотеку). */
@@ -73,6 +80,7 @@
     onClose,
     onDuplicate,
     onReorder,
+    onPreviewOrder,
     onEditAppearance,
     onAddBook,
     onAddFile,
@@ -140,18 +148,63 @@
   /** Список вкладок: по нему прокручивается активная. */
   let listEl = $state<HTMLUListElement | undefined>();
 
-  /** Вкладки, отфильтрованные поиском по имени, названию книги и описанию. */
-  const visible = $derived.by(() => {
-    const needle = query.trim().toLowerCase();
+  /** Совпадает ли вкладка с поиском по имени, названию книги и описанию. */
+  function matchesQuery(tab: WorkspaceTab, needle: string): boolean {
     if (!needle) {
+      return true;
+    }
+    return (
+      tabLabel(tab).toLowerCase().includes(needle) ||
+      tab.title.toLowerCase().includes(needle) ||
+      (tab.description ?? '').toLowerCase().includes(needle)
+    );
+  }
+
+  /** Идентификатор перетаскиваемой вкладки; `null` — перетаскивания нет. */
+  let draggingId = $state<string | null>(null);
+
+  /** Идентификатор строки под указателем: место, куда встанет вкладка. */
+  let dropRowId = $state<string | null>(null);
+
+  /** Границы строк на момент начала переноса.
+   *
+   * Снимок нужен потому, что превью уже переставляет строки: если считать цель
+   * по живому расположению, она «уезжала» бы за курсором вместе с самой
+   * перетаскиваемой вкладкой.
+   */
+  let dragRows = $state<Array<{ id: string; top: number; bottom: number }>>([]);
+
+  /**
+   * Состав вкладок с учётом превью переноса.
+   *
+   * Пока вкладку держат, она уже стоит на месте, куда её опустят: порядок и
+   * нумерация показывают будущий результат, а не только текущее состояние.
+   */
+  const previewTabs = $derived.by(() => {
+    if (draggingId === null || dropRowId === null) {
       return tabs;
     }
-    return tabs.filter(
-      (tab) =>
-        tabLabel(tab).toLowerCase().includes(needle) ||
-        tab.title.toLowerCase().includes(needle) ||
-        (tab.description ?? '').toLowerCase().includes(needle),
-    );
+    const from = tabs.findIndex((tab) => tab.id === draggingId);
+    const to = tabs.findIndex((tab) => tab.id === dropRowId);
+    if (from < 0 || to < 0 || from === to) {
+      return tabs;
+    }
+    const next = [...tabs];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    return next;
+  });
+
+  /** Вкладки, отфильтрованные поиском: в порядке превью. */
+  const visible = $derived.by(() => {
+    const needle = query.trim().toLowerCase();
+    return previewTabs.filter((tab) => matchesQuery(tab, needle));
+  });
+
+  /** Сообщение наружу о будущем порядке: номер на панели сверху совпадает. */
+  $effect(() => {
+    const order = draggingId === null ? null : previewTabs.map((tab) => tab.id);
+    untrack(() => onPreviewOrder?.(order));
   });
 
   /**
@@ -197,11 +250,11 @@
 
   /** Номер вкладки в составе рабочего места (с единицы).
    *
-   * Нумерация берётся из полного состава, а не из отфильтрованного списка: иначе
-   * при поиске номера «переезжали» бы и перестали совпадать с полосой вкладок.
+   * Нумерация берётся из состава с учётом превью переноса: при поиске номера
+   * остаются местами в составе, а при переносе показывают будущий порядок.
    */
   function tabNumber(id: string): number {
-    return tabs.findIndex((tab) => tab.id === id) + 1;
+    return previewTabs.findIndex((tab) => tab.id === id) + 1;
   }
 
   /** Пункты меню вкладки.
@@ -291,12 +344,6 @@
       : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--tab-hover-surface)] hover:text-[var(--tab-active-foreground)]';
   }
 
-  /** Идентификатор перетаскиваемой вкладки; `null` — перетаскивания нет. */
-  let draggingId = $state<string | null>(null);
-
-  /** Идентификатор вкладки, на которую сейчас наведён перенос. */
-  let dropTargetId = $state<string | null>(null);
-
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
    *
    * Перенос строится на событиях указателя: нативное перетаскивание в окне
@@ -317,38 +364,58 @@
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      hitTest: (x, y) => tabAtPoint(x, y),
+      hitTest: (x, y) => rowAtPoint(x, y),
       onStart: () => {
+        dragRows = snapshotRows();
         draggingId = tab.id;
-        dropTargetId = null;
+        dropRowId = null;
       },
-      onMove: (target2) => {
-        dropTargetId = target2;
+      onMove: (rowId) => {
+        dropRowId = rowId;
       },
-      onEnd: (target2, moved) => {
+      onEnd: (rowId, moved) => {
+        const from = tabs.findIndex((item) => item.id === tab.id);
+        const to = rowId === null ? -1 : tabs.findIndex((item) => item.id === rowId);
         draggingId = null;
-        dropTargetId = null;
-        if (!moved || target2 === null || target2 === tab.id) {
+        dropRowId = null;
+        dragRows = [];
+        if (!moved || to < 0 || to === from) {
           return;
         }
-        const to = tabs.findIndex((item) => item.id === target2);
-        if (to >= 0) {
-          onReorder(tab.id, to);
-        }
+        onReorder(tab.id, to);
       },
     });
   }
 
-  /** Идентификатор вкладки под точкой экрана; `null` — точки вне строк. */
-  function tabAtPoint(x: number, y: number): string | null {
+  /** Границы строк списка на момент начала переноса. */
+  function snapshotRows(): Array<{ id: string; top: number; bottom: number }> {
+    const el = listEl;
+    if (!el) {
+      return [];
+    }
+    return Array.from(el.querySelectorAll<HTMLElement>('[data-tab-id]')).map((item) => {
+      const box = item.getBoundingClientRect();
+      return { id: item.dataset.tabId ?? '', top: box.top, bottom: box.bottom };
+    });
+  }
+
+  /** Строка, на место которой встанет перетаскиваемая вкладка; `null` — вне списка.
+   *
+   * Цель определяется по снимку границ и середине строки: вкладка встаёт туда,
+   * куда её видно опустят, — на строку под указателем, а не между строками.
+   */
+  function rowAtPoint(x: number, y: number): string | null {
     const el = listEl;
     if (!el) {
       return null;
     }
-    for (const item of Array.from(el.querySelectorAll<HTMLElement>('[data-tab-id]'))) {
-      const box = item.getBoundingClientRect();
-      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
-        return item.dataset.tabId ?? null;
+    const list = el.getBoundingClientRect();
+    if (x < list.left || x > list.right || y < list.top || y > list.bottom) {
+      return null;
+    }
+    for (const row of dragRows) {
+      if (y >= row.top && y <= row.bottom) {
+        return row.id;
       }
     }
     return null;
@@ -465,16 +532,20 @@
     data-testid="open-books-list"
   >
     {#each visible as tab (tab.id)}
+      <!--
+        Набросок переносимой строки — свой вид, а не заливка активной или
+        неактивной вкладки: иначе у выбранной строки он был бы контрастнее, и
+        один и тот же перенос выглядел бы по-разному в зависимости от места.
+      -->
       <li
-        class="relative flex shrink-0 cursor-grab flex-col overflow-hidden rounded-[var(--radius)] px-3 py-2.5 transition-[background-color,color,opacity,box-shadow] {itemFillClass(
-          tab,
-        )} {draggingId === tab.id ? 'opacity-40' : ''} {dropTargetId === tab.id &&
-        draggingId !== tab.id
-          ? 'ring-2 ring-[var(--ring)]/60'
-          : ''}"
+        class="relative flex shrink-0 cursor-grab flex-col overflow-hidden rounded-[var(--radius)] px-3 py-2.5 transition-[background-color,color,box-shadow] {draggingId ===
+        tab.id
+          ? 'drag-draft'
+          : itemFillClass(tab)}"
         data-testid="open-books-item"
         data-tab-id={tab.id}
         data-active={tab.id === activeTabId ? 'true' : 'false'}
+        data-dragging={draggingId === tab.id ? 'true' : 'false'}
         onpointerdown={(event) => startDrag(event, tab)}
       >
         <!--

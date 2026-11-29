@@ -234,6 +234,9 @@
     onRemoveWorkspace,
   }: Props = $props();
 
+  /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
+  let previewOrder = $state<readonly string[] | null>(null);
+
   const tab = $derived(
     workspace ? activeTab({ tabs: workspace.tabs, activeTabId: workspace.activeTabId }) : null,
   );
@@ -694,6 +697,7 @@
       {booksOpen}
       {notesOpen}
       {propertiesOpen}
+      {previewOrder}
       onToggleFocus={onToggleFocus}
       onToggleBooks={onToggleBooks}
       onToggleNotes={onToggleNotes}
@@ -719,6 +723,7 @@
             onClose={onCloseTab}
             onDuplicate={onDuplicateTab}
             onReorder={onReorderTab}
+            onPreviewOrder={(order) => (previewOrder = order)}
             onEditAppearance={onEditTabAppearance}
             onClosePanel={onToggleBooks}
           />

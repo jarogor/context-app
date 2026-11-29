@@ -441,6 +441,57 @@ test('перетаскивание в списке меняет порядок �
   await expect(page.locator('html')).not.toHaveAttribute('data-dragging');
 });
 
+test('перенос показывает будущий порядок, набросок и отменяется по Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await addBook(page, 'Демо-книга');
+  await duplicateActive(page, 2);
+
+  const panel = booksPanel(page);
+  const items = panel.getByTestId('open-books-item');
+  const before = await items.evaluateAll((els) =>
+    els.map((element) => (element as HTMLElement).dataset.tabId),
+  );
+
+  const from = await items.nth(0).boundingBox();
+  const to = await items.nth(2).boundingBox();
+  if (!from || !to) {
+    throw new Error('строки не найдены');
+  }
+
+  await page.mouse.move(from.x + 40, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 40, to.y + 20, { steps: 12 });
+
+  // Курсор показывает направление перестановки: список вертикальный, верх-низ.
+  await expect(page.locator('html')).toHaveCSS('cursor', 'ns-resize');
+
+  // Порядок уже новый — до отпускания, а не после: видно, что получится.
+  await expect
+    .poll(async () =>
+      items.evaluateAll((els) => els.map((element) => (element as HTMLElement).dataset.tabId)),
+    )
+    .toEqual([before[1], before[2], before[0]]);
+
+  // Перетаскиваемая вкладка — набросок: штриховка и тише обычной строки.
+  const draft = panel.locator('[data-dragging="true"]');
+  await expect(draft).toHaveCount(1);
+  await expect(draft).toHaveClass(/drag-draft/);
+  // Номер на панели активной вкладки показывает то же будущее место, что список.
+  await expect(page.getByTestId('workplace-tab-number')).toHaveText('2');
+
+  // Escape возвращает прежний порядок и не переставляет вкладку.
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect
+    .poll(async () =>
+      items.evaluateAll((els) => els.map((element) => (element as HTMLElement).dataset.tabId)),
+    )
+    .toEqual(before);
+  await expect(panel.locator('[data-dragging="true"]')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-dragging');
+});
+
 test('перестановка вкладок не перезагружает книги', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');

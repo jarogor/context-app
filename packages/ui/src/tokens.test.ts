@@ -23,6 +23,32 @@ describe('токены оформления', () => {
     expect(panel?.[1]).not.toContain('color-mix');
   });
 
+  it('держит обводку наброска светлой в светлой стороне темы', () => {
+    // Дефект: обводка бралась долей цвета текста — серое на сером, и на светлой
+    // стороне её почти не было видно. Здесь светло-серая ступень: заметнее
+    // поверхности наброска, но по-прежнему светлая, а не чёрный пунктир.
+    const light = tokens.match(/--drag-draft-line:\s*([^;]+);/);
+    expect(light?.[1].trim()).toBe('#ffffff');
+
+    // Тёмная сторона остаётся как была: доля цвета текста.
+    const dark = tokens.match(
+      /:root\[data-theme='dark'\]\s*\{[\s\S]*?--drag-draft-line:\s*([^;]+);/,
+    );
+    expect(dark?.[1]).toContain('var(--foreground) 26%');
+  });
+
+  it('ставит набросок переноса между активной и неактивной строкой', () => {
+    // Дефект: набросок брал фон панели. В светлой стороне темы он темнее обеих
+    // ступеней строки, и перетаскиваемая вкладка выглядела грязным тёмным
+    // пятном, а в тёмной — наоборот, светлее. Середина между ступенями даёт
+    // одинаковую роль в обеих сторонах.
+    const surface = tokens.match(/--drag-draft-surface:\s*([^;]+);/);
+    expect(surface).toBeTruthy();
+    expect(surface?.[1]).toContain('var(--tab-active-surface)');
+    expect(surface?.[1]).toContain('var(--tab-inactive-surface)');
+    expect(surface?.[1]).not.toContain('var(--panel)');
+  });
+
   it('объявляет единый набор теней и выводит его в утилиты', () => {
     expect(tokens).toContain('--elevation-raised:');
     expect(tokens).toContain('--elevation-overlay:');
