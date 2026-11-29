@@ -1,7 +1,6 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { cn } from '@context/ui';
-  import { Icon, type IconName, type ResolvedTheme } from '@context/ui';
+  import { Button, cn, Icon, type IconName, type ResolvedTheme } from '@context/ui';
   import logoMarkup from './context-logo.svg?raw';
   import SectionNav from './SectionNav.svelte';
 
@@ -177,13 +176,15 @@
         <span class="min-w-0 truncate role-subtitle">{t('app.settings.short')}</span>
       {/if}
     </button>
-    <button
-      type="button"
-      class="{buttonClass} text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+    <Button
+      variant="panel"
+      class="h-9 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 px-2 [font-family:inherit] pointer-coarse:h-11 {collapsed
+        ? 'justify-center'
+        : 'justify-start'}"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
-      aria-label={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
-      aria-expanded={!collapsed}
-      data-testid="nav-collapse"
+      ariaLabel={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
+      ariaExpanded={!collapsed}
+      testId="nav-collapse"
       onclick={onToggleCollapsed}
     >
       <Icon
@@ -193,6 +194,6 @@
       {#if !collapsed}
         <span class="min-w-0 truncate role-subtitle">{t('app.sideNav.collapse')}</span>
       {/if}
-    </button>
+    </Button>
   </div>
 </aside>

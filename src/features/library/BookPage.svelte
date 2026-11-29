@@ -407,8 +407,9 @@
     class="flex flex-none flex-wrap items-center gap-2 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:px-6"
   >
     <Button
-      variant="secondary"
+      variant="panel"
       size="sm"
+      class="-my-2.5 -ml-4 h-auto self-stretch px-4 tablet:-ml-6 tablet:px-6"
       ariaLabel={t('app.library.book.back')}
       onclick={onClose}
     >

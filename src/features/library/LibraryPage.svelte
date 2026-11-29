@@ -675,14 +675,15 @@
         data-testid="library-controls"
       >
         <Button
-          variant="secondary"
+          variant="panel"
+          size="sm"
           testId="library-choose-top"
+          title={t('app.library.libraries.toList')}
           ariaLabel={t('app.library.libraries.toList')}
-          class="hidden large-tablet:inline-flex"
+          class="hidden h-auto self-stretch px-4 -my-2.5 large-tablet:-ml-6 large-tablet:inline-flex large-tablet:px-6"
           onclick={() => onChooseLibrary?.()}
         >
           <Icon name="chevron-left" />
-          {t('app.library.libraries.toList')}
         </Button>
 
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -952,7 +953,7 @@
     -->
     {#if librarySelected}
       <nav
-        class="flex flex-none items-center gap-2 overflow-hidden bg-[var(--app-bar-strip)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6 {totalPages >
+        class="flex min-h-[var(--app-bar-height-wide)] flex-none items-center gap-2 overflow-hidden bg-[var(--app-bar-strip)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6 {totalPages >
  1
  ? ''
  : 'large-tablet:hidden'}"
@@ -960,11 +961,11 @@
         data-testid="library-pagination"
       >
         <Button
-          variant="secondary"
+          variant="panel"
           size="sm"
           testId="library-choose"
           ariaLabel={t('app.library.libraries.toList')}
-          class="large-tablet:hidden"
+          class="-my-2 -ml-4 h-auto self-stretch px-4 large-tablet:hidden tablet:-ml-6 tablet:px-6"
           onclick={() => onChooseLibrary?.()}
         >
           <Icon name="chevron-left" />

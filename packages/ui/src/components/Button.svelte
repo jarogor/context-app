@@ -8,6 +8,17 @@
  * вспомогательное внутри плотных панелей. Опасные действия выделены отдельно.
  * На указателе-пальце (`pointer: coarse`) размеры поднимаются до сенсорной
  * цели (`pointer-coarse:min-h-11` = 44px).
+ *
+ * `panel` — клавиша панели: действие, принадлежащее самой полосе, а не её
+ * содержимому (свернуть меню, вернуться к списку). В покое у неё нет ни
+ * заливки, ни тени, ни обводки, ни скругления — только подпись и значок, поэтому
+ * она читается частью полосы. Наведение и нажатие подсвечивают её долей
+ * основного цвета текста в фоне полосы (`--panel-key-*`): на светлой стороне
+ * полоса темнеет, на тёмной светлеет. Подсветка не спорит с формой полосы, а
+ * показывает её участок — поэтому клавиша раскладывается по полосе без полей
+ * (`self-stretch`, отступы родителя снимаются на месте использования), а не
+ * висит плашкой внутри неё. Начертание тише обычной кнопки — без полужирности и
+ * на ступень приглушённее цветом, — но подпись различима.
  */
  export const buttonVariants = tv({
  base: 'focus-visible:ring-ring/35 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius)] text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow,transform] outline-none focus-visible:ring-[3px] active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0 [&_svg]:pointer-events-none [&_svg]:shrink-0',
@@ -20,6 +31,8 @@
  danger: 'bg-destructive text-destructive-foreground hover:brightness-110',
  'ghost-danger':
  'text-destructive hover:bg-destructive-soft ',
+ panel:
+ 'rounded-none bg-transparent font-normal text-[var(--muted-foreground)] shadow-none hover:bg-[var(--panel-key-hover)] hover:text-[var(--foreground)] active:translate-y-0 active:bg-[var(--panel-key-active)]',
  },
  size: {
  md: 'h-9 px-4 py-2 pointer-coarse:min-h-11',
@@ -43,7 +56,7 @@
 
  interface Props {
  /** Вариант оформления. */
- variant?: 'primary'| 'secondary'| 'ghost'| 'danger'| 'ghost-danger';
+ variant?: 'primary'| 'secondary'| 'ghost'| 'danger'| 'ghost-danger'| 'panel';
  /** Размер кнопки. */
  size?: 'md'| 'sm'| 'icon';
  /** Тип кнопки. */
@@ -62,6 +75,8 @@
  ariaPressed?: boolean;
  /** Признак текущего элемента набора (`aria-current`). */
  ariaCurrent?: 'page';
+ /** Раскрытие связанной области (`aria-expanded`). */
+ ariaExpanded?: boolean;
  /** Обработчик нажатия. */
  onclick?: (event: MouseEvent) => void;
  /** Содержимое кнопки. */
@@ -79,6 +94,7 @@
  testId,
  ariaPressed,
  ariaCurrent,
+ ariaExpanded,
  onclick,
  children,
  }: Props = $props();
@@ -91,6 +107,7 @@
  aria-label={ariaLabel}
  aria-pressed={ariaPressed}
  aria-current={ariaCurrent}
+ aria-expanded={ariaExpanded}
  data-testid={testId}
  {onclick}
  class={cn(buttonVariants({ variant, size }), className)}

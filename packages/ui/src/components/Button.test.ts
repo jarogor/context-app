@@ -28,4 +28,23 @@ describe('Button', () => {
     expect(classes).toContain('text-destructive');
     expect(classes).not.toContain('border');
   });
+
+  it('кладёт клавишу панели в полосу без заливки, тени и полужирности', () => {
+    // Клавиша принадлежит самой полосе, поэтому в покое у неё нет ни заливки,
+    // ни тени, ни обводки: только подпись и значок. Иначе она спорила бы с
+    // содержимым полосы, как обычная кнопка.
+    const children = createRawSnippet(() => ({ render: () => '<svg></svg>' }));
+
+    render(Button, { props: { variant: 'panel', children } });
+
+    const classes = screen.getByRole('button').className;
+    expect(classes).toContain('bg-transparent');
+    expect(classes).toContain('font-normal');
+    expect(classes).not.toContain('border');
+    expect(classes).not.toContain('font-medium');
+    // Подсветка — доля основного цвета текста в фоне полосы, а не готовая
+    // ступень палитры: иначе в тёмных наборах шаг почти не виден.
+    expect(classes).toContain('hover:bg-[var(--panel-key-hover)]');
+    expect(classes).toContain('active:bg-[var(--panel-key-active)]');
+  });
 });
