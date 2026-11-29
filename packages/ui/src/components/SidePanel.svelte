@@ -100,8 +100,14 @@
   data-testid={testId}
   style="padding-left: var(--safe-left); padding-right: var(--safe-right);"
 >
+  <!--
+    Шапка одной высоты у всех панелей: панели с кнопками и панели с одной
+    подписью стоят на одной линии, и переход между вкладками, заметками,
+    свойствами и поиском не поднимает и не опускает содержимое.
+  -->
   <div
-    class="flex flex-wrap items-center gap-2 px-3 py-2.5"
+    class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-3"
+    data-testid="side-panel-header"
   >
     {#if onClose && showClose}
       <span class="flex large-tablet:hidden">
@@ -122,7 +128,7 @@
       {@render badge()}
     {/if}
     {#if headerActions}
-      <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+      <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-2">
         {@render headerActions()}
       </div>
     {/if}

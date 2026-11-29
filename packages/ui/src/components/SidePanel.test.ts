@@ -34,6 +34,17 @@ describe('SidePanel', () => {
     expect(screen.getByTestId('panel').className).toContain('bg-[var(--panel)]');
   });
 
+  it('держит шапку одной высоты у всех панелей', () => {
+    // Панель вкладок несёт в шапке кнопки, остальные — только подпись. Высота
+    // шапки задана токеном, а не отступами содержимого: иначе шапка с кнопками
+    // была бы выше и содержимое панелей стояло бы на разных уровнях.
+    render(SidePanel, { props: { title: 'Панель', testId: 'panel' } });
+
+    const header = screen.getByTestId('side-panel-header');
+    expect(header.className).toContain('h-[var(--panel-header-height)]');
+    expect(header.className).toContain('flex-nowrap');
+  });
+
   it('показывает поиск только при наличии', () => {
     render(SidePanel, { props: { title: 'Панель', search: text('поиск') } });
 

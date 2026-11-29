@@ -745,6 +745,45 @@ test('панель стоит рядом с книгой при любом ра�
   }
 });
 
+test('шапка одной высоты у всех панелей рабочего места', async ({ page }) => {
+  // Панели вкладок, заметок, свойств и поиска — один каркас: шапка с заголовком
+  // одной высоты, под ней поле, ниже список. Панель вкладок несёт в шапке
+  // кнопки, остальные — только подпись, и именно из-за них высоты разъезжались.
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await addBook(page, 'Демо-книга');
+
+  const heights: Record<string, number> = {};
+
+  async function headerHeight(testId: string) {
+    const panel = page.getByTestId(testId);
+    await expect(panel).toBeVisible();
+    const box = await panel.getByTestId('side-panel-header').boundingBox();
+    if (!box) {
+      throw new Error(`у панели ${testId} нет шапки`);
+    }
+    return box.height;
+  }
+
+  heights.books = await headerHeight('open-books-panel');
+  await hideBooksPanel(page);
+
+  await page.getByTestId('workplace-notes-toggle').click();
+  heights.notes = await headerHeight('notes-panel');
+  await page.getByTestId('workplace-notes-toggle').click();
+
+  await page.getByTestId('workplace-properties-toggle').click();
+  heights.properties = await headerHeight('properties-panel');
+  await page.getByTestId('workplace-properties-toggle').click();
+
+  await page.getByTestId('reader-search-toggle').click();
+  heights.search = await headerHeight('search-panel');
+
+  for (const [name, height] of Object.entries(heights)) {
+    expect(Math.abs(height - heights.books), `шапка панели ${name}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('панели заметок и открытых книг взаимоисключающие', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
