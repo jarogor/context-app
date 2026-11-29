@@ -231,9 +231,9 @@
     var(--tab-inactive-surface)
   );
   --drag-draft-fill: color-mix(in oklab, var(--foreground) 4%, transparent);
-  /* Обводка наброска в светлой стороне — светлая, почти белая. Тёмная сторона
-   * задаёт свою (см. блок тёмной темы). */
-  --drag-draft-line: #ffffff;
+  /* Обводка наброска — доля цвета текста. Сторона темы подставляется сама: на
+   * светлом фоне она тёмная, на тёмном — светлая. */
+  --drag-draft-line: color-mix(in oklab, var(--foreground) 26%, transparent);
   --drag-draft-ink: var(--muted-foreground);
 
   /* Всплывающий слой (меню, диалог, список выбора) отделяется от подложки
@@ -428,9 +428,6 @@
   --app-bar-strip: #24221e;
   --foreground: #ede7df;
   --card: #36322c;
-  /* Обводка наброска на тёмной стороне — доля цвета текста: она светлее самой
-   * поверхности наброска и остаётся заметной. */
-  --drag-draft-line: color-mix(in oklab, var(--foreground) 26%, transparent);
   --card-foreground: #ede7df;
   --popover: #36322c;
   --popover-foreground: #ede7df;
@@ -983,7 +980,7 @@
   );
   background-color: var(--drag-draft-surface);
   color: var(--drag-draft-ink);
-  outline: 1px dashed var(--drag-draft-line);
+  outline: 2px dashed var(--drag-draft-line);
   outline-offset: -1px;
 }
 
