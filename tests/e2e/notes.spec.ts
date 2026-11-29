@@ -67,7 +67,7 @@ async function addBook(page: import('@playwright/test').Page, title: string) {
     .first()
     .click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }

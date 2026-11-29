@@ -815,7 +815,7 @@
     показывает её сведения; книги открываются нажатием на название в панели.
   -->
   <div
-    class="grid min-w-0 gap-4 large-tablet:h-full large-tablet:min-h-0 large-tablet:flex-1 large-tablet:grid-cols-[22rem_minmax(0,1fr)] large-tablet:items-start large-tablet:gap-6 desktop:grid-cols-[26rem_minmax(0,1fr)]"
+    class="grid min-w-0 gap-4 large-tablet:grid-cols-[22rem_minmax(0,1fr)] large-tablet:items-start large-tablet:gap-6 desktop:grid-cols-[26rem_minmax(0,1fr)]"
   >
     <!-- Панель стоит на месте всегда: без загруженной библиотеки она объясняет,
          что та не загружена, а не исчезает, сдвигая список. Высота карточки —
@@ -861,7 +861,7 @@
           названия, а текст занимает оставшуюся ширину и не обрезается.
         -->
         <div
-          class="relative flex w-full items-start gap-2 bg-[var(--row-fill-selected,var(--card))] py-4 pr-4 pl-4 transition-colors hover:bg-[var(--row-fill-hover,var(--surface-hover))]"
+          class="relative flex w-full items-start gap-2 rounded-t-[var(--radius)] bg-[var(--row-fill-selected,var(--card))] py-4 pr-4 pl-4 transition-colors hover:bg-[var(--row-fill-hover,var(--surface-hover))]"
         >
           <button
             type="button"
@@ -999,7 +999,7 @@
       содержимое, поэтому переключение вида не меняет данные, а только подачу.
     -->
     <div
-      class="flex min-w-0 flex-col large-tablet:h-full large-tablet:min-h-0 large-tablet:overflow-y-auto"
+      class="flex min-w-0 flex-col"
       data-testid="libraries-view"
     >
       {#if filtered.length === 0}

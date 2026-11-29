@@ -29,8 +29,6 @@
     openError: string | null;
     /** Имя текущего рабочего места; null — место ещё не выбрано. */
     targetWorkspaceName?: string | null;
-    /** Возврат к списку книг. */
-    onClose: () => void;
     /** Открытие папки с файлом книги. */
     onOpenFolder: () => void;
     /** Сохранение правок свойств книги. */
@@ -55,7 +53,6 @@
     openingFormat,
     openError,
     targetWorkspaceName = null,
-    onClose,
     onOpenFolder,
     onSaveProperties,
     onResetProperties,
@@ -399,23 +396,14 @@
 
 <div class="@container flex min-h-0 min-w-0 flex-1 flex-col" data-testid="book-page">
   <!--
-    Шапка страницы книги: возврат к списку, сброс правок и переключатель режима
-    правки. Правка идёт по месту и по одному полю, поэтому здесь только режим,
-    а не форма: страница остаётся той же, меняются лишь значения.
+    Шапка страницы книги: возврат к списку стоит в верхней панели приложения,
+    здесь остаются сброс правок и переключатель режима правки. Правка идёт по
+    месту и по одному полю, поэтому здесь только режим, а не форма: страница
+    остаётся той же, меняются лишь значения.
   -->
   <header
     class="flex flex-none flex-wrap items-center gap-2 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:px-6"
   >
-    <Button
-      variant="panel"
-      size="sm"
-      class="-my-2.5 -ml-4 h-auto self-stretch px-4 tablet:-ml-6 tablet:px-6"
-      ariaLabel={t('app.library.book.back')}
-      onclick={onClose}
-    >
-      <Icon name="chevron-left" />
-      {t('app.library.book.back')}
-    </Button>
     <div class="ml-auto flex flex-wrap items-center gap-2">
       {#if editing && hasOverrides}
         <Button variant="ghost" size="sm" testId="book-edit-reset" onclick={resetToFile}>

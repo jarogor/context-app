@@ -46,7 +46,7 @@ async function openBook(page: Page) {
   }
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }
@@ -125,7 +125,7 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
   }
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }

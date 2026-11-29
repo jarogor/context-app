@@ -260,6 +260,9 @@
   /** Активная библиотека для шапки. */
   let activeLibrary: ActiveLibrary | null = $state(untrack(() => initialLibrary));
 
+  /** Название книги, открытой на странице книги внутри библиотеки. */
+  let libraryBookTitle: string | null = $state(null);
+
   /** Виден ли вид выбора источников внутри раздела «Библиотека».
    *
    * Показывается, когда библиотека ещё не открыта или пользователь запросил его
@@ -439,7 +442,7 @@
   let repointTabId: string | null = $state(null);
 
   /** Ссылка на страницу библиотеки: уход в другой раздел сбрасывает открытую книгу. */
-  let libraryPage: { resetBook: () => void } | undefined = $state();
+  let libraryPage: { resetBook: () => void; closeBook: () => void } | undefined = $state();
 
   /** Видна ли область рабочего места (с учётом модальных разделов). */
   const workspaceVisible = $derived(workspaceOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
@@ -458,20 +461,14 @@
   /** Виден ли раздел «Заметки» (с учётом модальных разделов). */
   const notesLibraryVisible = $derived(notesLibraryOpen && !settingsOpen && !librariesOpen);
 
-  /** Название текущего раздела в верхней панели.
-   *
-   * Библиотек две страницы: список библиотек называет раздел во множественном
-   * числе, страница книг выбранной библиотеки — в единственном.
-   */
+  /** Название текущего раздела в верхней панели. */
   const sectionTitle = $derived(
     settingsOpen
       ? settingsSection === 'system'
         ? t('app.settings.updates')
         : t('app.settings')
       : librariesOpen
-        ? librarySourcesOpen
-          ? t('app.section.library')
-          : t('app.section.library.one')
+        ? t('app.section.library')
         : notesLibraryOpen
           ? t('app.section.notes')
           : t('app.section.workspace'),
@@ -481,18 +478,40 @@
    * Навигационный текст шапки: где находится пользователь и что выбрано.
    *
    * Раздел показывается сам по себе, а конкретный выбор — его именем: открытое
-   * рабочее место или открытая библиотека (как «Рабочее место · имя»). Шапка —
-   * единственное место, где это видно. Имя выборки отделяется от раздела, чтобы
-   * шапка рисовала его начертанием, а не сливала с названием раздела.
+   * рабочее место или открытая библиотека. На странице книги выбор уточняется
+   * названием книги. Шапка — единственное место, где это видно.
    */
   const appContext = $derived.by(() => {
     if (workspaceVisible && !workspaceListMode && workspace) {
-      return { section: sectionTitle, selection: workspace.name };
+      // «Рабочее место» — раздел, поэтому на узком окне остаётся только имя.
+      return {
+        section: sectionTitle,
+        selection: workspace.name,
+        detail: null,
+        sectionIsContext: true,
+      };
     }
-    if (librariesVisible && activeLibrary?.path) {
-      return { section: sectionTitle, selection: lastSegment(activeLibrary.path) };
+    if (librariesVisible) {
+      // Список библиотек называется разделом. Страница книг и страница книги
+      // называются именем библиотеки: раздел там уже показан выше.
+      if (librarySourcesOpen) {
+        // Список библиотек — раздел; активная библиотека рядом с ним, чтобы
+        // было видно, какая из списка загружена.
+        return {
+          section: sectionTitle,
+          selection: activeLibrary?.path ? lastSegment(activeLibrary.path) : null,
+          detail: null,
+          sectionIsContext: true,
+        };
+      }
+      return {
+        section: activeLibrary?.path ? lastSegment(activeLibrary.path) : sectionTitle,
+        selection: libraryBookTitle,
+        detail: null,
+        sectionIsContext: false,
+      };
     }
-    return { section: sectionTitle, selection: null };
+    return { section: sectionTitle, selection: null, detail: null, sectionIsContext: true };
   });
 
   /**
@@ -1493,8 +1512,41 @@
     <AppBar
       section={appContext.section}
       selection={appContext.selection}
+      detail={appContext.detail}
+      sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
-    />
+    >
+      {#snippet leading()}
+        <!--
+          Возврат раздела стоит в шапке: она называет место, и здесь же находится
+          выход на уровень выше. Из страницы книги — к её библиотеке, из книг
+          библиотеки — к списку библиотек.
+        -->
+        {#if librariesVisible && libraryBookTitle}
+          <Button
+            variant="panel"
+            class="h-auto self-stretch px-3 tablet:px-6"
+            title={t('app.library.book.back')}
+            ariaLabel={t('app.library.book.back')}
+            testId="library-book-back"
+            onclick={() => libraryPage?.closeBook()}
+          >
+            <Icon name="chevron-left" />
+          </Button>
+        {:else if librariesVisible && activeLibrary?.path && !librarySourcesOpen}
+          <Button
+            variant="panel"
+            class="h-auto self-stretch px-3 tablet:px-6"
+            title={t('app.library.libraries.toList')}
+            ariaLabel={t('app.library.libraries.toList')}
+            testId="library-choose"
+            onclick={openLibrariesList}
+          >
+            <Icon name="chevron-left" />
+          </Button>
+        {/if}
+      {/snippet}
+    </AppBar>
   {/if}
 
   <div class="relative flex min-h-0 flex-1">
@@ -1590,7 +1642,7 @@
             visible={librariesVisible && !librarySourcesOpen}
             targetWorkspaceName={workspace?.name ?? null}
             onOpenInWorkplace={openBookInWorkspace}
-            onChooseLibrary={openLibrariesList}
+            onBookChange={(title) => (libraryBookTitle = title)}
           />
         </div>
         <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librarySourcesOpen}>

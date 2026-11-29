@@ -113,7 +113,7 @@ async function addBook(page: import('@playwright/test').Page) {
   await openCurrentWorkspace(page);
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }
@@ -135,7 +135,8 @@ test('уход в «Библиотеки» и возврат не перечит
 
   // Уходим в раздел «Библиотека» и возвращаемся кнопкой рабочего места.
   await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('app-context')).toContainText('Библиотека', { timeout: 10000 });
+  // Шапка называет открытую библиотеку её именем.
+  await expect(page.getByTestId('app-context')).toContainText('demo-library', { timeout: 10000 });
   await page.getByRole('button', { name: 'Рабочее место', exact: true }).click();
 
   // Возврат показывает список рабочих мест, а вкладки остаются смонтированными.

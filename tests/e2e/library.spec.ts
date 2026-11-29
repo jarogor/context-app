@@ -58,58 +58,124 @@ test('поиск фильтрует список и показывает пус�
   await expect(library.getByTestId('library-empty')).toBeVisible();
 });
 
-test('шапка показывает имя открытой библиотеки', async ({ page }) => {
+test('шапка называет активную библиотеку на её странице', async ({ page }) => {
   await page.goto('/');
   await showLibraryBookList(page);
 
-  // Навигационный текст в шапке: раздел и имя открытой библиотеки.
-  await expect(page.getByTestId('app-context')).toContainText('Библиотека · demo-library');
+  // Страница книг называется именем библиотеки: раздел там уже показан.
+  await expect(page.getByTestId('app-context')).toHaveText('demo-library');
 });
 
-test('возврат к библиотекам стоит в нижней полосе с подписью на всех режимах', async ({
-  page,
-}) => {
-  // Клавиша возврата живёт в нижней полосе рядом с постраничностью: сверху
-  // полоса управления занята фильтрами и поиском. Подпись нужна всегда —
-  // стрелка без слова в полосе постраничности читалась бы как листание.
+test('возврат раздела стоит в шапке: к списку библиотек и к списку книг', async ({ page }) => {
+  // Возврат — действие над разделом, поэтому он стоит в шапке рядом с её
+  // названием: сверху всегда есть выход на уровень выше, а полосы содержимого
+  // остаются для содержимого.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
-    const key = page.getByTestId('library-choose');
-    await expect(key).toBeVisible();
-    await expect(key).toContainText('Библиотеки');
-    await expect(key).toHaveAttribute('aria-label', 'Библиотеки');
-    // Верхней клавиши больше нет: вход к списку один.
-    await expect(page.getByTestId('library-choose-top')).toHaveCount(0);
-    await expect(page.getByTestId('library-pagination')).toBeVisible();
+    const toLibraries = page.getByTestId('library-choose');
+    await expect(toLibraries).toBeVisible();
+    // У клавиши только стрелка: название — в подсказке, чтобы не занимать
+    // полосу шапки повторением названия библиотеки.
+    await expect(toLibraries).toHaveText('');
+    await expect(toLibraries).toHaveAttribute('title', 'Библиотеки');
+    await expect(toLibraries).toHaveAttribute('aria-label', 'Библиотеки');
+    // Клавиша принадлежит шапке и стоит её участком.
+    expect(await page.getByTestId('app-bar').getByTestId('library-choose').count()).toBe(1);
+
+    // В полосе постраничности возврата нет: там только листание.
+    await expect(page.getByTestId('library-pagination').getByTestId('library-choose')).toHaveCount(
+      0,
+    );
+
+    // Страница книги: возврат ведёт к книгам библиотеки, название в шапке
+    // называет и библиотеку, и книгу.
+    await page.locator('main').getByRole('button', { name: /Демо-книга/ }).first().click();
+    await expect(page.getByTestId('book-page')).toBeVisible();
+
+    const back = page.getByTestId('library-book-back');
+    await expect(back).toBeVisible();
+    await expect(back).toHaveText('');
+    await expect(back).toHaveAttribute('title', 'К списку книг');
+    expect(await page.getByTestId('app-bar').getByTestId('library-book-back').count()).toBe(1);
+    await expect(page.getByTestId('app-context')).toContainText('demo-library');
+    await expect(page.getByTestId('app-context')).toContainText('Демо-книга');
+    await expect(page.getByTestId('app-context')).not.toContainText('Библиотека');
+
+    await back.click();
+    await expect(page.getByTestId('book-page')).toHaveCount(0);
+    await expect(page.getByTestId('app-context')).not.toContainText('Демо-книга');
   }
 });
 
-test('клавиша возврата стоит вплотную к краю полосы, как «К списку книг»', async ({ page }) => {
-  // Поля полосы снимаются отрицательным отступом клавиши. Если отступ не
-  // совпадает с полем полосы, клавиша отходит от края и выглядит сбоку от
-  // полосы, а не её участком. Ширины взяты по режимам: планшет, крупный
-  // планшет, десктоп.
-  for (const width of [900, 1100, 1400]) {
+test('содержимое раздела не прижимается к нижнему краю окна', async ({ page }) => {
+  // Отступ снизу принадлежит странице, а не карточке: прокрутка одна — страницы,
+  // и после прокрутки до упора содержимое остаётся на расстоянии от края окна.
+  // Внутренняя прокрутка карточки отнимала бы этот отступ и оставляла его внутри.
+  await page.setViewportSize({ width: 1400, height: 380 });
+  await page.goto('/');
+  await showLibraryBookList(page);
+  await page.getByTestId('library-choose').click();
+  await page.getByTestId('library-card').waitFor();
+  // Ждём, когда колонки отрисуются: до этого прокручивать нечего.
+  await expect(page.getByTestId('libraries-grid').or(page.getByTestId('libraries-view'))).toBeVisible();
+
+  // Прокрутка до упора — так же, как это делает пользователь колесом.
+  await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="library-card"]') as HTMLElement;
+    const scroller = card.closest('.overflow-y-auto') as HTMLElement;
+    scroller.scrollTop = scroller.scrollHeight;
+  });
+
+  const result = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="library-card"]') as HTMLElement;
+    const scroller = card.closest('.overflow-y-auto') as HTMLElement;
+    const cardBox = card.getBoundingClientRect();
+    const scrollerBox = scroller.getBoundingClientRect();
+    return {
+      gap: Math.round(scrollerBox.bottom - cardBox.bottom),
+      cardOwnScroll: getComputedStyle(card.parentElement as HTMLElement).overflowY,
+      scrollTop: Math.round(scroller.scrollTop),
+    };
+  });
+
+  expect(result.scrollTop, 'страница прокручивается').toBeGreaterThan(0);
+  expect(result.gap, 'низ содержимого не у края окна').toBeGreaterThanOrEqual(16);
+  // Прокрутка одна: карточка не прокручивается сама.
+  expect(result.cardOwnScroll).not.toBe('auto');
+});
+
+test('клавиша возврата в шапке стоит вплотную к своему месту', async ({ page }) => {
+  // Клавиша занимает слот возврата целиком и во всю высоту шапки: она читается
+  // участком панели, а не плашкой внутри неё. Ширины взяты по режимам: на узком
+  // окне в шапке есть знак приложения, и клавиша стоит за ним; на широком —
+  // у самого края шапки.
+  for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
     const result = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="library-choose"]') as HTMLElement;
-      const strip = document.querySelector('[data-testid="library-pagination"]') as HTMLElement;
+      const slot = document.querySelector('[data-testid="app-bar-leading"]') as HTMLElement;
+      const bar = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
       const box = el.getBoundingClientRect();
-      const stripBox = strip.getBoundingClientRect();
+      const slotBox = slot.getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
       return {
-        indent: Math.round(box.x - stripBox.x),
+        slotIndent: Math.round(box.x - slotBox.x),
+        barIndent: Math.round(box.x - barBox.x),
         height: Math.round(box.height),
-        stripHeight: Math.round(stripBox.height),
+        barHeight: Math.round(barBox.height),
       };
     });
 
-    expect(result.indent, `окно ${width}: клавиша прижата к краю полосы`).toBe(0);
-    expect(result.height, `окно ${width}: клавиша во всю высоту полосы`).toBe(result.stripHeight);
+    expect(result.slotIndent, `окно ${width}: клавиша занимает слот возврата`).toBe(0);
+    expect(result.height, `окно ${width}: клавиша во всю высоту шапки`).toBe(result.barHeight);
+    if (width >= 1024) {
+      expect(result.barIndent, `окно ${width}: клавиша у края шапки`).toBe(0);
+    }
   }
 });

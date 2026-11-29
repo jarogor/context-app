@@ -131,7 +131,7 @@ export async function addBookToWorkspace(page: Page, title: string | RegExp) {
     .first()
     .click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }

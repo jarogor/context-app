@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
   import logoMarkup from './context-logo.svg?raw';
 
@@ -17,15 +18,34 @@
     section: string;
     /** Имя выбранного объекта раздела (рабочее место, библиотека), либо `null`. */
     selection: string | null;
+    /** Уточнение выбора после его имени (открытая книга), либо `null`. */
+    detail?: string | null;
+    /**
+     * Первая часть — название раздела, а не имя выбранного объекта. На узком
+     * окне раздел не нужен (его показывают иконки меню), а имя библиотеки нужно
+     * и там: оно уточняет открытую книгу.
+     */
+    sectionIsContext?: boolean;
     /** Узкое окно: шапка несёт знак приложения и подписи. */
     mobile: boolean;
+    /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
+    leading?: Snippet;
   }
 
-  let { section, selection, mobile }: Props = $props();
+  let {
+    section,
+    selection,
+    detail = null,
+    sectionIsContext = true,
+    mobile,
+    leading,
+  }: Props = $props();
 
   /** Подсказка навигационного текста: полный путь к выбранному объекту. */
   const contextTitle = $derived(
-    selection ? `${section}${t('app.context.separator')}${selection}` : section,
+    selection
+      ? `${section}${t('app.context.separator')}${selection}${detail ? `${t('app.context.separator')}${detail}` : ''}`
+      : section,
   );
 </script>
 
@@ -57,20 +77,33 @@
     </span>
   {/if}
   <!--
+    Кнопка возврата раздела. Стоит перед названием вровень с левым краем
+    шапки: возврат — действие над разделом, поэтому он стоит там же, где
+    называется раздел, а не в полосе управления содержимого. На узком окне
+    кнопка остаётся: без неё к списку из книги не выйти.
+  -->
+  {#if leading}
+    <span class="-ml-3 flex shrink-0 items-stretch self-stretch tablet:-ml-6" data-testid="app-bar-leading">
+      {@render leading()}
+    </span>
+  {/if}
+  <!--
     Навигационный текст. На узком окне (телефон, планшет) остаётся только имя
     выбранного объекта: название раздела уже показано меню-иконками, и «Рабочее
     место · foo» занимало бы место без пользы. На широком окне показывается и
     раздел, и выбор — шапка остаётся единственным местом, где это видно.
   -->
   <span
-    class="min-w-0 truncate role-caption text-[var(--muted-foreground)] max-tablet:ml-4"
+    class="min-w-0 truncate role-caption text-[var(--muted-foreground)] {leading ? '' : 'max-tablet:ml-4'}"
     data-testid="app-context"
     title={contextTitle}
   >
-    {#if mobile && selection}
-      <span class="font-semibold">{selection}</span>
+    {#if mobile && selection && sectionIsContext}
+      <span class="font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
+    {:else if mobile && !selection && sectionIsContext}
+      {section}
     {:else}
-      {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}
+      {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}{#if detail}{t('app.context.separator')}{detail}{/if}
     {/if}
   </span>
 

@@ -368,12 +368,13 @@ test('на узком окне шапка показывает только им
   await page.goto('/');
   await showLibraryBookList(page);
 
-  // Открыта библиотека: в шапке только имя библиотеки, без названия раздела.
+  // Открыта библиотека: в шапке только имя библиотеки, без названия раздела —
+  // на узком окне раздел показывают иконки меню.
   const context = page.getByTestId('app-context');
   await expect(context).toHaveText('demo-library');
   await expect(context).not.toContainText('Библиотеки');
-  // Полный путь остаётся в подсказке.
-  await expect(context).toHaveAttribute('title', 'Библиотека · demo-library');
+  // Полный путь с разделом остаётся в подсказке.
+  await expect(context).toHaveAttribute('title', 'demo-library');
 
   // Открыто рабочее место: то же правило.
   const library = page.locator('main');

@@ -67,8 +67,8 @@
     targetWorkspaceName?: string | null;
     /** Открытие книги вкладкой рабочего места. */
     onOpenInWorkplace: (book: { path: string; title: string; format: string }) => void;
-    /** Переход к списку библиотек для выбора другой. */
-    onChooseLibrary?: () => void;
+    /** Открыта ли книга внутри библиотеки: шапка показывает и её название. */
+    onBookChange?: (title: string | null) => void;
   }
 
   let {
@@ -76,7 +76,7 @@
     visible = true,
     targetWorkspaceName = null,
     onOpenInWorkplace,
-    onChooseLibrary,
+    onBookChange,
   }: Props = $props();
 
   /** Открыта ли библиотека (есть активный корень). */
@@ -505,7 +505,7 @@
   }
 
   /** Возврат к списку книг с сохранённым поиском. */
-  function closeBook() {
+  export function closeBook() {
     openedBook = null;
   }
 
@@ -513,6 +513,11 @@
   export function resetBook() {
     openedBook = null;
   }
+
+  /** Сообщение наружу об открытой книге: шапка называется ею. */
+  $effect(() => {
+    onBookChange?.(openedBook ? openedBook.title : null);
+  });
 
   /** Форматы файлов-содержимого книги: формат и поддерживается ли чтением. */
   function bookFormats(book: Book): BookFormatInfo[] {
@@ -650,7 +655,6 @@
     {openError}
     {targetWorkspaceName}
     userEntry={properties[bookPath(openedBook)] ?? {}}
-    onClose={closeBook}
     onOpenFolder={() => void openBookFolder(bookPath(openedBook as BookWithCover))}
     onSaveProperties={(entry) => void saveProperties(entry)}
     onResetProperties={() => void resetProperties()}
@@ -945,18 +949,6 @@
         aria-label={t('app.library.page.label')}
         data-testid="library-pagination"
       >
-        <Button
-          variant="panel"
-          size="sm"
-          testId="library-choose"
-          ariaLabel={t('app.library.libraries.toList')}
-          class="-my-2 -ml-4 h-auto self-stretch px-4 tablet:-ml-6 tablet:px-6"
-          onclick={() => onChooseLibrary?.()}
-        >
-          <Icon name="chevron-left" />
-          {t('app.library.libraries.toList')}
-        </Button>
-
         {#if totalPages > 1}
           <span class="ml-auto hidden truncate role-caption text-[var(--muted-foreground)] large-tablet:block">
             {t('app.library.page.status', { page: currentPage, total: totalPages })}

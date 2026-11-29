@@ -129,7 +129,7 @@ test('вторая книга DjVu открывается в том же раб�
   // Вторая книга: кнопка добавления книги в шапке рабочего места.
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
   const library = page.locator('main');
-  const back = library.getByRole('button', { name: /К списку книг/ });
+  const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
     await back.click();
   }

@@ -295,7 +295,7 @@ test('со страницы книги можно вернуться к спис
 
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await expect(library.getByTestId('book-title')).toBeVisible();
-  await library.getByRole('button', { name: /К списку книг/ }).click();
+  await page.getByTestId('library-book-back').click();
 
   await expect(library.getByText('Демо-книга')).toBeVisible();
   await expect(library.getByText('Вторая книга')).toBeVisible();

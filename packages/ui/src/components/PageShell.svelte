@@ -180,9 +180,10 @@
   <div class="relative flex min-h-0 min-w-0 flex-1">
     <ScrollArea class={className}>
       <div
-        class="flex w-full flex-col gap-4 px-4 py-4 tablet:px-6 tablet:py-5 {width === 'full'
- ? 'h-full min-h-0'
- : 'max-w-[var(--content-max-width)]'}"
+        class="flex w-full shrink-0 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pt-5 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
+        'full'
+          ? 'min-h-full'
+          : 'max-w-[var(--content-max-width)]'}"
       >
         {@render content()}
       </div>
