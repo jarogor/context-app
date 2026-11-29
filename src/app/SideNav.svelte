@@ -89,7 +89,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--app-bar-surface)] px-2 py-3 transition-[width] {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-[var(--app-bar-surface)] px-2 pb-3 transition-[width] {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"
@@ -97,10 +97,14 @@
   <!--
     Знак приложения. В свёрнутом меню он остаётся один: по нему узнают
     приложение, и он же — единственный опознавательный знак полосы.
+
+    Блок занимает высоту верхней панели страницы (`--app-bar-height-wide`), а
+    знак стоит в нём по центру. Так знак выровнен по центру панели любого
+    раздела и остаётся там при смене своего размера или масштаба.
   -->
-  <div class="mb-2 flex h-9 items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">
+  <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">
     <span
-      class="text-[var(--primary)] flex size-9 shrink-0 items-center justify-center [&>svg]:size-full"
+      class="text-[var(--primary)] flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       role="img"
       aria-label={t('app.name')}
       title={t('app.name')}
