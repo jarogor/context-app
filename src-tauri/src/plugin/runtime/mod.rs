@@ -168,7 +168,7 @@ impl PluginRuntime {
         formats
     }
 
-    /// Идентификатор плагина рабочего места, обслуживающего формат.
+    /// Идентификатор плагина проекта, обслуживающего формат.
     pub fn format_plugin_for_format(&self, format: &str) -> Option<String> {
         self.plugins
             .iter()
@@ -188,7 +188,7 @@ impl PluginRuntime {
             .unwrap_or(false)
     }
 
-    /// Абсолютный путь к модулю рисования плагина рабочего места.
+    /// Абсолютный путь к модулю рисования плагина проекта.
     pub fn viewer_path(&self, id: &str) -> Option<PathBuf> {
         let plugin = self
             .plugins
@@ -198,11 +198,11 @@ impl PluginRuntime {
         Some(plugin.dir.join(viewer))
     }
 
-    /// Каталог модуля рисования плагина рабочего места.
+    /// Каталог модуля рисования плагина проекта.
     ///
     /// Каталог определяется по объявленному пути модуля: файлы перечисляются и
     /// читаются относительно него. Возвращается `None`, если плагин не найден,
-    /// не является плагином рабочего места или не объявил модуль рисования.
+    /// не является плагином проекта или не объявил модуль рисования.
     pub fn viewer_dir(&self, id: &str) -> Option<PathBuf> {
         let path = self.viewer_path(id)?;
         path.parent().map(Path::to_path_buf)

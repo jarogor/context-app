@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'vitest';
+import {
+  defaultProjectName,
+  addProject,
+  createProject,
+  currentProject,
+  emptyRegistry,
+  normalizeRegistry,
+  removeProject,
+  renameProject,
+  selectProject,
+  serializeRegistry,
+  updateCurrentProjectTabs,
+  updateProjectTabs,
+  rememberSetProject,
+  projectsOfSet,
+} from './project-registry';
+import { openBook, updateTab } from './project';
+
+describe('реестр проектов', () => {
+  it('создаёт проект, делает его текущим и открывает', () => {
+    const registry = createProject(emptyRegistry(), 'Исследование');
+
+    expect(registry.projects).toHaveLength(1);
+    expect(registry.projects[0].name).toBe('Исследование');
+    expect(registry.currentProjectId).toBe(registry.projects[0].id);
+    expect(currentProject(registry)?.name).toBe('Исследование');
+  });
+
+  it('заменяет пустое имя именем по умолчанию при создании', () => {
+    const registry = createProject(emptyRegistry(), '   ');
+
+    expect(registry.projects[0].name).toBe(defaultProjectName());
+  });
+
+  it('переключает текущее проект и игнорирует неизвестное', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = addProject(registry, 'Второе', 'ws-2', 2);
+
+    const selected = selectProject(registry, 'ws-1');
+    expect(selected.currentProjectId).toBe('ws-1');
+
+    expect(selectProject(registry, 'missing').currentProjectId).toBe('ws-2');
+  });
+
+  it('переименовывает проект и отклоняет пустое имя', () => {
+    let registry = addProject(emptyRegistry(), 'Старое', 'ws-1', 1);
+
+    registry = renameProject(registry, 'ws-1', '  Новое  ');
+    expect(registry.projects[0].name).toBe('Новое');
+
+    const unchanged = renameProject(registry, 'ws-1', '   ');
+    expect(unchanged.projects[0].name).toBe('Новое');
+  });
+
+  it('при удалении текущего проекта не выбирает соседнее автоматически', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = addProject(registry, 'Второе', 'ws-2', 2);
+
+    const removed = removeProject(registry, 'ws-2');
+
+    expect(removed.projects).toHaveLength(1);
+    expect(removed.currentProjectId).toBeNull();
+  });
+
+  it('не оставляет текущего проекта после удаления последнего', () => {
+    let registry = addProject(emptyRegistry(), 'Единственное', 'ws-1', 1);
+
+    registry = removeProject(registry, 'ws-1');
+
+    expect(registry.projects).toHaveLength(0);
+    expect(registry.currentProjectId).toBeNull();
+    expect(currentProject(registry)).toBeNull();
+  });
+
+  it('применяет операцию вкладок к выбранному проекту, не задевая другие', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = addProject(registry, 'Второе', 'ws-2', 2);
+
+    registry = updateProjectTabs(registry, 'ws-1', (state) =>
+      openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
+    );
+
+    expect(registry.projects[0].tabs).toHaveLength(1);
+    expect(registry.projects[1].tabs).toHaveLength(0);
+  });
+
+  it('без текущего проекта ничего не создаёт и не меняет', () => {
+    const registry = updateCurrentProjectTabs(emptyRegistry(), (state) =>
+      openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
+    );
+
+    expect(registry).toEqual(emptyRegistry());
+  });
+
+  it('возвращает вкладки текущего проекта и сбрасывает текущее при удалении', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = updateProjectTabs(registry, 'ws-1', (state) =>
+      openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
+    );
+
+    expect(currentProject(registry)?.tabs).toHaveLength(1);
+
+    const empty = removeProject(registry, 'ws-1');
+    expect(currentProject(empty)).toBeNull();
+    expect(empty.projects).toHaveLength(0);
+  });
+
+  it('нормализует реестр из ядра, но не восстанавливает текущий проект', () => {
+    const registry = normalizeRegistry({
+      projects: [
+        {
+          id: 'ws-1',
+          name: 'Первое',
+          tabs: [{ id: 't1', path: '/lib/book-1.epub', title: 'Книга' }],
+        },
+      ],
+      active_project_id: 'ws-1',
+    });
+
+    expect(registry.projects).toHaveLength(1);
+    expect(registry.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
+    expect(registry.projects[0].tabs[0].zoom).toBe(100);
+    expect(registry.currentProjectId).toBeNull();
+  });
+
+  it('отбрасывает проекты без идентификатора при нормализации', () => {
+    const registry = normalizeRegistry({
+      projects: [{ name: 'Без ид' }, { id: 'ws-2', name: 'Второе' }],
+    });
+
+    expect(registry.projects).toHaveLength(1);
+    expect(registry.projects[0].id).toBe('ws-2');
+    expect(registry.currentProjectId).toBeNull();
+  });
+
+  it('сериализует реестр в контракт ядра (snake_case)', () => {
+    let registry = createProject(emptyRegistry(), 'Исследование');
+    const projectId = registry.currentProjectId as string;
+    registry = updateCurrentProjectTabs(registry, (state) =>
+      openBook(state, { path: '/lib/book-1.epub', title: 'Книга', format: 'epub' }),
+    );
+
+    const serialized = serializeRegistry(registry) as {
+      active_project_id: string;
+      projects: Array<Record<string, unknown>>;
+    };
+
+    expect(serialized.active_project_id).toBe(projectId);
+    const project = serialized.projects[0];
+    expect(project.created_at_millis).toEqual(expect.any(Number));
+    const tabs = project.tabs as Array<Record<string, unknown>>;
+    expect(tabs[0].path).toBe('/lib/book-1.epub');
+    expect(tabs[0].activeTabId).toBeUndefined();
+    expect(project.active_tab_id).toEqual(expect.any(String));
+    expect(project.activeTabId).toBeUndefined();
+  });
+
+  it('сериализованный реестр читается нормализацией без потерь', () => {
+    let registry = addProject(emptyRegistry(), 'Исследование', 'ws-1', 42);
+    registry = updateProjectTabs(registry, 'ws-1', (state) =>
+      openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
+    );
+
+    const roundtrip = normalizeRegistry(serializeRegistry(registry));
+
+    expect(roundtrip.projects[0].createdAtMillis).toBe(42);
+    expect(roundtrip.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
+    // Текущий проект при запуске не восстанавливается даже из своего же снимка.
+    expect(roundtrip.currentProjectId).toBeNull();
+  });
+
+  it('сохраняет оформление вкладки в реестре и при круговом чтении', () => {
+    let registry = addProject(emptyRegistry(), 'Исследование', 'ws-1', 42);
+    registry = updateProjectTabs(registry, 'ws-1', (state) => {
+      const opened = openBook(state, { path: '/lib/book-1.epub', title: 'Книга' });
+      return updateTab(opened, opened.activeTabId ?? '', {
+        name: 'Черновик',
+        description: 'сравнение глав',
+        icon: 'star',
+        color: 'blue',
+      });
+    });
+
+    const roundtrip = normalizeRegistry(serializeRegistry(registry));
+    const tab = roundtrip.projects[0].tabs[0];
+
+    expect(tab.name).toBe('Черновик');
+    expect(tab.description).toBe('сравнение глав');
+    expect(tab.icon).toBe('star');
+    expect(tab.color).toBe('blue');
+  });
+
+  it('хранит все проекта набора, поднимая свежее в начало', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = addProject(registry, 'Второе', 'ws-2', 2);
+    registry = rememberSetProject(registry, 'ns-1', 'ws-1');
+    registry = rememberSetProject(registry, 'ns-1', 'ws-2');
+
+    expect(projectsOfSet(registry, 'ns-1')).toEqual(['ws-2', 'ws-1']);
+
+    // Повтор того же проекта ничего не меняет и не дублирует его.
+    const repeated = rememberSetProject(registry, 'ns-1', 'ws-2');
+    expect(repeated).toBe(registry);
+    expect(projectsOfSet(repeated, 'ns-1')).toEqual(['ws-2', 'ws-1']);
+  });
+
+  it('убирает удалённый проект из истории наборов', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = addProject(registry, 'Второе', 'ws-2', 2);
+    registry = rememberSetProject(registry, 'ns-1', 'ws-2');
+    registry = rememberSetProject(registry, 'ns-1', 'ws-1');
+
+    registry = removeProject(registry, 'ws-2');
+
+    expect(projectsOfSet(registry, 'ns-1')).toEqual(['ws-1']);
+  });
+
+  it('нормализует историю наборов и сериализует её', () => {
+    const registry = normalizeRegistry({
+      projects: [{ id: 'ws-1', name: 'Первое' }],
+      note_set_projects: {
+        ' ns-1 ': ['ws-1', ' ws-1 ', '', 'ws-2'],
+        'ns-2': [],
+      },
+    });
+
+    expect(projectsOfSet(registry, 'ns-1')).toEqual(['ws-1', 'ws-2']);
+    expect(projectsOfSet(registry, 'ns-2')).toEqual([]);
+
+    const serialized = serializeRegistry(registry) as {
+      note_set_projects: Record<string, string[]>;
+    };
+    expect(serialized.note_set_projects['ns-1']).toEqual(['ws-1', 'ws-2']);
+  });
+});

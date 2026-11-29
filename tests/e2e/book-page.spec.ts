@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList } from './workplace-area';
+import { showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев страницы книги. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -191,8 +191,8 @@ test('книга с несколькими читаемыми форматами
   await expect(library.getByTestId('book-read-fb2')).toBeVisible();
   await library.getByTestId('book-read-fb2').click();
 
-  // Затем — выбор рабочего места (его ещё нет).
-  const picker = page.getByTestId('workspace-picker-item');
+  // Затем — выбор проекта (его ещё нет).
+  const picker = page.getByTestId('project-picker-item');
   if (
     await picker
       .first()
@@ -201,7 +201,7 @@ test('книга с несколькими читаемыми форматами
   ) {
     await picker.first().click();
   }
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Книга в двух читаемых');
+  await expect(page.getByTestId('project-tab')).toHaveText('Книга в двух читаемых');
   // Открылся именно файл FB2, а не первый файл записи.
   await expect
     .poll(() =>

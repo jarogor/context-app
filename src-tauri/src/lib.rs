@@ -10,10 +10,10 @@ pub mod library_history;
 pub mod library_identity;
 pub mod paths;
 pub mod plugin;
+pub mod project_state;
 pub mod reader_cache;
 pub mod startup;
 pub mod update;
-pub mod workspace_state;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -92,7 +92,7 @@ pub fn run() {
             host.set_disabled_plugins(disabled.clone());
             host.mark_activation_applied();
 
-            // Runtime чтения книг рабочим местом собирается отдельно от сессии
+            // Runtime чтения книг проектом собирается отдельно от сессии
             // библиотеки: книга открывается по вложению (пути) и не зависит от
             // того, открыта ли библиотека и откуда взята книга.
             let reader_config = ReaderConfig {
@@ -165,8 +165,8 @@ pub fn run() {
             commands::library_history_list,
             commands::library_history_appearance,
             commands::library_history_forget,
-            commands::get_workspaces,
-            commands::save_workspaces,
+            commands::get_projects,
+            commands::save_projects,
             commands::plugin_activation_pending,
             commands::interface_mode,
             commands::interface_scale,
@@ -186,7 +186,7 @@ pub fn run() {
             commands::reader_viewer_file,
             commands::reader_content,
             commands::reader_cover,
-            commands::workspace_covers,
+            commands::project_covers,
             commands::reader_open_external,
             commands::reader_book_chunk,
             commands::reader_cache_load,

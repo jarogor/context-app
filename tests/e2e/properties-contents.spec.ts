@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
 /** Главы книги для панели содержания. */
@@ -15,13 +15,13 @@ test.beforeEach(async ({ page }) => {
   await mockFlowingBook(page, 'epub', CHAPTERS);
 });
 
-/** Открытие книги EPUB вкладкой рабочего места. */
+/** Открытие книги EPUB вкладкой проекта. */
 async function openBook(page: Page) {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -34,7 +34,7 @@ async function openBook(page: Page) {
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }
@@ -49,7 +49,7 @@ test('панель содержания EPUB: главы книги и пере�
   await openBook(page);
   await expect(content(page).getByText('Первый абзац книги.')).toBeVisible();
 
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await expect(panel).toBeVisible();
 
@@ -81,7 +81,7 @@ test('панель свойств EPUB не показывает чужие вк
   await openBook(page);
   await expect(content(page).getByText('Первый абзац книги.')).toBeVisible();
 
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   // У текучей книги нет закладок файла, превью страниц и пометок PDF.
   await expect(panel.getByTestId('properties-tab-contents')).toBeVisible();

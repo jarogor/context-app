@@ -1,0 +1,307 @@
+/** Реестр проектов: список именованных проектов и текущий проект.
+ *
+ * Модуль хранит чистые операции над реестром, независимые от Svelte и IPC.
+ * Вкладками управляет `project.ts`; реестр адресует их по проекту, чтобы
+ * состояние разных мест не смешивалось.
+ *
+ * Текущий проект — это тот, чьи вкладки сейчас показаны. Он становится текущим
+ * только явным действием пользователя (открытие, создание, выбор при открытии
+ * книги) и не выбирается автоматически при запуске или удалении: сохранённый в
+ * файле указатель не восстанавливается, потому что скрытая «активность» путает.
+ */
+
+import { t } from '@context/i18n';
+import {
+  type BookRef,
+  type ProjectState,
+  type ProjectTab,
+  normalizeProject,
+  serializeProject,
+} from './project';
+
+/** Проект: имя и собственный набор вкладок. */
+export interface ProjectRecord {
+  /** Идентификатор проекта. */
+  id: string;
+  /** Человекочитаемое имя проекта. */
+  name: string;
+  /** Время создания (Unix, мс). */
+  createdAtMillis: number;
+  /** Время последнего открытия проекта (Unix, мс); 0 — не открывали. */
+  openedAtMillis: number;
+  /** Вкладки проекта в порядке отображения. */
+  tabs: ProjectTab[];
+  /** Идентификатор активной вкладки. */
+  activeTabId: string | null;
+}
+
+/** Реестр проектов. */
+export interface ProjectRegistry {
+  /** Проекты в порядке отображения. */
+  projects: ProjectRecord[];
+  /** Идентификатор текущего (открытого) проекта или null. */
+  currentProjectId: string | null;
+  /** Где открывали наборы заметок: набор → проекты, свежие первыми. */
+  noteSetProjects: Record<string, string[]>;
+}
+
+/** Имя проекта, создаваемого с пустым именем, на активном языке. */
+export function defaultProjectName(): string {
+  return t('app.project.defaultName');
+}
+
+/** Счётчик для уникальности идентификаторов в пределах сеанса. */
+let sequence = 0;
+
+/** Новый идентификатор проекта. */
+export function newProjectId(): string {
+  sequence += 1;
+  return `ws-${Date.now().toString(36)}-${sequence}`;
+}
+
+/** Пустой реестр (используется тестами реестра и оболочки). */
+export function emptyRegistry(): ProjectRegistry {
+  return { projects: [], currentProjectId: null, noteSetProjects: {} };
+}
+
+/** История наборов: разбор карты «набор → проекты» с чисткой значений. */
+function normalizeNoteSetProjects(value: unknown): Record<string, string[]> {
+  const record = (value ?? {}) as Record<string, unknown>;
+  const result: Record<string, string[]> = {};
+  for (const [rawId, rawPlaces] of Object.entries(record)) {
+    const setId = rawId.trim();
+    if (!setId || !Array.isArray(rawPlaces)) {
+      continue;
+    }
+    const places: string[] = [];
+    for (const item of rawPlaces) {
+      const place = String(item ?? '').trim();
+      if (place && !places.includes(place)) {
+        places.push(place);
+      }
+    }
+    if (places.length > 0) {
+      result[setId] = places;
+    }
+  }
+  return result;
+}
+
+/** Приведение загруженного реестра к модели с безопасными значениями.
+ *
+ * Сохранённый указатель `active_project_id` намеренно не восстанавливается:
+ * после запуска текущего проекта нет, пока пользователь явно не откроет проект.
+ * Поле остаётся в контракте файла ради совместимости и записывается при
+ * сохранении, но на выбор проекта при запуске не влияет.
+ */
+export function normalizeRegistry(value: unknown): ProjectRegistry {
+  const record = (value ?? {}) as { projects?: unknown };
+  const rawProjects = Array.isArray(record.projects) ? record.projects : [];
+  const projects: ProjectRecord[] = rawProjects
+    .map((item) => {
+      const entry = (item ?? {}) as Record<string, unknown>;
+      const id = String(entry.id ?? '').trim();
+      if (!id) {
+        return null;
+      }
+      const tabs = normalizeProject({ tabs: entry.tabs, activeTabId: entry.active_tab_id });
+      return {
+        id,
+        name: String(entry.name ?? '').trim() || defaultProjectName(),
+        createdAtMillis:
+          Number.isFinite(Number(entry.created_at_millis)) && Number(entry.created_at_millis) >= 0
+            ? Number(entry.created_at_millis)
+            : 0,
+        openedAtMillis:
+          Number.isFinite(Number(entry.opened_at_millis)) && Number(entry.opened_at_millis) >= 0
+            ? Number(entry.opened_at_millis)
+            : 0,
+        tabs: tabs.tabs,
+        activeTabId: tabs.activeTabId,
+      } satisfies ProjectRecord;
+    })
+    .filter((item): item is ProjectRecord => item !== null);
+
+  return {
+    projects,
+    currentProjectId: null,
+    noteSetProjects: normalizeNoteSetProjects(
+      (value as { note_set_projects?: unknown } | null)?.note_set_projects,
+    ),
+  };
+}
+
+/** Текущее (открытое) проект. */
+export function currentProject(registry: ProjectRegistry): ProjectRecord | null {
+  return registry.projects.find((item) => item.id === registry.currentProjectId) ?? null;
+}
+
+/** Создание проекта и перевод текущего проекта на него. */
+export function createProject(registry: ProjectRegistry, name: string): ProjectRegistry {
+  return addProject(registry, name, newProjectId(), Date.now());
+}
+
+/** Добавление проекта с явными идентификатором и временем. */
+export function addProject(
+  registry: ProjectRegistry,
+  name: string,
+  id: string,
+  createdAtMillis: number,
+): ProjectRegistry {
+  const project: ProjectRecord = {
+    id,
+    name: name.trim() || defaultProjectName(),
+    createdAtMillis,
+    openedAtMillis: createdAtMillis,
+    tabs: [],
+    activeTabId: null,
+  };
+  return {
+    projects: [...registry.projects, project],
+    currentProjectId: project.id,
+    noteSetProjects: registry.noteSetProjects,
+  };
+}
+
+/** Открытие проекта: перевод текущего проекта и показ его вкладок. */
+export function selectProject(registry: ProjectRegistry, id: string): ProjectRegistry {
+  const selected = registry.projects.find((item) => item.id === id);
+  if (!selected) {
+    return registry;
+  }
+  // Открытие отмечается временем: по нему список показывает последнее
+  // открытый проект первым, в том числе после перезапуска.
+  const openedAtMillis = Date.now();
+  return {
+    ...registry,
+    currentProjectId: id,
+    projects: [selected, ...registry.projects.filter((item) => item.id !== id)].map((item) =>
+      item.id === id ? { ...item, openedAtMillis } : item,
+    ),
+  };
+}
+
+/** Переименование проекта; пустое имя отклоняется. */
+export function renameProject(
+  registry: ProjectRegistry,
+  id: string,
+  name: string,
+): ProjectRegistry {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return registry;
+  }
+  return {
+    ...registry,
+    projects: registry.projects.map((item) =>
+      item.id === id ? { ...item, name: trimmed } : item,
+    ),
+  };
+}
+
+/** Удаление проекта вместе с его вкладками.
+ *
+ * Если удаляется текущий проект, текущего проекта не остаётся: соседний проект не
+ * выбирается автоматически — пользователь выбирает его явно.
+ */
+export function removeProject(registry: ProjectRegistry, id: string): ProjectRegistry {
+  if (!registry.projects.some((item) => item.id === id)) {
+    return registry;
+  }
+  const projects = registry.projects.filter((item) => item.id !== id);
+  // Проект удалён — убираем его и из истории наборов.
+  const noteSetProjects: Record<string, string[]> = {};
+  for (const [setId, places] of Object.entries(registry.noteSetProjects)) {
+    const rest = places.filter((place) => place !== id);
+    if (rest.length > 0) {
+      noteSetProjects[setId] = rest;
+    }
+  }
+  if (registry.currentProjectId !== id) {
+    return { projects, currentProjectId: registry.currentProjectId, noteSetProjects };
+  }
+  return { projects, currentProjectId: null, noteSetProjects };
+}
+
+/** Применение операции над вкладками к выбранному проекту. */
+export function updateProjectTabs(
+  registry: ProjectRegistry,
+  id: string,
+  reduce: (state: ProjectState) => ProjectState,
+): ProjectRegistry {
+  return {
+    ...registry,
+    projects: registry.projects.map((item) =>
+      item.id === id
+        ? { ...item, ...reduce({ tabs: item.tabs, activeTabId: item.activeTabId }) }
+        : item,
+    ),
+  };
+}
+
+/** Применение операции над вкладками к текущему проекту.
+ *
+ * Если текущего проекта нет, реестр не меняется: операции с вкладками возможны
+ * только внутри открытого проекта.
+ */
+export function updateCurrentProjectTabs(
+  registry: ProjectRegistry,
+  reduce: (state: ProjectState) => ProjectState,
+): ProjectRegistry {
+  const current = currentProject(registry);
+  if (!current) {
+    return registry;
+  }
+  return updateProjectTabs(registry, current.id, reduce);
+}
+
+/** Где открывали набор: идентификаторы мест, свежие первыми. */
+export function projectsOfSet(registry: ProjectRegistry, setId: string): string[] {
+  return registry.noteSetProjects[setId] ?? [];
+}
+
+/** Запоминание проекта, в котором открыли набор: проект поднимается в начало. */
+export function rememberSetProject(
+  registry: ProjectRegistry,
+  setId: string,
+  projectId: string,
+): ProjectRegistry {
+  const trimmedSet = setId.trim();
+  const trimmedProject = projectId.trim();
+  if (!trimmedSet || !trimmedProject) {
+    return registry;
+  }
+  const places = registry.noteSetProjects[trimmedSet] ?? [];
+  if (places[0] === trimmedProject) {
+    return registry;
+  }
+  return {
+    ...registry,
+    noteSetProjects: {
+      ...registry.noteSetProjects,
+      [trimmedSet]: [trimmedProject, ...places.filter((place) => place !== trimmedProject)],
+    },
+  };
+}
+
+/** Сериализация реестра к контракту ядра (`snake_case`).
+ *
+ * Модель оболочки использует camelCase, а ядро ожидает `snake_case`;
+ * сериализация на границе IPC не даёт полям теряться при сохранении.
+ */
+export function serializeRegistry(registry: ProjectRegistry): Record<string, unknown> {
+  return {
+    projects: registry.projects.map((project) => ({
+      id: project.id,
+      name: project.name,
+      created_at_millis: project.createdAtMillis,
+      opened_at_millis: project.openedAtMillis,
+      ...serializeProject({ tabs: project.tabs, activeTabId: project.activeTabId }),
+    })),
+    active_project_id: registry.currentProjectId,
+    note_set_projects: registry.noteSetProjects,
+  };
+}
+
+/** Тип книги для открытия вкладки в текущем проекте. */
+export type { BookRef };

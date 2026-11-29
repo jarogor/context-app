@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { showLibraryBookList } from './workplace-area';
+import { showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев поиска. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -28,9 +28,9 @@ test('счётчик поиска стоит внутри поля в каждо
     await expect(field.getByTestId(counterTestId)).toBeVisible();
   };
 
-  // Рабочие места.
-  await page.getByTestId('workspaces-page').waitFor();
-  await expectInsideField('workspaces-counter', 'input[placeholder="Поиск рабочего места"]');
+  // Проекты.
+  await page.getByTestId('projects-page').waitFor();
+  await expectInsideField('projects-counter', 'input[placeholder="Поиск проекта"]');
 
   // Библиотеки.
   await page.getByTestId('nav-library').click();

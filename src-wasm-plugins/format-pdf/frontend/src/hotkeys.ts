@@ -14,7 +14,7 @@
  */
 
 /** Канал обмена области содержимого. */
-export const CHANNEL = 'context-workplace';
+export const CHANNEL = 'context-project';
 
 /** Тип сообщения приложения: список привязок клавиш. */
 export const BINDINGS_TYPE = 'hotkey-bindings';

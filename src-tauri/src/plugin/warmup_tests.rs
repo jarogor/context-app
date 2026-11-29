@@ -7,10 +7,10 @@ use crate::test_util::cleanup;
 use std::fs;
 use std::path::PathBuf;
 
-/// Идентификатор тестового плагина рабочего места.
-const WORKPLACE_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
+/// Идентификатор тестового плагина проекта.
+const PROJECT_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
 
-/// Создание корня плагинов с плагином рабочего места без WASM.
+/// Создание корня плагинов с плагином проекта без WASM.
 fn setup_reader_root(name: &str) -> PathBuf {
     let dir = test_util::test_root(&format!("reader-warmup-{name}"));
     let plugin_dir = dir.join("pdf-viewer");
@@ -21,7 +21,7 @@ fn setup_reader_root(name: &str) -> PathBuf {
             r#"{{
               "contract_version": 1,
               "level": "application", "kind": "format",
-              "id": "{WORKPLACE_ID}",
+              "id": "{PROJECT_ID}",
               "name": "pdf-viewer",
               "description": "Читалка PDF",
               "formats": ["pdf"],

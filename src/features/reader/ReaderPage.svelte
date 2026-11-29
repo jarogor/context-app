@@ -2,12 +2,12 @@
   import { t } from '@context/i18n';
   import { onMount, untrack } from 'svelte';
   import { Button, EmptyState, ErrorState, Icon, Progress, Spinner } from '@context/ui';
-  import WorkplaceContent from './WorkplaceContent.svelte';
+  import ProjectContent from './ProjectContent.svelte';
   import {
     formatFromPath,
     openBookFile,
-    selectWorkplacePlugin,
-    type WorkplaceSelection,
+    selectProjectPlugin,
+    type ProjectSelection,
   } from './reader';
   import {
     DEFAULT_PALETTE,
@@ -30,7 +30,7 @@
     type SearchState,
   } from './search-state';
   import { createSearchScheduler, SEARCH_MIN_LENGTH } from './search-scheduler';
-  import type { WorkplaceSearchResult } from './workplace-protocol';
+  import type { ProjectSearchResult } from './project-protocol';
   import type { QuoteAnchor } from './reader/anchor';
   import { canStepPage, clampPage, pageProgress } from './reader/page-state';
   import { createZoomCoalescer, nextZoom, type ZoomDirection } from './zoom';
@@ -45,7 +45,7 @@
     type FileChapter,
     type FilePropertiesSnapshot,
   } from './file-properties';
-  import type { WorkplaceFootnote, WorkplaceThumbnail } from './workplace-protocol';
+  import type { ProjectFootnote, ProjectThumbnail } from './project-protocol';
   import {
   forgetThumbsCache,
   loadCachedProperties,
@@ -62,7 +62,7 @@
     initialZoom?: number;
     /** Начальная позиция чтения в процентах. */
     initialPosition?: number;
-    /** Видима ли область рабочего места. */
+    /** Видима ли область проекта. */
     visible?: boolean;
     /**
      * Какая боковая панель открыта: вкладки, заметки, книга или никакая.
@@ -84,11 +84,11 @@
     /** Палитра оформления: общий реестр дизайн-системы. */
     palette?: PaletteId;
     onStateChange?: (state: { zoom: number; position: number }) => void;
-    /** Снимок состояния нижней панели чтения для рабочего места. */
+    /** Снимок состояния нижней панели чтения для проекта. */
     onFooter?: (snapshot: FooterSnapshot) => void;
     /** Выделение пользователя, ставшее цитатой. */
     onQuote?: (anchor: QuoteAnchor, color: NoteColor) => void;
-    /** Подтверждение текстовой карточки в выбранном месте. */
+    /** Подтверждение текстовой карточки в выбранном проекте. */
     onTextNote?: (anchor: QuoteAnchor, text: string, color: NoteColor) => void;
     /** Правка текста и цвета существующей текстовой карточки. */
     onEditNoteText?: (noteId: string, text: string, color: NoteColor) => void;
@@ -100,23 +100,23 @@
     onNoteClick?: (noteId: string) => void;
     /** Перемещение заметки или сдвиг границ цитаты. */
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
-    /** Снимок свойств открытого файла для панели рабочего места. */
+    /** Снимок свойств открытого файла для панели проекта. */
     onProperties?: (snapshot: FilePropertiesSnapshot) => void;
   }
 
   /**
    * Снимок состояния нижней панели чтения.
    *
-   * `WorkplaceArea` рисует единую нижнюю панель рабочего места из снимка
+   * `ProjectArea` рисует единую нижнюю панель проекта из снимка
    * активной вкладки, а команды панели отправляет обратно в её читалку.
    */
   export interface FooterSnapshot {
-    /** Читается ли книга плагином рабочего места. */
-    workplace: boolean;
+    /** Читается ли книга плагином проекта. */
+    project: boolean;
     /** Поддерживает ли плагин изменение масштаба. */
-    workplaceZoom: boolean;
+    projectZoom: boolean;
     /** Поддерживает ли плагин страницы. */
-    workplacePages: boolean;
+    projectPages: boolean;
     /** Текучая ли книга: текст течёт по колонке. */
     flowing: boolean;
     /** Текущая страница плагина или `null`. */
@@ -179,8 +179,8 @@
   const PAGE_MAX_ZOOM = 1000;
 
   /** Содержимое книги (текстовые форматы). */
-  /** Плагин рабочего места, если формат читается им. */
-  let workplace: WorkplaceSelection | null = $state(null);
+  /** Плагин проекта, если формат читается им. */
+  let project: ProjectSelection | null = $state(null);
   /** Идёт загрузка содержимого. */
   let loading = $state(true);
   /** Ошибка загрузки содержимого. */
@@ -203,25 +203,25 @@
   let pluginZoomTaken = $state(false);
   /** Прогресс чтения в процентах. */
   let progress = $state(untrack(() => initialPosition));
-  /** Поддерживает ли плагин рабочего места изменение масштаба. */
-  let workplaceZoom = $state(true);
-  /** Поддерживает ли плагин рабочего места страницы. */
-  let workplacePages = $state(false);
+  /** Поддерживает ли плагин проекта изменение масштаба. */
+  let projectZoom = $state(true);
+  /** Поддерживает ли плагин проекта страницы. */
+  let projectPages = $state(false);
   /** Текучая ли книга: возможность сообщает плагин формата. */
   let flowing = $state(false);
   /** Сноска, показанная плагином у маркера: меню рисует оболочка. */
-  let workplaceFootnote = $state<WorkplaceFootnote | null>(null);
+  let projectFootnote = $state<ProjectFootnote | null>(null);
   /** Прогресс загрузки содержимого плагина в процентах. */
   let loadProgress = $state<number | null>(null);
   /** Действующие границы масштаба: шире для страничных форматов. */
-  const minZoom = $derived(workplacePages ? PAGE_MIN_ZOOM : TEXT_MIN_ZOOM);
-  const maxZoom = $derived(workplacePages ? PAGE_MAX_ZOOM : TEXT_MAX_ZOOM);
-  /** Текущая страница плагина рабочего места. */
-  let workplacePage = $state<number | null>(null);
-  /** Общее число страниц плагина рабочего места. */
-  let workplacePageCount = $state<number | null>(null);
+  const minZoom = $derived(projectPages ? PAGE_MIN_ZOOM : TEXT_MIN_ZOOM);
+  const maxZoom = $derived(projectPages ? PAGE_MAX_ZOOM : TEXT_MAX_ZOOM);
+  /** Текущая страница плагина проекта. */
+  let projectPage = $state<number | null>(null);
+  /** Общее число страниц плагина проекта. */
+  let projectPageCount = $state<number | null>(null);
   /** Область содержимого плагина для перехода к странице и заметке. */
-  let workplaceContent:
+  let projectContent:
     | {
         gotoPage: (page: number) => void;
         gotoChapter: (index: number) => void;
@@ -334,13 +334,13 @@
 
   /** Переход к заданному номеру страницы с учётом границ. */
   function goToPage(page: number) {
-    workplaceContent?.gotoPage(clampPage(page, workplacePageCount));
+    projectContent?.gotoPage(clampPage(page, projectPageCount));
   }
 
   /** Переход к соседней странице с учётом границ. */
   function stepPage(delta: number) {
-    if (workplacePage !== null && canStepPage(workplacePage, workplacePageCount, delta)) {
-      workplaceContent?.gotoPage(workplacePage + delta);
+    if (projectPage !== null && canStepPage(projectPage, projectPageCount, delta)) {
+      projectContent?.gotoPage(projectPage + delta);
     }
   }
 
@@ -377,7 +377,7 @@
     if (!pendingAnchor) {
       return;
     }
-    return pushDismissLayer(dismissWorkplaceMenu);
+    return pushDismissLayer(dismissProjectMenu);
   });
 
   /**
@@ -398,7 +398,7 @@
       if (target instanceof Element && target.closest('[data-testid="quote-menu"]')) {
         return;
       }
-      dismissWorkplaceMenu();
+      dismissProjectMenu();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
@@ -420,7 +420,7 @@
     }
     lastPanel = current;
     noteMenu = null;
-    dismissWorkplaceMenu();
+    dismissProjectMenu();
   });
 
   /**
@@ -477,7 +477,7 @@
       // Кнопка меню, включающая правку, находится вне области чтения: без этой
       // проверки режим снимался бы тем же щелчком, который его включил.
       if (
-        target.closest('[data-testid="workplace-reading"]') ||
+        target.closest('[data-testid="project-reading"]') ||
         target.closest('[data-testid="note-menu"]')
       ) {
         return;
@@ -525,7 +525,7 @@
   function clearSearchResults() {
     searchState = EMPTY_SEARCH_STATE;
     searchBusy = false;
-    workplaceContent?.search('');
+    projectContent?.search('');
   }
 
   /** Снятие поиска во всех видах содержимого. */
@@ -545,12 +545,12 @@
 
   /** Выполнение поиска по готовому запросу в области чтения формата. */
   function applySearch(needle: string) {
-    if (workplaceContent) {
+    if (projectContent) {
       // Плагин формата ищет по текстовому слою страниц и отвечает событием
       // `search`: ответ несёт запрос, поэтому устаревший ответ не применяется.
       searchBusy = true;
       searchState = EMPTY_SEARCH_STATE;
-      workplaceContent.search(needle);
+      projectContent.search(needle);
       return;
     }
     // Область чтения ещё не готова: запрос применится, когда она появится.
@@ -569,11 +569,11 @@
       return;
     }
     searchState = withSearchIndex(searchState, next);
-    workplaceContent?.stepSearch(delta);
+    projectContent?.stepSearch(delta);
   }
 
   /** Результат поиска, сообщённый плагином формата. */
-  function handleWorkplaceSearch(result: WorkplaceSearchResult) {
+  function handleProjectSearch(result: ProjectSearchResult) {
     // Ответ на прежний запрос (пользователь уже дописал слово) не применяется.
     if (result.query.trim() !== searchQuery.trim()) {
       return;
@@ -595,7 +595,7 @@
    */
   let searchAreaReady = $state(false);
   $effect(() => {
-    const ready = workplaceContent !== undefined;
+    const ready = projectContent !== undefined;
     if (!ready || searchAreaReady) {
       return;
     }
@@ -609,9 +609,9 @@
   });
 
   /** Создание заметки-цитаты по выделению на странице заданным цветом. */
-  function confirmWorkplaceQuote(color: NoteColor) {
+  function confirmProjectQuote(color: NoteColor) {
     const anchor = pendingAnchor;
-    dismissWorkplaceMenu();
+    dismissProjectMenu();
     if (anchor) {
       onQuote?.(anchor, color);
     }
@@ -625,7 +625,7 @@
    * снятии — и каждое движение мыши в начале протяжки сбрасывало её, не давая
    * выделению возникнуть.
    */
-  function dismissWorkplaceMenu() {
+  function dismissProjectMenu() {
     pendingAnchor = null;
     menuPosition = null;
   }
@@ -641,7 +641,7 @@
     noteMenu = null;
     if (menu) {
       noteEditing = true;
-      workplaceContent?.noteMenuAction(menu.noteId, action);
+      projectContent?.noteMenuAction(menu.noteId, action);
     }
   }
 
@@ -651,7 +651,7 @@
       return;
     }
     noteEditing = false;
-    workplaceContent?.noteMenuAction('', 'cancel');
+    projectContent?.noteMenuAction('', 'cancel');
   }
 
   /** Правка закончилась: плагин сообщил о выходе из режима. */
@@ -659,7 +659,7 @@
     noteEditing = false;
   }
 
-  /** Открытие правки текста карточки по её контекстному меню (плагин рабочего места). */
+  /** Открытие правки текста карточки по её контекстному меню (плагин проекта). */
   function startEditNoteText() {
     const menu = noteMenu;
     noteMenu = null;
@@ -738,7 +738,7 @@
 
   /** Загрузка содержимого книги.
    *
-   * Рабочее место не знает, откуда книга: файл читается ядром по пути. Если
+   * Проект не знает, откуда книга: файл читается ядром по пути. Если
    * файл не найден или не читается, вкладка предлагает указать файл заново, а
    * не завершает работу.
    */
@@ -747,7 +747,7 @@
     error = null;
     unsupported = false;
     unavailable = false;
-    workplace = null;
+    project = null;
     const format = formatFromPath(value);
     properties = {
       ...emptyProperties(format),
@@ -760,9 +760,9 @@
         unsupported = true;
         return;
       }
-      const selection = await selectWorkplacePlugin(value);
+      const selection = await selectProjectPlugin(value);
       if (selection) {
-        workplace = selection;
+        project = selection;
         // Свойства файла из прошлого открытия: закладки, число страниц,
         // встроенные пометки и превью показываются до разбора файла заново.
         await applyCachedProperties(value);
@@ -845,15 +845,15 @@
     void load(path);
   });
 
-  /** Снимок состояния нижней панели для рабочего места. */
+  /** Снимок состояния нижней панели для проекта. */
   export function footerSnapshot(): FooterSnapshot {
     return {
-      workplace: workplace !== null,
-      workplaceZoom,
-      workplacePages,
+      project: project !== null,
+      projectZoom,
+      projectPages,
       flowing,
-      page: workplacePage,
-      pageCount: workplacePageCount,
+      page: projectPage,
+      pageCount: projectPageCount,
       zoom,
       minZoom,
       maxZoom,
@@ -866,7 +866,7 @@
     };
   }
 
-  /** Изменение масштаба из нижней панели рабочего места. */
+  /** Изменение масштаба из нижней панели проекта. */
   export function changeFooterZoom(direction: ZoomDirection) {
     changeZoom(direction);
   }
@@ -906,22 +906,22 @@
     stepSearch(delta);
   }
 
-  /** Переход к соседней странице из нижней панели рабочего места. */
+  /** Переход к соседней странице из нижней панели проекта. */
   export function stepFooterPage(delta: number) {
     stepPage(delta);
   }
 
-  /** Переход к заданному номеру страницы из нижней панели рабочего места. */
+  /** Переход к заданному номеру страницы из нижней панели проекта. */
   export function gotoFooterPage(page: number) {
     goToPage(page);
   }
 
-  /** Переключение панели поиска из нижней панели рабочего места. */
+  /** Переключение панели поиска из нижней панели проекта. */
   export function toggleFooterSearch() {
     toggleSearch();
   }
   /** Есть ли чем выполнять действия чтения (книга открыта и читается). */
-  const readerReady = $derived(workplaceContent !== undefined);
+  const readerReady = $derived(projectContent !== undefined);
 
   /** Прокрутка содержимого книги по действию клавиатуры.
    *
@@ -931,16 +931,16 @@
    * точкой и не расходилась между форматами.
    */
   function scrollScreen(direction: 1 | -1) {
-    if (workplaceContent) {
-      workplaceContent.sendCommand(direction > 0 ? 'reader.screen.next' : 'reader.screen.prev');
+    if (projectContent) {
+      projectContent.sendCommand(direction > 0 ? 'reader.screen.next' : 'reader.screen.prev');
       return;
     }
   }
 
   /** Прокрутка содержимого книги к началу или концу. */
   function scrollEdge(edge: 'start' | 'end') {
-    if (workplaceContent) {
-      workplaceContent.sendCommand(edge === 'start' ? 'reader.book.start' : 'reader.book.end');
+    if (projectContent) {
+      projectContent.sendCommand(edge === 'start' ? 'reader.book.start' : 'reader.book.end');
       return;
     }
   }
@@ -1036,9 +1036,9 @@
   /**
    * Публикация снимка нижней панели активной вкладки.
    *
-   * Снимок отправляется при каждом изменении его полей: рабочее место рисует
+   * Снимок отправляется при каждом изменении его полей: проект рисует
    * единую нижнюю панель из снимка активной вкладки. Скрытые вкладки тоже
-   * публикуют свои снимки, но рабочее место их игнорирует, пока вкладка не
+   * публикуют свои снимки, но проект их игнорирует, пока вкладка не
    * станет активной.
    */
   $effect(() => {
@@ -1051,8 +1051,8 @@
   /** Публикация снимка свойств файла.
    *
    * Снимок отправляется при каждом изменении его полей: панель свойств в
-   * рабочем месте показывает данные активной вкладки. Скрытые вкладки тоже
-   * публикуют свои снимки, но рабочее место их игнорирует.
+   * проекте показывает данные активной вкладки. Скрытые вкладки тоже
+   * публикуют свои снимки, но проект их игнорирует.
    */
   $effect(() => {
     const value = properties;
@@ -1062,7 +1062,7 @@
   /** Переход к главе текучей книги: прокрутка документа книги к разделу. */
   export function goToChapter(chapter: FileChapter) {
     // Переход к главе — команда плагину формата: содержимым владеет он.
-    workplaceContent?.gotoChapter(chapter.index);
+    projectContent?.gotoChapter(chapter.index);
   }
 
   /** Переход к странице из панели свойств. */
@@ -1079,21 +1079,21 @@
 
   /** Заказ миниатюр страниц у модуля рисования. */
   export function requestThumbs(pages: number[], width: number) {
-    workplaceContent?.requestThumbs(pages, width);
+    projectContent?.requestThumbs(pages, width);
   }
 
   /** Запуск анализа встроенных пометок файла. */
   export function analyzeAnnotations() {
-    if (!workplace) {
+    if (!project) {
       return;
     }
     properties = { ...properties, annotationsDone: false, annotationsError: '' };
-    workplaceContent?.analyzeAnnotations();
+    projectContent?.analyzeAnnotations();
   }
 
   /** Остановка анализа встроенных пометок файла. */
   export function stopAnnotations() {
-    workplaceContent?.stopAnnotations();
+    projectContent?.stopAnnotations();
   }
 
   /** Показ или снятие показа встроенной пометки на странице.
@@ -1106,7 +1106,7 @@
       ? [...shownAnnotations.filter((id) => id !== annotation.id), annotation.id]
       : shownAnnotations.filter((id) => id !== annotation.id);
     shownAnnotations = next;
-    workplaceContent?.showAnnotations(next);
+    projectContent?.showAnnotations(next);
   }
 
   /** Перегенерация превью страниц.
@@ -1120,7 +1120,7 @@
     // иначе она считала бы страницы уже заказанными и не просила бы их снова.
     properties = { ...properties, thumbs: {}, thumbsEpoch: properties.thumbsEpoch + 1 };
     await forgetThumbsCache(path);
-    workplaceContent?.resetThumbs();
+    projectContent?.resetThumbs();
   }
 
   /** Снятие показа всех встроенных пометок на страницах.
@@ -1130,7 +1130,7 @@
    */
   export function hideAnnotations() {
     shownAnnotations = [];
-    workplaceContent?.showAnnotations([]);
+    projectContent?.showAnnotations([]);
   }
 
   /** Приём порции найденных пометок файла. */
@@ -1153,7 +1153,7 @@
   }
 
   /** Очередь миниатюр для записи в кэш и незавершённая запись. */
-  let thumbQueue: WorkplaceThumbnail[] = [];
+  let thumbQueue: ProjectThumbnail[] = [];
   let thumbSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Сохранение накопленных миниатюр одной записью.
@@ -1174,7 +1174,7 @@
   }
 
   /** Приём миниатюр страниц: картинки кладутся в снимок по номеру страницы. */
-  function handleThumbs(thumbnails: WorkplaceThumbnail[]) {
+  function handleThumbs(thumbnails: ProjectThumbnail[]) {
     if (thumbnails.length === 0) {
       return;
     }
@@ -1197,8 +1197,8 @@
    */
   export function goto(note: Note) {
     noteMenu = null;
-    if (workplace) {
-      workplaceContent?.gotoAnchor(note.anchor, note.id);
+    if (project) {
+      projectContent?.gotoAnchor(note.anchor, note.id);
     }
   }
 </script>
@@ -1252,7 +1252,7 @@
       <div class="mx-auto max-w-[35rem] p-6 text-center" data-testid="reader-error">
         <ErrorState message={t('app.reader.openFailed', { error })} />
       </div>
-    {:else if workplace}
+    {:else if project}
       <div
         class="relative h-full w-full"
         bind:this={readerArea}
@@ -1267,9 +1267,9 @@
             <Progress value={loadProgress} />
           </div>
         {/if}
-        <WorkplaceContent
-          bind:this={workplaceContent}
-          pluginId={workplace.pluginId}
+        <ProjectContent
+          bind:this={projectContent}
+          pluginId={project.pluginId}
           {path}
           {title}
           zoom={appliedZoom}
@@ -1278,12 +1278,12 @@
           {tool}
           {readerTheme}
           {readerFont}
-          flowing={workplace.flowing}
+          flowing={project.flowing}
           {palette}
           {visible}
           onCapabilities={(value) => {
-            workplaceZoom = value.zoom !== false;
-            workplacePages = value.pages === true;
+            projectZoom = value.zoom !== false;
+            projectPages = value.pages === true;
             flowing = value.flowing === true;
             properties = {
               ...properties,
@@ -1294,8 +1294,8 @@
           }}
           onLoadProgress={(value) => (loadProgress = value)}
           onState={(value) => {
-            workplacePage = value.page;
-            workplacePageCount = value.pages;
+            projectPage = value.page;
+            projectPageCount = value.pages;
             if (value.pages !== null && value.pages !== properties.pageCount) {
               properties = { ...properties, pageCount: value.pages };
             }
@@ -1324,7 +1324,7 @@
             pendingAnchor = anchor;
             menuPosition = position;
           }}
-          onSelectionCleared={dismissWorkplaceMenu}
+          onSelectionCleared={dismissProjectMenu}
           onTextPoint={(anchor, _color, point) => startTextCard(anchor, point)}
           onShape={(anchor, shape, geometry, color) =>
             onShape?.(anchor, shape, geometry, color)}
@@ -1337,7 +1337,7 @@
           // интерфейса: вкладка предлагает указать файл заново, как и при
           // нечитаемом формате, а не показывает техническую ошибку.
           onError={() => (unavailable = true)}
-          onSearch={handleWorkplaceSearch}
+          onSearch={handleProjectSearch}
           onHotkey={(actionId) => hotkeys.handleViewerAction(actionId)}
           onBookmarks={(bookmarks) => {
             // Закладки из ответа плагина важнее кэша: файл мог измениться, и
@@ -1345,37 +1345,37 @@
             properties = {
               ...properties,
               bookmarks,
-              pageCount: workplacePageCount ?? properties.pageCount,
+              pageCount: projectPageCount ?? properties.pageCount,
             };
             // Оглавление файла не меняется до изменения файла: сохраняется
             // вместе с числом страниц, чтобы показываться сразу.
             void saveCachedProperties(path, {
-              properties: { bookmarks, pageCount: workplacePageCount ?? properties.pageCount },
+              properties: { bookmarks, pageCount: projectPageCount ?? properties.pageCount },
             });
           }}
           onThumbs={handleThumbs}
           onFileAnnotations={handleFileAnnotations}
-          onFootnote={(footnote) => (workplaceFootnote = footnote)}
+          onFootnote={(footnote) => (projectFootnote = footnote)}
           onContents={(chapters) => (properties = { ...properties, chapters })}
         />
-        {#if workplaceFootnote}
+        {#if projectFootnote}
           <FootnoteMenu
-            html={workplaceFootnote.html}
+            html={projectFootnote.html}
             at={{
-              left: workplaceFootnote.left,
-              top: workplaceFootnote.top,
-              bottom: workplaceFootnote.bottom,
+              left: projectFootnote.left,
+              top: projectFootnote.top,
+              bottom: projectFootnote.bottom,
             }}
             area={{ width: readerAreaWidth, height: readerAreaHeight }}
             onGoto={() => {
-              workplaceContent?.gotoAnchor(`#${workplaceFootnote?.anchor ?? ''}`);
-              workplaceFootnote = null;
+              projectContent?.gotoAnchor(`#${projectFootnote?.anchor ?? ''}`);
+              projectFootnote = null;
             }}
             onClose={() => {
-              workplaceFootnote = null;
+              projectFootnote = null;
               // Плагин забывает маркер открытой сноски: иначе повторный клик
               // по нему закрывал бы меню вместо открытия.
-              workplaceContent?.closeFootnote();
+              projectContent?.closeFootnote();
             }}
           />
         {/if}
@@ -1404,7 +1404,7 @@
           >
             <NoteColorMenu
               labelPrefix={t('app.reader.note.createPrefix')}
-              onpick={confirmWorkplaceQuote}
+              onpick={confirmProjectQuote}
               class="shadow-overlay"
             />
           </div>

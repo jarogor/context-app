@@ -9,10 +9,10 @@ use crate::plugin::{AppInfo, AppPluginHost, PluginRuntime, PluginScope, PluginSe
 
 use super::cover_cache::{CoverCache, CoverData};
 
-/// Настройки ленивого runtime чтения книг рабочим местом.
+/// Настройки ленивого runtime чтения книг проектом.
 ///
 /// Runtime собирает source- и рабочие плагины без привязки к открытой
-/// библиотеке: рабочее место открывает книгу по вложению (пути) и не зависит от
+/// библиотеке: проект открывает книгу по вложению (пути) и не зависит от
 /// того, откуда эта книга взялась.
 #[derive(Clone)]
 pub struct ReaderConfig {
@@ -64,7 +64,7 @@ impl AppHostConfig {
         host.set_activation_root(self.activation_root.clone());
         host.set_catalog_dirs(self.catalog_dirs.clone());
         // Встроенный источник обновлений плагинов регистрируется до первого
-        // обращения к стору: иначе список мест пуст, и пользователь видит
+        // обращения к стору: иначе список проектов пуст, и пользователь видит
         // «источников нет», хотя приложение задаёт их само.
         let _ = host.ensure_plugin_source(crate::update::default_plugin_source());
         let _ = host.refresh_settings_registry(&[]);
@@ -242,7 +242,7 @@ pub struct AppState {
     app_host: Option<Arc<SharedRuntime<AppPluginHost>>>,
     /// Дисковый кэш обложек книг по пути.
     ///
-    /// Извлечение обложки дорого, а список рабочих мест показывает её сразу,
+    /// Извлечение обложки дорого, а список проектов показывает её сразу,
     /// поэтому результат кэшируется между запусками. `None` — кэш ещё не
     /// прочитан с диска.
     cover_cache: Option<CoverCache>,
@@ -454,7 +454,7 @@ impl AppState {
         Ok(name)
     }
 
-    /// Каталог модуля рисования плагина рабочего места.
+    /// Каталог модуля рисования плагина проекта.
     ///
     /// Ядро не интерпретирует содержимое: каталог нужен лишь для безопасного
     /// перечисления и чтения файлов модуля по идентификатору плагина.
@@ -543,7 +543,7 @@ impl AppState {
 
     /// Обложка книги по пути через source-плагин.
     ///
-    /// Рабочее место адресует книгу путём и не зависит от открытой библиотеки,
+    /// Проект адресует книгу путём и не зависит от открытой библиотеки,
     /// поэтому обложка извлекается из самой книги или из её папки: у generic-
     /// источника — встроенная в EPUB/FB2, у Calibre — соседний файл `cover.*`.
     /// Ответ плагина, совпавший по формату с самой книгой, отбрасывается: это
@@ -683,7 +683,7 @@ impl AppState {
     ///
     /// `end` — верхняя граница порции: читается не больше запрошенного, поэтому
     /// ответ не растёт вместе с книгой.
-    pub fn workplace_book_chunk(
+    pub fn project_book_chunk(
         &mut self,
         path: &str,
         start: usize,
@@ -723,7 +723,7 @@ impl AppState {
         length: usize,
     ) -> Result<serde_json::Value, String> {
         let (chunk, total) =
-            self.workplace_book_chunk(path, offset, offset.saturating_add(length))?;
+            self.project_book_chunk(path, offset, offset.saturating_add(length))?;
         Ok(crate::plugin::app_state::book_chunk_bounds(
             &chunk,
             offset,

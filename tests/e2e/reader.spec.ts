@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList, workspaceButton } from './workplace-area';
+import { showLibraryBookList, projectButton } from './project-area';
 
-/** Ответ активной библиотеки для сценариев рабочего места. */
+/** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -17,50 +17,50 @@ async function showLibrary(page: import('@playwright/test').Page) {
   await showLibraryBookList(page);
 }
 
-/** Выбор рабочего места в диалоге, если он появился при открытии книги. */
-async function pickWorkspaceIfAsked(page: import('@playwright/test').Page) {
-  const list = page.getByTestId('workspace-picker-list');
+/** Выбор проекта в диалоге, если он появился при открытии книги. */
+async function pickProjectIfAsked(page: import('@playwright/test').Page) {
+  const list = page.getByTestId('project-picker-list');
   if (await list.isVisible().catch(() => false)) {
-    await page.getByTestId('workspace-picker-item').first().click();
+    await page.getByTestId('project-picker-item').first().click();
   }
 }
 
-/** Открытие книги вкладкой рабочего места через страницу книги. */
-async function openWorkplace(page: import('@playwright/test').Page) {
+/** Открытие книги вкладкой проекта через страницу книги. */
+async function openProject(page: import('@playwright/test').Page) {
   await page.goto('/');
   await showLibrary(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  await pickWorkspaceIfAsked(page);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await pickProjectIfAsked(page);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
-test('открытие книги добавляет вкладку в рабочее место', async ({ page }) => {
-  await openWorkplace(page);
+test('открытие книги добавляет вкладку в проект', async ({ page }) => {
+  await openProject(page);
 
-  await expect(page.getByTestId('workplace-tabs')).toBeVisible();
-  // Открыто конкретное место: кнопка рабочего места в шапке не нажата.
-  await expect(workspaceButton(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  // Открыто конкретный проект: кнопка проекта в шапке не нажата.
+  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('рабочее место показывает содержимое книги', async ({ page }) => {
-  await openWorkplace(page);
+test('проект показывает содержимое книги', async ({ page }) => {
+  await openProject(page);
 
   const reader = page.frameLocator('iframe[title="Содержимое книги"]');
   await expect(reader.getByText('Первый абзац книги.')).toBeVisible();
   await expect(reader.getByText('Глава 2')).toBeVisible();
 });
 
-test('шапка рабочего места оставляет кнопки доступными', async ({ page }) => {
-  await openWorkplace(page);
+test('шапка проекта оставляет кнопки доступными', async ({ page }) => {
+  await openProject(page);
 
   await expect(page.getByTestId('nav-library')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Настройки' })).toBeVisible();
 });
 
 test('масштаб меняет размер текста книги', async ({ page }) => {
-  await openWorkplace(page);
+  await openProject(page);
   // Книгу рисует плагин: масштаб применяется к её документу, поэтому ждём,
   // пока содержимое появится.
   await expect(
@@ -82,7 +82,7 @@ test('масштаб меняет размер текста книги', async (
 
 test('масштаб удерживает читаемую строку на месте', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 620 });
-  await openWorkplace(page);
+  await openProject(page);
   const frameLocator = page.frameLocator('iframe[title="Содержимое книги"]');
   await expect(frameLocator.getByText('Первый абзац книги.')).toBeVisible();
   const body = frameLocator.locator('body');
@@ -113,7 +113,7 @@ test('открытие панели заметок не сбивает чита�
   // Ширина с запасом: панель должна стоять рядом с книгой, а не накрывать её —
   // иначе ширина текста не меняется и проверка ничего не значит.
   await page.setViewportSize({ width: 1600, height: 700 });
-  await openWorkplace(page);
+  await openProject(page);
   const frameLocator = page.frameLocator('iframe[title="Содержимое книги"]');
   await expect(frameLocator.getByText('Первый абзац книги.')).toBeVisible();
   const body = frameLocator.locator('body');
@@ -139,7 +139,7 @@ test('открытие панели заметок не сбивает чита�
   const before = await body.evaluate(snapshot);
   const widthBefore = await frame.evaluate((element) => element.clientWidth);
 
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   // Панель занимает место слева и сужает текст — ждём перестройки.
   await expect
@@ -156,7 +156,7 @@ test('масштаб интерфейса не меняет масштаб те�
   // Книга живёт в изолированном документе и масштабируется своим ползунком.
   // Масштаб интерфейса — про оболочку, книги он не касается.
   await page.setViewportSize({ width: 1600, height: 800 });
-  await openWorkplace(page);
+  await openProject(page);
   const body = page.frameLocator('iframe[title="Содержимое книги"]').locator('body');
   // Документ книги грузится в `srcdoc`: до его готовности измерения попадали бы
   // в уничтоженный контекст.
@@ -185,7 +185,7 @@ test('масштаб интерфейса не меняет масштаб те�
 });
 
 test('прогресс обновляется при прокрутке книги', async ({ page }) => {
-  await openWorkplace(page);
+  await openProject(page);
 
   // Книга нарисована плагином: до готовности содержимого колесо некуда
   // прокручивать, и прогресс оставался бы нулевым.
@@ -208,7 +208,7 @@ test('прогресс обновляется при прокрутке книг
 });
 
 test('переключатель меняет тему области чтения, не трогая тему интерфейса', async ({ page }) => {
-  await openWorkplace(page);
+  await openProject(page);
 
   const root = page.locator('html');
   const readerHtml = page.frameLocator('iframe[title="Содержимое книги"]').locator('html');
@@ -235,7 +235,7 @@ test('переключатель меняет тему области чтени
 test('поиск по книге: своя панель, короткий запрос не ищется, найденное подсвечено', async ({
   page,
 }) => {
-  await openWorkplace(page);
+  await openProject(page);
   await page.getByTestId('reader-search-toggle').click();
   const search = page.getByTestId('reader-search');
   const reader = page.frameLocator('iframe[title="Содержимое книги"]');
@@ -245,7 +245,7 @@ test('поиск по книге: своя панель, короткий зап
   // рядом, а кнопка книги не зажигается вместе с поиском.
   await expect(page.getByTestId('search-panel')).toBeVisible();
   await expect(page.getByTestId('properties-panel')).toHaveCount(0);
-  await expect(page.getByTestId('workplace-properties-toggle')).toHaveAttribute(
+  await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',
   );
@@ -277,7 +277,7 @@ test('поиск по книге: своя панель, короткий зап
 });
 
 test('возврат к библиотеке сохраняет состояние', async ({ page }) => {
-  await openWorkplace(page);
+  await openProject(page);
 
   // Возврат к списку книг: кнопка «Добавить книгу» в панели вкладок — штатный
   // вход в список книг.
@@ -285,7 +285,7 @@ test('возврат к библиотеке сохраняет состояни
 
   const library = page.locator('main');
   await expect(library.getByTestId('book-title')).toHaveText('Демо-книга');
-  await expect(page.getByTestId('workplace-area')).toBeHidden();
+  await expect(page.getByTestId('project-area')).toBeHidden();
 });
 
 test('со страницы книги можно вернуться к списку', async ({ page }) => {

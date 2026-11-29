@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToWorkspace } from './workplace-area';
+import { addBookToProject } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -145,27 +145,27 @@ async function installMock(page: Page, data: string) {
             };
           },
           invoke_plugin_operation: () => payload.books,
-          get_workspaces: () => {
-            const raw = window.localStorage.getItem('workspaces');
+          get_projects: () => {
+            const raw = window.localStorage.getItem('projects');
             return raw
               ? JSON.parse(raw)
               : {
-                  workspaces: [
+                  projects: [
                     {
                       id: 'ws-1',
-                      name: 'Рабочее место',
+                      name: 'Проект',
                       created_at_millis: 1_700_000_000_000,
                       opened_at_millis: 1_700_000_000_000,
                       tabs: [],
                       active_tab_id: null,
                     },
                   ],
-                  active_workspace_id: 'ws-1',
+                  active_project_id: 'ws-1',
                 };
           },
-          save_workspaces: (payloadInput: unknown) => {
-            const registry = (payloadInput as { workspaces?: unknown })?.workspaces;
-            window.localStorage.setItem('workspaces', JSON.stringify(registry));
+          save_projects: (payloadInput: unknown) => {
+            const registry = (payloadInput as { projects?: unknown })?.projects;
+            window.localStorage.setItem('projects', JSON.stringify(registry));
             return { ok: true };
           },
         },
@@ -183,17 +183,17 @@ function content(page: Page) {
 test('свойства файла переживают закрытие вкладки: их показывает кэш', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
-  await addBookToWorkspace(page, /Демо-книга/);
+  await addBookToProject(page, /Демо-книга/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
   // Первое открытие: свойства добываются плагином и попадают в кэш.
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-bookmarks').click();
   await expect(panel.getByTestId('properties-bookmark-row').first()).toBeVisible();
   await panel.getByTestId('properties-tab-pages').click();
   await expect(panel.locator('img').first()).toBeVisible({ timeout: 30000 });
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
 
   // Кэш записан порциями: свойства и превью сохранялись, и запись прочитана
   // при открытии вкладки (чтение кэша идёт до загрузки плагина).
@@ -208,10 +208,10 @@ test('свойства файла переживают закрытие вкла
 test('панель свойств не сдвигает основание при смене вкладок', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
-  await addBookToWorkspace(page, /Демо-книга/);
+  await addBookToProject(page, /Демо-книга/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-pages').click();
 

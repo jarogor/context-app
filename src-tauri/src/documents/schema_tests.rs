@@ -100,6 +100,6 @@ fn rejects_broken_schema_reference() {
 
 #[test]
 fn reports_reading_error_of_schema_text() {
-    let error = validate_text(&json!({}), "не JSON", "workspaces").expect_err("битая схема");
-    assert!(error.contains("схема документа workspaces"), "{error}");
+    let error = validate_text(&json!({}), "не JSON", "projects").expect_err("битая схема");
+    assert!(error.contains("схема документа projects"), "{error}");
 }

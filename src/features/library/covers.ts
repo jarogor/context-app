@@ -1,8 +1,8 @@
-/** Обложки книг рабочего места: память оболочки поверх дискового кэша ядра.
+/** Обложки книг проекта: память оболочки поверх дискового кэша ядра.
  *
  * Обложка извлекается ядром из файла книги и кэшируется на диске, поэтому
  * запрос обложек дешёв и повторяется только для новых книг. Модуль держит
- * результат в памяти: к моменту первого рендера список рабочих мест уже знает
+ * результат в памяти: к моменту первого рендера список проектов уже знает
  * обложки, и они не «дорисовываются» по одной.
  */
 
@@ -52,7 +52,7 @@ export async function loadCovers(paths: readonly string[]): Promise<void> {
   }
   let response: Record<string, CoverResponse> | null;
   try {
-    response = (await invokeCommand('workspace_covers', {
+    response = (await invokeCommand('project_covers', {
       paths: missing,
     })) as Record<string, CoverResponse> | null;
   } catch {

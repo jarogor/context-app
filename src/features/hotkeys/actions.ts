@@ -1,14 +1,14 @@
 /** Каталог действий системы комбинаций клавиш.
  *
  * Единственный список всего, что можно вызвать с клавиатуры: разделы, панели
- * рабочего места, чтение, масштаб, поиск и закрытие верхнего слоя. Действие
+ * проекта, чтение, масштаб, поиск и закрытие верхнего слоя. Действие
  * описывается идентификатором, названием и привязками по умолчанию; обработчик
  * к нему привязывает та область, которая этим действием владеет.
  *
  * Комбинации уникальны **на всё приложение**, а не внутри области: одно
  * сочетание не может означать разное в разных местах (проверку делает реестр).
- * Область (`scope`) говорит лишь о том, где действие доступно: раздел, рабочее
- * место или чтение книги.
+ * Область (`scope`) говорит лишь о том, где действие доступно: раздел, проект
+ * или чтение книги.
  *
  * Клавиши записываются физическими кодами (`event.code`) либо привычными
  * именами (`F`, `1`, `PageDown`): при русской раскладке сочетание должно
@@ -18,10 +18,10 @@
 import { t } from '@context/i18n';
 
 /** Область, в которой действие имеет смысл. */
-export type HotkeyScope = 'app' | 'workplace' | 'reader';
+export type HotkeyScope = 'app' | 'project' | 'reader';
 
 /** Группа действий для показа списка комбинаций. */
-export type HotkeyGroup = 'sections' | 'workplace' | 'reading' | 'layers';
+export type HotkeyGroup = 'sections' | 'project' | 'reading' | 'layers';
 
 /** Описание действия, которое можно вызвать с клавиатуры. */
 export interface HotkeyAction {
@@ -52,8 +52,8 @@ export const HOTKEY_GROUP_TITLES: Record<HotkeyGroup, string> = {
   get sections() {
     return t('app.hotkey.sections');
   },
-  get workplace() {
-    return t('app.hotkey.workplace');
+  get project() {
+    return t('app.hotkey.project');
   },
   get reading() {
     return t('app.hotkey.reading');
@@ -66,9 +66,9 @@ export const HOTKEY_GROUP_TITLES: Record<HotkeyGroup, string> = {
 /** Каталог действий системы комбинаций клавиш. */
 export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
   {
-    id: 'app.section.workspace',
-    title: 'app.hotkey.app.section.workspace.title',
-    description: 'app.hotkey.app.section.workspace.description',
+    id: 'app.section.project',
+    title: 'app.hotkey.app.section.project.title',
+    description: 'app.hotkey.app.section.project.description',
     group: 'sections',
     scope: 'app',
     bindings: ['Ctrl+1'],
@@ -106,59 +106,59 @@ export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
     bindings: ['Ctrl+Alt+T'],
   },
   {
-    id: 'workplace.books',
-    title: 'app.hotkey.workplace.books.title',
-    description: 'app.hotkey.workplace.books.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.books',
+    title: 'app.hotkey.project.books.title',
+    description: 'app.hotkey.project.books.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+B'],
   },
   {
-    id: 'workplace.notes',
-    title: 'app.hotkey.workplace.notes.title',
-    description: 'app.hotkey.workplace.notes.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.notes',
+    title: 'app.hotkey.project.notes.title',
+    description: 'app.hotkey.project.notes.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+J'],
   },
   {
-    id: 'workplace.properties',
-    title: 'app.hotkey.workplace.properties.title',
-    description: 'app.hotkey.workplace.properties.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.properties',
+    title: 'app.hotkey.project.properties.title',
+    description: 'app.hotkey.project.properties.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+Shift+I'],
   },
   {
-    id: 'workplace.focus',
-    title: 'app.hotkey.workplace.focus.title',
-    description: 'app.hotkey.workplace.focus.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.focus',
+    title: 'app.hotkey.project.focus.title',
+    description: 'app.hotkey.project.focus.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+Shift+F'],
   },
   {
-    id: 'workplace.tab.next',
-    title: 'app.hotkey.workplace.tab.next.title',
-    description: 'app.hotkey.workplace.tab.next.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.tab.next',
+    title: 'app.hotkey.project.tab.next.title',
+    description: 'app.hotkey.project.tab.next.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+Tab'],
   },
   {
-    id: 'workplace.tab.prev',
-    title: 'app.hotkey.workplace.tab.prev.title',
-    description: 'app.hotkey.workplace.tab.prev.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.tab.prev',
+    title: 'app.hotkey.project.tab.prev.title',
+    description: 'app.hotkey.project.tab.prev.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+Shift+Tab'],
   },
   {
-    id: 'workplace.add.book',
-    title: 'app.hotkey.workplace.add.book.title',
-    description: 'app.hotkey.workplace.add.book.description',
-    group: 'workplace',
-    scope: 'workplace',
+    id: 'project.add.book',
+    title: 'app.hotkey.project.add.book.title',
+    description: 'app.hotkey.project.add.book.description',
+    group: 'project',
+    scope: 'project',
     bindings: ['Ctrl+O'],
   },
   {

@@ -5,9 +5,9 @@ import App from './App.svelte';
 import { DEFAULT_PALETTE } from '@context/ui';
 import {
   emptyRegistry,
-  createWorkspace,
-  type WorkspaceRegistry,
-} from '../features/workplace/workspace-registry';
+  createProject,
+  type ProjectRegistry,
+} from '../features/project/project-registry';
 
 vi.mock('../shared/app-bridge', () => ({
   invokeCommand: vi.fn(async () => null),
@@ -46,7 +46,7 @@ function aggregateSet(overrides: Record<string, unknown> = {}) {
 function appProps(sets: Array<Record<string, unknown>> = []) {
   notesSets = sets;
   return {
-    initialRegistry: emptyRegistry() as WorkspaceRegistry,
+    initialRegistry: emptyRegistry() as ProjectRegistry,
     initialLibrary: null,
     initialAppearance: {
       theme: 'system' as const,
@@ -174,12 +174,12 @@ describe('раздел «Заметки» в оболочке', () => {
     expect(within(section).getByTestId('notes-library-set-empty')).toBeTruthy();
   });
 
-  it('открывает книгу набора в выбранном рабочем месте и запоминает место', async () => {
-    const registry = createWorkspace(emptyRegistry(), 'Моё место');
+  it('открывает книгу набора в выбранном проекте и запоминает проект', async () => {
+    const registry = createProject(emptyRegistry(), 'Мой проект');
     const calls: Array<Record<string, unknown>> = [];
     const saved: Array<Record<string, unknown>> = [];
     invoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === 'save_workspaces') {
+      if (command === 'save_projects') {
         saved.push((args ?? {}) as Record<string, unknown>);
         return { ok: true };
       }
@@ -197,15 +197,15 @@ describe('раздел «Заметки» в оболочке', () => {
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    // Клик по набору открывает панель выбора места, а не открывает книгу молча.
+    // Клик по набору открывает панель выбора проекта, а не открывает книгу молча.
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
-    await fireEvent.click(within(panel).getByTestId('notes-set-workspace-item'));
+    await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('workplace-area')).toBeTruthy();
+    expect(screen.getByTestId('project-area')).toBeTruthy();
     expect(
-      within(screen.getByTestId('workplace-area')).getAllByText('Книга A').length,
+      within(screen.getByTestId('project-area')).getAllByText('Книга A').length,
     ).toBeGreaterThan(0);
     await waitFor(() =>
       expect(
@@ -218,16 +218,16 @@ describe('раздел «Заметки» в оболочке', () => {
     );
     // Место открытия сохранено в реестре приложения, а не в заметках.
     await waitFor(() => expect(saved.length).toBeGreaterThan(0));
-    const stored = saved.at(-1)?.workspaces as {
-      note_set_workspaces?: Record<string, string[]>;
+    const stored = saved.at(-1)?.projects as {
+      note_set_projects?: Record<string, string[]>;
     };
-    expect(stored.note_set_workspaces?.['ns-1']).toEqual([registry.currentWorkspaceId]);
+    expect(stored.note_set_projects?.['ns-1']).toEqual([registry.currentProjectId]);
   });
 
-  /** Реестр: текущее место пустое, в истории набора — место с книгой. */
-  function recordedWorkspaceRegistry(): WorkspaceRegistry {
+  /** Реестр: текущий проект пуст, в истории набора — проект с книгой. */
+  function recordedProjectRegistry(): ProjectRegistry {
     return {
-      workspaces: [
+      projects: [
         {
           id: 'ws-1',
           name: 'Текущее',
@@ -255,8 +255,8 @@ describe('раздел «Заметки» в оболочке', () => {
           activeTabId: 't1',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: { 'ns-1': ['ws-2'] },
+      currentProjectId: 'ws-1',
+      noteSetProjects: { 'ns-1': ['ws-2'] },
     };
   }
 
@@ -278,7 +278,7 @@ describe('раздел «Заметки» в оболочке', () => {
 
   it('ставит места из истории первыми и открывает набор по выбору', async () => {
     recordedSetCalls();
-    render(App, { props: { ...appProps(), initialRegistry: recordedWorkspaceRegistry() } });
+    render(App, { props: { ...appProps(), initialRegistry: recordedProjectRegistry() } });
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
@@ -288,32 +288,32 @@ describe('раздел «Заметки» в оболочке', () => {
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain(
       'Исследование',
     );
-    expect(within(panel).getByTestId('notes-set-workspace-item').textContent).toContain('Текущее');
+    expect(within(panel).getByTestId('notes-set-project-item').textContent).toContain('Текущее');
 
-    // Выбор места из истории: книга уже открыта там, вкладка не дублируется.
+    // Выбор проекта из истории: книга уже открыта там, вкладка не дублируется.
     await fireEvent.click(within(panel).getByTestId('notes-set-history-item'));
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getAllByTestId('workplace-tab')).toHaveLength(1);
-    // Открыто нужное место: в рабочем месте его называет вкладка, а имя места
-    // видно в списке рабочих мест.
-    expect(screen.getByTestId('workplace-tab').textContent).toContain('Книга');
+    expect(screen.getAllByTestId('project-tab')).toHaveLength(1);
+    // Открыт нужный проект: в нём его называет вкладка, а имя проекта
+    // видно в списке проектов.
+    expect(screen.getByTestId('project-tab').textContent).toContain('Книга');
   });
 
-  it('открывает набор в другом месте, выбранном пользователем', async () => {
+  it('открывает набор в другом проекте, выбранном пользователем', async () => {
     recordedSetCalls();
-    render(App, { props: { ...appProps(), initialRegistry: recordedWorkspaceRegistry() } });
+    render(App, { props: { ...appProps(), initialRegistry: recordedProjectRegistry() } });
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
-    await fireEvent.click(within(panel).getByTestId('notes-set-workspace-item'));
+    await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('workplace-tab').textContent).toContain('Книга A');
+    expect(screen.getByTestId('project-tab').textContent).toContain('Книга A');
   });
 
-  it('создаёт рабочее место из панели и открывает в нём набор', async () => {
+  it('создаёт проект из панели и открывает в нём набор', async () => {
     recordedSetCalls();
     render(App, { props: appProps() });
 
@@ -321,30 +321,30 @@ describe('раздел «Заметки» в оболочке', () => {
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     // Формы создания по умолчанию нет — она за кнопкой.
-    expect(screen.queryByPlaceholderText('Новое рабочее место')).toBeNull();
-    await fireEvent.click(screen.getByTestId('notes-set-create-workspace'));
-    await fireEvent.input(screen.getByPlaceholderText('Новое рабочее место'), {
-      target: { value: 'Новое место' },
+    expect(screen.queryByPlaceholderText('Новый проект')).toBeNull();
+    await fireEvent.click(screen.getByTestId('notes-set-create-project'));
+    await fireEvent.input(screen.getByPlaceholderText('Новый проект'), {
+      target: { value: 'Новый проект' },
     });
     await fireEvent.click(screen.getByLabelText('Создать'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('workplace-area')).toBeTruthy();
-    expect(screen.getByTestId('workplace-tab').textContent).toContain('Книга A');
+    expect(screen.getByTestId('project-area')).toBeTruthy();
+    expect(screen.getByTestId('project-tab').textContent).toContain('Книга A');
   });
 
   it('сообщает о книге набора без файла', async () => {
     render(App, {
       props: {
         ...appProps([aggregateSet({ book_key: 'no-library', book_title: 'Без книги' })]),
-        initialRegistry: createWorkspace(emptyRegistry(), 'Моё место'),
+        initialRegistry: createProject(emptyRegistry(), 'Мой проект'),
       },
     });
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    await fireEvent.click(screen.getByTestId('notes-set-workspace-item'));
+    await fireEvent.click(screen.getByTestId('notes-set-project-item'));
 
     // Раздел остаётся открытым и показывает диагностику недоступности.
     expect(screen.getByTestId('notes-library-error').textContent).toContain('недоступна');
@@ -366,11 +366,11 @@ describe('тема области чтения в оболочке', () => {
   });
 
   it('применяет изменение лимита вкладок событием settings:changed', async () => {
-    const registry: WorkspaceRegistry = {
-      workspaces: [
+    const registry: ProjectRegistry = {
+      projects: [
         {
           id: 'ws-1',
-          name: 'Рабочее место',
+          name: 'Проект',
           createdAtMillis: 0,
           openedAtMillis: 0,
           tabs: [
@@ -396,12 +396,12 @@ describe('тема области чтения в оболочке', () => {
           activeTabId: 't1',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: {},
+      currentProjectId: 'ws-1',
+      noteSetProjects: {},
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    await fireEvent.click(screen.getByTestId('workspace-open'));
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    await fireEvent.click(screen.getByTestId('project-open'));
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
 
     // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
@@ -446,7 +446,7 @@ describe('состав меню разделов', () => {
     render(App, { props: appProps() });
 
     const labels = navLabels();
-    expect(labels).toContain('Рабочее место');
+    expect(labels).toContain('Проекты');
     expect(labels).toContain('Библиотеки');
     expect(labels).toContain('Заметки');
     const service = serviceLabels();
@@ -455,24 +455,24 @@ describe('состав меню разделов', () => {
     expect(service).not.toContain('Уведомления');
   });
 
-  it('разделы идут в порядке: рабочие места, библиотека, заметки', async () => {
+  it('разделы идут в порядке: проекты, библиотека, заметки', async () => {
     render(App, { props: appProps() });
 
     const labels = navLabels().filter((label) =>
-      ['Рабочее место', 'Библиотеки', 'Заметки'].includes(label),
+      ['Проекты', 'Библиотеки', 'Заметки'].includes(label),
     );
-    expect(labels).toEqual(['Рабочее место', 'Библиотеки', 'Заметки']);
+    expect(labels).toEqual(['Проекты', 'Библиотеки', 'Заметки']);
   });
 });
 
-describe('активность кнопки рабочего места', () => {
-  /** Реестр с одним рабочим местом и одной вкладкой книги. */
-  function registryWithWorkspace(): WorkspaceRegistry {
+describe('активность кнопки проекта', () => {
+  /** Реестр с одним проектом и одной вкладкой книги. */
+  function registryWithProject(): ProjectRegistry {
     return {
-      workspaces: [
+      projects: [
         {
           id: 'ws-1',
-          name: 'Рабочее место',
+          name: 'Проект',
           createdAtMillis: 0,
           openedAtMillis: 0,
           tabs: [
@@ -489,58 +489,58 @@ describe('активность кнопки рабочего места', () => 
           activeTabId: 't1',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: {},
+      currentProjectId: 'ws-1',
+      noteSetProjects: {},
     };
   }
 
-  /** Признак нажатого состояния кнопки рабочего места в шапке. */
-  function workspacePressed(): string | null {
-    return screen.getByTestId('nav-workspace').getAttribute('aria-pressed');
+  /** Признак нажатого состояния кнопки проекта в шапке. */
+  function projectPressed(): string | null {
+    return screen.getByTestId('nav-project').getAttribute('aria-pressed');
   }
 
-  it('активна в списке, не активна в открытом месте и вновь активна при возврате', async () => {
+  it('активна в списке, не активна в открытом проекте и вновь активна при возврате', async () => {
     render(App, {
-      props: { ...appProps(), initialRegistry: registryWithWorkspace() },
+      props: { ...appProps(), initialRegistry: registryWithProject() },
     });
 
-    // Старт: показан список рабочих мест — кнопка нажата.
-    expect(workspacePressed()).toBe('true');
+    // Старт: показан список проектов — кнопка нажата.
+    expect(projectPressed()).toBe('true');
 
-    // Открытие конкретного места: кнопка перестаёт выглядеть нажатой.
-    await fireEvent.click(screen.getByTestId('workspace-open'));
-    expect(workspacePressed()).toBe('false');
+    // Открытие конкретного проекта: кнопка перестаёт выглядеть нажатой.
+    await fireEvent.click(screen.getByTestId('project-open'));
+    expect(projectPressed()).toBe('false');
 
     // Возврат к списку кнопкой раздела в шапке: она снова нажата.
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    expect(workspacePressed()).toBe('true');
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    expect(projectPressed()).toBe('true');
   });
 
-  it('нажатие из открытого места возвращает к списку, а повторное нажатие оставляет список', async () => {
+  it('нажатие из открытого проекта возвращает к списку, а повторное нажатие оставляет список', async () => {
     render(App, {
-      props: { ...appProps(), initialRegistry: registryWithWorkspace() },
+      props: { ...appProps(), initialRegistry: registryWithProject() },
     });
 
-    await fireEvent.click(screen.getByTestId('workspace-open'));
-    expect(screen.getByTestId('workplace-tabs')).toBeTruthy();
-    expect(workspacePressed()).toBe('false');
+    await fireEvent.click(screen.getByTestId('project-open'));
+    expect(screen.getByTestId('project-tabs')).toBeTruthy();
+    expect(projectPressed()).toBe('false');
 
-    // Нажатие кнопки из открытого места возвращает к списку, не закрывая раздел.
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    expect(screen.getByTestId('workspaces-page')).toBeTruthy();
-    expect(workspacePressed()).toBe('true');
+    // Нажатие кнопки из открытого проекта возвращает к списку, не закрывая раздел.
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    expect(screen.getByTestId('projects-page')).toBeTruthy();
+    expect(projectPressed()).toBe('true');
 
     // Повторное нажатие в списке ничего не меняет: список остаётся главной
     // страницей, а кнопка не «отжимается».
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    expect(workspacePressed()).toBe('true');
-    expect(screen.getByTestId('workspaces-page')).toBeTruthy();
-    expect(screen.getByTestId('workplace-area').closest('.hidden')).toBeNull();
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    expect(projectPressed()).toBe('true');
+    expect(screen.getByTestId('projects-page')).toBeTruthy();
+    expect(screen.getByTestId('project-area').closest('.hidden')).toBeNull();
   });
 
   it('повторное нажатие по активной кнопке раздела не «отжимает» её', async () => {
     render(App, {
-      props: { ...appProps(), initialRegistry: registryWithWorkspace() },
+      props: { ...appProps(), initialRegistry: registryWithProject() },
     });
 
     // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
@@ -609,14 +609,14 @@ describe('раздел настроек как обычная страница',
   });
 });
 
-describe('текущее рабочее место остаётся загруженным при смене раздела', () => {
-  /** Реестр с одним текущим местом и одной вкладкой книги. */
-  function registryWithTab(): WorkspaceRegistry {
+describe('текущее проект остаётся загруженным при смене раздела', () => {
+  /** Реестр с одним текущим проектом и одной вкладкой книги. */
+  function registryWithTab(): ProjectRegistry {
     return {
-      workspaces: [
+      projects: [
         {
           id: 'ws-1',
-          name: 'Моё место',
+          name: 'Мой проект',
           createdAtMillis: 0,
           openedAtMillis: 0,
           tabs: [
@@ -633,8 +633,8 @@ describe('текущее рабочее место остаётся загруж
           activeTabId: 't1',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: {},
+      currentProjectId: 'ws-1',
+      noteSetProjects: {},
     };
   }
 
@@ -646,24 +646,24 @@ describe('текущее рабочее место остаётся загруж
   it('не перечитывает книгу после ухода в раздел и возврата', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Открываем текущее место: книга читается один раз.
-    await fireEvent.click(screen.getByTestId('workspace-open'));
+    // Открываем текущий проект: книга читается один раз.
+    await fireEvent.click(screen.getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
-    // Уходим в «Библиотеки» и возвращаемся кнопкой рабочего места: раздел
-    // остаётся открытым, поэтому возврат — кнопкой рабочего места.
+    // Уходим в «Библиотеки» и возвращаемся кнопкой проекта: раздел
+    // остаётся открытым, поэтому возврат — кнопкой проекта.
     await fireEvent.click(screen.getByTestId('nav-library'));
     expect(screen.getByTestId('libraries-page')).toBeTruthy();
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    expect(screen.getByTestId('workspaces-page')).toBeTruthy();
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    expect(screen.getByTestId('projects-page')).toBeTruthy();
 
     // Вкладки не размонтированы: слой вкладок существует, книга не прочитана заново.
-    expect(screen.getByTestId('workplace-tabs-layer')).toBeTruthy();
-    expect(screen.getByTestId('workplace-tab-page')).toBeTruthy();
+    expect(screen.getByTestId('project-tabs-layer')).toBeTruthy();
+    expect(screen.getByTestId('project-tab-page')).toBeTruthy();
     expect(contentReads()).toBe(1);
 
-    // Открытие текущего места из списка показывает уже загруженную книгу.
-    await fireEvent.click(screen.getByTestId('workspace-open'));
+    // Открытие текущего проекта из списка показывает уже загруженную книгу.
+    await fireEvent.click(screen.getByTestId('project-open'));
     expect(screen.queryByTestId('reader-loading')).toBeNull();
     expect(contentReads()).toBe(1);
   });
@@ -671,35 +671,35 @@ describe('текущее рабочее место остаётся загруж
   it('не перечитывает книгу после ухода в раздел «Заметки»', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    await fireEvent.click(screen.getByTestId('workspace-open'));
+    await fireEvent.click(screen.getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     expect(screen.getByTestId('notes-library')).toBeTruthy();
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    expect(screen.getByTestId('workspaces-page')).toBeTruthy();
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    expect(screen.getByTestId('projects-page')).toBeTruthy();
 
-    expect(screen.getByTestId('workplace-tab-page')).toBeTruthy();
+    expect(screen.getByTestId('project-tab-page')).toBeTruthy();
     expect(contentReads()).toBe(1);
   });
 
   it('не перечитывает книгу после открытия и закрытия настроек', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    await fireEvent.click(screen.getByTestId('workspace-open'));
+    await fireEvent.click(screen.getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     await fireEvent.click(screen.getByTestId('nav-settings'));
     expect(screen.getByTestId('settings-page')).toBeTruthy();
     await fireEvent.click(screen.getByLabelText('Закрыть настройки'));
 
-    expect(screen.getByTestId('workplace-tab-page')).toBeTruthy();
+    expect(screen.getByTestId('project-tab-page')).toBeTruthy();
     expect(contentReads()).toBe(1);
   });
 
-  it('открытие текущего места не читает книгу, а другого — читает', async () => {
-    const registry: WorkspaceRegistry = {
-      workspaces: [
+  it('открытие текущего проекта не читает книгу, а другого — читает', async () => {
+    const registry: ProjectRegistry = {
+      projects: [
         {
           id: 'ws-1',
           name: 'Текущее',
@@ -737,41 +737,41 @@ describe('текущее рабочее место остаётся загруж
           activeTabId: 't2',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: {},
+      currentProjectId: 'ws-1',
+      noteSetProjects: {},
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
 
-    /** Пункт списка рабочего места по имени. */
+    /** Пункт списка проекта по имени. */
     const item = (name: string) =>
       screen
-        .getAllByTestId('workspace-item')
+        .getAllByTestId('project-item')
         .find((node) => node.textContent?.includes(name)) as HTMLElement;
 
-    // Открываем текущее место: книга читается один раз.
-    await fireEvent.click(within(item('Текущее')).getByTestId('workspace-open'));
+    // Открываем текущий проект: книга читается один раз.
+    await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
-    // Возврат к списку, повторное открытие текущего места — без нового чтения.
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    await fireEvent.click(within(item('Текущее')).getByTestId('workspace-open'));
+    // Возврат к списку, повторное открытие текущего проекта — без нового чтения.
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
     expect(contentReads()).toBe(1);
 
     // Открытие другого места читает его книгу: другие места не держатся загруженными.
-    await fireEvent.click(screen.getByTestId('nav-workspace'));
-    await fireEvent.click(within(item('Другое')).getByTestId('workspace-open'));
+    await fireEvent.click(screen.getByTestId('nav-project'));
+    await fireEvent.click(within(item('Другое')).getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(2));
   });
 });
 
 describe('комбинации клавиш в оболочке', () => {
-  /** Реестр с одним текущим местом и одной вкладкой книги. */
-  function registryWithTab(): WorkspaceRegistry {
+  /** Реестр с одним текущим проектом и одной вкладкой книги. */
+  function registryWithTab(): ProjectRegistry {
     return {
-      workspaces: [
+      projects: [
         {
           id: 'ws-1',
-          name: 'Моё место',
+          name: 'Мой проект',
           createdAtMillis: 0,
           openedAtMillis: 0,
           tabs: [
@@ -788,14 +788,14 @@ describe('комбинации клавиш в оболочке', () => {
           activeTabId: 't1',
         },
       ],
-      currentWorkspaceId: 'ws-1',
-      noteSetWorkspaces: {},
+      currentProjectId: 'ws-1',
+      noteSetProjects: {},
     };
   }
 
   it('смена языка в настройках переводит интерфейс без перезапуска', async () => {
     render(App, { props: appProps() });
-    expect(screen.getByTestId('nav-workspace').getAttribute('aria-label')).toBe('Рабочее место');
+    expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Проекты');
 
     // Событие приходит так же, как от плагина настроек после сохранения
     // поля «Язык интерфейса»: без перезапуска весь интерфейс берёт другой
@@ -803,17 +803,17 @@ describe('комбинации клавиш в оболочке', () => {
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
     settingsChanged?.({ section: 'app.general', values: { 'appearance.language': 'en' } });
     await waitFor(() =>
-      expect(screen.getByTestId('nav-workspace').getAttribute('aria-label')).toBe('Workspace'),
+      expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Projects'),
     );
     expect(document.documentElement.lang).toBe('en');
 
     settingsChanged?.({ section: 'app.general', values: { 'appearance.language': 'ru' } });
     await waitFor(() =>
-      expect(screen.getByTestId('nav-workspace').getAttribute('aria-label')).toBe('Рабочее место'),
+      expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Проекты'),
     );
   });
 
-  it('Ctrl+2 открывает библиотеку, Ctrl+3 — заметки, Ctrl+1 — рабочее место', async () => {
+  it('Ctrl+2 открывает библиотеку, Ctrl+3 — заметки, Ctrl+1 — проект', async () => {
     render(App, { props: appProps() });
 
     await fireEvent.keyDown(window, { key: '2', code: 'Digit2', ctrlKey: true });
@@ -823,7 +823,7 @@ describe('комбинации клавиш в оболочке', () => {
     expect(screen.getByTestId('notes-library')).toBeTruthy();
 
     await fireEvent.keyDown(window, { key: '1', code: 'Digit1', ctrlKey: true });
-    expect(screen.getByTestId('workspaces-page')).toBeTruthy();
+    expect(screen.getByTestId('projects-page')).toBeTruthy();
   });
 
   it('Ctrl+, открывает настройки, Escape закрывает их', async () => {
@@ -855,13 +855,13 @@ describe('комбинации клавиш в оболочке', () => {
     expect(screen.getByTestId('settings-page').closest('.hidden')).toBeTruthy();
   });
 
-  it('Ctrl+B переключает панель открытых книг рабочего места', async () => {
+  it('Ctrl+B переключает панель открытых книг проекта', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
-    await fireEvent.click(screen.getByTestId('workspace-open'));
-    await waitFor(() => expect(screen.getByTestId('workplace-tab-page')).toBeTruthy());
+    await fireEvent.click(screen.getByTestId('project-open'));
+    await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
     // Список вкладок открыт по умолчанию: это единственное место, где виден
-    // весь состав рабочего места. Клавиша закрывает его и открывает снова.
+    // весь состав проекта. Клавиша закрывает его и открывает снова.
     expect(screen.getByTestId('open-books-panel')).toBeTruthy();
     await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     expect(screen.queryByTestId('open-books-panel')).toBeNull();
@@ -871,8 +871,8 @@ describe('комбинации клавиш в оболочке', () => {
 
   it('Escape закрывает поиск по книге', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
-    await fireEvent.click(screen.getByTestId('workspace-open'));
-    await waitFor(() => expect(screen.getByTestId('workplace-tab-page')).toBeTruthy());
+    await fireEvent.click(screen.getByTestId('project-open'));
+    await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
     await fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrlKey: true });
     // Поиск — своя панель: панель книги при этом не открывается, иначе

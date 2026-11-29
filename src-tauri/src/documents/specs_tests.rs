@@ -241,8 +241,8 @@ fn core_documents_are_written_with_mark_and_version() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("каталог");
 
-    crate::workspace_state::save(&dir, &crate::workspace_state::WorkspacesFile::default())
-        .expect("реестр рабочих мест");
+    crate::project_state::save(&dir, &crate::project_state::ProjectsFile::default())
+        .expect("реестр проектов");
     crate::library_history::remember(&dir, "/lib", "books-source").expect("история библиотек");
     crate::plugin::cover_cache::CoverCache::default()
         .save(&dir)
@@ -254,7 +254,7 @@ fn core_documents_are_written_with_mark_and_version() {
         .expect("кэш свойств");
 
     let expected = [
-        ("workspaces.json", "context.workspaces"),
+        ("projects.json", "context.projects"),
         ("library-history.json", "context.library-history"),
         ("cover-cache.json", "context.cover-cache"),
         ("disabled-plugins.json", "context.disabled-plugins"),

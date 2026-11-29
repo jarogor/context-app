@@ -1,11 +1,11 @@
 /** Загрузка начального состояния приложения до первого рендера.
  *
- * Рабочее место — точка входа приложения, поэтому реестр рабочих мест и сведения
+ * Проект — точка входа приложения, поэтому реестр проектов и сведения
  * об активной библиотеке загружаются **до** монтирования оболочки. Тогда при
- * первом рендере список рабочих мест уже готов: нет промежутка, в котором
+ * первом рендере список проектов уже готов: нет промежутка, в котором
  * показывается стартовая страница или пустой список, и нельзя случайно нажать
  * то, что ещё не загрузилось. Ошибка загрузки — отдельное состояние: она не
- * выглядит как «рабочих мест нет».
+ * выглядит как «проектов нет».
  *
  * Стадия бутстрапа — единственное место для всего, что требует загрузки. Данные
  * встроенных областей, которые иначе грузились бы лениво при первом
@@ -55,8 +55,8 @@ import {
   type PluginEntry,
   type Store,
 } from '../store/plugin-store';
-import { DEFAULT_OPEN_TABS_LIMIT } from '../workplace/workplace';
-import { loadOpenTabsLimit } from '../workplace/open-tabs-limit';
+import { DEFAULT_OPEN_TABS_LIMIT } from '../project/project';
+import { loadOpenTabsLimit } from '../project/open-tabs-limit';
 import { loadCovers } from '../library/covers';
 import { loadUpdateStatus, type UpdateBootstrap } from '../update/update';
 import { invokeCommand } from '../../shared/app-bridge';
@@ -72,7 +72,7 @@ export interface ActiveLibrary {
 
 /** Загруженное начальное состояние приложения. */
 export interface BootstrapState {
-  /** Снимок реестра рабочих мест из ядра (нормализует вызывающий). */
+  /** Снимок реестра проектов из ядра (нормализует вызывающий). */
   registry: unknown;
   /** Активная библиотека или null, когда библиотека не открыта. */
   activeLibrary: ActiveLibrary | null;
@@ -82,7 +82,7 @@ export interface BootstrapState {
   settings: SettingsBootstrap;
   /** Каталог плагинов и сторов, загруженный до первого рендера. */
   store: StoreBootstrap;
-  /** Лимит числа открытых вкладок рабочего места (значение по умолчанию при ошибке). */
+  /** Лимит числа открытых вкладок проекта (значение по умолчанию при ошибке). */
   openTabsLimit: number;
   /** Состояние обновлений, прочитанное до первого рендера. */
   update: UpdateBootstrap;
@@ -129,7 +129,7 @@ export interface StoreBootstrap {
 /** Загрузка начального состояния приложения: реестр, библиотека, области.
  *
  * Сведения о библиотеке необязательны — при ошибке она считается не открытой;
- * ошибка реестра рабочих мест пробрасывается, потому что от неё зависит
+ * ошибка реестра проектов пробрасывается, потому что от неё зависит
  * отображение точки входа. Данные встроенных областей (декларации настроек,
  * каталог плагинов и сторов) тоже необязательны: их ошибка не должна мешать
  * входу в приложение.
@@ -141,7 +141,7 @@ export interface StoreBootstrap {
 export async function loadBootstrap(): Promise<BootstrapState> {
   const [registry, library, appearance, settings, store, openTabsLimit, update] = await Promise.all(
     [
-      invokeCommand('get_workspaces', {}),
+      invokeCommand('get_projects', {}),
       loadActiveLibrary(),
       applyAppearance(),
       loadSettingsBootstrap(),
@@ -150,11 +150,11 @@ export async function loadBootstrap(): Promise<BootstrapState> {
       loadUpdateBootstrap(),
     ],
   );
-  // Обложки книг рабочих мест запрашиваются, но первый кадр их не ждёт: список
+  // Обложки книг проектов запрашиваются, но первый кадр их не ждёт: список
   // рисуется сразу с уже известными обложками, а недостающие дорисовываются,
   // когда ядро ответит. Раньше загрузка обложек задерживала монтирование
   // оболочки, и на медленном носителе интерфейс появлялся с паузой.
-  void loadWorkspaceCovers(registry).catch(() => {});
+  void loadProjectCovers(registry).catch(() => {});
   return {
     registry,
     activeLibrary: library,
@@ -166,12 +166,12 @@ export async function loadBootstrap(): Promise<BootstrapState> {
   };
 }
 
-/** Пути книг всех вкладок рабочих мест из непрозрачного реестра. */
-function workspaceBookPaths(registry: unknown): string[] {
-  const record = (registry ?? {}) as { workspaces?: unknown };
-  const workspaces = Array.isArray(record.workspaces) ? record.workspaces : [];
+/** Пути книг всех вкладок проектов из непрозрачного реестра. */
+function projectBookPaths(registry: unknown): string[] {
+  const record = (registry ?? {}) as { projects?: unknown };
+  const projects = Array.isArray(record.projects) ? record.projects : [];
   const paths: string[] = [];
-  for (const item of workspaces) {
+  for (const item of projects) {
     const tabs = (item as { tabs?: unknown })?.tabs;
     if (!Array.isArray(tabs)) {
       continue;
@@ -186,9 +186,9 @@ function workspaceBookPaths(registry: unknown): string[] {
   return paths;
 }
 
-/** Загрузка обложек книг рабочих мест в кэш оболочки до первого рендера. */
-async function loadWorkspaceCovers(registry: unknown): Promise<void> {
-  await loadCovers(workspaceBookPaths(registry));
+/** Загрузка обложек книг проектов в кэш оболочки до первого рендера. */
+async function loadProjectCovers(registry: unknown): Promise<void> {
+  await loadCovers(projectBookPaths(registry));
 }
 
 /** Чтение и применение оформления до первого кадра.

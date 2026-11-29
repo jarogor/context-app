@@ -10,8 +10,8 @@
     type StoreBootstrap,
   } from '../features/lifecycle/bootstrap';
   import type { UpdateBootstrap } from '../features/update/update';
-  import { normalizeRegistry } from '../features/workplace/workspace-registry';
-  import { DEFAULT_OPEN_TABS_LIMIT } from '../features/workplace/workplace';
+  import { normalizeRegistry } from '../features/project/project-registry';
+  import { DEFAULT_OPEN_TABS_LIMIT } from '../features/project/project';
   import { DEFAULT_PALETTE, DEFAULT_READER_FONT, DEFAULT_READER_THEME } from '@context/ui';
   import {
     DEFAULT_INTERFACE_MODE,
@@ -28,7 +28,7 @@
   /** Сообщение об ошибке загрузки. */
   let bootstrapError = $state<string | null>(null);
 
-  /** Снимок реестра рабочих мест, переданный оболочке при запуске. */
+  /** Снимок реестра проектов, переданный оболочке при запуске. */
   let initialRegistry: unknown = $state(null);
 
   /** Сведения об активной библиотеке, переданные оболочке при запуске. */
@@ -56,7 +56,7 @@
     error: '',
   });
 
-  /** Лимит открытых вкладок рабочего места, загруженный до первого рендера. */
+  /** Лимит открытых вкладок проекта, загруженный до первого рендера. */
   let initialOpenTabsLimit = $state(DEFAULT_OPEN_TABS_LIMIT);
 
   /** Состояние обновлений, загруженное до первого рендера. */
@@ -73,8 +73,8 @@
   }
 
   // Загрузка состояния до показа оболочки: оболочка монтируется только при
-  // `phase === 'ready'`, поэтому первый её рендер уже содержит список рабочих
-  // мест. Эффект зависит от `attempt`, что позволяет повторить загрузку.
+  // `phase === 'ready'`, поэтому первый её рендер уже содержит список
+  // проектов. Эффект зависит от `attempt`, что позволяет повторить загрузку.
   $effect(() => {
     void attempt;
     if (phase !== 'boot') {

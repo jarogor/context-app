@@ -25,8 +25,8 @@
     type PluginUpdate,
   } from '../features/store/plugin-store';
   import { bookTitleOf } from '../features/notes-library/notes-library';
-  import WorkplaceArea from '../features/workplace/WorkplaceArea.svelte';
-  import WorkspacePickerDialog from '../features/workplace/WorkspacePickerDialog.svelte';
+  import ProjectArea from '../features/project/ProjectArea.svelte';
+  import ProjectPickerDialog from '../features/project/ProjectPickerDialog.svelte';
   import {
     applyTabAppearance,
     closeTab,
@@ -40,19 +40,19 @@
     activeTab,
     type BookRef,
     type TabAppearancePatch,
-  } from '../features/workplace/workplace';
+  } from '../features/project/project';
   import {
-    currentWorkspace,
-    createWorkspace,
-    removeWorkspace,
-    renameWorkspace,
-    selectWorkspace,
+    currentProject,
+    createProject,
+    removeProject,
+    renameProject,
+    selectProject,
     serializeRegistry,
-    updateCurrentWorkspaceTabs,
-    updateWorkspaceTabs,
-    rememberSetWorkspace,
-    type WorkspaceRegistry,
-  } from '../features/workplace/workspace-registry';
+    updateCurrentProjectTabs,
+    updateProjectTabs,
+    rememberSetProject,
+    type ProjectRegistry,
+  } from '../features/project/project-registry';
   import { logEvent } from '../shared/app-log';
   import type { ActiveLibrary } from '../features/lifecycle/bootstrap';
   import type { AppearanceBootstrap } from '../features/lifecycle/bootstrap';
@@ -69,8 +69,8 @@
   import { createNotesController } from '../features/notes/notes-controller.svelte';
   import type { PropertiesTabId } from '../features/reader/file-properties';
   import { formatFromPath } from '../features/reader/reader';
-  import { normalizeOpenTabsLimit } from '../features/workplace/workplace';
-  import { openTabsLimitFromSettingsEvent } from '../features/workplace/open-tabs-limit';
+  import { normalizeOpenTabsLimit } from '../features/project/project';
+  import { openTabsLimitFromSettingsEvent } from '../features/project/open-tabs-limit';
   import { invokeCommand, listenEvent, openDialog } from '../shared/app-bridge';
   import { hotkeys } from '../features/hotkeys';
   import { dismissTopLayer } from '../features/hotkeys/dismiss-layer';
@@ -120,8 +120,8 @@
   } from '@context/ui';
 
   interface Props {
-    /** Реестр рабочих мест, загруженный до первого рендера. */
-    initialRegistry: WorkspaceRegistry;
+    /** Реестр проектов, загруженный до первого рендера. */
+    initialRegistry: ProjectRegistry;
     /** Активная библиотека, загруженная до первого рендера. */
     initialLibrary: ActiveLibrary | null;
     /** Оформление, применённое до первого рендера. */
@@ -130,7 +130,7 @@
     initialSettings: SettingsBootstrap;
     /** Каталог плагинов и сторов, загруженный до первого рендера. */
     initialStore: StoreBootstrap;
-    /** Лимит открытых вкладок рабочего места, загруженный до первого рендера. */
+    /** Лимит открытых вкладок проекта, загруженный до первого рендера. */
     initialOpenTabsLimit: number;
     /** Состояние обновлений, загруженное до первого рендера. */
     initialUpdate?: UpdateBootstrap;
@@ -276,28 +276,28 @@
     librarySourcesRequested || (activeLibrary === null && !libraryOpened),
   );
 
-  /** Открыта ли область рабочего места; принадлежит оболочке. */
-  let workspaceOpen = $state(true);
+  /** Открыта ли область проекта; принадлежит оболочке. */
+  let projectOpen = $state(true);
 
   /** Режим сосредоточенного чтения: хром интерфейса скрыт, книге — максимум места.
    *
-   * Скрывает меню разделов, панель раздела и панели рабочего места; состояние
+   * Скрывает меню разделов, панель раздела и панели проекта; состояние
    * вкладок и чтения не меняется.
    */
   let focusMode = $state(false);
 
-  /** Показывается ли список рабочих мест вместо вкладок; точка входа приложения. */
-  let workspaceListMode = $state(true);
+  /** Показывается ли список проектов вместо вкладок; точка входа приложения. */
+  let projectListMode = $state(true);
 
-  /** Открыт ли диалог выбора рабочего места при открытии книги. */
+  /** Открыт ли диалог выбора проекта при открытии книги. */
   let pickerOpen = $state(false);
 
-  /** Книга, ожидающая выбора рабочего места при открытии из библиотеки. */
+  /** Книга, ожидающая выбора проекта при открытии из библиотеки. */
   let pendingBook: { path: string; title: string; format: string } | null = null;
 
   /** Открыта ли панель списка открытых книг.
    *
-   * Список вкладок — единственное место, где виден весь состав рабочего места:
+   * Список вкладок — единственное место, где виден весь состав проекта:
    * горизонтальной полосы вкладок больше нет. Поэтому панель открыта по
    * умолчанию, а остальные панели временно занимают её место.
    */
@@ -343,7 +343,7 @@
     untrack(() => normalizeReaderFontId(initialAppearance.readerFont ?? DEFAULT_READER_FONT)),
   );
 
-  /** Лимит числа открытых вкладок рабочего места. */
+  /** Лимит числа открытых вкладок проекта. */
   let openTabsLimit = $state(untrack(() => normalizeOpenTabsLimit(initialOpenTabsLimit)));
 
   /** Выбор режима интерфейса из настроек: `auto`, `tablet` или `desktop`. */
@@ -391,21 +391,21 @@
       }
     | undefined = $state();
 
-  /** Реестр рабочих мест и активное место (загружен до первого рендера). */
-  let registry: WorkspaceRegistry = $state(untrack(() => initialRegistry));
+  /** Реестр проектов и активный проект (загружен до первого рендера). */
+  let registry: ProjectRegistry = $state(untrack(() => initialRegistry));
 
-  /** Текущее (открытое) рабочее место. */
-  const workspace = $derived(currentWorkspace(registry));
+  /** Текущее (открытое) проект. */
+  const project = $derived(currentProject(registry));
 
-  /** Активная вкладка текущего рабочего места. */
+  /** Активная вкладка текущего проекта. */
   const currentTab = $derived(
-    workspace ? activeTab({ tabs: workspace.tabs, activeTabId: workspace.activeTabId }) : null,
+    project ? activeTab({ tabs: project.tabs, activeTabId: project.activeTabId }) : null,
   );
 
   /** Ключ книги активной вкладки для заметок.
    *
    * Вложение вкладки — путь к файлу, поэтому ключ строится по пути: одна и та
-   * же книга в разных вкладках и рабочих местах делит заметки.
+   * же книга в разных вкладках и проектах делит заметки.
    */
   const notesBookKey = $derived.by(() => {
     const tab = currentTab;
@@ -416,7 +416,7 @@
    *
    * Встроенное текстовое чтение (EPUB, FB2) — текучее: поток текста
    * перестраивается, поэтому точки и фигуры неустойчивы, и доступна только
-   * цитата. Страничные форматы (плагин рабочего места, PDF) — все три типа.
+   * цитата. Страничные форматы (плагин проекта, PDF) — все три типа.
    */
   /** Текучая ли книга активной вкладки: признак сообщает плагин формата.
    *
@@ -435,7 +435,7 @@
     () => notesBookKey,
     () => currentNoteTypes,
     () => currentTab?.title ?? '',
-    (setId) => rememberShownSetWorkspace(setId),
+    (setId) => rememberShownSetProject(setId),
   );
 
   /** Вкладка, для которой выбирается новая книга (переуказание файла). */
@@ -444,16 +444,16 @@
   /** Ссылка на страницу библиотеки: уход в другой раздел сбрасывает открытую книгу. */
   let libraryPage: { resetBook: () => void; closeBook: () => void } | undefined = $state();
 
-  /** Видна ли область рабочего места (с учётом модальных разделов). */
-  const workspaceVisible = $derived(workspaceOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
+  /** Видна ли область проекта (с учётом модальных разделов). */
+  const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
 
-  /** Показан ли список рабочих мест — точка входа раздела (с учётом модальных разделов).
+  /** Показан ли список проектов — точка входа раздела (с учётом модальных разделов).
    *
-   * Кнопка-иконка рабочего места в шапке активна именно в этом состоянии: когда
-   * показано конкретное место (его вкладки), кнопка обозначает не содержимое
+   * Кнопка-иконка проекта в шапке активна именно в этом состоянии: когда
+   * показан конкретный проект (его вкладки), кнопка обозначает не содержимое
    * раздела, а возврат к списку, и нажатой не выглядит.
    */
-  const workspaceListVisible = $derived(workspaceVisible && workspaceListMode);
+  const projectListVisible = $derived(projectVisible && projectListMode);
 
   /** Видна ли страница «Библиотеки» (с учётом модального раздела настроек). */
   const librariesVisible = $derived(librariesOpen && !settingsOpen && !notesLibraryOpen);
@@ -471,26 +471,18 @@
         ? t('app.section.library')
         : notesLibraryOpen
           ? t('app.section.notes')
-          : t('app.section.workspace'),
+          : t('app.section.project'),
   );
 
   /**
    * Навигационный текст шапки: где находится пользователь и что выбрано.
    *
-   * Раздел показывается сам по себе, а конкретный выбор — его именем: открытое
-   * рабочее место или открытая библиотека. На странице книги выбор уточняется
-   * названием книги. Шапка — единственное место, где это видно.
+   * Раздел показывается сам по себе, а конкретный выбор — его именем: открытая
+   * библиотека. На странице книги выбор уточняется названием книги. Внутри
+   * проекта шапки нет вовсе (её заменяет панель активной вкладки), поэтому
+   * случай открытого проекта здесь не описан.
    */
   const appContext = $derived.by(() => {
-    if (workspaceVisible && !workspaceListMode && workspace) {
-      // «Рабочее место» — раздел, поэтому на узком окне остаётся только имя.
-      return {
-        section: sectionTitle,
-        selection: workspace.name,
-        detail: null,
-        sectionIsContext: true,
-      };
-    }
     if (librariesVisible) {
       // Список библиотек называется разделом. Страница книг и страница книги
       // называются именем библиотеки: раздел там уже показан выше.
@@ -544,7 +536,7 @@
   /** Закрытие верхнего слоя (действие `Escape`).
    *
    * Полноэкранный раздел настроек закрывается первым:
-   * они лежат выше всего рабочего места. Остальные слои — поиск, меню заметки,
+   * они лежат выше всего проекта. Остальные слои — поиск, меню заметки,
    * правка — сообщают о себе стеку закрытия в порядке появления, поэтому
    * верхним закрывается именно последний открытый.
    */
@@ -633,25 +625,25 @@
     }
   }
 
-  /** Переключение области рабочего места.
+  /** Переключение области проекта.
    *
-   * При открытии из другого раздела показывается **список** рабочих мест —
-   * точка входа раздела, а не конкретное рабочее место. Когда уже показано
-   * конкретное место (его вкладки), нажатие возвращает к списку рабочих мест,
-   * сохраняя состав и состояние вкладок открытого места. Когда список уже
-   * показан, нажатие ничего не меняет: кнопка не «отжимается», а список рабочих
-   * мест остаётся главной страницей приложения.
+   * При открытии из другого раздела показывается **список** проектов —
+   * точка входа раздела, а не конкретный проект. Когда уже показано
+   * конкретный проект (его вкладки), нажатие возвращает к списку проектов,
+   * сохраняя состав и состояние вкладок открытого проекта. Когда список уже
+   * показан, нажатие ничего не меняет: кнопка не «отжимается», а список проектов
+   * остаётся главной страницей приложения.
    */
-  function toggleWorkspace() {
+  function toggleProject() {
     settingsOpen = false;
     librariesOpen = false;
     notesLibraryOpen = false;
-    if (workspaceListVisible) {
+    if (projectListVisible) {
       // Список уже показан: кнопка обозначает главную страницу и не «отжимается».
       return;
     }
-    workspaceOpen = true;
-    workspaceListMode = true;
+    projectOpen = true;
+    projectListMode = true;
   }
 
   /** Выбор страницы раздела настроек. */
@@ -727,27 +719,27 @@
 
   /** Выбор активной вкладки. */
   function selectTab(id: string) {
-    registry = updateCurrentWorkspaceTabs(registry, (state) => activateTab(state, id));
+    registry = updateCurrentProjectTabs(registry, (state) => activateTab(state, id));
   }
 
   /** Закрытие вкладки. */
   function removeTab(id: string) {
-    registry = updateCurrentWorkspaceTabs(registry, (state) => closeTab(state, id));
+    registry = updateCurrentProjectTabs(registry, (state) => closeTab(state, id));
   }
 
   /** Дублирование вкладки. */
   function duplicateCurrentTab(id: string) {
-    registry = updateCurrentWorkspaceTabs(registry, (state) => duplicateTab(state, id, openTabsLimit));
+    registry = updateCurrentProjectTabs(registry, (state) => duplicateTab(state, id, openTabsLimit));
   }
 
   /** Перемещение вкладки на новую позицию: меняет порядок и нумерацию. */
   function reorderTab(id: string, toIndex: number) {
-    registry = updateCurrentWorkspaceTabs(registry, (state) => moveTab(state, id, toIndex));
+    registry = updateCurrentProjectTabs(registry, (state) => moveTab(state, id, toIndex));
   }
 
   /** Изменение состояния чтения вкладки. */
   function handleTabState(id: string, state: { zoom: number; position: number }) {
-    registry = updateCurrentWorkspaceTabs(registry, (current) => updateTab(current, id, state));
+    registry = updateCurrentProjectTabs(registry, (current) => updateTab(current, id, state));
   }
 
   /** Правка оформления вкладки.
@@ -756,7 +748,7 @@
    * активная вкладка и состояние чтения не затрагиваются.
    */
   function editTabAppearance(id: string, patch: TabAppearancePatch) {
-    registry = updateCurrentWorkspaceTabs(registry, (current) =>
+    registry = updateCurrentProjectTabs(registry, (current) =>
       applyTabAppearance(current, id, patch),
     );
   }
@@ -935,35 +927,35 @@
     goToNote(note);
   });
 
-  /** Возврат к списку рабочих мест. */
-  /** Создание рабочего места. */
-  function createNewWorkspace(name: string) {
-    registry = createWorkspace(registry, name);
-    workspaceListMode = false;
+  /** Возврат к списку проектов. */
+  /** Создание проекта. */
+  function createNewProject(name: string) {
+    registry = createProject(registry, name);
+    projectListMode = false;
   }
 
-  /** Открытие рабочего места из списка. */
-  function openWorkspace(id: string) {
-    registry = selectWorkspace(registry, id);
-    workspaceListMode = false;
+  /** Открытие проекта из списка. */
+  function openProject(id: string) {
+    registry = selectProject(registry, id);
+    projectListMode = false;
   }
 
-  /** Переименование рабочего места. */
-  function renameExistingWorkspace(id: string, name: string) {
-    registry = renameWorkspace(registry, id, name);
+  /** Переименование проекта. */
+  function renameExistingProject(id: string, name: string) {
+    registry = renameProject(registry, id, name);
   }
 
-  /** Удаление рабочего места. */
-  function removeExistingWorkspace(id: string) {
-    registry = removeWorkspace(registry, id);
-    if (registry.currentWorkspaceId === null) {
-      workspaceListMode = true;
+  /** Удаление проекта. */
+  function removeExistingProject(id: string) {
+    registry = removeProject(registry, id);
+    if (registry.currentProjectId === null) {
+      projectListMode = true;
     }
   }
 
-  /** Переход к библиотеке для добавления книги в текущее рабочее место. */
+  /** Переход к библиотеке для добавления книги в текущее проект. */
   function requestAddBook() {
-    workspaceOpen = false;
+    projectOpen = false;
     settingsOpen = false;
     notesLibraryOpen = false;
     librariesOpen = true;
@@ -972,7 +964,7 @@
 
   /** Переуказание файла недоступной книги вкладки.
    *
-   * Рабочее место не знает, откуда книга: пользователь выбирает любой файл на
+   * Проект не знает, откуда книга: пользователь выбирает любой файл на
    * диске, как при добавлении вложения.
    */
   function requestRepoint(tabId: string) {
@@ -980,34 +972,34 @@
     void chooseBookFile();
   }
 
-  /** Размещение книги: переуказание вкладки, текущее место или выбор места.
+  /** Размещение книги: переуказание вкладки, текущий проект или выбор проекта.
    *
    * Переуказание заменяет книгу вкладки; иначе книга открывается вкладкой в
-   * текущем рабочем месте, а при его отсутствии откладывается до выбора места.
+   * текущем проекте, а при его отсутствии откладывается до выбора проекта.
    * Возвращает, открылась ли книга сразу (без диалога выбора).
    */
   function placeBook(book: { path: string; title: string; format: string }): boolean {
     if (repointTabId) {
-      registry = updateCurrentWorkspaceTabs(registry, (state) =>
+      registry = updateCurrentProjectTabs(registry, (state) =>
         replaceTabBook(state, repointTabId as string, book),
       );
       repointTabId = null;
       return true;
     }
-    if (registry.currentWorkspaceId !== null) {
-      registry = updateCurrentWorkspaceTabs(registry, (state) => openBook(state, book, openTabsLimit));
+    if (registry.currentProjectId !== null) {
+      registry = updateCurrentProjectTabs(registry, (state) => openBook(state, book, openTabsLimit));
       return true;
     }
-    // Текущего места нет: книга ждёт выбора или создания рабочего места.
+    // Текущего проекта нет: книга ждёт выбора или создания проекта.
     pendingBook = book;
     pickerOpen = true;
     return false;
   }
 
-  /** Показ области рабочего места после открытия книги. */
-  function showWorkspaceArea() {
-    workspaceOpen = true;
-    workspaceListMode = false;
+  /** Показ области проекта после открытия книги. */
+  function showProjectArea() {
+    projectOpen = true;
+    projectListMode = false;
     settingsOpen = false;
     librariesOpen = false;
     notesLibraryOpen = false;
@@ -1051,7 +1043,7 @@
       format: formatFromPath(chosen),
     };
     if (placeBook(book)) {
-      showWorkspaceArea();
+      showProjectArea();
     }
   }
 
@@ -1060,12 +1052,12 @@
     return lastSegment(path, { stripExt: true });
   }
 
-  /** Открытие книги вкладкой рабочего места из библиотеки.
+  /** Открытие книги вкладкой проекта из библиотеки.
    *
-   * Место выбирается явно: если рабочее место уже открыто, книга идёт в него;
-   * иначе показывается диалог выбора места.
+   * Проект выбирается явно: если он уже открыт, книга идёт в него;
+   * иначе показывается диалог выбора проекта.
    */
-  function openBookInWorkspace(value: { path: string; title: string; format: string }) {
+  function openBookInProject(value: { path: string; title: string; format: string }) {
     if (!value.path) {
       return;
     }
@@ -1075,37 +1067,37 @@
       format: value.format || formatFromPath(value.path),
     };
     if (placeBook(book)) {
-      showWorkspaceArea();
+      showProjectArea();
     }
   }
 
-  /** Открытие набора в выбранном рабочем месте (кнопка панели реестра). */
-  function openNotesLibrarySet(set: NoteSet, workspaceId: string) {
-    openNotesSetInWorkspace(set, null, workspaceId);
+  /** Открытие набора в выбранном проекте (кнопка панели реестра). */
+  function openNotesLibrarySet(set: NoteSet, projectId: string) {
+    openNotesSetInProject(set, null, projectId);
   }
 
-  /** Открытие заметки набора в выбранном рабочем месте. */
-  function openNotesLibraryNote(set: NoteSet, note: Note, workspaceId: string) {
-    openNotesSetInWorkspace(set, note.id, workspaceId);
+  /** Открытие заметки набора в выбранном проекте. */
+  function openNotesLibraryNote(set: NoteSet, note: Note, projectId: string) {
+    openNotesSetInProject(set, note.id, projectId);
   }
 
-  /** Создание рабочего места из панели реестра и открытие в нём набора. */
-  function createWorkspaceForNotes(set: NoteSet, name: string, note: Note | null) {
-    registry = createWorkspace(registry, name);
-    const id = registry.currentWorkspaceId;
+  /** Создание проекта из панели реестра и открытие в нём набора. */
+  function createProjectForNotes(set: NoteSet, name: string, note: Note | null) {
+    registry = createProject(registry, name);
+    const id = registry.currentProjectId;
     if (id) {
-      openNotesSetInWorkspace(set, note?.id ?? null, id);
+      openNotesSetInProject(set, note?.id ?? null, id);
     }
   }
 
-  /** Открытие набора в рабочем месте: книга активируется, а не дублируется. */
-  function openNotesSetInWorkspace(set: NoteSet, noteId: string | null, workspaceId: string) {
+  /** Открытие набора в проекте: книга активируется, а не дублируется. */
+  function openNotesSetInProject(set: NoteSet, noteId: string | null, projectId: string) {
     const key = set.bookKey.trim();
     if (!key || key === 'no-library') {
       notesLibraryError = t('app.error.notesBookUnavailable');
       return;
     }
-    const target = registry.workspaces.find((item) => item.id === workspaceId);
+    const target = registry.projects.find((item) => item.id === projectId);
     if (!target) {
       return;
     }
@@ -1114,53 +1106,53 @@
     notesController.rememberActiveSet(key, set.id);
     pendingNoteTarget = { bookKey: key, setId: set.id, noteId };
     const book = { path: key, title: bookTitleOf(set), format: formatFromPath(key) };
-    registry = rememberSetWorkspace(
-      selectWorkspace(registry, workspaceId),
+    registry = rememberSetProject(
+      selectProject(registry, projectId),
       set.id,
-      workspaceId,
+      projectId,
     );
-    registry = updateWorkspaceTabs(registry, workspaceId, (state) =>
+    registry = updateProjectTabs(registry, projectId, (state) =>
       openOrActivateBook(state, book, openTabsLimit),
     );
-    showWorkspaceArea();
+    showProjectArea();
   }
 
-  /** Запоминание места набора, показанного в открытой книге. */
-  function rememberShownSetWorkspace(setId: string) {
-    if (!workspace) {
+  /** Запоминание проекта набора, показанного в открытой книге. */
+  function rememberShownSetProject(setId: string) {
+    if (!project) {
       return;
     }
-    registry = rememberSetWorkspace(registry, setId, workspace.id);
+    registry = rememberSetProject(registry, setId, project.id);
   }
 
-  /** Выбор рабочего места из диалога: книга открывается вкладкой в нём. */
-  function pickWorkspace(id: string) {
-    registry = selectWorkspace(registry, id);
+  /** Выбор проекта из диалога: книга открывается вкладкой в нём. */
+  function pickProject(id: string) {
+    registry = selectProject(registry, id);
     pickerOpen = false;
     if (pendingBook) {
       const book = pendingBook as BookRef;
-      registry = updateCurrentWorkspaceTabs(registry, (state) =>
+      registry = updateCurrentProjectTabs(registry, (state) =>
         openBook(state, book, openTabsLimit),
       );
       pendingBook = null;
     }
-    showWorkspaceArea();
+    showProjectArea();
   }
 
-  /** Создание рабочего места из диалога выбора: становится текущим, книга — в нём. */
-  function createWorkspaceAndOpen(name: string) {
-    registry = createWorkspace(registry, name);
+  /** Создание проекта из диалога выбора: становится текущим, книга — в нём. */
+  function createProjectAndOpen(name: string) {
+    registry = createProject(registry, name);
     pickerOpen = false;
     if (pendingBook) {
       const book = pendingBook;
       pendingBook = null;
-      registry = updateCurrentWorkspaceTabs(registry, (state) => openBook(state, book, openTabsLimit));
+      registry = updateCurrentProjectTabs(registry, (state) => openBook(state, book, openTabsLimit));
     }
-    showWorkspaceArea();
+    showProjectArea();
   }
 
   /** Закрытие диалога выбора без открытия книги. */
-  function closeWorkspacePicker() {
+  function closeProjectPicker() {
     pickerOpen = false;
     pendingBook = null;
   }
@@ -1401,7 +1393,7 @@
   });
 
   /** Сообщение об ошибке загрузки или сохранения реестра. */
-  /** Сохранение реестра рабочих мест с небольшой задержкой.
+  /** Сохранение реестра проектов с небольшой задержкой.
    *
    * Глубокий снимок берётся лениво — уже в момент сохранения, а не на каждое
    * изменение реестра: до истечения задержки сериализовать нечего.
@@ -1416,26 +1408,26 @@
   });
 
   /** Сохранение снимка реестра в ядро с сообщением об ошибке. */
-  async function saveRegistry(snapshot: WorkspaceRegistry) {
+  async function saveRegistry(snapshot: ProjectRegistry) {
     try {
-      await invokeCommand('save_workspaces', { workspaces: serializeRegistry(snapshot) });
+      await invokeCommand('save_projects', { projects: serializeRegistry(snapshot) });
     } catch (error) {
       // Сбой записи реестра остаётся в журнале: индикатора замечаний в шапке нет.
       void logEvent({
-        message: `Реестр рабочих мест не сохранён: ${String(error)}`,
+        message: `Реестр проектов не сохранён: ${String(error)}`,
         severity: 'error',
         source: 'core',
       }).catch(() => undefined);
     }
   }
 
-  /** Переход к разделу рабочего места клавишей: список мест — точка входа.
+  /** Переход к разделу проекта клавишей: список проектов — точка входа.
    *
    * Действие повторяет кнопку раздела в шапке, чтобы клавиша и кнопка не
    * расходились в поведении.
    */
-  function hotkeyWorkspaceSection() {
-    toggleWorkspace();
+  function hotkeyProjectSection() {
+    toggleProject();
   }
 
   /** Смена темы клавишей: то же переключение, что у кнопки в шапке. */
@@ -1445,7 +1437,7 @@
 
   /** Набор обработчиков оболочки для общего диспетчера клавиатуры. */
   const APP_HOTKEYS = {
-    'app.section.workspace': hotkeyWorkspaceSection,
+    'app.section.project': hotkeyProjectSection,
     'app.section.library': toggleLibraries,
     'app.section.notes': toggleNotesLibrary,
     'app.settings': toggleSettings,
@@ -1455,7 +1447,7 @@
 
   /** Регистрация клавиш оболочки и единственного слушателя окна.
    *
-   * Слушатель снимается вместе с оболочкой; обработчики областей рабочего места
+   * Слушатель снимается вместе с оболочкой; обработчики областей проекта
    * и чтения регистрируются там, где живут их действия, — в одном диспетчере.
    */
   $effect(() => {
@@ -1484,14 +1476,14 @@
 <div class="flex h-full" data-mobile={mobileWindow ? 'true' : 'false'}>
   {#if !mobileWindow && !focusMode}
     <SideNav
-      workspaceActive={workspaceListVisible}
+      projectActive={projectListVisible}
       libraryActive={librariesVisible}
       notesActive={notesLibraryVisible}
       {settingsOpen}
       settingsAlert={settingsNeedsAttention}
       theme={resolvedTheme}
       collapsed={navCollapsed}
-      onWorkspace={toggleWorkspace}
+      onProject={toggleProject}
       onLibrary={toggleLibraries}
       onNotes={toggleNotesLibrary}
       onSettings={toggleSettings}
@@ -1502,12 +1494,12 @@
 
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   <!--
-    Строка контекста: где находится пользователь и что выбрано. В рабочем месте
+    Строка контекста: где находится пользователь и что выбрано. В проекте
     её нет: там сверху стоит панель активной вкладки с номером, названием и путём
     книги — она и называет место работы. Скрывается в сосредоточенном чтении и в
     настройках (у них своя шапка).
   -->
-  {#if !focusMode && !settingsOpen && !(workspaceVisible && !workspaceListMode)}
+  {#if !focusMode && !settingsOpen && !(projectVisible && !projectListMode)}
     <AppBar
       section={appContext.section}
       selection={appContext.selection}
@@ -1517,7 +1509,7 @@
     >
       {#snippet leading()}
         <!--
-          Возврат раздела стоит в шапке: она называет место, и здесь же находится
+          Возврат раздела стоит в шапке: она называет его, и здесь же находится
           выход на уровень выше. Из страницы книги — к её библиотеке, из книг
           библиотеки — к списку библиотек.
         -->
@@ -1556,23 +1548,23 @@
         <div class="flex min-h-0 min-w-0 flex-1">
           <NotesLibraryPage
             sets={notesLibrarySets}
-            workspaces={registry.workspaces}
-            workspaceHistory={registry.noteSetWorkspaces}
+            projects={registry.projects}
+            projectHistory={registry.noteSetProjects}
             loading={notesLibraryLoading}
             error={notesLibraryError}
             onOpenSet={openNotesLibrarySet}
             onOpenNote={openNotesLibraryNote}
-            onCreateWorkspace={createWorkspaceForNotes}
+            onCreateProject={createProjectForNotes}
           />
         </div>
       {/if}
-      <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!workspaceVisible}>
-        <WorkplaceArea
+      <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!projectVisible}>
+        <ProjectArea
           bind:this={reader}
-          workspace={workspace}
-          workspaces={registry.workspaces}
-          currentWorkspaceId={registry.currentWorkspaceId}
-          listMode={workspaceListMode}
+          project={project}
+          projects={registry.projects}
+          currentProjectId={registry.currentProjectId}
+          listMode={projectListMode}
           {focusMode}
           onToggleFocus={() => (focusMode = !focusMode)}
           booksOpen={booksPanelOpen}
@@ -1587,7 +1579,7 @@
           activeSetId={notesController.setId}
           notesLoading={notesController.loading}
           hasBook={notesBookKey !== null}
-          visible={workspaceVisible}
+          visible={projectVisible}
           selectedNoteId={selectedNoteId}
           tool={notesController.tool}
           {readerTheme}
@@ -1627,10 +1619,10 @@
           onTabState={handleTabState}
           onFlowingChange={(flowing) => (activeFlowing = flowing)}
           onRepointTab={requestRepoint}
-          onCreateWorkspace={createNewWorkspace}
-          onOpenWorkspace={openWorkspace}
-          onRenameWorkspace={renameExistingWorkspace}
-          onRemoveWorkspace={removeExistingWorkspace}
+          onCreateProject={createNewProject}
+          onOpenProject={openProject}
+          onRenameProject={renameExistingProject}
+          onRemoveProject={removeExistingProject}
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>
@@ -1639,8 +1631,8 @@
             bind:this={libraryPage}
             initialActiveLibrary={activeLibrary}
             visible={librariesVisible && !librarySourcesOpen}
-            targetWorkspaceName={workspace?.name ?? null}
-            onOpenInWorkplace={openBookInWorkspace}
+            targetProjectName={project?.name ?? null}
+            onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
           />
         </div>
@@ -1748,14 +1740,14 @@
     </div>
   </div>
 
-  <WorkspacePickerDialog
+  <ProjectPickerDialog
     open={pickerOpen}
-    workspaces={registry.workspaces}
-    onSelect={pickWorkspace}
-    onCreate={createWorkspaceAndOpen}
+    projects={registry.projects}
+    onSelect={pickProject}
+    onCreate={createProjectAndOpen}
     onOpenChange={(value) => {
       if (!value) {
-        closeWorkspacePicker();
+        closeProjectPicker();
       }
     }}
   />
@@ -1785,14 +1777,14 @@
   {#if mobileWindow && !focusMode && !settingsOpen}
     <div class="flex-none" data-testid="mobile-nav-slot">
       <SectionNav
-        workspaceActive={workspaceListVisible}
+        projectActive={projectListVisible}
         libraryActive={librariesVisible}
         notesActive={notesLibraryVisible}
         {settingsOpen}
         settingsAlert={settingsNeedsAttention}
         theme={resolvedTheme}
         mobile
-        onWorkspace={toggleWorkspace}
+        onProject={toggleProject}
         onLibrary={toggleLibraries}
         onNotes={toggleNotesLibrary}
         onSettings={toggleSettings}

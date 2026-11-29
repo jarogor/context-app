@@ -23,7 +23,7 @@ pub enum PluginKind {
     /// Плагин набора заметок.
     Notes,
     /// Плагин формата чтения: рисует область содержимого книги.
-    #[serde(alias = "workplace")]
+    #[serde(alias = "project")]
     Format,
     /// Обычный плагин-расширение.
     Extension,

@@ -42,7 +42,7 @@ describe('Icon', () => {
       'move',
       'pencil',
       'bell',
-      'workspace',
+      'project',
       'library',
       'list',
       'tabs',

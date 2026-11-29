@@ -1,6 +1,6 @@
 //! IPC-команды чтения книги по вложению вкладки.
 //!
-//! Рабочее место не знает, откуда книга: вкладка адресует файл путём, а ядро
+//! Проект не знает, откуда книга: вкладка адресует файл путём, а ядро
 //! отдаёт интерфейсу содержимое, форматы и порции файла, не интерпретируя их по
 //! предметному смыслу.
 //!
@@ -38,7 +38,7 @@ where
         .map_err(|error| error.to_string())?
 }
 
-/// Форматы, поддерживаемые плагинами рабочего места.
+/// Форматы, поддерживаемые плагинами проекта.
 ///
 /// Готовность runtime чтения ожидается после освобождения общего замка
 /// состояния, поэтому команда не держит его на время компиляции WASM.
@@ -47,7 +47,7 @@ pub async fn reader_formats(state: State<'_, Mutex<AppState>>) -> Result<Vec<Str
     with_reader(state.inner(), |runtime| runtime.supported_formats()).await
 }
 
-/// Идентификатор плагина рабочего места, обслуживающего формат, либо `null`.
+/// Идентификатор плагина проекта, обслуживающего формат, либо `null`.
 #[tauri::command]
 pub async fn reader_plugin_for_format(
     state: State<'_, Mutex<AppState>>,
@@ -67,7 +67,7 @@ pub async fn reader_plugin_for_format(
     .await
 }
 
-/// Модуль рисования плагина рабочего места как HTML.
+/// Модуль рисования плагина проекта как HTML.
 #[tauri::command]
 pub async fn reader_viewer(
     state: State<'_, Mutex<AppState>>,
@@ -76,14 +76,14 @@ pub async fn reader_viewer(
     with_reader(state.inner(), move |runtime| {
         let path = runtime
             .viewer_path(&plugin_id)
-            .ok_or_else(|| format!("плагин рабочего места не найден: {plugin_id}"))?;
+            .ok_or_else(|| format!("плагин проекта не найден: {plugin_id}"))?;
         std::fs::read_to_string(&path)
             .map_err(|error| format!("не удалось прочитать модуль рисования: {error}"))
     })
     .await?
 }
 
-/// Список файлов модуля рисования плагина рабочего места.
+/// Список файлов модуля рисования плагина проекта.
 #[tauri::command]
 pub async fn reader_viewer_files(
     state: State<'_, Mutex<AppState>>,
@@ -95,7 +95,7 @@ pub async fn reader_viewer_files(
     .await?
 }
 
-/// Содержимое файла модуля рисования плагина рабочего места (base64).
+/// Содержимое файла модуля рисования плагина проекта (base64).
 #[tauri::command]
 pub async fn reader_viewer_file(
     state: State<'_, Mutex<AppState>>,
@@ -122,7 +122,7 @@ pub async fn reader_content(
 
 /// Обложка книги по пути (base64) либо `null`, если обложки нет.
 ///
-/// Обложка извлекается из самого файла, поэтому список рабочих мест показывает
+/// Обложка извлекается из самого файла, поэтому список проектов показывает
 /// обложки книг без открытой библиотеки. Результат кэшируется на диске по
 /// размеру и времени изменения файла: повторный показ не разбирает книгу снова.
 #[tauri::command]
@@ -152,13 +152,13 @@ pub async fn reader_cover(
     Ok(value)
 }
 
-/// Обложки книг рабочего места по списку путей (data URI либо `null`).
+/// Обложки книг проекта по списку путей (data URI либо `null`).
 ///
-/// Обложки готовятся за один вызов и кэшируются на диске: список рабочих мест
+/// Обложки готовятся за один вызов и кэшируются на диске: список проектов
 /// получает их сразу при запуске, а не дорисовывает по одной. Неизвестные пути
 /// отбрасываются, порядок ответа значения не имеет — оболочка ищет по пути.
 #[tauri::command]
-pub async fn workspace_covers(
+pub async fn project_covers(
     state: State<'_, Mutex<AppState>>,
     paths: Vec<String>,
 ) -> Result<Value, String> {

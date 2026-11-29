@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockFlowingBook } from './plugin-viewer';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 
 /** Глава со внутренней сноской, внешней ссылкой и ссылкой на другой файл.
  *
@@ -28,13 +28,13 @@ function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
 
-/** Открытие книги FB2 вкладкой рабочего места. */
+/** Открытие книги FB2 вкладкой проекта. */
 async function openBook(page: Page) {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -47,7 +47,7 @@ async function openBook(page: Page) {
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }
@@ -75,7 +75,7 @@ async function expectBookIntact(page: Page) {
   await expect(content(page).getByText('Текст первой сноски.')).toBeAttached();
   await expect(page.getByTestId('reader-unavailable')).toHaveCount(0);
   await expect(page.getByTestId('reader-error')).toHaveCount(0);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
 test.beforeEach(async ({ page }) => {

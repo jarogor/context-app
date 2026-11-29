@@ -125,7 +125,7 @@ describe('библиотека заметок', () => {
             notes: [{ id: 'n1', quote: 'цитата' }],
           }),
         ],
-        workspaces: [{ id: 'ws-1', name: 'Место' }],
+        projects: [{ id: 'ws-1', name: 'Проект' }],
         onOpenSet,
       },
     });
@@ -138,7 +138,7 @@ describe('библиотека заметок', () => {
       'Набор без книги: укажите книгу в меню набора',
     );
 
-    // Строка недоступна для открытия: панель выбора места не появляется.
+    // Строка недоступна для открытия: панель выбора проекта не появляется.
     const row = screen.getByTestId('notes-library-set-toggle');
     expect(row).toHaveProperty('disabled', true);
     await fireEvent.click(row);
@@ -246,21 +246,21 @@ describe('библиотека заметок', () => {
     expect(book.textContent).toContain('Книга A.pdf');
     expect(book.className).toContain('font-mono');
     // Пометки «не записано» больше нет.
-    expect(screen.queryByTestId('notes-library-workspace')).toBeNull();
+    expect(screen.queryByTestId('notes-library-project')).toBeNull();
   });
 
-  it('выводит последнее место открытия из истории', () => {
+  it('выводит последний проект открытия из истории', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [
+        projects: [
           { id: 'ws-1', name: 'Первое' },
           { id: 'ws-2', name: 'Второе' },
         ],
-        workspaceHistory: { 'ns-1': ['ws-2', 'ws-1'] },
+        projectHistory: { 'ns-1': ['ws-2', 'ws-1'] },
       },
     });
-    expect(screen.getByTestId('notes-library-workspace').textContent).toBe('Второе');
+    expect(screen.getByTestId('notes-library-project').textContent).toBe('Второе');
   });
 
   it('раскрывает заметки набором пунктом меню', async () => {
@@ -289,16 +289,16 @@ describe('библиотека заметок', () => {
     expect(screen.queryByTestId('notes-library-notes')).toBeNull();
   });
 
-  it('открывает панель выбора и показывает два списка мест', () => {
+  it('открывает панель выбора и показывает два списка проектов', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/lib/book.epub', name: 'A' })],
-        workspaces: [
+        projects: [
           { id: 'ws-1', name: 'Первое' },
           { id: 'ws-2', name: 'Второе' },
           { id: 'ws-3', name: 'Третье' },
         ],
-        workspaceHistory: { 'ns-1': ['ws-2'] },
+        projectHistory: { 'ns-1': ['ws-2'] },
       },
     });
 
@@ -310,43 +310,43 @@ describe('библиотека заметок', () => {
     // Где открывалось — первым, затем остальные.
     expect(within(panel).getByText('Последнее открытие:')).toBeTruthy();
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain('Второе');
-    const others = within(panel).getAllByTestId('notes-set-workspace-item');
+    const others = within(panel).getAllByTestId('notes-set-project-item');
     expect(others.map((item) => item.textContent?.trim())).toEqual(['Первое', 'Третье']);
     // Форма создания не показывается по умолчанию.
-    expect(within(panel).queryByPlaceholderText('Новое рабочее место')).toBeNull();
+    expect(within(panel).queryByPlaceholderText('Новый проект')).toBeNull();
   });
 
-  it('скрывает места, которых уже нет на устройстве', () => {
+  it('скрывает проекты, которых уже нет на устройстве', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [{ id: 'ws-1', name: 'Первое' }],
-        workspaceHistory: { 'ns-1': ['ws-gone', 'ws-1'] },
+        projects: [{ id: 'ws-1', name: 'Первое' }],
+        projectHistory: { 'ns-1': ['ws-gone', 'ws-1'] },
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
     expect(within(panel).getAllByTestId('notes-set-history-item')).toHaveLength(1);
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain('Первое');
-    expect(within(panel).queryAllByTestId('notes-set-workspace-item')).toHaveLength(0);
+    expect(within(panel).queryAllByTestId('notes-set-project-item')).toHaveLength(0);
   });
 
-  it('отдаёт интент открытия набора в выбранном месте', async () => {
+  it('отдаёт интент открытия набора в выбранном проекте', async () => {
     const onOpenSet = vi.fn();
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [{ id: 'ws-1', name: 'Первое' }],
+        projects: [{ id: 'ws-1', name: 'Первое' }],
         onOpenSet,
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    await fireEvent.click(screen.getByTestId('notes-set-workspace-item'));
+    await fireEvent.click(screen.getByTestId('notes-set-project-item'));
     expect(onOpenSet).toHaveBeenCalledTimes(1);
     expect(onOpenSet.mock.calls[0][1]).toBe('ws-1');
   });
 
-  it('запоминает выбранную заметку и открывает её в выбранном месте', async () => {
+  it('запоминает выбранную заметку и открывает её в выбранном проекте', async () => {
     const onOpenNote = vi.fn();
     render(NotesLibraryPage, {
       props: {
@@ -358,7 +358,7 @@ describe('библиотека заметок', () => {
             notes: [{ id: 'n1', quote: 'цитата' }],
           }),
         ],
-        workspaces: [{ id: 'ws-1', name: 'Первое' }],
+        projects: [{ id: 'ws-1', name: 'Первое' }],
         onOpenNote,
       },
     });
@@ -366,49 +366,49 @@ describe('библиотека заметок', () => {
     await fireEvent.click(await screen.findByText('Показать заметки'));
     await fireEvent.click(screen.getByTestId('notes-item-link'));
     expect(screen.getByTestId('notes-item').getAttribute('data-selected')).toBe('true');
-    await fireEvent.click(screen.getByTestId('notes-set-workspace-item'));
+    await fireEvent.click(screen.getByTestId('notes-set-project-item'));
     expect(onOpenNote).toHaveBeenCalledTimes(1);
     expect(onOpenNote.mock.calls[0][1].id).toBe('n1');
     expect(onOpenNote.mock.calls[0][2]).toBe('ws-1');
   });
 
-  it('показывает форму создания только по кнопке и создаёт место', async () => {
-    const onCreateWorkspace = vi.fn();
+  it('показывает форму создания только по кнопке и создаёт проект', async () => {
+    const onCreateProject = vi.fn();
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [{ id: 'ws-1', name: 'Первое' }],
-        onCreateWorkspace,
+        projects: [{ id: 'ws-1', name: 'Первое' }],
+        onCreateProject,
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    expect(screen.queryByPlaceholderText('Новое рабочее место')).toBeNull();
+    expect(screen.queryByPlaceholderText('Новый проект')).toBeNull();
 
-    await fireEvent.click(screen.getByTestId('notes-set-create-workspace'));
-    await fireEvent.input(screen.getByPlaceholderText('Новое рабочее место'), {
+    await fireEvent.click(screen.getByTestId('notes-set-create-project'));
+    await fireEvent.input(screen.getByPlaceholderText('Новый проект'), {
       target: { value: 'Новое' },
     });
     await fireEvent.click(screen.getByLabelText('Создать'));
-    expect(onCreateWorkspace).toHaveBeenCalledTimes(1);
-    expect(onCreateWorkspace.mock.calls[0][1]).toBe('Новое');
-    expect(onCreateWorkspace.mock.calls[0][2]).toBeNull();
+    expect(onCreateProject).toHaveBeenCalledTimes(1);
+    expect(onCreateProject.mock.calls[0][1]).toBe('Новое');
+    expect(onCreateProject.mock.calls[0][2]).toBeNull();
   });
 
-  it('фильтрует места поиском панели', async () => {
+  it('фильтрует проекты поиском панели', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [
+        projects: [
           { id: 'ws-1', name: 'Альфа' },
           { id: 'ws-2', name: 'Бета' },
         ],
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    await fireEvent.input(screen.getByPlaceholderText('Поиск рабочего места'), {
+    await fireEvent.input(screen.getByPlaceholderText('Поиск проекта'), {
       target: { value: 'бета' },
     });
-    const items = screen.getAllByTestId('notes-set-workspace-item');
+    const items = screen.getAllByTestId('notes-set-project-item');
     expect(items).toHaveLength(1);
     expect(items[0].textContent).toContain('Бета');
   });
@@ -417,7 +417,7 @@ describe('библиотека заметок', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
-        workspaces: [{ id: 'ws-1', name: 'Первое' }],
+        projects: [{ id: 'ws-1', name: 'Первое' }],
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));

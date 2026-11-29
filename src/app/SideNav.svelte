@@ -7,7 +7,7 @@
   /**
    * Левое меню десктопа: постоянная колонка оболочки.
    *
-   * Сверху — знак приложения, под ним разделы (рабочие места, книги, заметки).
+   * Сверху — знак приложения, под ним разделы (проекты, книги, заметки).
    * Внизу — служебные действия: тема, настройки и сворачивание меню.
    *
    * Меню живёт в двух состояниях: развёрнутое — колонка с подписями, свёрнутое —
@@ -18,8 +18,8 @@
    * спорить с ними за внимание.
    */
   interface Props {
-    /** Открыт ли список рабочих мест. */
-    workspaceActive: boolean;
+    /** Открыт ли список проектов. */
+    projectActive: boolean;
     /** Открыт ли раздел «Библиотеки». */
     libraryActive: boolean;
     /** Открыт ли раздел «Заметки». */
@@ -32,8 +32,8 @@
     theme: ResolvedTheme;
     /** Меню свёрнуто: только иконки, без подписей. */
     collapsed: boolean;
-    /** Выбор раздела «Рабочие места». */
-    onWorkspace: () => void;
+    /** Выбор раздела «Проекты». */
+    onProject: () => void;
     /** Выбор раздела «Библиотеки». */
     onLibrary: () => void;
     /** Выбор раздела «Заметки». */
@@ -47,14 +47,14 @@
   }
 
   let {
-    workspaceActive,
+    projectActive,
     libraryActive,
     notesActive,
     settingsOpen,
     settingsAlert = false,
     theme,
     collapsed,
-    onWorkspace,
+    onProject,
     onLibrary,
     onNotes,
     onSettings,
@@ -114,16 +114,16 @@
   </div>
 
   <!--
-    Разделы приложения. Названия — «Рабочее место», «Библиотеки», «Заметки»: это
+    Разделы приложения. Названия — «Проект», «Библиотеки», «Заметки»: это
     те же разделы, что были в шапке, но в столбик и с постоянными подписями.
   -->
   <SectionNav
     layout="sidebar"
-    {workspaceActive}
+    {projectActive}
     {libraryActive}
     {notesActive}
     {collapsed}
-    {onWorkspace}
+    {onProject}
     {onLibrary}
     {onNotes}
   />

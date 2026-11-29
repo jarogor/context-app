@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList } from './workplace-area';
+import { showLibraryBookList } from './project-area';
 
 test('снимок оболочки совпадает с эталоном', async ({ page }) => {
   await page.goto('/');
@@ -21,16 +21,16 @@ test('снимок тёмной темы совпадает с эталоном'
   await expect(page).toHaveScreenshot('shell-dark.png');
 });
 
-/** Выбор рабочего места в диалоге, если он появился при открытии книги. */
-async function pickWorkspaceIfAsked(page: import('@playwright/test').Page) {
-  const list = page.getByTestId('workspace-picker-list');
+/** Выбор проекта в диалоге, если он появился при открытии книги. */
+async function pickProjectIfAsked(page: import('@playwright/test').Page) {
+  const list = page.getByTestId('project-picker-list');
   if (await list.isVisible().catch(() => false)) {
-    await page.getByTestId('workspace-picker-item').first().click();
+    await page.getByTestId('project-picker-item').first().click();
   }
 }
 
-/** Открытие демо-книги вкладкой рабочего места. */
-async function openWorkplaceBook(page: import('@playwright/test').Page) {
+/** Открытие демо-книги вкладкой проекта. */
+async function openProjectBook(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -44,24 +44,24 @@ async function openWorkplaceBook(page: import('@playwright/test').Page) {
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  await pickWorkspaceIfAsked(page);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await pickProjectIfAsked(page);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
 test('снимок строки книги в светлой теме области чтения', async ({ page }) => {
-  await openWorkplaceBook(page);
+  await openProjectBook(page);
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'light');
   await expect(page.getByTestId('book-bar')).toHaveScreenshot('reader-toolbar-light.png');
 });
 
 test('снимок строки книги в тёмной теме', async ({ page }) => {
-  await openWorkplaceBook(page);
+  await openProjectBook(page);
   await page.getByTestId('reader-theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
   await expect(page.getByTestId('book-bar')).toHaveScreenshot('reader-toolbar-dark.png');
 });
 
-test('список рабочих мест читается в светлой палитре Gruvbox', async ({ page }) => {
+test('список проектов читается в светлой палитре Gruvbox', async ({ page }) => {
   // Регрессия: в Gruvbox карточка почти совпадала с фоном, и список сливался.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -70,8 +70,8 @@ test('список рабочих мест читается в светлой п
   });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'amber');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
-  await expect(page).toHaveScreenshot('workspaces-amber.png');
+  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page).toHaveScreenshot('projects-amber.png');
 });
 
 test('снимок страницы книги с несколькими форматами', async ({ page }) => {

@@ -852,7 +852,7 @@ fn ensures_plugin_source_once() {
             "stores_list",
             serde_json::json!({}),
         )
-        .expect("список мест");
+        .expect("список проектов");
     let listed: serde_json::Value = serde_json::from_str(&listed).expect("JSON списка");
     let stores = listed["stores"].as_array().expect("массив мест");
     assert_eq!(stores.len(), 1, "источник добавлен один раз: {listed}");

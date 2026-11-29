@@ -33,7 +33,7 @@ describe('диспетчер клавиатуры', () => {
     const dispatcher = createHotkeyDispatcher();
     const handler = vi.fn();
     // Область доступна (в ней есть обработчик), но само действие — нет.
-    dispatcher.register('workplace', { 'workplace.books': vi.fn() });
+    dispatcher.register('project', { 'project.books': vi.fn() });
 
     const event = keydown({ code: 'KeyJ', ctrlKey: true });
     expect(dispatcher.handle(event)).toBe(false);
@@ -55,7 +55,7 @@ describe('диспетчер клавиатуры', () => {
   it('работает в области, как только в ней появились обработчики, и перестаёт после снятия', () => {
     const dispatcher = createHotkeyDispatcher();
     const handler = vi.fn();
-    const unregister = dispatcher.register('workplace', { 'workplace.notes': handler });
+    const unregister = dispatcher.register('project', { 'project.notes': handler });
 
     dispatcher.handle(keydown({ code: 'KeyJ', ctrlKey: true }));
     expect(handler).toHaveBeenCalledTimes(1);
@@ -158,7 +158,7 @@ describe('диспетчер клавиатуры', () => {
 
   it('отклоняет обработчик чужой области и неизвестное действие', () => {
     const dispatcher = createHotkeyDispatcher();
-    expect(() => dispatcher.register('app', { 'workplace.notes': () => {} })).toThrow(
+    expect(() => dispatcher.register('app', { 'project.notes': () => {} })).toThrow(
       /принадлежит области/,
     );
     expect(() => dispatcher.register('app', { 'app.unknown': () => {} })).toThrow(
@@ -189,15 +189,15 @@ describe('диспетчер клавиатуры', () => {
   it('передаёт плагину все привязки приложения, а не только «читальные»', () => {
     const dispatcher = createHotkeyDispatcher();
     const ids = dispatcher.viewerBindings().map((item) => item.id);
-    expect(ids).toContain('app.section.workspace');
-    expect(ids).toContain('workplace.notes');
+    expect(ids).toContain('app.section.project');
+    expect(ids).toContain('project.notes');
     expect(ids).toContain('reader.search');
     // Описание — физический код, а не символ: раскладка на совпадение не влияет.
-    const workspace = dispatcher
+    const project = dispatcher
       .viewerBindings()
-      .find((item) => item.id === 'app.section.workspace');
-    expect(workspace).toEqual({
-      id: 'app.section.workspace',
+      .find((item) => item.id === 'app.section.project');
+    expect(project).toEqual({
+      id: 'app.section.project',
       code: 'Digit1',
       ctrl: true,
       alt: false,

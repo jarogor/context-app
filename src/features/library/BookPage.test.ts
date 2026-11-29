@@ -360,8 +360,8 @@ describe('страница книги', () => {
     );
   });
 
-  it('называет рабочее место, в которое попадёт книга', () => {
-    render(BookPage, { props: pageProps({ targetWorkspaceName: 'Исследование' }) });
+  it('называет проект, в которое попадёт книга', () => {
+    render(BookPage, { props: pageProps({ targetProjectName: 'Исследование' }) });
 
     expect(screen.getByTestId('book-read-epub').getAttribute('title')).toContain('Исследование');
   });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToWorkspace } from './workplace-area';
+import { addBookToProject } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -19,7 +19,7 @@ function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
     }));
 }
 
-/** Мок рабочего места с двумя книгами DjVu. */
+/** Мок проекта с двумя книгами DjVu. */
 async function installTwoBooks(page: Page) {
   const files = viewerFiles();
   const entry = readFileSync(
@@ -92,8 +92,8 @@ async function installTwoBooks(page: Page) {
               ],
             },
           }),
-          get_workspaces: () => ({
-            workspaces: [
+          get_projects: () => ({
+            projects: [
               {
                 id: 'ws-1',
                 name: 'foo',
@@ -103,11 +103,11 @@ async function installTwoBooks(page: Page) {
                 active_tab_id: null,
               },
             ],
-            active_workspace_id: 'ws-1',
+            active_project_id: 'ws-1',
           }),
-          save_workspaces: (value: unknown) => {
-            const registry = (value as { workspaces?: unknown })?.workspaces;
-            window.localStorage.setItem('workspaces', JSON.stringify(registry));
+          save_projects: (value: unknown) => {
+            const registry = (value as { projects?: unknown })?.projects;
+            window.localStorage.setItem('projects', JSON.stringify(registry));
             return { ok: true };
           },
         },
@@ -117,16 +117,16 @@ async function installTwoBooks(page: Page) {
   );
 }
 
-test('вторая книга DjVu открывается в том же рабочем месте', async ({ page }) => {
+test('вторая книга DjVu открывается в том же проекте', async ({ page }) => {
   await installTwoBooks(page);
   await page.goto('/');
-  await addBookToWorkspace(page, /Первая книга/);
+  await addBookToProject(page, /Первая книга/);
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').locator('.page canvas').first(),
   ).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('reader-page-count')).toContainText('/ 1');
 
-  // Вторая книга: кнопка добавления книги в шапке рабочего места.
+  // Вторая книга: кнопка добавления книги в шапке проекта.
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
@@ -135,7 +135,7 @@ test('вторая книга DjVu открывается в том же раб�
   }
   await library.getByRole('button', { name: /Вторая книга/ }).click();
   await library.getByTestId('book-read-djvu').click();
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Вторая книга');
+  await expect(page.getByTestId('project-tab')).toHaveText('Вторая книга');
 
   // Регрессия: открытие второй книги не должно оставлять пустые страницы.
   const content = page.frameLocator('iframe[title="Содержимое книги"]').last();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList } from './workplace-area';
+import { showLibraryBookList } from './project-area';
 
 /** Показ списка книг библиотеки через раздел «Библиотеки». */
 async function showLibrary(page: import('@playwright/test').Page) {
@@ -59,7 +59,7 @@ test('оболочка показывает панель и переключае
   await page.goto('/');
 
   await expect(page.getByTestId('section-nav')).toBeVisible();
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
 
   // Настройки — страница справа от меню: меню остаётся на месте.
   await page.getByTestId('nav-settings').click();
@@ -82,17 +82,17 @@ test('разделы меню показывают активный раздел
   await page.goto('/');
 
   const libraries = page.getByTestId('nav-library');
-  const workspace = page.getByTestId('nav-workspace');
+  const project = page.getByTestId('nav-project');
 
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(libraries).toHaveAttribute('aria-pressed', 'false');
 
   await libraries.click();
   await expect(libraries).toHaveAttribute('aria-pressed', 'true');
-  await expect(workspace).toHaveAttribute('aria-pressed', 'false');
+  await expect(project).toHaveAttribute('aria-pressed', 'false');
 
-  await workspace.click();
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
+  await project.click();
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(libraries).toHaveAttribute('aria-pressed', 'false');
 
   // Настройки — такая же страница, как остальные разделы: меню остаётся.
@@ -121,28 +121,28 @@ test('левое меню запоминает свёрнутость между
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
 });
 
-test('при запуске открыт список рабочих мест', async ({ page }) => {
+test('при запуске открыт список проектов', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByLabel('Рабочее место', { exact: true })).toHaveAttribute(
+  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
-test('закрытие настроек возвращает к списку рабочих мест', async ({ page }) => {
+test('закрытие настроек возвращает к списку проектов', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
   await page.getByTestId('nav-settings').click();
   await expect(page.getByRole('navigation', { name: 'Разделы настроек' })).toBeVisible();
 
   await page.getByLabel('Закрыть настройки').click();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
-  await expect(page.getByLabel('Рабочее место', { exact: true })).toHaveAttribute(
+  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -160,7 +160,7 @@ test('настройки закрываются клавишей Escape', async 
   await expect(page.getByTestId('section-nav')).toBeVisible();
 });
 
-test('кнопка рабочего места открывает список из раздела библиотеки', async ({ page }) => {
+test('кнопка проекта открывает список из раздела библиотеки', async ({ page }) => {
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
@@ -169,28 +169,28 @@ test('кнопка рабочего места открывает список �
   await page.getByTestId('library-card-open').click();
   await expect(page.locator('main')).toBeVisible();
 
-  await page.getByLabel('Рабочее место', { exact: true }).click();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await page.getByLabel('Проекты', { exact: true }).click();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
-test('кнопка рабочего места активна только в списке и возвращает к нему', async ({ page }) => {
+test('кнопка проекта активна только в списке и возвращает к нему', async ({ page }) => {
   await page.goto('/');
 
-  const workspace = page.getByLabel('Рабочее место', { exact: true });
+  const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: показан список рабочих мест — кнопка нажата.
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  // Старт: показан список проектов — кнопка нажата.
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
-  // Открытие конкретного места: показаны вкладки, кнопка больше не нажата.
-  await page.getByTestId('workspace-open').first().click();
-  await expect(page.getByTestId('workplace-tabs')).toBeVisible();
-  await expect(workspace).toHaveAttribute('aria-pressed', 'false');
+  // Открытие конкретного проекта: показаны вкладки, кнопка больше не нажата.
+  await page.getByTestId('project-open').first().click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(project).toHaveAttribute('aria-pressed', 'false');
 
-  // Нажатие из открытого места возвращает к списку и снова делает кнопку нажатой.
-  await workspace.click();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
+  // Нажатие из открытого проекта возвращает к списку и снова делает кнопку нажатой.
+  await project.click();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('страница библиотек показывает историю с временем', async ({ page }) => {
@@ -224,20 +224,20 @@ test('список книг открывается через раздел «Б�
   await expect(page.getByTestId('library-page')).toBeVisible();
 });
 
-test('кнопка рабочего места не «отжимается» и не уводит с главной страницы', async ({ page }) => {
+test('кнопка проекта не «отжимается» и не уводит с главной страницы', async ({ page }) => {
   await page.goto('/');
 
-  const workspace = page.getByLabel('Рабочее место', { exact: true });
+  const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: показан список рабочих мест — кнопка нажата.
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  // Старт: показан список проектов — кнопка нажата.
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
   // Повторное нажатие в списке ничего не меняет: список остаётся, кнопка нажата,
   // страница «Библиотека не открыта» не показывается.
-  await workspace.click();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
-  await expect(workspace).toHaveAttribute('aria-pressed', 'true');
+  await project.click();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Библиотека не открыта')).toBeHidden();
 });
 
@@ -246,7 +246,7 @@ test('раздел остаётся открытым при повторном �
 
   const libraries = page.getByTestId('nav-library');
   const notes = page.getByTestId('nav-notes');
-  const workspace = page.getByRole('button', { name: 'Рабочее место', exact: true });
+  const project = page.getByRole('button', { name: 'Проекты', exact: true });
 
   // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
   await libraries.click();
@@ -260,9 +260,9 @@ test('раздел остаётся открытым при повторном �
   await notes.click();
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
-  // Возврат к рабочему месту — своей кнопкой.
-  await workspace.click();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  // Возврат к проекту — своей кнопкой.
+  await project.click();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
 test('список библиотек адаптивен к ширине окна', async ({ page }) => {
@@ -316,7 +316,7 @@ test('меню разделов показывает разделы левого
   // Выбор раздела отмечает вкладку нажатой.
   await page.getByTestId('nav-notes').click();
   await expect(page.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('nav-workspace')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('левое меню держит разделы и действия внутри своих границ', async ({ page }) => {
@@ -344,14 +344,14 @@ test('левое меню держит разделы и действия вну
   expect(settingsBox!.x).toBeGreaterThanOrEqual(sideBox!.x - 1);
   expect(settingsBox!.x + settingsBox!.width).toBeLessThanOrEqual(sideBox!.x + sideBox!.width + 1);
 
-  // Порядок разделов слева направо: рабочие места, библиотека, заметки.
+  // Порядок разделов слева направо: проекты, библиотека, заметки.
   const order = await nav
     .getByRole('button')
     .evaluateAll((nodes) =>
       nodes.map((node) => (node as HTMLElement).getAttribute('aria-label') ?? ''),
     );
-  const sections = order.filter((label) => ['Рабочее место', 'Библиотеки', 'Заметки'].includes(label));
-  expect(sections).toEqual(['Рабочее место', 'Библиотеки', 'Заметки']);
+  const sections = order.filter((label) => ['Проекты', 'Библиотеки', 'Заметки'].includes(label));
+  expect(sections).toEqual(['Проекты', 'Библиотеки', 'Заметки']);
 });
 
 test('на узком окне шапка показывает только имя выбранного, без раздела', async ({ page }) => {
@@ -376,16 +376,16 @@ test('на узком окне шапка показывает только им
   // Полный путь с разделом остаётся в подсказке.
   await expect(context).toHaveAttribute('title', 'demo-library');
 
-  // Открыто рабочее место: то же правило.
+  // Открыто проект: то же правило.
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
-  // В рабочем месте шапки с контекстом нет: сверху стоит панель активной
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
+  // В проекте шапки с контекстом нет: сверху стоит панель активной
   // вкладки, и она называет книгу.
   await expect(page.getByTestId('app-context')).toHaveCount(0);
 });

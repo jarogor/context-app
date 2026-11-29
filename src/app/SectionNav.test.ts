@@ -6,13 +6,13 @@ import SectionNav from './SectionNav.svelte';
 /** Значения свойств по умолчанию для тестов. */
 function props(overrides: Record<string, unknown> = {}) {
   return {
-    workspaceActive: false,
+    projectActive: false,
     libraryActive: false,
     notesActive: false,
     settingsOpen: false,
     theme: 'light' as const,
     mobile: false,
-    onWorkspace: vi.fn(),
+    onProject: vi.fn(),
     onLibrary: vi.fn(),
     onNotes: vi.fn(),
     onSettings: vi.fn(),
@@ -25,7 +25,7 @@ describe('SectionNav', () => {
   it('показывает разделы с доступными именами во вкладках верхней панели', () => {
     render(SectionNav, { props: props() });
 
-    expect(screen.getByLabelText('Рабочее место')).toBeTruthy();
+    expect(screen.getByLabelText('Проекты')).toBeTruthy();
     expect(screen.getByLabelText('Библиотеки')).toBeTruthy();
     expect(screen.getByLabelText('Заметки')).toBeTruthy();
     expect(screen.getByTestId('section-nav').getAttribute('data-mobile')).toBe('false');
@@ -35,7 +35,7 @@ describe('SectionNav', () => {
     render(SectionNav, { props: props({ libraryActive: true }) });
 
     expect(screen.getByTestId('nav-library').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('nav-workspace').getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('nav-project').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('сообщает о выборе раздела', async () => {
@@ -50,23 +50,23 @@ describe('SectionNav', () => {
     render(SectionNav, { props: props({ mobile: false }) });
 
     // Разделы — вкладки верхней панели; настройки живут в шапке.
-    expect(screen.getByTestId('nav-workspace')).toBeTruthy();
+    expect(screen.getByTestId('nav-project')).toBeTruthy();
     expect(screen.queryByTestId('nav-notifications')).toBeNull();
     expect(screen.queryByTestId('nav-settings')).toBeNull();
   });
 
   it('выделяет активный раздел той же заливкой, что активную вкладку', () => {
-    render(SectionNav, { props: props({ workspaceActive: true }) });
+    render(SectionNav, { props: props({ projectActive: true }) });
 
-    const workspace = screen.getByTestId('nav-workspace');
+    const project = screen.getByTestId('nav-project');
     const library = screen.getByTestId('nav-library');
 
     // В покое все кнопки шапки одного тона: приглушённый цвет текста.
     expect(library.className).toContain('text-muted-foreground');
     // Активный раздел выделен плотной акцентной заливкой — так же, как
     // активная вкладка книги: одно выделение на всё приложение.
-    expect(workspace.className).toContain('bg-[var(--primary)]');
-    expect(workspace.className).toContain('text-[var(--primary-foreground)]');
+    expect(project.className).toContain('bg-[var(--primary)]');
+    expect(project.className).toContain('text-[var(--primary-foreground)]');
     expect(library.className).not.toContain('bg-[var(--primary)]');
   });
 
@@ -78,7 +78,7 @@ describe('SectionNav', () => {
 
     // Телефон — не уменьшенный десктоп: в нижней полосе не только разделы, но и
     // служебные действия (тема, настройки), доступные пальцу.
-    for (const label of ['Рабочее место', 'Библиотеки', 'Заметки', 'Настройки']) {
+    for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.getByTestId('nav-theme')).toBeTruthy();
@@ -91,11 +91,11 @@ describe('SectionNav', () => {
 
     // Кнопка нижней полосы складывает иконку и подпись столбиком, а не строкой:
     // иначе полоса не помещается по ширине телефона.
-    const workspace = screen.getByTestId('nav-workspace');
-    expect(workspace.className).toContain('flex-col');
-    expect(workspace.className).toContain('flex-1');
+    const project = screen.getByTestId('nav-project');
+    expect(project.className).toContain('flex-col');
+    expect(project.className).toContain('flex-1');
     // Короткая подпись вместо полного названия — полоса помещается целиком.
-    expect(workspace.textContent?.trim()).toBe('Место');
+    expect(project.textContent?.trim()).toBe('Проекты');
   });
 
   it('на телефоне сообщает о выборе служебных действий', () => {

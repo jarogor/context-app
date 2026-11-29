@@ -69,7 +69,7 @@ pub async fn update_check_on_startup_set(
     update::set_check_on_startup(&root, enabled)
 }
 
-/// Проверка обновления приложения по всем подключённым местам.
+/// Проверка обновления приложения по всем подключённым источникам.
 #[tauri::command]
 pub async fn update_check(
     state: tauri::State<'_, Mutex<AppState>>,

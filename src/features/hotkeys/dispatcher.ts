@@ -207,7 +207,7 @@ export function createHotkeyDispatcher(overrides: HotkeyOverrides = {}): HotkeyD
 
     viewerBindings() {
       // Плагину нужны ВСЕ привязки, а не только «читальные»: пока фокус остаётся
-      // в книге, команды оболочки и рабочего места тоже должны срабатывать,
+      // в книге, команды оболочки и проекта тоже должны срабатывать,
       // иначе они работали бы только после клика мимо книги.
       return registry.bindings.map((binding) => comboDescriptor(binding.action.id, binding.combo));
     },

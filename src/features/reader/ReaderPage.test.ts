@@ -7,12 +7,12 @@ vi.mock('./reader', () => ({
   formatFromPath: (path: string) => /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? '',
   openBookFile: vi.fn(),
   openBookLink: vi.fn(),
-  selectWorkplacePlugin: vi.fn(async () => ({
+  selectProjectPlugin: vi.fn(async () => ({
     pluginId: 'format-epub',
     format: 'epub',
     flowing: true,
   })),
-  loadWorkplaceBundle: vi.fn(async () => ({ entry: '<html></html>', files: [] })),
+  loadProjectBundle: vi.fn(async () => ({ entry: '<html></html>', files: [] })),
   readBookContent: vi.fn(async () => ({ title: 'Книга', authors: [], chapters: [] })),
   encodeText: (value: string) => value,
 }));
@@ -79,7 +79,7 @@ describe('ReaderPage как содержимое вкладки', () => {
 
   it('показывает заглушку недоступной книги и предлагает указать файл', async () => {
     const reader = await import('./reader');
-    vi.mocked(reader.selectWorkplacePlugin).mockRejectedValueOnce(new Error('нет файла'));
+    vi.mocked(reader.selectProjectPlugin).mockRejectedValueOnce(new Error('нет файла'));
 
     render(ReaderPage, {
       props: { path: '/lib/gone.epub', title: 'Пропавшая книга', onRepoint: vi.fn() },
@@ -90,7 +90,7 @@ describe('ReaderPage как содержимое вкладки', () => {
     expect(screen.getByText('Указать файл')).toBeTruthy();
   });
 
-  it('публикует снимок нижней панели для рабочего места', async () => {
+  it('публикует снимок нижней панели для проекта', async () => {
     const onFooter = vi.fn();
     render(ReaderPage, {
       props: {
@@ -106,7 +106,7 @@ describe('ReaderPage как содержимое вкладки', () => {
     expect(onFooter).toHaveBeenCalled();
     // Книгу открывает плагин формата: встроенного чтения больше нет.
     expect(onFooter).toHaveBeenLastCalledWith(
-      expect.objectContaining({ workplace: true, zoom: 130, progress: 40 }),
+      expect.objectContaining({ project: true, zoom: 130, progress: 40 }),
     );
   });
 });

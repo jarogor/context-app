@@ -49,7 +49,7 @@ test('приложение показывает окно после первой
 
   await page.goto('/');
   // Оболочка готова — окно уже должно быть показано.
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
   const shown = await page.evaluate(
     () =>
       (window as unknown as { __TEXTURE_WINDOW_SHOWN__?: boolean }).__TEXTURE_WINDOW_SHOWN__ ===
@@ -76,7 +76,7 @@ test('старт не запрашивает форматы чтения', async
   });
 
   await page.goto('/');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
   // Форматы плагинов чтения не нужны первому кадру: до показа библиотеки или
   // открытия книги запрос не выполняется.

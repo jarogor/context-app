@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatFromPath,
-  loadWorkplaceBundle,
-  loadWorkplaceViewer,
+  loadProjectBundle,
+  loadProjectViewer,
   readBookContent,
-  readWorkplaceBook,
-  selectWorkplacePlugin,
+  readProjectBook,
+  selectProjectPlugin,
   type ReaderBackend,
 } from './index';
 
@@ -17,8 +17,8 @@ describe('formatFromPath', () => {
   });
 });
 
-/** Мок-бэкенд ядра для плагинов рабочего места. */
-function workplaceBackend(overrides: Partial<Record<string, unknown>> = {}): ReaderBackend {
+/** Мок-бэкенд ядра для плагинов проекта. */
+function projectBackend(overrides: Partial<Record<string, unknown>> = {}): ReaderBackend {
   return {
     invoke: async (command, payload) => {
       if (command in overrides) {
@@ -41,7 +41,7 @@ function workplaceBackend(overrides: Partial<Record<string, unknown>> = {}): Rea
   };
 }
 
-describe('selectWorkplacePlugin', () => {
+describe('selectProjectPlugin', () => {
   it('выбирает плагин по формату файла', async () => {
     const backend: ReaderBackend = {
       invoke: async (command) => {
@@ -51,7 +51,7 @@ describe('selectWorkplacePlugin', () => {
         return {};
       },
     };
-    const selection = await selectWorkplacePlugin('/lib/book.pdf', backend);
+    const selection = await selectProjectPlugin('/lib/book.pdf', backend);
     expect(selection).toEqual({ pluginId: 'plugin-1', format: 'pdf', flowing: false });
   });
 
@@ -64,20 +64,20 @@ describe('selectWorkplacePlugin', () => {
         return {};
       },
     };
-    expect(await selectWorkplacePlugin('/lib/book.pdf', backend)).toBeNull();
+    expect(await selectProjectPlugin('/lib/book.pdf', backend)).toBeNull();
   });
 });
 
-describe('loadWorkplaceViewer', () => {
+describe('loadProjectViewer', () => {
   it('возвращает модуль рисования', async () => {
-    const html = await loadWorkplaceViewer('plugin-1', workplaceBackend());
+    const html = await loadProjectViewer('plugin-1', projectBackend());
     expect(html).toBe('<html></html>');
   });
 });
 
-describe('loadWorkplaceBundle', () => {
+describe('loadProjectBundle', () => {
   it('собирает точку входа и файлы модуля', async () => {
-    const backend = workplaceBackend({
+    const backend = projectBackend({
       reader_viewer: '<html><script src="pdf.mjs"></script></html>',
       reader_viewer_files: [
         { path: 'index.html', mime: 'text/html' },
@@ -88,7 +88,7 @@ describe('loadWorkplaceBundle', () => {
         return { path, data: `data:${path}` };
       },
     });
-    const bundle = await loadWorkplaceBundle('plugin-1', backend);
+    const bundle = await loadProjectBundle('plugin-1', backend);
     expect(bundle.entry).toContain('pdf.mjs');
     expect(bundle.files.map((file) => file.path)).toEqual(['index.html', 'pdf.mjs']);
     expect(bundle.files[1].base64).toBe('data:pdf.mjs');
@@ -96,8 +96,8 @@ describe('loadWorkplaceBundle', () => {
   });
 
   it('переживает отсутствие списка файлов', async () => {
-    const backend = workplaceBackend({ reader_viewer_files: null });
-    const bundle = await loadWorkplaceBundle('plugin-1', backend);
+    const backend = projectBackend({ reader_viewer_files: null });
+    const bundle = await loadProjectBundle('plugin-1', backend);
     expect(bundle.files).toEqual([]);
   });
 });
@@ -135,7 +135,7 @@ describe('readBookContent', () => {
   });
 });
 
-describe('readWorkplaceBook', () => {
+describe('readProjectBook', () => {
   it('собирает книгу склейкой порций и не перекодирует её', async () => {
     // Порции выровнены по base64 и приходят без паддинга: содержимое собирается
     // конкатенацией строк. Прежняя реализация декодировала каждую порцию
@@ -159,7 +159,7 @@ describe('readWorkplaceBook', () => {
         };
       },
     };
-    const data = await readWorkplaceBook('/lib/book.demo', backend);
+    const data = await readProjectBook('/lib/book.demo', backend);
     // Склейка ровно тех строк, что пришли: без промежуточного декодирования.
     expect(data).toBe(first + second + last);
     expect(atob(data)).toBe(String.fromCharCode(0, 1, 2, 3, 4, 5, 6, 7));
@@ -175,7 +175,7 @@ describe('readWorkplaceBook', () => {
         return { chunk: '', next: 1, total: 1, done: true };
       },
     };
-    await readWorkplaceBook('/lib/book.demo', backend);
+    await readProjectBook('/lib/book.demo', backend);
     // Длина кратна трём: промежуточные порции выходят без паддинга.
     expect(lengths[0] % 3).toBe(0);
   });

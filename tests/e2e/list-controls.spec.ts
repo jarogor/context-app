@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Полосы управления рабочих мест и реестра заметок — как в списках библиотек:
- * слева главное действие, затем поиск, справа порядок и (у рабочих мест) режим.
+ * Полосы управления проектов и реестра заметок — как в списках библиотек:
+ * слева главное действие, затем поиск, справа порядок и (у проектов) режим.
  */
-test('рабочие места: создание слева, поиск, справа порядок и режим', async ({ page }) => {
+test('проекты: создание слева, поиск, справа порядок и режим', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByTestId('workspaces-page').waitFor();
+  await page.getByTestId('projects-page').waitFor();
 
-  const controls = page.getByTestId('workspaces-controls');
-  const create = controls.getByRole('button', { name: 'Создать рабочее место' });
+  const controls = page.getByTestId('projects-controls');
+  const create = controls.getByRole('button', { name: 'Создать проект' });
   const search = controls.locator('[data-search-field]');
-  const sort = controls.getByTestId('workspaces-sort');
+  const sort = controls.getByTestId('projects-sort');
   const mode = controls.getByRole('group', { name: 'Режим показа' });
 
   await expect(create).toBeVisible();
@@ -32,25 +32,25 @@ test('рабочие места: создание слева, поиск, спр
   expect(Math.abs(searchBox!.y - sortBox!.y)).toBeLessThan(4);
 });
 
-test('рабочие места: списочный режим показывает строки, плитка — карточки', async ({ page }) => {
+test('проекты: списочный режим показывает строки, плитка — карточки', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.addInitScript(() => localStorage.setItem('workspaces-view-mode', 'grid'));
+  await page.addInitScript(() => localStorage.setItem('projects-view-mode', 'grid'));
   await page.goto('/');
-  await page.getByTestId('workspaces-page').waitFor();
+  await page.getByTestId('projects-page').waitFor();
 
   // По умолчанию — плитка.
-  await expect(page.getByTestId('workspaces-grid')).toBeVisible();
-  await expect(page.getByTestId('workspace-meta')).toBeVisible();
+  await expect(page.getByTestId('projects-grid')).toBeVisible();
+  await expect(page.getByTestId('project-meta')).toBeVisible();
 
   await page.getByRole('button', { name: 'Список' }).click();
-  await expect(page.getByTestId('workspaces-grid')).toHaveCount(0);
-  await expect(page.getByTestId('workspace-item')).toHaveCount(1);
+  await expect(page.getByTestId('projects-grid')).toHaveCount(0);
+  await expect(page.getByTestId('project-item')).toHaveCount(1);
   // Строка показывает метаинформацию: книг и вкладок.
-  await expect(page.getByTestId('workspace-meta')).toBeVisible();
-  await expect(page.getByTestId('workspace-book-count')).toBeVisible();
+  await expect(page.getByTestId('project-meta')).toBeVisible();
+  await expect(page.getByTestId('project-book-count')).toBeVisible();
 
   await page.getByRole('button', { name: 'Плитка' }).click();
-  await expect(page.getByTestId('workspaces-grid')).toBeVisible();
+  await expect(page.getByTestId('projects-grid')).toBeVisible();
 });
 
 test('заметки: импорт слева, поиск, справа порядок', async ({ page }) => {
@@ -74,7 +74,7 @@ test('заметки: импорт слева, поиск, справа поря
   expect(searchBox!.x).toBeLessThan(sortBox!.x);
 });
 
-test('рабочие места: на планшете режим вида доступен, на телефоне полоса переносится', async ({
+test('проекты: на планшете режим вида доступен, на телефоне полоса переносится', async ({
   page,
 }) => {
   for (const [width, label] of [
@@ -83,27 +83,27 @@ test('рабочие места: на планшете режим вида до�
   ] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await page.getByTestId('workspaces-page').waitFor();
+    await page.getByTestId('projects-page').waitFor();
 
-    const controls = page.getByTestId('workspaces-controls');
+    const controls = page.getByTestId('projects-controls');
     // Дефект: переключатель вида исчезал вместе с телефонной навигацией.
     await expect(controls.getByRole('group', { name: 'Режим показа' }), label).toBeVisible();
     await expect(controls.getByRole('button', { name: 'Список' }), label).toBeVisible();
 
     // Переключение действительно работает.
     await controls.getByRole('button', { name: 'Список' }).click();
-    await expect(page.getByTestId('workspaces-grid'), label).toHaveCount(0);
+    await expect(page.getByTestId('projects-grid'), label).toHaveCount(0);
     await controls.getByRole('button', { name: 'Плитка' }).click();
-    await expect(page.getByTestId('workspaces-grid'), label).toBeVisible();
+    await expect(page.getByTestId('projects-grid'), label).toBeVisible();
   }
 
   // Телефон: порядок и режим уходят на свою строку, а не сжимаются.
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/');
-  await page.getByTestId('workspaces-page').waitFor();
-  const controls = page.getByTestId('workspaces-controls');
+  await page.getByTestId('projects-page').waitFor();
+  const controls = page.getByTestId('projects-controls');
   const search = controls.locator('[data-search-field]');
-  const sort = controls.getByTestId('workspaces-sort');
+  const sort = controls.getByTestId('projects-sort');
   const [searchBox, sortBox] = await Promise.all([search.boundingBox(), sort.boundingBox()]);
   expect(searchBox).not.toBeNull();
   expect(sortBox).not.toBeNull();

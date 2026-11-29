@@ -274,7 +274,7 @@ function normalizeText(value: string): string {
  *
  * Поиск идёт по готовому тексту главы из кэша, а не перебором символов: на
  * книге в сотни тысяч символов построчный обход на каждую заметку задерживал
- * открытие рабочего места.
+ * открытие проекта.
  */
 function rangeFromQuote(root: Element, quote: string): ResolvedAnchor | null {
   const pattern = quotePattern(quote);

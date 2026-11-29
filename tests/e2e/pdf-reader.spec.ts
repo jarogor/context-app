@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToWorkspace, openWorkspaceArea } from './workplace-area';
+import { addBookToProject, openProjectArea } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -251,7 +251,7 @@ function pdfEmbeddedFontBase64(): string {
   return Buffer.concat([head, font, tail]).toString('base64');
 }
 
-/** Каталог с книгой формата pdf, обслуживаемой плагином рабочего места. */
+/** Каталог с книгой формата pdf, обслуживаемой плагином проекта. */
 const PDF_BOOKS = {
   catalog: {
     books: [
@@ -305,27 +305,27 @@ async function installPdfMock(page: Page, pageCount: number, twoLines = false, d
             };
           },
           invoke_plugin_operation: () => payload.books,
-          get_workspaces: () => {
-            const raw = window.localStorage.getItem('workspaces');
+          get_projects: () => {
+            const raw = window.localStorage.getItem('projects');
             return raw
               ? JSON.parse(raw)
               : {
-                  workspaces: [
+                  projects: [
                     {
                       id: 'ws-1',
-                      name: 'Рабочее место',
+                      name: 'Проект',
                       created_at_millis: 1_700_000_000_000,
                       opened_at_millis: 1_700_000_000_000,
                       tabs: [],
                       active_tab_id: null,
                     },
                   ],
-                  active_workspace_id: 'ws-1',
+                  active_project_id: 'ws-1',
                 };
           },
-          save_workspaces: (payloadInput: unknown) => {
-            const registry = (payloadInput as { workspaces?: unknown })?.workspaces;
-            window.localStorage.setItem('workspaces', JSON.stringify(registry));
+          save_projects: (payloadInput: unknown) => {
+            const registry = (payloadInput as { projects?: unknown })?.projects;
+            window.localStorage.setItem('projects', JSON.stringify(registry));
             return { ok: true };
           },
         },
@@ -340,12 +340,12 @@ async function installPdfMock(page: Page, pageCount: number, twoLines = false, d
   );
 }
 
-/** Открытие PDF вкладкой рабочего места. */
+/** Открытие PDF вкладкой проекта. */
 async function openPdf(page: Page, pageCount: number, twoLines = false, data?: string) {
   await installPdfMock(page, pageCount, twoLines, data);
   await page.goto('/');
-  await addBookToWorkspace(page, /Демо-книга/);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await addBookToProject(page, /Демо-книга/);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   // Готовность области содержимого: страницы построены, первая отрисована.
   await content(page).locator('.page canvas').first().waitFor({ timeout: 20000 });
 }
@@ -449,17 +449,17 @@ async function alignmentError(page: Page) {
   return Math.max(value.backingW, value.backingH, value.left, value.top, value.width, value.height);
 }
 
-/** Возврат на область рабочего места после перезагрузки. */
-async function reopenWorkplace(page: Page) {
-  await openWorkspaceArea(page);
-  const open = page.getByTestId('workspace-open').first();
+/** Возврат на область проекта после перезагрузки. */
+async function reopenProject(page: Page) {
+  await openProjectArea(page);
+  const open = page.getByTestId('project-open').first();
   if (await open.isVisible().catch(() => false)) {
     await open.click();
   }
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
-test('PDF открывается плагином рабочего места страницами', async ({ page }) => {
+test('PDF открывается плагином проекта страницами', async ({ page }) => {
   await openPdf(page, 3);
 
   const frame = content(page);
@@ -711,9 +711,9 @@ test('смена темы области чтения перекрашивает
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
 
-  // Возврат к рабочему месту без прокрутки, смены масштаба и потери фокуса:
+  // Возврат к проекту без прокрутки, смены масштаба и потери фокуса:
   // страница должна перекраситься сама, по восстановлению размера области.
-  await reopenWorkplace(page);
+  await reopenProject(page);
   await expect
     .poll(async () => {
       const paper = await paperColor(canvas);
@@ -844,15 +844,15 @@ test('страница восстанавливается после перез�
 
   await expect
     .poll(async () => {
-      const raw = await page.evaluate(() => window.localStorage.getItem('workspaces'));
+      const raw = await page.evaluate(() => window.localStorage.getItem('projects'));
       const registry = raw ? JSON.parse(raw) : null;
-      const position = registry?.workspaces?.[0]?.tabs?.[0]?.position ?? 0;
+      const position = registry?.projects?.[0]?.tabs?.[0]?.position ?? 0;
       return typeof position === 'number' ? position : 0;
     })
     .toBeGreaterThan(50);
 
   await page.reload();
-  await reopenWorkplace(page);
+  await reopenProject(page);
   await expect(page.getByLabel('Текущая страница')).toHaveValue('3');
 });
 
@@ -1144,7 +1144,7 @@ test.describe('резкость на дробных масштабах (HiDPI 1.
 
 test('выделение текста создаёт заметку-цитату с подсветкой на странице', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTextOnPage(page, 1);
 
@@ -1163,7 +1163,7 @@ test('выделение текста создаёт заметку-цитату
 
 test('полосы подсветки соседних строк не накладываются друг на друга', async ({ page }) => {
   await openPdf(page, 3, true);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   // Выделяем обе строки страницы: у текстового слоя высота строки включает
   // межстрочный интервал, и без среза наложения полупрозрачная подсветка в
@@ -1728,28 +1728,28 @@ test('меню заметки закрывается при снятии выд�
 
 test('заметка на странице восстанавливается после перезагрузки', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
   await expect
     .poll(async () => {
-      const raw = await page.evaluate(() => window.localStorage.getItem('workspaces'));
+      const raw = await page.evaluate(() => window.localStorage.getItem('projects'));
       const registry = raw ? JSON.parse(raw) : null;
-      return registry?.workspaces?.[0]?.tabs?.length ?? 0;
+      return registry?.projects?.[0]?.tabs?.length ?? 0;
     })
     .toBe(1);
 
   await page.reload();
-  await reopenWorkplace(page);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await reopenProject(page);
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
   await expect(content(page).locator('.note')).toHaveCount(1);
 });
 
 test('клик по заметке ведёт к странице заметки', async ({ page }) => {
   await openPdf(page, 4);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await page.getByLabel('Текущая страница').fill('3');
   await page.getByLabel('Текущая страница').press('Enter');
   await expect
@@ -1777,11 +1777,11 @@ test('клик по заметке ведёт к странице заметки
 
 test('клик по подсветке открывает панель заметок и выбирает заметку', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
 
   await content(page).locator('.note').first().click();
@@ -1810,7 +1810,7 @@ async function selectTool(page: Page, name: string) {
 test('меню цитаты копирует текст в буфер обмена', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
@@ -1828,7 +1828,7 @@ test('меню цитаты копирует текст в буфер обмен
 
 test('текстовая карточка создаётся кликом по странице', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   // Страничный формат сохраняет все три типа: они в меню области чтения.
   await selectTool(page, 'Текст');
@@ -1889,7 +1889,7 @@ test('текстовая карточка создаётся кликом по �
 
 test('текст карточки правится из её контекстного меню', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Текст');
   await content(page)
@@ -1930,7 +1930,7 @@ test('над существующей заметкой под инструмен
   page,
 }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Текст');
   await content(page)
@@ -1954,7 +1954,7 @@ test('над существующей заметкой под инструмен
 
 test('фигура рисуется протяжкой по странице', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Фигура');
   const pageEl = content(page).locator('.page').first();
@@ -2005,7 +2005,7 @@ test('на узком окне строка книги не переноситс
 
 test('фигура-эллипс рисуется и переживает смену масштаба', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Фигура');
   // Вид фигуры выбирается в том же открытом меню: для фигуры там появляется её
@@ -2044,7 +2044,7 @@ test('фигура-эллипс рисуется и переживает сме�
 
 test('текстовую карточку в PDF можно переместить через контекстное меню', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Текст');
   await content(page)
@@ -2087,7 +2087,7 @@ test('текстовую карточку в PDF можно переместит
 
 test('клик по заметке не переключает инструмент', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Текст');
   await content(page)
@@ -2134,7 +2134,7 @@ test('клик по заметке не переключает инструме�
 
 test('фигуру в PDF можно выбрать кликом по контуру', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Фигура');
   const pageEl = content(page).locator('.page').first();
@@ -2163,7 +2163,7 @@ test('фигуру в PDF можно выбрать кликом по конту
 
 test('границы цитаты в PDF правятся маркерами по тексту', async ({ page }) => {
   await openPdf(page, 3);
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
 
   await content(page).locator('.overlay .note').first().click();
@@ -2186,7 +2186,7 @@ test('прокрутка после возврата из настроек со 
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
   await page.getByLabel('Настройки', { exact: true }).click();
   await page.getByLabel('Закрыть настройки').click();
-  await reopenWorkplace(page);
+  await reopenProject(page);
 
   const viewer = content(page).locator('#viewer');
   const box = await viewer.boundingBox();

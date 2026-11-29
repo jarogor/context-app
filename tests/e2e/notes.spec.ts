@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 
 /** Ответ активной библиотеки для сценариев заметок. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -9,27 +9,27 @@ test.beforeEach(async ({ page }) => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
         active_library: () => active,
-        get_workspaces: () => {
-          const raw = window.localStorage.getItem('workspaces');
+        get_projects: () => {
+          const raw = window.localStorage.getItem('projects');
           return raw
             ? JSON.parse(raw)
             : {
-                workspaces: [
+                projects: [
                   {
                     id: 'ws-1',
-                    name: 'Рабочее место',
+                    name: 'Проект',
                     created_at_millis: 1_700_000_000_000,
                     opened_at_millis: 1_700_000_000_000,
                     tabs: [],
                     active_tab_id: null,
                   },
                 ],
-                active_workspace_id: 'ws-1',
+                active_project_id: 'ws-1',
               };
         },
-        save_workspaces: (payload: unknown) => {
-          const registry = (payload as { workspaces?: unknown })?.workspaces;
-          window.localStorage.setItem('workspaces', JSON.stringify(registry));
+        save_projects: (payload: unknown) => {
+          const registry = (payload as { projects?: unknown })?.projects;
+          window.localStorage.setItem('projects', JSON.stringify(registry));
           return { ok: true };
         },
       },
@@ -37,12 +37,12 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Открытие рабочего места из списка. */
-async function openWorkspace(page: import('@playwright/test').Page) {
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+/** Открытие проекта из списка. */
+async function openProject(page: import('@playwright/test').Page) {
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
     if (await open.isVisible().catch(() => false)) {
       await open.click();
@@ -50,9 +50,9 @@ async function openWorkspace(page: import('@playwright/test').Page) {
   }
 }
 
-/** Добавление книги вкладкой в рабочее место. */
+/** Добавление книги вкладкой в проект. */
 async function addBook(page: import('@playwright/test').Page, title: string) {
-  await openWorkspace(page);
+  await openProject(page);
   // Добавление живёт в панели вкладок: на узком окне она закрыта по умолчанию.
   if (
     !(await page
@@ -73,10 +73,10 @@ async function addBook(page: import('@playwright/test').Page, title: string) {
   }
   await library.getByRole('button', { name: new RegExp(title) }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
 }
 
-/** Открытие панели рабочего места (заметки, вкладки, свойства).
+/** Открытие панели проекта (заметки, вкладки, свойства).
  *
  * На широком окне панель открывается своей кнопкой в полосе, на узком — из
  * меню панелей слева от вкладки: там отдельных кнопок нет.
@@ -98,13 +98,13 @@ async function openPanel(page: import('@playwright/test').Page, label: string) {
   ) {
     return;
   }
-  // Поиск только в панели рабочего места: в навигации есть одноимённые разделы.
-  const bar = page.getByTestId('workplace-tabs');
+  // Поиск только в панели проекта: в навигации есть одноимённые разделы.
+  const bar = page.getByTestId('project-tabs');
   const direct = bar.getByRole('button', { name: label, exact: true });
   await direct.first().click();
 }
 
-/** Открытие панели заметок в рабочем месте. */
+/** Открытие панели заметок в проекте. */
 async function openNotes(page: import('@playwright/test').Page) {
   await openPanel(page, 'Заметки');
   await expect(page.getByTestId('notes-panel')).toBeVisible();
@@ -151,7 +151,7 @@ async function expectNoteSetOptions(
  */
 function bookDocument(page: import('@playwright/test').Page) {
   return page
-    .locator('[data-testid="workplace-tab-page"][data-active="true"]')
+    .locator('[data-testid="project-tab-page"][data-active="true"]')
     .locator('iframe[title="Содержимое книги"]')
     .contentFrame();
 }
@@ -207,21 +207,21 @@ test('кнопка поиска гаснет, когда панель поиск
   await page.getByTestId('reader-search-toggle').click();
   await expect(page.getByTestId('search-panel')).toBeVisible();
   await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('workplace-properties-toggle')).toHaveAttribute(
+  await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',
   );
 
   // Переход к вкладкам закрывает панель поиска: кнопка поиска больше не нажата.
-  await page.getByTestId('workplace-books-toggle').click();
+  await page.getByTestId('project-books-toggle').click();
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'false');
 
   // И у заметок то же: панель одна, кнопки отражают её состояние.
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
-  await expect(page.getByTestId('workplace-books-toggle')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByTestId('workplace-properties-toggle')).toHaveAttribute(
+  await expect(page.getByTestId('project-books-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',
   );
@@ -296,7 +296,7 @@ test('меню создания появляется у конца многос�
 
   await expect(page.getByTestId('quote-menu')).toBeVisible();
   const frameBox = await page
-    .locator('[data-testid="workplace-tab-page"][data-active="true"]')
+    .locator('[data-testid="project-tab-page"][data-active="true"]')
     .locator('iframe[title="Содержимое книги"]')
     .boundingBox();
   const menuBox = await page.getByTestId('quote-menu').boundingBox();
@@ -408,7 +408,7 @@ test('активное выделение показывает метки тол
 
 test('панель заметок показывает пустое состояние без книги', async ({ page }) => {
   await page.goto('/');
-  await openWorkspace(page);
+  await openProject(page);
   await openNotes(page);
 
   await expect(page.getByTestId('notes-panel-empty')).toBeVisible();
@@ -568,18 +568,18 @@ test('выделение восстанавливается после пере�
   await highlightParagraph(page, 'Первый абзац книги.');
 
   // Дожидаемся сохранения реестра: перезагрузка до записи восстановила бы
-  // рабочее место без вкладки.
+  // проект без вкладки.
   await expect
     .poll(async () => {
-      const raw = await page.evaluate(() => window.localStorage.getItem('workspaces'));
+      const raw = await page.evaluate(() => window.localStorage.getItem('projects'));
       const registry = raw ? JSON.parse(raw) : null;
-      return registry?.workspaces?.[0]?.tabs?.length ?? 0;
+      return registry?.projects?.[0]?.tabs?.length ?? 0;
     })
     .toBe(1);
 
   await page.reload();
-  await openWorkspace(page);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await openProject(page);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await openNotes(page);
 
   await expect(bookDocument(page).locator('mark').first()).toHaveText('Первый абзац книги.');
@@ -617,7 +617,7 @@ test('клик по подсветке открывает панель заме�
   await highlightParagraph(page, 'Первый абзац книги.');
 
   // Панель закрыта, книга видна.
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
 
   await bookDocument(page).locator('mark').first().click();
@@ -633,7 +633,7 @@ test('клик по подсветке закрывает открытую чу�
   await highlightParagraph(page, 'Первый абзац книги.');
 
   // Открываем чужую панель — вкладки. Заметки при этом закрываются.
-  await page.getByTestId('workplace-books-toggle').click();
+  await page.getByTestId('project-books-toggle').click();
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
 
@@ -643,9 +643,9 @@ test('клик по подсветке закрывает открытую чу�
   // и кнопки показывают ровно одну открытую панель.
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
-  await expect(page.getByTestId('workplace-notes-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('workplace-books-toggle')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByTestId('workplace-properties-toggle')).toHaveAttribute(
+  await expect(page.getByTestId('project-notes-toggle')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('project-books-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',
   );
@@ -697,18 +697,18 @@ test('строка книги — под панелями во всю ширин
   await addBook(page, 'Демо-книга');
   await openNotes(page);
 
-  const area = await page.getByTestId('workplace-area').boundingBox();
-  const reading = await page.getByTestId('workplace-reading').boundingBox();
+  const area = await page.getByTestId('project-area').boundingBox();
+  const reading = await page.getByTestId('project-reading').boundingBox();
   const bar = await page.getByTestId('book-bar').boundingBox();
   const notes = await page.getByTestId('notes-panel').boundingBox();
-  const tabs = await page.getByTestId('workplace-tabs').boundingBox();
+  const tabs = await page.getByTestId('project-tabs').boundingBox();
   expect(area).not.toBeNull();
   expect(reading).not.toBeNull();
   expect(bar).not.toBeNull();
   expect(notes).not.toBeNull();
   expect(tabs).not.toBeNull();
 
-  // Строка книги идёт во всю ширину рабочего места под панелью и книгой,
+  // Строка книги идёт во всю ширину проекта под панелью и книгой,
   // поэтому открытие панели не сдвигает её кнопки.
   expect(Math.abs(bar!.width - area!.width)).toBeLessThanOrEqual(1);
   // Она стоит под областью чтения, а панель заметок — слева от неё и во всю
@@ -717,7 +717,7 @@ test('строка книги — под панелями во всю ширин
   expect(Math.abs(notes!.y - reading!.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(notes!.height - reading!.height)).toBeLessThanOrEqual(1);
   expect(notes!.x + notes!.width).toBeLessThanOrEqual(reading!.x + 1);
-  // Полоса вкладок остаётся над областью чтения во всю ширину рабочего места.
+  // Полоса вкладок остаётся над областью чтения во всю ширину проекта.
   expect(Math.abs(tabs!.width - area!.width)).toBeLessThanOrEqual(1);
   expect(tabs!.y + tabs!.height).toBeLessThanOrEqual(reading!.y + 1);
 });
@@ -727,7 +727,7 @@ test('на узком окне строка книги остаётся одно
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  const area = await page.getByTestId('workplace-area').boundingBox();
+  const area = await page.getByTestId('project-area').boundingBox();
   const bar = await page.getByTestId('book-bar').boundingBox();
   const zoom = await page.getByTestId('reader-zoom-group').boundingBox();
   const theme = await page.getByTestId('reader-theme-toggle').boundingBox();
@@ -736,7 +736,7 @@ test('на узком окне строка книги остаётся одно
   expect(zoom).not.toBeNull();
   expect(theme).not.toBeNull();
 
-  // Строка прижата к низу области рабочего места и не переносится: высота —
+  // Строка прижата к низу области проекта и не переносится: высота —
   // та же, что на широком окне.
   expect(Math.abs(bar!.y + bar!.height - (area!.y + area!.height))).toBeLessThanOrEqual(1);
   expect(bar!.height).toBeLessThanOrEqual(48);
@@ -756,15 +756,15 @@ test('на узком окне панель активной вкладки по
 
   // Горизонтальной полосы нет: панель называет одну активную книгу и не
   // прокручивается, поэтому навигации по диапазону и счётчика тоже нет.
-  await expect(page.getByTestId('workplace-tab-item')).toHaveCount(0);
+  await expect(page.getByTestId('project-tab-item')).toHaveCount(0);
   await expect(page.getByLabel('Предыдущие вкладки')).toHaveCount(0);
   await expect(page.getByLabel('Следующие вкладки')).toHaveCount(0);
-  await expect(page.getByTestId('workplace-tabs-counter')).toHaveCount(0);
+  await expect(page.getByTestId('project-tabs-counter')).toHaveCount(0);
 
   // На панели — название книги целиком, без пути: путь переехал в строку книги.
-  const active = page.getByTestId('workplace-active-tab');
-  await expect(active.getByTestId('workplace-tab')).toHaveText('Демо-книга');
-  await expect(active.getByTestId('workplace-active-path')).toHaveCount(0);
+  const active = page.getByTestId('project-active-tab');
+  await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
+  await expect(active.getByTestId('project-active-path')).toHaveCount(0);
   // В строке книги путь — та же врезка с копированием, что на странице книги:
   // длинный адрес обрезается многоточием, полное значение — в подсказке.
   const path = page.getByTestId('book-bar').getByTestId('book-bar-path');
@@ -786,11 +786,11 @@ test('на узком окне панель заметок — на всю ши�
   await openNotes(page);
   await highlightParagraph(page, 'Первый абзац книги.');
 
-  const area = await page.getByTestId('workplace-area').boundingBox();
+  const area = await page.getByTestId('project-area').boundingBox();
   const notes = await page.getByTestId('notes-panel').boundingBox();
   expect(area).not.toBeNull();
   expect(notes).not.toBeNull();
-  // Панель заметок занимает всю ширину области рабочего места.
+  // Панель заметок занимает всю ширину области проекта.
   expect(Math.abs(notes!.width - area!.width)).toBeLessThanOrEqual(1);
   // Единая панель чтения остаётся видимой.
   await expect(page.getByTestId('book-bar')).toBeVisible();
@@ -891,7 +891,7 @@ test('активный набор книги сохраняется при пе�
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByTestId('workplace-notes-toggle').click();
+    await page.getByTestId('project-notes-toggle').click();
   }
 
   await expect(noteSetSelect(page)).toContainText('Черновик');
@@ -915,7 +915,7 @@ test('наборы одной книги не появляются у друго
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByTestId('workplace-notes-toggle').click();
+    await page.getByTestId('project-notes-toggle').click();
   }
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   await expect(noteSetSelect(page)).toContainText('Наборов нет');
@@ -932,7 +932,7 @@ test('наборы одной книги не появляются у друго
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByTestId('workplace-notes-toggle').click();
+    await page.getByTestId('project-notes-toggle').click();
   }
   await expectNoteSetOptions(page, ['Конспект'], ['Вторая книга']);
 });
@@ -947,11 +947,11 @@ test('активный набор книги сохраняется после �
   await highlightParagraph(page, 'Второй абзац книги.');
   await expect(noteSetSelect(page)).toContainText('Черновик');
   // Реестр сохраняется с задержкой: перезапуск ждёт записи.
-  await page.waitForFunction(() => window.localStorage.getItem('workspaces') !== null);
+  await page.waitForFunction(() => window.localStorage.getItem('projects') !== null);
 
   // Перезапуск приложения: активным должен остаться выбранный набор книги.
   await page.reload();
-  await openWorkspace(page);
+  await openProject(page);
 
   if (
     !(await page
@@ -959,7 +959,7 @@ test('активный набор книги сохраняется после �
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByTestId('workplace-notes-toggle').click();
+    await page.getByTestId('project-notes-toggle').click();
   }
 
   await expect(noteSetSelect(page)).toContainText('Черновик');
@@ -1028,14 +1028,14 @@ test('название и комментарий заметки правятся
 
   await expect
     .poll(async () => {
-      const raw = await page.evaluate(() => window.localStorage.getItem('workspaces'));
+      const raw = await page.evaluate(() => window.localStorage.getItem('projects'));
       const registry = raw ? JSON.parse(raw) : null;
-      return registry?.workspaces?.[0]?.tabs?.length ?? 0;
+      return registry?.projects?.[0]?.tabs?.length ?? 0;
     })
     .toBe(1);
 
   await page.reload();
-  await openWorkspace(page);
+  await openProject(page);
   await openNotes(page);
 
   await expect(page.getByTestId('notes-item-link')).toContainText('Тезис о тексте');
@@ -1145,7 +1145,7 @@ async function noteInBook(page: import('@playwright/test').Page, book: string, t
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByTestId('workplace-notes-toggle').click();
+    await page.getByTestId('project-notes-toggle').click();
   }
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   await highlightParagraph(page, text);
@@ -1168,7 +1168,7 @@ test('реестр заметок раскрывает заметки набор
   await expect(sets.filter({ hasText: 'demo-3.epub' })).toHaveCount(1);
   await expect(page.getByTestId('notes-library-notes')).toHaveCount(0);
 
-  // Раскрытие заметок — пунктом меню: клик по набору открывает выбор места.
+  // Раскрытие заметок — пунктом меню: клик по набору открывает выбор проекта.
   const first = sets.filter({ hasText: 'demo-1.epub' });
   await first.getByLabel('Действия с набором заметок').click();
   await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
@@ -1204,21 +1204,21 @@ test('реестр заметок ведёт к книге и заметке', a
 
   await openNotesRegistry(page);
   const registry = page.getByTestId('notes-library');
-  // Клик по набору открывает панель выбора места поверх реестра.
+  // Клик по набору открывает панель выбора проекта поверх реестра.
   await registry.getByTestId('notes-library-set-toggle').click();
   const panel = page.getByTestId('notes-set-panel');
   await expect(panel).toBeVisible();
   await expect(registry).toBeVisible();
 
-  // Заметку можно выбрать заранее: она откроется в выбранном месте.
+  // Заметку можно выбрать заранее: она откроется в выбранном проекте.
   await registry.getByLabel('Действия с набором заметок').click();
   await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
   await registry.getByTestId('notes-item-link').click();
   // Единственное место уже в истории — выбираем его оттуда.
   await panel.getByTestId('notes-set-history-item').first().click();
 
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-area')).toBeVisible();
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(page.getByTestId('notes-item')).toHaveAttribute('data-selected', 'true');
 });
 
@@ -1240,25 +1240,25 @@ test('место открытия набора хранится в реестр�
   });
   await page.goto('/');
 
-  // Открытие книги в рабочем месте показывает её набор — место запоминается.
+  // Открытие книги в проекте показывает её набор — проект запоминается.
   await addBook(page, 'Демо-книга');
   await openNotes(page);
   await expect(page.getByTestId('notes-item-link')).toContainText('Первый абзац книги.');
 
   await openNotesRegistry(page);
-  await expect(page.getByTestId('notes-library-workspace')).toContainText('Рабочее место');
+  await expect(page.getByTestId('notes-library-project')).toContainText('Проект');
 
   // История мест лежит в реестре приложения, а не в наборе заметок.
   await page.waitForFunction(() => {
-    const registry = JSON.parse(window.localStorage.getItem('workspaces') ?? '{}') as {
-      note_set_workspaces?: Record<string, string[]>;
+    const registry = JSON.parse(window.localStorage.getItem('projects') ?? '{}') as {
+      note_set_projects?: Record<string, string[]>;
     };
-    return (registry.note_set_workspaces?.['ns-old'] ?? []).includes('ws-1');
+    return (registry.note_set_projects?.['ns-old'] ?? []).includes('ws-1');
   });
   const stored = await page.evaluate(
     () => JSON.parse(window.localStorage.getItem('context-notes') ?? '[]') as unknown[],
   );
-  expect(JSON.stringify(stored)).not.toContain('workspace');
+  expect(JSON.stringify(stored)).not.toContain('project');
 });
 
 test('реестр заметок предлагает места из истории и открывает по выбору', async ({ page }) => {
@@ -1266,20 +1266,20 @@ test('реестр заметок предлагает места из исто�
   await noteInBook(page, 'Демо-книга', 'Первый абзац книги.');
 
   await openNotesRegistry(page);
-  await expect(page.getByTestId('notes-library-workspace')).toContainText('Рабочее место');
+  await expect(page.getByTestId('notes-library-project')).toContainText('Проект');
 
   await page.getByTestId('notes-library-set-toggle').click();
   const panel = page.getByTestId('notes-set-panel');
   await expect(panel).toBeVisible();
   // Где открывалось — отдельным списком, свежее место первым.
-  await expect(panel.getByTestId('notes-set-history-item').first()).toContainText('Рабочее место');
-  // Реестр не закрывается: выбор места — панель поверх него.
+  await expect(panel.getByTestId('notes-set-history-item').first()).toContainText('Проект');
+  // Реестр не закрывается: выбор проекта — панель поверх него.
   await expect(page.getByTestId('notes-library')).toBeVisible();
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await panel.getByTestId('notes-set-history-item').first().click();
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-area')).toBeVisible();
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(page.getByTestId('notes-item-link')).toContainText('Первый абзац книги.');
 });
 
@@ -1304,14 +1304,14 @@ test('реестр заметок переключает набор уже от�
   await page.getByTestId('notes-set-panel').getByTestId('notes-set-history-item').first().click();
 
   // Книга и вкладка те же, но показан набор из реестра и выбрана его заметка.
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-area')).toBeVisible();
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
   await expect(page.getByTestId('notes-item')).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('notes-item-link')).toContainText('Второй абзац книги.');
 });
 
-test('реестр заметок создаёт рабочее место из панели', async ({ page }) => {
+test('реестр заметок создаёт проект из панели', async ({ page }) => {
   await page.goto('/');
   await openNotesRegistry(page);
   // Пустой реестр: набор добавим, чтобы открыть панель.
@@ -1335,18 +1335,18 @@ test('реестр заметок создаёт рабочее место из 
   await page.getByTestId('notes-library-set-toggle').click();
   const panel = page.getByTestId('notes-set-panel');
   // Формы создания по умолчанию нет — только кнопка.
-  await expect(panel.getByPlaceholder('Новое рабочее место')).toHaveCount(0);
-  await panel.getByTestId('notes-set-create-workspace').click();
-  await panel.getByPlaceholder('Новое рабочее место').fill('Новое место');
+  await expect(panel.getByPlaceholder('Новый проект')).toHaveCount(0);
+  await panel.getByTestId('notes-set-create-project').click();
+  await panel.getByPlaceholder('Новый проект').fill('Новый проект');
   await panel.getByLabel('Создать', { exact: true }).click();
 
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('open-books-item')).toHaveCount(1);
   await page.waitForFunction(() => {
-    const registry = JSON.parse(window.localStorage.getItem('workspaces') ?? '{}') as {
-      workspaces?: Array<{ name: string }>;
+    const registry = JSON.parse(window.localStorage.getItem('projects') ?? '{}') as {
+      projects?: Array<{ name: string }>;
     };
-    return (registry.workspaces ?? []).some((item) => item.name === 'Новое место');
+    return (registry.projects ?? []).some((item) => item.name === 'Новый проект');
   });
 });
 
@@ -1383,7 +1383,7 @@ test('реестр заметок сообщает о книге набора б
   await expect(page.getByTestId('notes-library-book')).toContainText('no-library');
 
   await page.getByTestId('notes-library-set-toggle').click();
-  await page.getByTestId('notes-set-panel').getByTestId('notes-set-workspace-item').first().click();
+  await page.getByTestId('notes-set-panel').getByTestId('notes-set-project-item').first().click();
 
   // Раздел остаётся открытым и показывает диагностику недоступности.
   await expect(page.getByTestId('notes-library-error')).toContainText('недоступна');
@@ -1499,7 +1499,7 @@ test('заметки находят место по тексту цитаты, �
 test('большая книга с устаревшими якорями открывается без зависания', async ({ page }) => {
   // Объём, близкий к реальным книгам: сотни тысяч символов в одной главе и
   // десятки заметок. Поиск места по тексту не должен выполняться на каждую
-  // заметку заново — иначе открытие рабочего места зависает.
+  // заметку заново — иначе открытие проекта зависает.
   await page.addInitScript((active) => {
     const paragraphs = Array.from(
       { length: 8000 },
@@ -1554,27 +1554,27 @@ test('большая книга с устаревшими якорями отк�
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
         active_library: () => active,
-        get_workspaces: () => {
-          const raw = window.localStorage.getItem('workspaces');
+        get_projects: () => {
+          const raw = window.localStorage.getItem('projects');
           return raw
             ? JSON.parse(raw)
             : {
-                workspaces: [
+                projects: [
                   {
                     id: 'ws-1',
-                    name: 'Рабочее место',
+                    name: 'Проект',
                     created_at_millis: 1_700_000_000_000,
                     opened_at_millis: 1_700_000_000_000,
                     tabs: [],
                     active_tab_id: null,
                   },
                 ],
-                active_workspace_id: 'ws-1',
+                active_project_id: 'ws-1',
               };
         },
-        save_workspaces: (payload: unknown) => {
-          const registry = (payload as { workspaces?: unknown })?.workspaces;
-          window.localStorage.setItem('workspaces', JSON.stringify(registry));
+        save_projects: (payload: unknown) => {
+          const registry = (payload as { projects?: unknown })?.projects;
+          window.localStorage.setItem('projects', JSON.stringify(registry));
           return { ok: true };
         },
         reader_content: () => ({

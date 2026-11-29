@@ -13,10 +13,10 @@ beforeEach(() => {
 });
 
 describe('загрузка начального состояния', () => {
-  it('читает реестр рабочих мест, библиотеку и данные областей', async () => {
-    const registry = { workspaces: [{ id: 'ws-1' }], active_workspace_id: 'ws-1' };
+  it('читает реестр проектов, библиотеку и данные областей', async () => {
+    const registry = { projects: [{ id: 'ws-1' }], active_project_id: 'ws-1' };
     invoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === 'get_workspaces') {
+      if (command === 'get_projects') {
         return registry;
       }
       if (command === 'active_library') {
@@ -71,18 +71,18 @@ describe('загрузка начального состояния', () => {
     ).toBe(false);
   });
 
-  it('запрашивает обложки книг рабочих мест, не задерживая оболочку', async () => {
+  it('запрашивает обложки книг проектов, не задерживая оболочку', async () => {
     const registry = {
-      workspaces: [
+      projects: [
         { id: 'ws-1', tabs: [{ path: '/lib/a.epub' }, { path: '/lib/b.fb2' }] },
         { id: 'ws-2', tabs: [{ path: '/lib/a.epub' }] },
       ],
     };
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
+      if (command === 'get_projects') {
         return registry;
       }
-      if (command === 'workspace_covers') {
+      if (command === 'project_covers') {
         return {
           '/lib/a.epub': { data: 'AAAA', format: 'png' },
           '/lib/b.fb2': { data: null },
@@ -94,14 +94,14 @@ describe('загрузка начального состояния', () => {
     await loadBootstrap();
 
     // Обложки запрошены одним вызовом по уникальным путям всех вкладок.
-    const coversCall = invoke.mock.calls.find(([command]) => command === 'workspace_covers');
+    const coversCall = invoke.mock.calls.find(([command]) => command === 'project_covers');
     expect(coversCall?.[1]).toEqual({ paths: ['/lib/a.epub', '/lib/b.fb2'] });
   });
 
   it('не считает ошибку загрузки настроек сбоем бутстрапа', async () => {
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
-        return { workspaces: [] };
+      if (command === 'get_projects') {
+        return { projects: [] };
       }
       if (command === 'invoke_base_plugin_operation') {
         throw new Error('настройки недоступны');
@@ -119,8 +119,8 @@ describe('загрузка начального состояния', () => {
 
   it('считает библиотеку не открытой, если сведения недоступны', async () => {
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
-        return { workspaces: [] };
+      if (command === 'get_projects') {
+        return { projects: [] };
       }
       throw new Error('библиотека недоступна');
     });
@@ -130,9 +130,9 @@ describe('загрузка начального состояния', () => {
     expect(state.activeLibrary).toBeNull();
   });
 
-  it('пробрасывает ошибку чтения реестра рабочих мест', async () => {
+  it('пробрасывает ошибку чтения реестра проектов', async () => {
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
+      if (command === 'get_projects') {
         throw new Error('реестр недоступен');
       }
       return null;
@@ -147,8 +147,8 @@ describe('загрузка начального состояния', () => {
     document.documentElement.removeAttribute('data-reader-theme');
     document.documentElement.removeAttribute('data-reader-font');
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
-        return { workspaces: [] };
+      if (command === 'get_projects') {
+        return { projects: [] };
       }
       if (command === 'theme_preference') {
         return 'dark';
@@ -189,8 +189,8 @@ describe('загрузка начального состояния', () => {
     document.documentElement.setAttribute('data-theme', 'dark');
     document.documentElement.setAttribute('data-palette', 'frost');
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
-        return { workspaces: [] };
+      if (command === 'get_projects') {
+        return { projects: [] };
       }
       if (command === 'theme_preference') {
         throw new Error('тема недоступна');
@@ -229,8 +229,8 @@ describe('загрузка начального состояния', () => {
 
   it('использует лимит вкладок по умолчанию, если чтение не удалось', async () => {
     invoke.mockImplementation(async (command: string) => {
-      if (command === 'get_workspaces') {
-        return { workspaces: [] };
+      if (command === 'get_projects') {
+        return { projects: [] };
       }
       if (command === 'window_open_tabs_limit') {
         throw new Error('лимит недоступен');

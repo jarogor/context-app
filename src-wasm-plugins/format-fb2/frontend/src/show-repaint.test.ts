@@ -31,7 +31,7 @@ it('показ вкладки перерисовывает книгу', async ()
 
   try {
     await import('./main');
-    window.postMessage({ channel: 'context-workplace', type: 'show' }, '*');
+    window.postMessage({ channel: 'context-project', type: 'show' }, '*');
     // Сообщение доходит до обработчика в следующей задаче.
     await new Promise((resolve) => setTimeout(resolve, 0));
 

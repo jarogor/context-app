@@ -77,7 +77,7 @@ beforeEach(() => {
 describe('страница библиотеки', () => {
   it('не запрашивает форматы чтения, пока область скрыта без библиотеки', async () => {
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, visible: false, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, visible: false, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
@@ -87,7 +87,7 @@ describe('страница библиотеки', () => {
 
   it('запрашивает форматы чтения при показе области библиотеки', async () => {
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, visible: true, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, visible: true, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() =>
@@ -96,10 +96,10 @@ describe('страница библиотеки', () => {
   });
 
   it('собирает абсолютный путь книги, когда библиотека открыта после первого кадра', async () => {
-    const onOpenInWorkplace = vi.fn();
+    const onOpenInProject = vi.fn();
 
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, onOpenInWorkplace },
+      props: { initialActiveLibrary: null, onOpenInProject },
     });
 
     // При монтировании библиотека ещё не открыта — корень пуст.
@@ -116,17 +116,17 @@ describe('страница библиотеки', () => {
     await fireEvent.click(screen.getByTestId('book-read-epub'));
 
     // Путь книги — абсолютный: корень из события, а не пустой из монтирования.
-    expect(onOpenInWorkplace).toHaveBeenCalledWith(
+    expect(onOpenInProject).toHaveBeenCalledWith(
       expect.objectContaining({ path: '/demo-library/demo-1.epub' }),
     );
   });
 
-  it('называет рабочее место в действии чтения', async () => {
+  it('называет проект в действии чтения', async () => {
     render(LibraryPage, {
       props: {
         initialActiveLibrary: null,
-        targetWorkspaceName: 'Исследование',
-        onOpenInWorkplace: vi.fn(),
+        targetProjectName: 'Исследование',
+        onOpenInProject: vi.fn(),
       },
     });
 
@@ -157,7 +157,7 @@ describe('страница библиотеки', () => {
     });
 
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, visible: true, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, visible: true, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
@@ -175,7 +175,7 @@ describe('страница библиотеки', () => {
   });
 
   it('даёт отдельную кнопку на каждый читаемый формат книги', async () => {
-    const onOpenInWorkplace = vi.fn();
+    const onOpenInProject = vi.fn();
     invoke.mockImplementation(async (command) => {
       if (command === 'reader_formats') {
         // Форматы объявляют плагины формата: без плагина формат не читается.
@@ -208,8 +208,8 @@ describe('страница библиотеки', () => {
     render(LibraryPage, {
       props: {
         initialActiveLibrary: null,
-        targetWorkspaceName: 'Исследование',
-        onOpenInWorkplace,
+        targetProjectName: 'Исследование',
+        onOpenInProject,
       },
     });
 
@@ -223,7 +223,7 @@ describe('страница библиотеки', () => {
     expect(screen.getByTestId('book-read-pdf')).toBeTruthy();
 
     await fireEvent.click(screen.getByTestId('book-read-fb2'));
-    expect(onOpenInWorkplace).toHaveBeenCalledWith({
+    expect(onOpenInProject).toHaveBeenCalledWith({
       path: '/demo-library/two-formats.fb2',
       title: 'Демо-книга',
       format: 'fb2',
@@ -232,7 +232,7 @@ describe('страница библиотеки', () => {
 
   it('отправляет серверный поиск с задержкой, а не на каждый символ', async () => {
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
@@ -280,7 +280,7 @@ describe('страница библиотеки', () => {
     });
 
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
@@ -352,7 +352,7 @@ describe('сортировка и фильтры библиотеки', () => {
   /** Открытие библиотеки с каталогом двух форматов. */
   async function openLibrary() {
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
     });
     await waitFor(() => expect(catalogChanged).toBeTruthy());
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
@@ -474,7 +474,7 @@ describe('выгрузка библиотеки', () => {
     // пути, и список книг обязан закрыться — показывать книги выгруженной
     // библиотеки нельзя.
     render(LibraryPage, {
-      props: { initialActiveLibrary: null, onOpenInWorkplace: vi.fn() },
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());

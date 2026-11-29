@@ -24,7 +24,7 @@ pub enum PluginError {
     UnknownPlugin(String),
     /// Ошибка работы с пакетом плагина.
     Package { reason: String },
-    /// Ошибка доступа к файлу модуля рисования плагина рабочего места.
+    /// Ошибка доступа к файлу модуля рисования плагина проекта.
     ViewerResource { plugin: String, message: String },
     /// Ни один загруженный плагин не предоставляет требуемую capability.
     MissingCapability(String),

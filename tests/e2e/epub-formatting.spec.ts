@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
 /** Глава с оформлением в классах — как у книги после конвертации в calibre. */
@@ -19,13 +19,13 @@ test.beforeEach(async ({ page }) => {
   await mockFlowingBook(page, 'epub', [{ title: 'Глава 1', html: CHAPTER }]);
 });
 
-/** Открытие книги EPUB вкладкой рабочего места. */
+/** Открытие книги EPUB вкладкой проекта. */
 async function openBook(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -38,7 +38,7 @@ async function openBook(page: import('@playwright/test').Page) {
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }
@@ -204,7 +204,7 @@ test('кнопка шрифта есть у EPUB и висит в левом в�
   await expect(toggle).toBeVisible();
 
   const layout = await page.evaluate(() => {
-    const area = document.querySelector('[data-testid="workplace-reading"]') as HTMLElement;
+    const area = document.querySelector('[data-testid="project-reading"]') as HTMLElement;
     const toggleEl = document.querySelector('[data-testid="reader-font-toggle"]') as HTMLElement;
     return {
       areaTop: area.getBoundingClientRect().top,

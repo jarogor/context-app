@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { showLibraryBookList, workspaceButton } from './workplace-area';
+import { showLibraryBookList, projectButton } from './project-area';
 
-/** Ответ активной библиотеки для сценариев рабочего места. */
+/** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -15,28 +15,28 @@ test.beforeEach(async ({ page }) => {
 /** Документ активной вкладки в области чтения. */
 function bookDocument(page: Page) {
   return page
-    .locator('[data-testid="workplace-tab-page"][data-active="true"]')
+    .locator('[data-testid="project-tab-page"][data-active="true"]')
     .locator('iframe[title="Содержимое книги"]')
     .contentFrame();
 }
 
-/** Выбор рабочего места в диалоге, если он появился при открытии книги. */
-async function pickWorkspaceIfAsked(page: Page) {
-  const list = page.getByTestId('workspace-picker-list');
+/** Выбор проекта в диалоге, если он появился при открытии книги. */
+async function pickProjectIfAsked(page: Page) {
+  const list = page.getByTestId('project-picker-list');
   if (await list.isVisible().catch(() => false)) {
-    await page.getByTestId('workspace-picker-item').first().click();
+    await page.getByTestId('project-picker-item').first().click();
   }
 }
 
-/** Открытие демо-книги вкладкой рабочего места. */
+/** Открытие демо-книги вкладкой проекта. */
 async function openDemoBook(page: Page) {
   await page.goto('/');
   await showLibraryBookList(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  await pickWorkspaceIfAsked(page);
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await pickProjectIfAsked(page);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
 test('разделы переключаются с клавиатуры', async ({ page }) => {
@@ -53,7 +53,7 @@ test('разделы переключаются с клавиатуры', async 
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
   await page.keyboard.press('Control+1');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
 test('настройки открываются и закрываются с клавиатуры', async ({ page }) => {
@@ -124,7 +124,7 @@ test('книга прокручивается клавишами к началу
     .toBeLessThan(10);
 });
 
-test('панели рабочего места переключаются клавишами', async ({ page }) => {
+test('панели проекта переключаются клавишами', async ({ page }) => {
   await openDemoBook(page);
 
   // Список вкладок открыт по умолчанию: клавиша его закрывает и открывает снова.
@@ -149,8 +149,8 @@ test('вкладки переключаются клавишами по круг
 
   // Одна вкладка: переход по кругу ничего не меняет и не теряет книгу.
   await page.keyboard.press('Control+Tab');
-  await expect(page.getByTestId('workplace-tab')).toHaveText('Демо-книга');
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  // Кнопка рабочего места в шапке не активна: место открыто, не «показан список».
-  await expect(workspaceButton(page)).toHaveAttribute('aria-pressed', 'false');
+  // Кнопка проекта в шапке не активна: проект открыт, не «показан список».
+  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'false');
 });

@@ -1,14 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addBookToWorkspace, openWorkspaceArea } from './workplace-area';
+import { addBookToProject, openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
-/** Открытие книги во вкладке рабочего места. */
+/** Открытие книги во вкладке проекта. */
 async function openBook(page: Page, title: RegExp | string = /Демо-книга/): Promise<void> {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  await addBookToWorkspace(page, title);
+  await openProjectArea(page);
+  await addBookToProject(page, title);
   const text = typeof title === 'string' ? title : title.source.replace(/[\\^$.*+?()[\]{}|]/g, '');
-  await expect(page.getByTestId('workplace-tab')).toContainText(text);
+  await expect(page.getByTestId('project-tab')).toContainText(text);
 }
 
 /** Область содержимого книги, нарисованная плагином. */

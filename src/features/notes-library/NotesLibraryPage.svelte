@@ -35,9 +35,9 @@
   import SetBookDialog, { type SetBookTarget } from './SetBookDialog.svelte';
   import { bookFileName, librarySets, noteCountLabel } from './notes-library';
 
-  /** Рабочее место для выбора места открытия набора. */
-  interface WorkspaceOption {
-    /** Идентификатор рабочего места. */
+  /** Проект для выбора проекта открытия набора. */
+  interface ProjectOption {
+    /** Идентификатор проекта. */
     id: string;
     /** Человекочитаемое имя. */
     name: string;
@@ -47,31 +47,31 @@
   interface Props {
     /** Наборы всех книг (агрегат `list_all_sets`). */
     sets: NoteSet[];
-    /** Рабочие места реестра. */
-    workspaces?: WorkspaceOption[];
-    /** Где открывали наборы: набор → места, свежие первыми. */
-    workspaceHistory?: Record<string, string[]>;
+    /** Проекты реестра. */
+    projects?: ProjectOption[];
+    /** Где открывали наборы: набор → проекты, свежие первыми. */
+    projectHistory?: Record<string, string[]>;
     /** Загружается ли реестр. */
     loading?: boolean;
     /** Ошибка загрузки реестра, иначе пустая строка. */
     error?: string;
-    /** Открыть набор в выбранном рабочем месте. */
-    onOpenSet?: (set: NoteSet, workspaceId: string) => void;
-    /** Открыть заметку набора в выбранном рабочем месте. */
-    onOpenNote?: (set: NoteSet, note: Note, workspaceId: string) => void;
-    /** Создать рабочее место и открыть в нём набор. */
-    onCreateWorkspace?: (set: NoteSet, name: string, note: Note | null) => void;
+    /** Открыть набор в выбранном проекте. */
+    onOpenSet?: (set: NoteSet, projectId: string) => void;
+    /** Открыть заметку набора в выбранном проекте. */
+    onOpenNote?: (set: NoteSet, note: Note, projectId: string) => void;
+    /** Создать проект и открыть в нём набор. */
+    onCreateProject?: (set: NoteSet, name: string, note: Note | null) => void;
   }
 
   let {
     sets,
-    workspaces = [],
-    workspaceHistory = {},
+    projects = [],
+    projectHistory = {},
     loading = false,
     error = '',
     onOpenSet,
     onOpenNote,
-    onCreateWorkspace,
+    onCreateProject,
   }: Props = $props();
 
   /** Состояние импорта, экспорта и привязки книги. */
@@ -95,20 +95,20 @@
   /** Идентификаторы раскрытых наборов. */
   let expandedIds = $state<string[]>([]);
 
-  /** Набор, для которого открыта панель выбора места. */
+  /** Набор, для которого открыта панель выбора проекта. */
   let selectedSetId = $state<string | null>(null);
 
-  /** Заметка, которая откроется в выбранном месте. */
+  /** Заметка, которая откроется в выбранном проекте. */
   let selectedNoteId = $state<string | null>(null);
 
-  /** Запрос поиска рабочего места в панели. */
-  let workspaceQuery = $state('');
+  /** Запрос поиска проекта в панели. */
+  let projectQuery = $state('');
 
-  /** Показана ли форма создания рабочего места. */
+  /** Показана ли форма создания проекта. */
   let creating = $state(false);
 
-  /** Черновик имени нового рабочего места. */
-  let newWorkspaceName = $state('');
+  /** Черновик имени нового проекта. */
+  let newProjectName = $state('');
 
   /** Наборы реестра с учётом поиска. */
   const view = $derived(librarySets(sets, query));
@@ -170,45 +170,45 @@
   /** Общее число заметок в реестре. */
   const totalNotes = $derived(sets.reduce((sum, set) => sum + set.notes.length, 0));
 
-  /** Текущие имена рабочих мест реестра. */
-  const workspaceNames = $derived(new Map(workspaces.map((item) => [item.id, item.name])));
+  /** Текущие имена проектов реестра. */
+  const projectNames = $derived(new Map(projects.map((item) => [item.id, item.name])));
 
   /** Набор, для которого открыта панель. */
   const selectedSet = $derived(sets.find((set) => set.id === selectedSetId) ?? null);
 
   /** Места, где набор уже открывали (только существующие, свежие первыми). */
   const history = $derived.by(() => {
-    const ids = selectedSetId ? workspaceHistory[selectedSetId] ?? [] : [];
-    const byId = new Map(workspaces.map((item) => [item.id, item]));
-    return ids.map((id) => byId.get(id)).filter((item): item is WorkspaceOption => !!item);
+    const ids = selectedSetId ? projectHistory[selectedSetId] ?? [] : [];
+    const byId = new Map(projects.map((item) => [item.id, item]));
+    return ids.map((id) => byId.get(id)).filter((item): item is ProjectOption => !!item);
   });
 
-  /** Остальные рабочие места, где набор ещё не открывали. */
-  const otherWorkspaces = $derived.by(() => {
+  /** Остальные проекты, где набор ещё не открывали. */
+  const otherProjects = $derived.by(() => {
     const known = new Set(history.map((item) => item.id));
-    return workspaces.filter((item) => !known.has(item.id));
+    return projects.filter((item) => !known.has(item.id));
   });
 
-  /** Совпадение рабочего места с запросом панели. */
-  function matchesWorkspace(item: WorkspaceOption): boolean {
-    const needle = workspaceQuery.trim().toLowerCase();
+  /** Совпадение проекта с запросом панели. */
+  function matchesProject(item: ProjectOption): boolean {
+    const needle = projectQuery.trim().toLowerCase();
     return !needle || item.name.toLowerCase().includes(needle);
   }
 
-  const filteredHistory = $derived(history.filter(matchesWorkspace));
-  const filteredOthers = $derived(otherWorkspaces.filter(matchesWorkspace));
+  const filteredHistory = $derived(history.filter(matchesProject));
+  const filteredOthers = $derived(otherProjects.filter(matchesProject));
 
-  /** Поиск рабочего места не дал результатов при непустом запросе. */
-  const workspaceNotFound = $derived(
-    workspaceQuery.trim().length > 0 &&
+  /** Поиск проекта не дал результатов при непустом запросе. */
+  const projectNotFound = $derived(
+    projectQuery.trim().length > 0 &&
       filteredHistory.length === 0 &&
       filteredOthers.length === 0,
   );
 
-  /** Последнее место набора, если оно ещё существует. */
-  function lastWorkspaceName(set: (typeof view)[number]): string {
-    for (const id of workspaceHistory[set.id] ?? []) {
-      const name = workspaceNames.get(id);
+  /** Последнее проект набора, если оно ещё существует. */
+  function lastProjectName(set: (typeof view)[number]): string {
+    for (const id of projectHistory[set.id] ?? []) {
+      const name = projectNames.get(id);
       if (name) {
         return name;
       }
@@ -228,19 +228,19 @@
       : [...expandedIds, id];
   }
 
-  /** Открытие панели выбора места для набора; набор без книги не открывается. */
+  /** Открытие панели выбора проекта для набора; набор без книги не открывается. */
   function selectSet(id: string) {
     if (!bookBound(id)) {
       return;
     }
     selectedSetId = id;
     selectedNoteId = null;
-    workspaceQuery = '';
+    projectQuery = '';
     creating = false;
-    newWorkspaceName = '';
+    newProjectName = '';
   }
 
-  /** Выбор заметки: панель выбора места открывается для её набора. */
+  /** Выбор заметки: панель выбора проекта открывается для её набора. */
   function selectNote(setId: string, note: Note) {
     if (!bookBound(setId)) {
       return;
@@ -250,7 +250,7 @@
     creating = false;
   }
 
-  /** Указана ли у набора книга: без неё набор нельзя открыть в рабочем месте. */
+  /** Указана ли у набора книга: без неё набор нельзя открыть в проекте. */
   function bookBound(setId: string): boolean {
     return view.some((set) => set.id === setId && set.hasBook);
   }
@@ -260,7 +260,7 @@
     selectedSetId = null;
     selectedNoteId = null;
     creating = false;
-    newWorkspaceName = '';
+    newProjectName = '';
   }
 
   /** Пункты меню набора: заметки, книга и экспорт. */
@@ -369,43 +369,43 @@
   }
 
   /** Открытие набора (и выбранной заметки) в указанном месте. */
-  function chooseWorkspace(workspaceId: string) {
+  function chooseProject(projectId: string) {
     const set = selectedSet;
     if (!set) {
       return;
     }
     const note = selectedNoteId ? set.notes.find((item) => item.id === selectedNoteId) ?? null : null;
     if (note) {
-      onOpenNote?.(set, note, workspaceId);
+      onOpenNote?.(set, note, projectId);
     } else {
-      onOpenSet?.(set, workspaceId);
+      onOpenSet?.(set, projectId);
     }
   }
 
-  /** Создание рабочего места для выбранного набора. */
-  function createWorkspace() {
+  /** Создание проекта для выбранного набора. */
+  function createProject() {
     const set = selectedSet;
-    const name = newWorkspaceName.trim();
+    const name = newProjectName.trim();
     if (!set || !name) {
       return;
     }
     const note = selectedNoteId ? set.notes.find((item) => item.id === selectedNoteId) ?? null : null;
-    onCreateWorkspace?.(set, name, note);
+    onCreateProject?.(set, name, note);
   }
 
-  /** Показ формы создания рабочего места. */
+  /** Показ формы создания проекта. */
   function startCreating() {
     creating = true;
-    newWorkspaceName = '';
+    newProjectName = '';
   }
 
   /** Скрытие формы создания. */
   function cancelCreating() {
     creating = false;
-    newWorkspaceName = '';
+    newProjectName = '';
   }
 
-  /** Метаинформация набора: дата, файл книги и последнее место. */
+  /** Метаинформация набора: дата, файл книги и последний проект. */
   function metaItems(set: (typeof view)[number]): MetaItem[] {
     const changed = formatDateTime(set.updatedAtMillis);
     const created = formatDateTime(set.createdAtMillis);
@@ -432,13 +432,13 @@
       mono: set.hasBook,
       testId: set.hasBook ? 'notes-library-book' : 'notes-library-no-book',
     });
-    const workspace = lastWorkspaceName(set);
-    if (workspace) {
+    const project = lastProjectName(set);
+    if (project) {
       items.push({
-        icon: 'workspace',
-        value: workspace,
-        title: t('app.notes.library.workspace', { name: workspace }),
-        testId: 'notes-library-workspace',
+        icon: 'project',
+        value: project,
+        title: t('app.notes.library.project', { name: project }),
+        testId: 'notes-library-project',
       });
     }
     return items;
@@ -621,9 +621,9 @@
         >
           {#snippet search()}
             <Input
-              bind:value={workspaceQuery}
-              placeholder={t('app.notes.library.workspaceSearch')}
-              ariaLabel={t('app.notes.library.workspaceSearch')}
+              bind:value={projectQuery}
+              placeholder={t('app.notes.library.projectSearch')}
+              ariaLabel={t('app.notes.library.projectSearch')}
               icon="search"
               clearable
             />
@@ -649,9 +649,9 @@
                         type="button"
                         class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
                         data-testid="notes-set-history-item"
-                        onclick={() => chooseWorkspace(item.id)}
+                        onclick={() => chooseProject(item.id)}
                       >
-                        <Icon name="workspace" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+                        <Icon name="project" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span class="min-w-0 flex-1 truncate">{item.name}</span>
                       </button>
                     </li>
@@ -663,7 +663,7 @@
             {#if filteredOthers.length > 0}
               <section class="flex flex-col gap-2">
                 <h3 class="role-subtitle text-[var(--muted-foreground)]">
-                  {t('app.notes.library.allWorkspaces')}
+                  {t('app.notes.library.allProjects')}
                 </h3>
                 <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
                   {#each filteredOthers as item (item.id)}
@@ -671,10 +671,10 @@
                       <button
                         type="button"
                         class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
-                        data-testid="notes-set-workspace-item"
-                        onclick={() => chooseWorkspace(item.id)}
+                        data-testid="notes-set-project-item"
+                        onclick={() => chooseProject(item.id)}
                       >
-                        <Icon name="workspace" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+                        <Icon name="project" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                         <span class="min-w-0 flex-1 truncate">{item.name}</span>
                       </button>
                     </li>
@@ -683,9 +683,9 @@
               </section>
             {/if}
 
-            {#if workspaceNotFound}
-              <p class="text-[var(--muted-foreground)]" data-testid="notes-set-workspace-empty">
-                {t('app.notes.library.noWorkspacesFound')}
+            {#if projectNotFound}
+              <p class="text-[var(--muted-foreground)]" data-testid="notes-set-project-empty">
+                {t('app.notes.library.noProjectsFound')}
               </p>
             {/if}
 
@@ -693,13 +693,13 @@
               {#if creating}
                 <div class="flex items-center gap-2">
                   <Input
-                    bind:value={newWorkspaceName}
-                    placeholder={t('app.notes.library.newWorkspace')}
-                    ariaLabel={t('app.notes.library.newWorkspace')}
+                    bind:value={newProjectName}
+                    placeholder={t('app.notes.library.newProject')}
+                    ariaLabel={t('app.notes.library.newProject')}
                     class="min-w-0 flex-1"
                     onkeydown={(event) => {
                       if (event.key === 'Enter') {
-                        createWorkspace();
+                        createProject();
                       }
                     }}
                   />
@@ -707,8 +707,8 @@
                     action="add"
                     title={t('app.notes.library.create')}
                     ariaLabel={t('app.notes.library.create')}
-                    disabled={!newWorkspaceName.trim()}
-                    onclick={createWorkspace}
+                    disabled={!newProjectName.trim()}
+                    onclick={createProject}
                   />
                   <button
                     type="button"
@@ -724,11 +724,11 @@
                 <button
                   type="button"
                   class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-1 py-1 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:text-[var(--foreground)]"
-                  data-testid="notes-set-create-workspace"
+                  data-testid="notes-set-create-project"
                   onclick={startCreating}
                 >
                   <Icon name="plus" class="h-4 w-4 shrink-0" />
-                  {t('app.notes.library.createWorkspace')}
+                  {t('app.notes.library.createProject')}
                 </button>
               {/if}
             </div>

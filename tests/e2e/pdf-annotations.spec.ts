@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToWorkspace } from './workplace-area';
+import { addBookToProject } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -99,27 +99,27 @@ async function installMock(page: Page, data: string) {
             };
           },
           invoke_plugin_operation: () => payload.books,
-          get_workspaces: () => {
-            const raw = window.localStorage.getItem('workspaces');
+          get_projects: () => {
+            const raw = window.localStorage.getItem('projects');
             return raw
               ? JSON.parse(raw)
               : {
-                  workspaces: [
+                  projects: [
                     {
                       id: 'ws-1',
-                      name: 'Рабочее место',
+                      name: 'Проект',
                       created_at_millis: 1_700_000_000_000,
                       opened_at_millis: 1_700_000_000_000,
                       tabs: [],
                       active_tab_id: null,
                     },
                   ],
-                  active_workspace_id: 'ws-1',
+                  active_project_id: 'ws-1',
                 };
           },
-          save_workspaces: (payloadInput: unknown) => {
-            const registry = (payloadInput as { workspaces?: unknown })?.workspaces;
-            window.localStorage.setItem('workspaces', JSON.stringify(registry));
+          save_projects: (payloadInput: unknown) => {
+            const registry = (payloadInput as { projects?: unknown })?.projects;
+            window.localStorage.setItem('projects', JSON.stringify(registry));
             return { ok: true };
           },
         },
@@ -137,13 +137,13 @@ function content(page: Page) {
 test('встроенные пометки PDF: в панели есть, на странице — только по запросу', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
-  await addBookToWorkspace(page, /Демо-PDF/);
+  await addBookToProject(page, /Демо-PDF/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
   // По умолчанию пометки файла на странице не рисуются.
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
-  await page.getByTestId('workplace-properties-toggle').click();
+  await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-annotations').click();
 
@@ -176,10 +176,10 @@ test('встроенные пометки PDF: в панели есть, на с
 test('закрытие панели свойств снимает показ встроенной пометки', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
-  await addBookToWorkspace(page, /Демо-PDF/);
+  await addBookToProject(page, /Демо-PDF/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
-  const toggle = page.getByTestId('workplace-properties-toggle');
+  const toggle = page.getByTestId('project-properties-toggle');
   await toggle.click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-annotations').click();

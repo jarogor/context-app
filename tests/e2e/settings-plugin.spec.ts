@@ -227,20 +227,20 @@ test('кнопка закрытия доступна с любой страни�
 
 test('кнопка закрытия и Escape возвращают прежнюю область', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.getByTestId('section-nav')).toBeVisible();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 
   // Escape закрывает раздел тем же действием.
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('settings-page')).toBeHidden();
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
 test('поле настроек имеет акцентное название и мелкое пояснение под контролом', async ({

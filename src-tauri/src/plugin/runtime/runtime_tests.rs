@@ -813,19 +813,19 @@ fn warm_cache_prevents_recompilation() {
     cleanup(&state_root);
 }
 
-/// Идентификатор тестового плагина рабочего места.
-const WORKPLACE_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
+/// Идентификатор тестового плагина проекта.
+const PROJECT_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
 
-/// Создание корня плагинов с плагином рабочего места без WASM-модуля.
-fn setup_workplace_root(name: &str, viewer_file: bool) -> PathBuf {
-    let dir = test_util::test_root(&format!("plugin-runtime-workplace-{name}"));
+/// Создание корня плагинов с плагином проекта без WASM-модуля.
+fn setup_project_root(name: &str, viewer_file: bool) -> PathBuf {
+    let dir = test_util::test_root(&format!("plugin-runtime-project-{name}"));
     let plugin_dir = dir.join("pdf-viewer");
     fs::create_dir_all(plugin_dir.join("viewer")).expect("создание директории плагина");
     let manifest = format!(
         r#"{{
           "contract_version": 1,
           "level": "application", "kind": "format",
-          "id": "{WORKPLACE_ID}",
+          "id": "{PROJECT_ID}",
           "name": "pdf-viewer",
           "description": "Читалка PDF",
           "formats": ["pdf"],
@@ -845,19 +845,19 @@ fn setup_workplace_root(name: &str, viewer_file: bool) -> PathBuf {
 }
 
 #[test]
-fn loads_workplace_plugin_without_wasm() {
-    let dir = setup_workplace_root("loads", true);
+fn loads_project_plugin_without_wasm() {
+    let dir = setup_project_root("loads", true);
     let root = dir.clone();
     let runtime = PluginRuntime::load(&[dir], root.clone()).expect("загрузка runtime");
-    assert_eq!(runtime.format_plugin_ids(), vec![WORKPLACE_ID.to_string()]);
+    assert_eq!(runtime.format_plugin_ids(), vec![PROJECT_ID.to_string()]);
     assert_eq!(runtime.supported_formats(), vec!["pdf".to_string()]);
     assert_eq!(
         runtime.format_plugin_for_format("PDF").as_deref(),
-        Some(WORKPLACE_ID)
+        Some(PROJECT_ID)
     );
     assert!(
         runtime
-            .viewer_path(WORKPLACE_ID)
+            .viewer_path(PROJECT_ID)
             .expect("путь модуля")
             .is_file(),
         "модуль рисования доступен по идентификатору"
@@ -866,11 +866,11 @@ fn loads_workplace_plugin_without_wasm() {
 }
 
 #[test]
-fn workplace_viewer_dir_resolves_and_is_missing_for_unknown_plugin() {
-    let dir = setup_workplace_root("viewer-dir", true);
+fn project_viewer_dir_resolves_and_is_missing_for_unknown_plugin() {
+    let dir = setup_project_root("viewer-dir", true);
     let root = dir.clone();
     let runtime = PluginRuntime::load(&[dir], root.clone()).expect("загрузка runtime");
-    let viewer_dir = runtime.viewer_dir(WORKPLACE_ID).expect("каталог модуля");
+    let viewer_dir = runtime.viewer_dir(PROJECT_ID).expect("каталог модуля");
     assert!(viewer_dir.is_dir(), "каталог модуля рисования существует");
     assert!(
         viewer_dir.join("index.html").is_file(),
@@ -885,13 +885,13 @@ fn workplace_viewer_dir_resolves_and_is_missing_for_unknown_plugin() {
 }
 
 #[test]
-fn skips_workplace_plugin_without_viewer_file() {
-    let dir = setup_workplace_root("missing-viewer", false);
+fn skips_project_plugin_without_viewer_file() {
+    let dir = setup_project_root("missing-viewer", false);
     let root = dir.clone();
     let runtime = PluginRuntime::load(&[dir], root.clone()).expect("загрузка runtime");
     assert!(
         runtime.plugin_names().is_empty(),
-        "плагин рабочего места без модуля рисования не загружается"
+        "плагин проекта без модуля рисования не загружается"
     );
     cleanup(&root);
 }
@@ -946,8 +946,8 @@ fn bundled_format_plugins_load() {
 }
 
 #[test]
-fn workplace_plugin_is_not_selected_for_unknown_format() {
-    let dir = setup_workplace_root("unknown-format", true);
+fn project_plugin_is_not_selected_for_unknown_format() {
+    let dir = setup_project_root("unknown-format", true);
     let root = dir.clone();
     let runtime = PluginRuntime::load(&[dir], root.clone()).expect("загрузка runtime");
     assert_eq!(runtime.format_plugin_for_format("epub"), None);

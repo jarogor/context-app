@@ -1,6 +1,6 @@
 /** Протокол обмена с приложением и разбор входящих сообщений.
  *
- * Канал `context-workplace`: модуль сообщает приложению о готовности, позиции,
+ * Канал `context-project`: модуль сообщает приложению о готовности, позиции,
  * выделении и заметках, а от приложения принимает книгу, масштаб, инструмент,
  * тему и команды. Разбор входящих сообщений живёт здесь и не зависит от
  * остальных модулей: приложение присылает opaque-данные.
@@ -9,7 +9,7 @@ import type { ViewerNote, ViewerTool } from './types';
 import type { BindingsMessage, CommandMessage } from './hotkeys';
 
 /** Канал сообщений между областью содержимого и модулем рисования. */
-export const CHANNEL = 'context-workplace';
+export const CHANNEL = 'context-project';
 
 /** Отправка сообщения приложению. */
 export function post(message: Record<string, unknown> & { type: string }): void {

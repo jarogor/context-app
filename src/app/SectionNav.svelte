@@ -15,8 +15,8 @@
    *   компоновка меню, без дублирования разметки и доступных имён.
    */
   interface Props {
-    /** Открыт ли список рабочих мест. */
-    workspaceActive: boolean;
+    /** Открыт ли список проектов. */
+    projectActive: boolean;
     /** Открыт ли раздел «Библиотеки». */
     libraryActive: boolean;
     /** Открыт ли раздел «Заметки». */
@@ -43,8 +43,8 @@
     layout?: 'tabs' | 'mobile' | 'sidebar';
     /** Меню свёрнуто: только иконки, без подписей (компоновка `sidebar`). */
     collapsed?: boolean;
-    /** Выбор раздела «Рабочие места». */
-    onWorkspace: () => void;
+    /** Выбор раздела «Проекты». */
+    onProject: () => void;
     /** Выбор раздела «Библиотеки». */
     onLibrary: () => void;
     /** Выбор раздела «Заметки». */
@@ -58,7 +58,7 @@
   }
 
   let {
-    workspaceActive,
+    projectActive,
     libraryActive,
     notesActive,
     settingsOpen = false,
@@ -67,7 +67,7 @@
     mobile,
     layout = mobile === true ? 'mobile' : 'tabs',
     collapsed = false,
-    onWorkspace,
+    onProject,
     onLibrary,
     onNotes,
     onSettings,
@@ -79,11 +79,11 @@
   const sections: Array<{ id: string; label: string; short: string; icon: IconName; active: boolean }> =
     $derived([
       {
-        id: 'workspace',
-        label: t('app.section.workspace'),
-        short: t('app.section.workspace.short'),
-        icon: 'workspace',
-        active: workspaceActive,
+        id: 'project',
+        label: t('app.section.project'),
+        short: t('app.section.project.short'),
+        icon: 'project',
+        active: projectActive,
       },
       {
         id: 'library',
@@ -113,8 +113,8 @@
 
   /** Обработчик раздела по идентификатору. */
   function selectSection(id: string) {
-    if (id === 'workspace') {
-      onWorkspace();
+    if (id === 'project') {
+      onProject();
     } else if (id === 'library') {
       onLibrary();
     } else if (id === 'notes') {

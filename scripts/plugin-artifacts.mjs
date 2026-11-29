@@ -3,7 +3,7 @@
 //
 // Единственный источник правды — каталоги плагинов в `src-wasm-plugins/`:
 // манифест `plugin-manifest.json`, исходники модуля рисования и декларация
-// внешних файлов `bundle-assets.json`. Скрипт сам находит плагины в workspace,
+// внешних файлов `bundle-assets.json`. Скрипт сам находит плагины в project,
 // поэтому новый плагин не нужно нигде дополнительно регистрировать.
 //
 // Команды:
@@ -34,8 +34,8 @@ import { fileURLToPath } from 'node:url';
 
 /** Корень проекта. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Каталог исходников WASM-плагинов (Cargo workspace). */
-const WORKSPACE = join(ROOT, 'src-wasm-plugins');
+/** Каталог исходников WASM-плагинов (Cargo project). */
+const PROJECT = join(ROOT, 'src-wasm-plugins');
 /** Ресурсы поставляемых source/extension-плагинов. */
 const PLUGINS_DIR_NAME = 'plugins';
 const PLUGINS_DIR = join(ROOT, 'src-tauri', 'resources', PLUGINS_DIR_NAME);
@@ -55,15 +55,15 @@ function targetDir(manifest, name) {
   return join(manifest.level === 'framework' ? BASE_PLUGINS_DIR : PLUGINS_DIR, name);
 }
 
-/** Список плагинов workspace: каталоги с манифестом. */
+/** Список плагинов project: каталоги с манифестом. */
 function listPlugins() {
-  const entries = readdirSync(WORKSPACE, { withFileTypes: true });
+  const entries = readdirSync(PROJECT, { withFileTypes: true });
   const plugins = [];
   for (const entry of entries) {
     if (!entry.isDirectory()) {
       continue;
     }
-    const dir = join(WORKSPACE, entry.name);
+    const dir = join(PROJECT, entry.name);
     const manifestPath = join(dir, 'plugin-manifest.json');
     if (!existsSync(manifestPath)) {
       continue;
@@ -146,7 +146,7 @@ function expectedFiles(plugin) {
   files.set('plugin-manifest.json', manifest);
   if (plugin.manifest.module) {
     const wasmPath = join(
-      WORKSPACE,
+      PROJECT,
       'target',
       'wasm32-unknown-unknown',
       'release',

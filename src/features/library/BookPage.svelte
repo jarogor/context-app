@@ -27,15 +27,15 @@
     openingFormat: string | null;
     /** Ошибка открытия файла книги. */
     openError: string | null;
-    /** Имя текущего рабочего места; null — место ещё не выбрано. */
-    targetWorkspaceName?: string | null;
+    /** Имя текущего проекта; null — проект ещё не выбран. */
+    targetProjectName?: string | null;
     /** Открытие папки с файлом книги. */
     onOpenFolder: () => void;
     /** Сохранение правок свойств книги. */
     onSaveProperties: (entry: BookPropertyEntry) => void;
     /** Возврат к значениям файла: правка книги удаляется. */
     onResetProperties: () => void;
-    /** Открытие файла заданного формата вкладкой рабочего места. */
+    /** Открытие файла заданного формата вкладкой проекта. */
     onAdd: (format: string) => void;
     /** Открытие файла заданного формата. */
     onOpen: (format: string) => void;
@@ -52,7 +52,7 @@
     formatsLoading = false,
     openingFormat,
     openError,
-    targetWorkspaceName = null,
+    targetProjectName = null,
     onOpenFolder,
     onSaveProperties,
     onResetProperties,
@@ -70,10 +70,10 @@
   /** Дата выхода книги. */
   const published = $derived(formatPublishedDate(book.published));
 
-  /** Подсказка кнопки чтения: называет рабочее место, куда пойдёт книга. */
+  /** Подсказка кнопки чтения: называет проект, куда пойдёт книга. */
   const readHint = $derived(
-    targetWorkspaceName
-      ? t('app.library.book.readIn', { name: targetWorkspaceName })
+    targetProjectName
+      ? t('app.library.book.readIn', { name: targetProjectName })
       : t('app.library.book.readHint'),
   );
 

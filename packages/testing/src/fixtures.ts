@@ -422,7 +422,7 @@ function loadMockNotes(): MockNoteSet[] {
   try {
     const raw = window.localStorage.getItem(NOTES_STORAGE_KEY);
     const sets = raw ? (JSON.parse(raw) as MockNoteSet[]) : [];
-    // Наборы прежнего формата не несли отображаемого имени книги и рабочего места.
+    // Наборы прежнего формата не несли отображаемого имени книги и проекта.
     return sets.map((set) => ({
       ...set,
       bookTitle: set.bookTitle ?? '',
@@ -826,7 +826,7 @@ export function defaultMockConfig(): MockBridgeConfig {
       invoke_plugin_operation: pluginOperation,
       reader_content: () => demoContent(),
       // Обложка книги из самого файла: у демонстрационного EPUB она есть,
-      // поэтому список рабочих мест показывает картинку, а не заглушку.
+      // поэтому список проектов показывает картинку, а не заглушку.
       reader_cover: (payload: unknown) => {
         const path = (payload as { path?: string } | null)?.path ?? '';
         return path.toLowerCase().endsWith('.epub')
@@ -851,7 +851,7 @@ export function defaultMockConfig(): MockBridgeConfig {
       reader_open_external: () => ({ opened: true }),
       // Обложки книг приходят одним вызовом: путь → данные. Обложка есть
       // только у первой демо-книги — остальные показываются заглушкой.
-      workspace_covers: (payload: unknown) => {
+      project_covers: (payload: unknown) => {
         const paths = ((payload as { paths?: unknown } | null)?.paths ?? []) as string[];
         const covers: Record<string, unknown> = {};
         for (const path of paths) {
@@ -969,7 +969,7 @@ export function defaultMockConfig(): MockBridgeConfig {
         current_version: '0.1.0',
         config: {
           // Встроенный источник: приложение задаёт его само, поэтому
-          // в списке мест он подписан и не удаляется.
+          // в списке проектов он подписан и не удаляется.
           source: { kind: 'file', location: '/home/user/.context/updates' },
           check_on_startup: true,
           skipped_version: null,
@@ -1005,20 +1005,20 @@ export function defaultMockConfig(): MockBridgeConfig {
       }),
       update_restart: () => null,
       update_quit: () => null,
-      get_workspaces: () => ({
-        workspaces: [
+      get_projects: () => ({
+        projects: [
           {
             id: 'ws-default',
-            name: 'Рабочее место',
+            name: 'Проект',
             created_at_millis: 1_700_000_000_000,
             opened_at_millis: 1_700_000_000_000,
             tabs: [],
             active_tab_id: null,
           },
         ],
-        active_workspace_id: 'ws-default',
+        active_project_id: 'ws-default',
       }),
-      save_workspaces: () => ({ ok: true }),
+      save_projects: () => ({ ok: true }),
       library_history_list: () => ({
         entries: [
           {

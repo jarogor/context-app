@@ -13,7 +13,7 @@ test('выбор языка переводит интерфейс без пер�
 
   // Исходный язык — русский: подписи разделов и атрибут документа тоже.
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-  await expect(page.getByTestId('nav-workspace')).toHaveAttribute('aria-label', 'Рабочее место');
+  await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-label', 'Проекты');
 
   await page.getByLabel('Настройки', { exact: true }).click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
@@ -33,7 +33,7 @@ test('выбор языка переводит интерфейс без пер�
 
   // Разделы приложения переводятся вместе со всем интерфейсом.
   await page.getByLabel('Close settings').click();
-  await expect(page.getByTestId('nav-workspace')).toHaveAttribute('aria-label', 'Workspace');
+  await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-label', 'Projects');
   await expect(page.getByTestId('nav-library')).toHaveAttribute('aria-label', 'Libraries');
 
   // Имя приложения — тоже текст интерфейса: знак-логотип не меняется, а имя
@@ -52,10 +52,10 @@ test('выбор языка переводит интерфейс без пер�
   await expect(page.getByTestId('app-name')).toHaveAttribute('aria-label', 'Контекст');
 });
 
-test('даты в списке рабочих мест следуют выбранному языку', async ({ page }) => {
+test('даты в списке проектов следуют выбранному языку', async ({ page }) => {
   await page.goto('/');
-  // Время создания рабочего места в браузерных тестах фиксировано фикстурой.
-  const date = page.getByTestId('workspace-meta');
+  // Время создания проекта в браузерных тестах фиксировано фикстурой.
+  const date = page.getByTestId('project-meta');
   await expect(date.first()).toBeVisible();
   await expect(date.first()).toContainText(/\d{2}\.\d{2}\.\d{4}/);
 

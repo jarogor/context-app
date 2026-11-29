@@ -63,10 +63,10 @@
     initialActiveLibrary: ActiveLibrary | null;
     /** Показывается ли область библиотеки (форматы читалки нужны только тогда). */
     visible?: boolean;
-    /** Имя рабочего места, в которое попадёт книга; null — место ещё не выбрано. */
-    targetWorkspaceName?: string | null;
-    /** Открытие книги вкладкой рабочего места. */
-    onOpenInWorkplace: (book: { path: string; title: string; format: string }) => void;
+    /** Имя проекта, в которое попадёт книга; null — проект ещё не выбран. */
+    targetProjectName?: string | null;
+    /** Открытие книги вкладкой проекта. */
+    onOpenInProject: (book: { path: string; title: string; format: string }) => void;
     /** Открыта ли книга внутри библиотеки: шапка показывает и её название. */
     onBookChange?: (title: string | null) => void;
   }
@@ -74,8 +74,8 @@
   let {
     initialActiveLibrary,
     visible = true,
-    targetWorkspaceName = null,
-    onOpenInWorkplace,
+    targetProjectName = null,
+    onOpenInProject,
     onBookChange,
   }: Props = $props();
 
@@ -565,9 +565,9 @@
     return absoluteBookPath(libraryRoot, bookFile(book, format)?.path ?? '');
   }
 
-  /** Открытие книги вкладкой рабочего места. */
+  /** Открытие книги вкладкой проекта. */
   function startReading(book: BookWithCover, format?: string) {
-    onOpenInWorkplace({
+    onOpenInProject({
       path: bookPath(book, format),
       title: book.title,
       format: format || bookFormat(book),
@@ -636,7 +636,7 @@
   });
 
   // Форматы запрашиваются, когда область библиотеки становится видимой:
-  // при старте страница скрыта за рабочим местом и плагины чтения не нужны.
+  // при старте страница скрыта за проектом и плагины чтения не нужны.
   $effect(() => {
     if (visible) {
       void ensureFormats();
@@ -653,7 +653,7 @@
     {formatsLoading}
     {openingFormat}
     {openError}
-    {targetWorkspaceName}
+    {targetProjectName}
     userEntry={properties[bookPath(openedBook)] ?? {}}
     onOpenFolder={() => void openBookFolder(bookPath(openedBook as BookWithCover))}
     onSaveProperties={(entry) => void saveProperties(entry)}

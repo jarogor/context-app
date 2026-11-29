@@ -23,14 +23,14 @@ pub mod store;
 pub use models::{DocumentKind, DocumentVersion, Owner, Upgrade};
 pub use store::{read, read_or_default, write};
 
-/// Реестр рабочих мест.
-pub static WORKSPACES: DocumentKind = DocumentKind {
-    format: "context.workspaces",
-    schema_name: "workspaces",
+/// Реестр проектов.
+pub static PROJECTS: DocumentKind = DocumentKind {
+    format: "context.projects",
+    schema_name: "projects",
     owner: Owner::Core,
     versions: &[DocumentVersion::only(
         1,
-        include_str!("../../../schemas/v1/workspaces.schema.json"),
+        include_str!("../../../schemas/v1/projects.schema.json"),
     )],
 };
 
@@ -185,7 +185,7 @@ fn upgrade_book_properties_1(_value: &mut serde_json::Value) -> Result<(), Strin
 }
 
 pub static ALL: [&DocumentKind; 13] = [
-    &WORKSPACES,
+    &PROJECTS,
     &LIBRARY_HISTORY,
     &COVER_CACHE,
     &READER_CACHE,

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 
 /** Ответ активной библиотеки для сценария. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -9,33 +9,33 @@ test.beforeEach(async ({ page }) => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
         active_library: () => active,
-        get_workspaces: () => ({
-          workspaces: [
+        get_projects: () => ({
+          projects: [
             {
               id: 'ws-1',
-              name: 'Рабочее место',
+              name: 'Проект',
               created_at_millis: 1_700_000_000_000,
               opened_at_millis: 1_700_000_000_000,
               tabs: [],
               active_tab_id: null,
             },
           ],
-          active_workspace_id: 'ws-1',
+          active_project_id: 'ws-1',
         }),
-        save_workspaces: () => ({ ok: true }),
+        save_projects: () => ({ ok: true }),
         window_open_tabs_limit: () => 50,
       },
     };
   }, ACTIVE_LIBRARY);
 });
 
-/** Открытие рабочего места и книги вкладкой. */
+/** Открытие проекта и книги вкладкой. */
 async function openBook(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -48,7 +48,7 @@ async function openBook(page: import('@playwright/test').Page) {
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  await expect(page.getByTestId('workplace-area')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
 }
 
 test('меню в строке вкладки стоит так же, как меню в строке заметки', async ({ page }) => {
@@ -80,10 +80,10 @@ test('меню в строке вкладки стоит так же, как м�
   expect(tabMenu).not.toBeNull();
 
   // Строка списка заметок: заметка создаётся выделением абзаца книги.
-  await page.getByTestId('workplace-notes-toggle').click();
+  await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   const frame = page
-    .locator('[data-testid="workplace-tab-page"][data-active="true"]')
+    .locator('[data-testid="project-tab-page"][data-active="true"]')
     .locator('iframe[title="Содержимое книги"]')
     .contentFrame();
   const paragraph = frame.getByText('Первый абзац книги.').first();

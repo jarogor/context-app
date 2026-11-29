@@ -1,6 +1,6 @@
 /** Общий интерфейс чтения книги по вложению вкладки, не зависящий от формата.
  *
- * Вкладка адресует книгу путём к файлу; рабочее место не знает, откуда книга.
+ * Вкладка адресует книгу путём к файлу; проект не знает, откуда книга.
  * Читатель выбирается по плагину формата: каждый формат обслуживает свой
  * плагин, а встроенного чтения отдельных форматов в оболочке нет.
  */
@@ -35,9 +35,9 @@ export async function openBookFile(
   await backend.invoke('reader_open_external', { path });
 }
 
-/** Выбранный плагин рабочего места для книги. */
-export interface WorkplaceSelection {
-  /** Идентификатор плагина рабочего места. */
+/** Выбранный плагин проекта для книги. */
+export interface ProjectSelection {
+  /** Идентификатор плагина проекта. */
   pluginId: string;
   /** Формат книги, обслуживаемый плагином. */
   format: string;
@@ -45,11 +45,11 @@ export interface WorkplaceSelection {
   flowing: boolean;
 }
 
-/** Выбор плагина рабочего места по формату файла, если он установлен. */
-export async function selectWorkplacePlugin(
+/** Выбор плагина проекта по формату файла, если он установлен. */
+export async function selectProjectPlugin(
   path: string,
   backend: ReaderBackend = defaultBackend(),
-): Promise<WorkplaceSelection | null> {
+): Promise<ProjectSelection | null> {
   const format = formatFromPath(path);
   if (!format) {
     return null;
@@ -71,8 +71,8 @@ export async function selectWorkplacePlugin(
   return { pluginId, format, flowing: value.flowing === true };
 }
 
-/** Загрузка модуля рисования плагина рабочего места. */
-export async function loadWorkplaceViewer(
+/** Загрузка модуля рисования плагина проекта. */
+export async function loadProjectViewer(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
 ): Promise<string> {
@@ -93,8 +93,8 @@ export interface ViewerFileContent extends ViewerFile {
   base64: string;
 }
 
-/** Список файлов модуля рисования плагина рабочего места. */
-export async function listWorkplaceViewerFiles(
+/** Список файлов модуля рисования плагина проекта. */
+export async function listProjectViewerFiles(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
 ): Promise<ViewerFile[]> {
@@ -109,7 +109,7 @@ export async function listWorkplaceViewerFiles(
 }
 
 /** Чтение содержимого файла модуля рисования. */
-export async function readWorkplaceViewerFile(
+export async function readProjectViewerFile(
   pluginId: string,
   path: string,
   backend: ReaderBackend = defaultBackend(),
@@ -121,15 +121,15 @@ export async function readWorkplaceViewerFile(
 }
 
 /** Загрузка точки входа и всех файлов модуля рисования. */
-export async function loadWorkplaceBundle(
+export async function loadProjectBundle(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
 ): Promise<{ entry: string; files: ViewerFileContent[] }> {
-  const entry = await loadWorkplaceViewer(pluginId, backend);
-  const descriptors = await listWorkplaceViewerFiles(pluginId, backend);
+  const entry = await loadProjectViewer(pluginId, backend);
+  const descriptors = await listProjectViewerFiles(pluginId, backend);
   const files: ViewerFileContent[] = [];
   for (const descriptor of descriptors) {
-    const content = await readWorkplaceViewerFile(pluginId, descriptor.path, backend);
+    const content = await readProjectViewerFile(pluginId, descriptor.path, backend);
     files.push({ path: descriptor.path, mime: descriptor.mime, base64: content.base64 });
   }
   return { entry, files };
@@ -168,7 +168,7 @@ const BOOK_CHUNK_BYTES = 1_048_575;
  * главного потока — только сам вызов моста и конкатенация: декодирование и
  * повторное кодирование книги здесь не выполняются.
  */
-export async function readWorkplaceBook(
+export async function readProjectBook(
   path: string,
   backend: ReaderBackend = defaultBackend(),
   onProgress?: (value: number) => void,

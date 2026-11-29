@@ -34,7 +34,7 @@ test('на телефоне меню разделов переезжает в н
     const barBox = await bar.boundingBox();
     expect(barBox).not.toBeNull();
     expect(navBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height - 1);
-    await expect(bar.getByTestId('nav-workspace')).toHaveCount(0);
+    await expect(bar.getByTestId('nav-project')).toHaveCount(0);
   }
 });
 
@@ -45,7 +45,7 @@ test('на телефоне нижняя навигация даёт все ра
     await page.goto('/');
     await page.getByTestId('app-bar').waitFor();
 
-    for (const label of ['Рабочее место', 'Библиотеки', 'Заметки', 'Настройки']) {
+    for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
       await expect(
         page.getByTestId('section-nav').getByLabel(label, { exact: true }),
       ).toBeVisible();
@@ -90,7 +90,7 @@ test('нижняя навигация не растягивается на вс�
   const navBox = await page.getByTestId('section-nav').boundingBox();
   expect(navBox).not.toBeNull();
   expect(navBox!.height).toBeLessThan(120);
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
 test('на телефоне разделы открываются из нижней навигации', async ({ page }) => {
@@ -109,9 +109,9 @@ test('на телефоне разделы открываются из нижн�
   await expect(nav.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
-  await nav.getByTestId('nav-workspace').click();
-  await expect(nav.getByTestId('nav-workspace')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('workspaces-page')).toBeVisible();
+  await nav.getByTestId('nav-project').click();
+  await expect(nav.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
 test('на телефоне из нижней навигации работают тема и настройки', async ({ page }) => {
@@ -136,10 +136,10 @@ test('на телефоне нет горизонтальной прокрутк
   for (const name of ['iPhone SE', 'iPad Mini']) {
     const device = devices[name];
     await page.setViewportSize({ width: device.viewport.width, height: device.viewport.height });
-    for (const section of ['workspace', 'library', 'notes', 'settings']) {
+    for (const section of ['project', 'library', 'notes', 'settings']) {
       await page.goto('/');
       await page.getByTestId('app-bar').waitFor();
-      if (section !== 'workspace') {
+      if (section !== 'project') {
         await page.getByTestId(`nav-${section}`).click();
         await page.waitForTimeout(200);
       }
@@ -159,7 +159,7 @@ test('на планшете в нижней полосе видны коротк
 
   // Широкий телефон и планшет показывают подписи под иконками, узкий — только
   // иконки: полоса обязана помещаться по ширине.
-  const workspace = page.getByTestId('section-nav').getByTestId('nav-workspace');
-  await expect(workspace).toContainText('Место');
+  const project = page.getByTestId('section-nav').getByTestId('nav-project');
+  await expect(project).toContainText('Проекты');
   await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText('Библиотеки');
 });

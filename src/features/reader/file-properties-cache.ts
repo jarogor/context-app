@@ -13,7 +13,7 @@
 
 import { invokeCommand } from '../../shared/app-bridge';
 import type { FileAnnotation } from './file-properties';
-import type { WorkplaceThumbnail } from './workplace-protocol';
+import type { ProjectThumbnail } from './project-protocol';
 
 /** Свойства книги из кэша, приведённые к тому, что показывает панель. */
 export interface CachedProperties {
@@ -89,7 +89,7 @@ export async function saveCachedProperties(
     /** Непрозрачный результат разбора пометок. */
     annotations?: unknown;
     /** Превью страниц. */
-    thumbs?: WorkplaceThumbnail[];
+    thumbs?: ProjectThumbnail[];
   },
 ): Promise<void> {
   const payload: Record<string, unknown> = { path };

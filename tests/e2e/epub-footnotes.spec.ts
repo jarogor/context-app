@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockFlowingBook } from './plugin-viewer';
-import { openWorkspaceArea } from './workplace-area';
+import { openProjectArea } from './project-area';
 
 /** Главы EPUB со сноской: разметка `epub:type` и ссылка в файл сносок. */
 const CHAPTERS = [
@@ -33,13 +33,13 @@ function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
 
-/** Открытие книги EPUB вкладкой рабочего места. */
+/** Открытие книги EPUB вкладкой проекта. */
 async function openBook(page: Page) {
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -52,7 +52,7 @@ async function openBook(page: Page) {
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }
@@ -115,10 +115,10 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
     target.__TEXTURE_MOCK_OVERRIDES__ = overrides;
   });
   await page.goto('/');
-  await openWorkspaceArea(page);
-  const list = page.getByTestId('workspaces-page');
+  await openProjectArea(page);
+  const list = page.getByTestId('projects-page');
   if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('workspace-open').first();
+    const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
     }
@@ -131,7 +131,7 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
   }
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
-  const picker = page.getByTestId('workspace-picker-item');
+  const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();
   }

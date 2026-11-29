@@ -1,13 +1,13 @@
 /** Протокол сообщений между приложением и модулем рисования плагина формата.
  *
  * Приложение шлёт команды, модуль — события. Форма сообщений общая для всех
- * плагинов формата чтения (см. `workplace-protocol.ts` приложения): плагин не
+ * плагинов формата чтения (см. `project-protocol.ts` приложения): плагин не
  * знает ни модели заметок, ни устройства оболочки, а обменивается непрозрачными
  * данными.
  */
 
 /** Канал сообщений области содержимого книги. */
-export const WORKPLACE_CHANNEL = 'context-workplace';
+export const PROJECT_CHANNEL = 'context-project';
 
 /** Тема области чтения, присланная приложением. */
 export interface ReaderThemeInput {
@@ -97,7 +97,7 @@ export type IncomingMessage =
 
 /** Отправка сообщения приложению. */
 export function post(message: Record<string, unknown>): void {
-  parent.postMessage({ channel: WORKPLACE_CHANNEL, ...message }, '*');
+  parent.postMessage({ channel: PROJECT_CHANNEL, ...message }, '*');
 }
 
 /** Разбор входящего сообщения; неизвестные и неполные дают `null`. */
@@ -106,7 +106,7 @@ export function parseIncoming(data: unknown): IncomingMessage | null {
     return null;
   }
   const message = data as { channel?: unknown; type?: unknown };
-  if (message.channel !== WORKPLACE_CHANNEL || typeof message.type !== 'string') {
+  if (message.channel !== PROJECT_CHANNEL || typeof message.type !== 'string') {
     return null;
   }
   const raw = data as Record<string, unknown>;

@@ -19,7 +19,7 @@ describe('кэш обложек оболочки', () => {
     await loadCovers(['/lib/a.epub']);
 
     expect(invoke).toHaveBeenCalledTimes(1);
-    expect(invoke).toHaveBeenCalledWith('workspace_covers', { paths: ['/lib/a.epub'] });
+    expect(invoke).toHaveBeenCalledWith('project_covers', { paths: ['/lib/a.epub'] });
     expect(cachedCovers(['/lib/a.epub'])['/lib/a.epub']).toBe('data:image/png;base64,AAAA');
   });
 

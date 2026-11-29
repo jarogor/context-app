@@ -336,11 +336,11 @@ fn installed_plugin_loads_and_uninstall_removes() {
     test_util::cleanup(&dir);
 }
 
-/// Идентификатор тестового плагина рабочего места.
-const WORKPLACE_ID: &str = "b0000000-0000-4000-8000-000000000003";
+/// Идентификатор тестового плагина проекта.
+const PROJECT_ID: &str = "b0000000-0000-4000-8000-000000000003";
 
-/// Манифест плагина рабочего места с форматом и модулем рисования.
-fn workplace_manifest(id: &str, name: &str, viewer: &str) -> String {
+/// Манифест плагина проекта с форматом и модулем рисования.
+fn project_manifest(id: &str, name: &str, viewer: &str) -> String {
     format!(
         r#"{{
           "contract_version": 1,
@@ -355,14 +355,14 @@ fn workplace_manifest(id: &str, name: &str, viewer: &str) -> String {
     )
 }
 
-/// Пакет плагина рабочего места с модулем рисования.
-fn valid_workplace_package(path: &Path, id: &str, name: &str) {
+/// Пакет плагина проекта с модулем рисования.
+fn valid_project_package(path: &Path, id: &str, name: &str) {
     write_package(
         path,
         &[
             (
                 "plugin-manifest.json",
-                workplace_manifest(id, name, "viewer/index.html").as_bytes(),
+                project_manifest(id, name, "viewer/index.html").as_bytes(),
             ),
             ("viewer/index.html", b"<html></html>"),
         ],
@@ -370,31 +370,31 @@ fn valid_workplace_package(path: &Path, id: &str, name: &str) {
 }
 
 #[test]
-fn installs_workplace_package_without_wasm() {
-    let dir = test_util::test_root("plugin-package-workplace");
+fn installs_project_package_without_wasm() {
+    let dir = test_util::test_root("plugin-package-project");
     let archive = dir.join("pkg.zip");
     let root = dir.join("app-plugins");
-    valid_workplace_package(&archive, WORKPLACE_ID, "pdf-viewer");
+    valid_project_package(&archive, PROJECT_ID, "pdf-viewer");
 
-    let installed = install_package(&archive, &root).expect("установка пакета рабочего места");
+    let installed = install_package(&archive, &root).expect("установка пакета проекта");
     assert_eq!(installed.kind, "format");
     assert!(
-        root.join(WORKPLACE_ID).join("viewer/index.html").is_file(),
+        root.join(PROJECT_ID).join("viewer/index.html").is_file(),
         "модуль рисования распакован под идентификатором"
     );
     test_util::cleanup(&dir);
 }
 
 #[test]
-fn rejects_workplace_package_without_viewer_file() {
-    let dir = test_util::test_root("plugin-package-workplace-no-viewer");
+fn rejects_project_package_without_viewer_file() {
+    let dir = test_util::test_root("plugin-package-project-no-viewer");
     let archive = dir.join("pkg.zip");
     let root = dir.join("app-plugins");
     write_package(
         &archive,
         &[(
             "plugin-manifest.json",
-            workplace_manifest(WORKPLACE_ID, "pdf-viewer", "viewer/index.html").as_bytes(),
+            project_manifest(PROJECT_ID, "pdf-viewer", "viewer/index.html").as_bytes(),
         )],
     );
 
@@ -403,21 +403,21 @@ fn rejects_workplace_package_without_viewer_file() {
         matches!(result, Err(PluginError::Package { .. })),
         "отсутствие модуля рисования отклоняется"
     );
-    assert!(!root.join(WORKPLACE_ID).exists(), "файлы не созданы");
+    assert!(!root.join(PROJECT_ID).exists(), "файлы не созданы");
     test_util::cleanup(&dir);
 }
 
 #[test]
-fn uninstall_removes_workplace_viewer() {
-    let dir = test_util::test_root("plugin-package-workplace-uninstall");
+fn uninstall_removes_project_viewer() {
+    let dir = test_util::test_root("plugin-package-project-uninstall");
     let archive = dir.join("pkg.zip");
     let root = dir.join("app-plugins");
-    valid_workplace_package(&archive, WORKPLACE_ID, "pdf-viewer");
+    valid_project_package(&archive, PROJECT_ID, "pdf-viewer");
     install_package(&archive, &root).expect("установка");
 
-    uninstall_package(WORKPLACE_ID, &root).expect("удаление");
+    uninstall_package(PROJECT_ID, &root).expect("удаление");
     assert!(
-        !root.join(WORKPLACE_ID).exists(),
+        !root.join(PROJECT_ID).exists(),
         "каталог с модулем рисования удалён"
     );
     test_util::cleanup(&dir);
