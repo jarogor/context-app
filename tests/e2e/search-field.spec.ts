@@ -35,7 +35,7 @@ test('счётчик поиска стоит внутри поля в каждо
   // Библиотеки.
   await page.getByTestId('nav-library').click();
   await page
-    .getByTestId('library-choose-top')
+    .getByTestId('library-choose')
     .click()
     .catch(() => undefined);
   await page.getByTestId('libraries-page').waitFor();

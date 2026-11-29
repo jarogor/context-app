@@ -22,7 +22,7 @@ test('выбор библиотеки показывает прогресс, а 
   await page.getByTestId('nav-library').click();
 
   // Переход к списку библиотек из полосы книг.
-  await page.getByTestId('library-choose-top').click();
+  await page.getByTestId('library-choose').click();
   const page_ = page.getByTestId('libraries-page');
   await expect(page_).toBeVisible();
 

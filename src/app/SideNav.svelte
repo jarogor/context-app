@@ -88,7 +88,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--app-bar-surface)] px-2 pb-3 transition-[width] {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-[var(--app-bar-surface)] px-2 transition-[width] {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"
@@ -178,7 +178,7 @@
     </button>
     <Button
       variant="panel"
-      class="h-9 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 px-2 [font-family:inherit] pointer-coarse:h-11 {collapsed
+      class="h-12 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 px-2 pb-3 [font-family:inherit] pointer-coarse:h-14 {collapsed
         ? 'justify-center'
         : 'justify-start'}"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
