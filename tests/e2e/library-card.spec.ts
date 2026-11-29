@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 async function showLibraryCard(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Книги', exact: true }).click();
+  await page.getByTestId('nav-library').click();
   await page.getByTestId('library-item').first().getByRole('button').first().click();
   await expect(page.getByTestId('library-card-open')).toBeVisible();
 }

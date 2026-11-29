@@ -45,7 +45,7 @@ test('на телефоне нижняя навигация даёт все ра
     await page.goto('/');
     await page.getByTestId('app-bar').waitFor();
 
-    for (const label of ['Рабочее место', 'Книги', 'Заметки', 'Настройки']) {
+    for (const label of ['Рабочее место', 'Библиотеки', 'Заметки', 'Настройки']) {
       await expect(
         page.getByTestId('section-nav').getByLabel(label, { exact: true }),
       ).toBeVisible();
@@ -161,5 +161,5 @@ test('на планшете в нижней полосе видны коротк
   // иконки: полоса обязана помещаться по ширине.
   const workspace = page.getByTestId('section-nav').getByTestId('nav-workspace');
   await expect(workspace).toContainText('Место');
-  await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText('Книги');
+  await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText('Библиотеки');
 });

@@ -458,14 +458,20 @@
   /** Виден ли раздел «Заметки» (с учётом модальных разделов). */
   const notesLibraryVisible = $derived(notesLibraryOpen && !settingsOpen && !librariesOpen);
 
-  /** Название текущего раздела в верхней панели. */
+  /** Название текущего раздела в верхней панели.
+   *
+   * Библиотек две страницы: список библиотек называет раздел во множественном
+   * числе, страница книг выбранной библиотеки — в единственном.
+   */
   const sectionTitle = $derived(
     settingsOpen
       ? settingsSection === 'system'
         ? t('app.settings.updates')
         : t('app.settings')
       : librariesOpen
-        ? t('app.section.library')
+        ? librarySourcesOpen
+          ? t('app.section.library')
+          : t('app.section.library.one')
         : notesLibraryOpen
           ? t('app.section.notes')
           : t('app.section.workspace'),

@@ -15,10 +15,11 @@ export const en: Dictionary = {
   'app.boot.error.retry': 'Retry',
 
   'app.section.workspace': 'Workspace',
-  'app.section.library': 'Books',
+  'app.section.library': 'Libraries',
   'app.section.notes': 'Notes',
   'app.section.workspace.short': 'Place',
-  'app.section.library.short': 'Books',
+  'app.section.library.short': 'Libraries',
+  'app.section.library.one': 'Library',
   'app.section.notes.short': 'Notes',
   'app.sections.label': 'Application sections',
   'app.context.separator': ' · ',

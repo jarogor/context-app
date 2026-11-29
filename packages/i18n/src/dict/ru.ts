@@ -15,10 +15,11 @@ export const ru = {
   'app.boot.error.retry': 'Повторить',
 
   'app.section.workspace': 'Рабочее место',
-  'app.section.library': 'Книги',
+  'app.section.library': 'Библиотеки',
   'app.section.notes': 'Заметки',
   'app.section.workspace.short': 'Место',
-  'app.section.library.short': 'Книги',
+  'app.section.library.short': 'Библиотеки',
+  'app.section.library.one': 'Библиотека',
   'app.section.notes.short': 'Заметки',
   'app.sections.label': 'Разделы приложения',
   'app.context.separator': ' · ',
