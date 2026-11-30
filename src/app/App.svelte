@@ -814,13 +814,11 @@
   }
 
   /**
-   * Открытие панели заметок.
-   *
-   * Панели занимают одно место, поэтому открытие заметок закрывает вкладки и
-   * свойства книги: иначе осталась бы открытой чужая панель, а её кнопка
-   * выглядела бы нажатой.
+   * Показ панели заметок: панели занимают одно место, поэтому вкладки, поиск и
+   * свойства закрываются. Заметки книги здесь не перечитываются — это делает
+   * `openNotesPanel` там, где книга уже активна.
    */
-  function openNotesPanel() {
+  function showNotesPanel() {
     notesPanelOpen = true;
     booksPanelOpen = false;
     if (searchPanelOpen) {
@@ -833,6 +831,17 @@
       reader?.closeBookSearch?.();
     }
     propertiesTab = null;
+  }
+
+  /**
+   * Открытие панели заметок.
+   *
+   * Панели занимают одно место, поэтому открытие заметок закрывает вкладки и
+   * свойства книги: иначе осталась бы открытой чужая панель, а её кнопка
+   * выглядела бы нажатой.
+   */
+  function openNotesPanel() {
+    showNotesPanel();
     void notesController.load();
   }
 
@@ -1105,6 +1114,11 @@
     // когда вкладка книги появится.
     notesController.rememberActiveSet(key, set.id);
     pendingNoteTarget = { bookKey: key, setId: set.id, noteId };
+    // Набор открывается вместе со своей панелью: она занимает место вкладок,
+    // поэтому панель вкладок закрывается сразу. Иначе обе кнопки выглядели бы
+    // нажатыми, а видна была бы одна панель. Заметки читает эффект `pending`:
+    // он ждёт активации книги, и только загруженный набор открывается.
+    showNotesPanel();
     const book = { path: key, title: bookTitleOf(set), format: formatFromPath(key) };
     registry = rememberSetProject(
       selectProject(registry, projectId),

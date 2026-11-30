@@ -206,6 +206,12 @@ describe('раздел «Заметки» в оболочке', () => {
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
     expect(screen.getByTestId('project-area')).toBeTruthy();
+    // Набор открывается вместе со своей панелью: место вкладок занято заметками,
+    // поэтому нажата только кнопка заметок, а панель вкладок не показана.
+    await waitFor(() => expect(screen.getByTestId('notes-panel')).toBeTruthy());
+    expect(screen.queryByTestId('open-books-panel')).toBeNull();
+    expect(screen.getByTestId('project-notes-toggle').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('project-books-toggle').getAttribute('aria-pressed')).toBe('false');
     expect(
       within(screen.getByTestId('project-area')).getAllByText('Книга A').length,
     ).toBeGreaterThan(0);
