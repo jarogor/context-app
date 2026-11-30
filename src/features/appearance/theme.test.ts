@@ -9,7 +9,7 @@ import {
   paletteFromSettingsEvent,
   readerThemeFromSettingsEvent,
   themeFromSettingsEvent,
-  APP_SETTINGS_SECTION,
+  INTERFACE_SETTINGS_SECTION,
 } from './theme';
 import { invokeCommand } from '../../shared/app-bridge';
 
@@ -169,7 +169,7 @@ describe('applyAppTheme', () => {
 describe('themeFromSettingsEvent', () => {
   it('извлекает тему из события секции приложения', () => {
     const value = themeFromSettingsEvent({
-      section: APP_SETTINGS_SECTION,
+      section: INTERFACE_SETTINGS_SECTION,
       values: { 'appearance.theme': 'light' },
     });
 
@@ -186,7 +186,7 @@ describe('themeFromSettingsEvent', () => {
   });
 
   it('возвращает null, если значение темы отсутствует', () => {
-    expect(themeFromSettingsEvent({ section: APP_SETTINGS_SECTION, values: {} })).toBeNull();
+    expect(themeFromSettingsEvent({ section: INTERFACE_SETTINGS_SECTION, values: {} })).toBeNull();
     expect(themeFromSettingsEvent(null)).toBeNull();
   });
 });
@@ -194,7 +194,7 @@ describe('themeFromSettingsEvent', () => {
 describe('paletteFromSettingsEvent', () => {
   it('извлекает палитру из события секции приложения', () => {
     const value = paletteFromSettingsEvent({
-      section: APP_SETTINGS_SECTION,
+      section: INTERFACE_SETTINGS_SECTION,
       values: { 'appearance.palette': 'frost' },
     });
 
@@ -211,7 +211,9 @@ describe('paletteFromSettingsEvent', () => {
   });
 
   it('возвращает null, если значение палитры отсутствует', () => {
-    expect(paletteFromSettingsEvent({ section: APP_SETTINGS_SECTION, values: {} })).toBeNull();
+    expect(
+      paletteFromSettingsEvent({ section: INTERFACE_SETTINGS_SECTION, values: {} }),
+    ).toBeNull();
     expect(paletteFromSettingsEvent(null)).toBeNull();
   });
 });
@@ -219,7 +221,7 @@ describe('paletteFromSettingsEvent', () => {
 describe('readerThemeFromSettingsEvent', () => {
   it('извлекает тему области чтения из события секции приложения', () => {
     const value = readerThemeFromSettingsEvent({
-      section: APP_SETTINGS_SECTION,
+      section: INTERFACE_SETTINGS_SECTION,
       values: { 'reader.theme': 'dark' },
     });
 
@@ -236,7 +238,9 @@ describe('readerThemeFromSettingsEvent', () => {
   });
 
   it('возвращает null, если значение темы области чтения отсутствует', () => {
-    expect(readerThemeFromSettingsEvent({ section: APP_SETTINGS_SECTION, values: {} })).toBeNull();
+    expect(
+      readerThemeFromSettingsEvent({ section: INTERFACE_SETTINGS_SECTION, values: {} }),
+    ).toBeNull();
     expect(readerThemeFromSettingsEvent(null)).toBeNull();
   });
 });

@@ -7,7 +7,7 @@
 
 import { applyLocale, normalizeLocale, setLocale, t, type Locale } from '@context/i18n';
 import { invokeCommand } from '../../shared/app-bridge';
-import { APP_SETTINGS_SECTION } from './theme';
+import { INTERFACE_SETTINGS_SECTION } from './theme';
 
 /** Ключ языка интерфейса в секции настроек приложения. */
 export const LANGUAGE_SETTING_KEY = 'appearance.language';
@@ -93,7 +93,7 @@ export function localeFromSettingsEvent(payload: unknown): Locale | null {
     return null;
   }
   const event = payload as { section?: unknown; values?: Record<string, unknown> };
-  if (event.section !== APP_SETTINGS_SECTION) {
+  if (event.section !== INTERFACE_SETTINGS_SECTION) {
     return null;
   }
   const value = event.values?.[LANGUAGE_SETTING_KEY];

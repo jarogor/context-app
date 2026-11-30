@@ -104,6 +104,63 @@ test('секция рисуется группой с заголовком и о
   expect(Number.parseFloat(padding)).toBeGreaterThan(0);
 });
 
+test('оформление собрано в блоке «Интерфейс», лимит вкладок — отдельно', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('nav-settings').click();
+  const settings = page.getByTestId('settings-page');
+  await expect(settings.getByTestId('settings-section')).toHaveCount(2);
+
+  // Блок интерфейса: заголовок и все поля оформления и режима.
+  const interfaceBlock = settings
+    .getByTestId('settings-section')
+    .filter({ has: page.getByRole('heading', { name: 'Интерфейс' }) });
+  await expect(interfaceBlock).toHaveCount(1);
+  for (const label of [
+    'Язык интерфейса',
+    'Тема оформления',
+    'Палитра оформления',
+    'Режим интерфейса',
+  ]) {
+    await expect(interfaceBlock.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(interfaceBlock.getByText('Лимит открытых вкладок', { exact: true })).toHaveCount(0);
+
+  // Лимит вкладок — в отдельном блоке «Общие».
+  const generalBlock = settings
+    .getByTestId('settings-section')
+    .filter({ has: page.getByRole('heading', { name: 'Общие' }) });
+  await expect(generalBlock).toHaveCount(1);
+  await expect(generalBlock.getByText('Лимит открытых вкладок', { exact: true })).toBeVisible();
+});
+
+test('заголовки блоков «Общие» и «Система» одинаковы по кеглю и отступам', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('nav-settings').click();
+  const settings = page.getByTestId('settings-page');
+
+  const generalHeading = settings.getByRole('heading', { name: 'Интерфейс' }).first();
+  const generalFont = await generalHeading.evaluate((el) => getComputedStyle(el).fontSize);
+  const generalMargin = await settings
+    .getByTestId('settings-group-heading')
+    .first()
+    .evaluate((el) => getComputedStyle(el).marginBottom);
+
+  await settings
+    .getByRole('navigation', { name: 'Разделы настроек' })
+    .getByRole('button', { name: 'Система' })
+    .click();
+
+  const systemHeading = settings.getByRole('heading', { name: 'Приложение' }).first();
+  const systemFont = await systemHeading.evaluate((el) => getComputedStyle(el).fontSize);
+  const systemMargin = await systemHeading.evaluate(
+    (el) => getComputedStyle(el.closest('[data-block-heading]')!).marginBottom,
+  );
+
+  // Одна роль — один вид: кегль и отступ не расходятся между разделами.
+  expect(systemFont).toBe(generalFont);
+  expect(systemMargin).toBe(generalMargin);
+});
+
 test('поле раскладывается двумя колонками: название слева, контрол справа', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 800 });
   await page.goto('/');

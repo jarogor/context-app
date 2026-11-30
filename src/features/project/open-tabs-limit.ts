@@ -7,7 +7,7 @@
  */
 
 import { invokeCommand } from '../../shared/app-bridge';
-import { APP_SETTINGS_SECTION } from '../appearance/theme';
+import { GENERAL_SETTINGS_SECTION } from '../appearance/theme';
 import { DEFAULT_OPEN_TABS_LIMIT, normalizeOpenTabsLimit } from './project';
 
 /** Ключ значения лимита открытых вкладок в секции настроек приложения. */
@@ -33,7 +33,7 @@ export function openTabsLimitFromSettingsEvent(payload: unknown): number | null 
     return null;
   }
   const event = payload as { section?: unknown; values?: Record<string, unknown> };
-  if (event.section !== APP_SETTINGS_SECTION) {
+  if (event.section !== GENERAL_SETTINGS_SECTION) {
     return null;
   }
   const value = event.values?.[OPEN_TABS_LIMIT_SETTING_KEY];

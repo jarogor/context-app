@@ -29,102 +29,103 @@ const SETTINGS_FIELDS: Record<
     options?: Array<{ value: string; title: string }>;
   }>
 > = {
-  'app.general': [
+  'app.interface': [
     {
       key: 'appearance.language',
-      title: 'app.settings.app.general.appearance.language.label',
+      title: 'app.settings.app.interface.language.label',
       type: 'select',
       default: 'ru',
       options: [
         {
           value: 'ru',
-          title: 'app.settings.app.general.appearance.language.option.ru',
+          title: 'app.settings.app.interface.language.option.ru',
         },
         {
           value: 'en',
-          title: 'app.settings.app.general.appearance.language.option.en',
+          title: 'app.settings.app.interface.language.option.en',
         },
       ],
     },
     {
       key: 'appearance.theme',
-      title: 'app.settings.app.general.appearance.theme.label',
+      title: 'app.settings.app.interface.theme.label',
       type: 'select',
       default: 'system',
       options: [
         {
           value: 'light',
-          title: 'app.settings.app.general.appearance.theme.option.light',
+          title: 'app.settings.app.interface.theme.option.light',
         },
         {
           value: 'dark',
-          title: 'app.settings.app.general.appearance.theme.option.dark',
+          title: 'app.settings.app.interface.theme.option.dark',
         },
         {
           value: 'system',
-          title: 'app.settings.app.general.appearance.theme.option.system',
+          title: 'app.settings.app.interface.theme.option.system',
         },
       ],
     },
     {
       key: 'appearance.palette',
-      title: 'app.settings.app.general.appearance.palette.label',
+      title: 'app.settings.app.interface.palette.label',
       type: 'select',
       default: 'mist',
-      description: 'app.settings.app.general.appearance.palette.description',
+      description: 'app.settings.app.interface.palette.description',
       options: [
         {
           value: 'mist',
-          title: 'app.settings.app.general.appearance.palette.option.mist',
+          title: 'app.settings.app.interface.palette.option.mist',
         },
         {
           value: 'linen',
-          title: 'app.settings.app.general.appearance.palette.option.linen',
+          title: 'app.settings.app.interface.palette.option.linen',
         },
         {
           value: 'frost',
-          title: 'app.settings.app.general.appearance.palette.option.frost',
+          title: 'app.settings.app.interface.palette.option.frost',
         },
       ],
     },
     {
       key: 'interface.mode',
-      title: 'app.settings.app.general.interface.mode.label',
+      title: 'app.settings.app.interface.mode.label',
       type: 'select',
       default: 'auto',
-      description: 'app.settings.app.general.interface.mode.description',
+      description: 'app.settings.app.interface.mode.description',
       options: [
         {
           value: 'auto',
-          title: 'app.settings.app.general.interface.mode.option.auto',
+          title: 'app.settings.app.interface.mode.option.auto',
         },
         {
           value: 'tablet',
-          title: 'app.settings.app.general.interface.mode.option.tablet',
+          title: 'app.settings.app.interface.mode.option.tablet',
         },
         {
           value: 'desktop',
-          title: 'app.settings.app.general.interface.mode.option.desktop',
+          title: 'app.settings.app.interface.mode.option.desktop',
         },
       ],
     },
     {
       key: 'interface.scale',
-      title: 'app.settings.app.general.interface.scale.label',
+      title: 'app.settings.app.interface.scale.label',
       type: 'select',
       default: '100',
-      description: 'app.settings.app.general.interface.scale.description',
       options: [70, 80, 90, 100, 110, 125, 150, 175, 200].map((step) => ({
         value: String(step),
         title: `${step}%`,
       })),
     },
+  ],
+  'app.general': [
     {
       key: 'window.open_tabs_limit',
-      title: 'app.settings.app.general.window.open_tabs_limit.label',
+      title: 'app.settings.app.general.open_tabs_limit.label',
       type: 'number',
       default: 50,
-      description: 'app.settings.app.general.window.open_tabs_limit.description',
+      description: 'app.settings.app.general.open_tabs_limit.description',
     },
   ],
 };
@@ -139,15 +140,17 @@ const SETTINGS_FIELDS: Record<
 let activationPending = false;
 
 const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
-  'app.general': {
+  'app.interface': {
     'appearance.theme': 'system',
     'appearance.palette': 'mist',
     'appearance.language': 'ru',
     'reader.theme': 'light',
     'reader.font': 'serif',
-    'window.open_tabs_limit': 50,
     'interface.mode': 'auto',
     'interface.scale': '100',
+  },
+  'app.general': {
+    'window.open_tabs_limit': 50,
   },
 };
 
@@ -157,8 +160,8 @@ function settingsSections(): unknown[] {
     id,
     owner: 'app',
     kind: 'app',
-    title: 'Общие',
-    description: 'Общие параметры приложения',
+    title: id === 'app.interface' ? 'Интерфейс' : 'Общие',
+    description: null,
     fields,
     values: { ...SETTINGS_VALUES[id] },
   }));
@@ -169,8 +172,10 @@ function settingsSpaces(): unknown[] {
   return Object.entries(SETTINGS_FIELDS).map(([id, fields]) => ({
     space: 'settings.section',
     id,
-    title: 'app.settings.app.general.title',
-    description: 'app.settings.app.general.description',
+    title:
+      id === 'app.interface'
+        ? 'app.settings.app.interface.title'
+        : 'app.settings.app.general.title',
     nodes: fields.map((field) => {
       const value = SETTINGS_VALUES[id][field.key];
       if (field.type === 'boolean') {
@@ -913,14 +918,14 @@ export function defaultMockConfig(): MockBridgeConfig {
       },
       select_source_library: () => ({ provider: LIBRARY_ID, provider_name: 'books-source' }),
       active_library: () => null,
-      theme_preference: () => SETTINGS_VALUES['app.general']['appearance.theme'],
-      theme_palette: () => SETTINGS_VALUES['app.general']['appearance.palette'],
-      interface_locale: () => SETTINGS_VALUES['app.general']['appearance.language'],
-      reader_theme: () => SETTINGS_VALUES['app.general']['reader.theme'],
-      reader_font: () => SETTINGS_VALUES['app.general']['reader.font'],
+      theme_preference: () => SETTINGS_VALUES['app.interface']['appearance.theme'],
+      theme_palette: () => SETTINGS_VALUES['app.interface']['appearance.palette'],
+      interface_locale: () => SETTINGS_VALUES['app.interface']['appearance.language'],
+      reader_theme: () => SETTINGS_VALUES['app.interface']['reader.theme'],
+      reader_font: () => SETTINGS_VALUES['app.interface']['reader.font'],
       window_open_tabs_limit: () => SETTINGS_VALUES['app.general']['window.open_tabs_limit'],
-      interface_mode: () => SETTINGS_VALUES['app.general']['interface.mode'],
-      interface_scale: () => SETTINGS_VALUES['app.general']['interface.scale'],
+      interface_mode: () => SETTINGS_VALUES['app.interface']['interface.mode'],
+      interface_scale: () => SETTINGS_VALUES['app.interface']['interface.scale'],
       show_window: () => null,
       app_title_set: () => null,
       app_name_set: () => null,

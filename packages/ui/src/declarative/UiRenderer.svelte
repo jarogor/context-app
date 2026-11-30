@@ -74,11 +74,16 @@
   </p>
 {/if}
 {#if showGroup && (groupTitle || groupDescription)}
-  <div class="mb-2 flex items-center gap-3" data-testid="settings-group-heading">
+  <!--
+    Заголовок группы — та же роль, что заголовок блока страницы: кегль, начертание
+    и отступ до содержимого совпадают с ним. Группа настроек не отличается от
+    соседних блоков раздела, поэтому и вид у неё общий.
+  -->
+  <div class="mb-3 flex items-center gap-3" data-testid="settings-group-heading">
     {#if groupTitle}
-      <span class="shrink-0 text-base font-semibold text-[var(--foreground)]">
+      <h2 class="role-heading shrink-0 text-[var(--foreground)]">
         {groupTitle}
-      </span>
+      </h2>
     {/if}
     <span class="min-w-4 flex-1" aria-hidden="true"></span>
   </div>

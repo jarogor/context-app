@@ -16,68 +16,59 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
   "title": "app.settings.app.owner",
   "sections": [
     {
-      "id": "general",
-      "title": "app.settings.app.general.title",
-      "description": "app.settings.app.general.description",
+      "id": "interface",
+      "title": "app.settings.app.interface.title",
       "fields": [
         {
           "key": "appearance.language",
-          "title": "app.settings.app.general.appearance.language.label",
+          "title": "app.settings.app.interface.language.label",
           "type": "select",
           "default": "ru",
           "options": [
-            { "value": "ru", "title": "app.settings.app.general.appearance.language.option.ru" },
-            { "value": "en", "title": "app.settings.app.general.appearance.language.option.en" }
+            { "value": "ru", "title": "app.settings.app.interface.language.option.ru" },
+            { "value": "en", "title": "app.settings.app.interface.language.option.en" }
           ]
         },
         {
           "key": "appearance.theme",
-          "title": "app.settings.app.general.appearance.theme.label",
+          "title": "app.settings.app.interface.theme.label",
           "type": "select",
           "default": "system",
           "options": [
-            { "value": "light", "title": "app.settings.app.general.appearance.theme.option.light" },
-            { "value": "dark", "title": "app.settings.app.general.appearance.theme.option.dark" },
-            { "value": "system", "title": "app.settings.app.general.appearance.theme.option.system" }
+            { "value": "light", "title": "app.settings.app.interface.theme.option.light" },
+            { "value": "dark", "title": "app.settings.app.interface.theme.option.dark" },
+            { "value": "system", "title": "app.settings.app.interface.theme.option.system" }
           ]
         },
         {
           "key": "appearance.palette",
-          "title": "app.settings.app.general.appearance.palette.label",
+          "title": "app.settings.app.interface.palette.label",
           "type": "select",
-          "description": "app.settings.app.general.appearance.palette.description",
+          "description": "app.settings.app.interface.palette.description",
           "default": "mist",
           "options": [
-            { "value": "mist", "title": "app.settings.app.general.appearance.palette.option.mist" },
-            { "value": "linen", "title": "app.settings.app.general.appearance.palette.option.linen" },
-            { "value": "frost", "title": "app.settings.app.general.appearance.palette.option.frost" },
-            { "value": "amber", "title": "app.settings.app.general.appearance.palette.option.amber" }
+            { "value": "mist", "title": "app.settings.app.interface.palette.option.mist" },
+            { "value": "linen", "title": "app.settings.app.interface.palette.option.linen" },
+            { "value": "frost", "title": "app.settings.app.interface.palette.option.frost" },
+            { "value": "amber", "title": "app.settings.app.interface.palette.option.amber" }
           ]
         },
         {
-          "key": "window.open_tabs_limit",
-          "title": "app.settings.app.general.window.open_tabs_limit.label",
-          "type": "number",
-          "description": "app.settings.app.general.window.open_tabs_limit.description",
-          "default": 50
-        },
-        {
           "key": "interface.mode",
-          "title": "app.settings.app.general.interface.mode.label",
+          "title": "app.settings.app.interface.mode.label",
           "type": "select",
-          "description": "app.settings.app.general.interface.mode.description",
+          "description": "app.settings.app.interface.mode.description",
           "default": "auto",
           "options": [
-            { "value": "auto", "title": "app.settings.app.general.interface.mode.option.auto" },
-            { "value": "tablet", "title": "app.settings.app.general.interface.mode.option.tablet" },
-            { "value": "desktop", "title": "app.settings.app.general.interface.mode.option.desktop" }
+            { "value": "auto", "title": "app.settings.app.interface.mode.option.auto" },
+            { "value": "tablet", "title": "app.settings.app.interface.mode.option.tablet" },
+            { "value": "desktop", "title": "app.settings.app.interface.mode.option.desktop" }
           ]
         },
         {
           "key": "interface.scale",
-          "title": "app.settings.app.general.interface.scale.label",
+          "title": "app.settings.app.interface.scale.label",
           "type": "select",
-          "description": "app.settings.app.general.interface.scale.description",
           "default": "100",
           "options": [
             { "value": "70", "title": "70%" },
@@ -92,9 +83,29 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
           ]
         }
       ]
+    },
+    {
+      "id": "general",
+      "title": "app.settings.app.general.title",
+      "fields": [
+        {
+          "key": "window.open_tabs_limit",
+          "title": "app.settings.app.general.open_tabs_limit.label",
+          "type": "number",
+          "description": "app.settings.app.general.open_tabs_limit.description",
+          "default": 50
+        }
+      ]
     }
   ]
 }"#;
+
+/// Полные идентификаторы секций настроек приложения.
+///
+/// Порядок — порядок поиска значения по ключу: сначала секция интерфейса, затем
+/// общая. Ключи секций уникальны, поэтому порядок влияет только на число
+/// вызовов, а не на результат.
+const APP_SETTINGS_SECTIONS: [&str; 2] = ["app.interface", "app.general"];
 
 /// App-level runtime базовых плагинов.
 pub struct AppPluginHost {
@@ -469,21 +480,33 @@ impl AppPluginHost {
             .and_then(|value| value.as_str().map(str::to_string))
     }
 
-    /// Чтение значения по ключу из секции настроек приложения.
+    /// Чтение значения по ключу из секций настроек приложения.
+    ///
+    /// Настройки приложения разложены по секциям страницы («Интерфейс»,
+    /// «Общие»), а ключ значения один и тот же: поиск идёт по всем секциям
+    /// приложения, чтобы раскладка страницы не решала, где искать значение.
     fn app_setting_value(&mut self, key: &str) -> Option<serde_json::Value> {
-        let response = self
-            .runtime
-            .invoke_capability(
+        for section in APP_SETTINGS_SECTIONS {
+            let Ok(response) = self.runtime.invoke_capability(
                 CAPABILITY_SETTINGS,
                 "get",
-                serde_json::json!({ "section": "app.general" }),
-            )
-            .ok()?;
-        serde_json::from_str::<serde_json::Value>(&response)
-            .ok()?
-            .get("values")
-            .and_then(|values| values.get(key))
-            .cloned()
+                serde_json::json!({ "section": section }),
+            ) else {
+                continue;
+            };
+            let value = serde_json::from_str::<serde_json::Value>(&response)
+                .ok()
+                .and_then(|parsed| {
+                    parsed
+                        .get("values")
+                        .and_then(|values| values.get(key))
+                        .cloned()
+                });
+            if value.is_some() {
+                return value;
+            }
+        }
+        None
     }
 }
 

@@ -52,6 +52,7 @@ export { default as Select } from './components/Select.svelte';
 export type { SelectOption } from './components/Select.svelte';
 export { default as Checkbox } from './components/Checkbox.svelte';
 export { default as Card } from './components/Card.svelte';
+export { default as SectionHeading } from './components/SectionHeading.svelte';
 export { default as Badge } from './components/Badge.svelte';
 export { default as FormatBadge } from './components/FormatBadge.svelte';
 export { default as BookCoverPlaceholder } from './components/BookCoverPlaceholder.svelte';

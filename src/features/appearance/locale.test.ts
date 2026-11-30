@@ -66,7 +66,7 @@ describe('язык интерфейса', () => {
   it('извлекает язык из события настроек только для секции приложения', () => {
     expect(
       localeFromSettingsEvent({
-        section: 'app.general',
+        section: 'app.interface',
         values: { [LANGUAGE_SETTING_KEY]: 'en' },
       }),
     ).toBe('en');
@@ -76,7 +76,7 @@ describe('язык интерфейса', () => {
         values: { [LANGUAGE_SETTING_KEY]: 'en' },
       }),
     ).toBeNull();
-    expect(localeFromSettingsEvent({ section: 'app.general', values: {} })).toBeNull();
+    expect(localeFromSettingsEvent({ section: 'app.interface', values: {} })).toBeNull();
     expect(localeFromSettingsEvent(null)).toBeNull();
   });
 });

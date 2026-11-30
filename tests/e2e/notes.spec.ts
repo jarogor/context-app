@@ -1341,7 +1341,10 @@ test('реестр заметок создаёт проект из панели'
   await panel.getByLabel('Создать', { exact: true }).click();
 
   await expect(page.getByTestId('project-area')).toBeVisible();
-  await expect(page.getByTestId('open-books-item')).toHaveCount(1);
+  await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
+  // Набор открывается вместе со своей панелью, а не с панелью вкладок.
+  await expect(page.getByTestId('notes-panel')).toBeVisible();
+  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
   await page.waitForFunction(() => {
     const registry = JSON.parse(window.localStorage.getItem('projects') ?? '{}') as {
       projects?: Array<{ name: string }>;
@@ -1383,7 +1386,10 @@ test('реестр заметок сообщает о книге набора б
   await expect(page.getByTestId('notes-library-book')).toContainText('no-library');
 
   await page.getByTestId('notes-library-set-toggle').click();
-  await page.getByTestId('notes-set-panel').getByTestId('notes-set-project-item').first().click();
+  const panel = page.getByTestId('notes-set-panel');
+  // Остальные проекты — за дополнительным шагом раскрытия списка.
+  await panel.getByTestId('notes-set-others-toggle').click();
+  await panel.getByTestId('notes-set-project-item').first().click();
 
   // Раздел остаётся открытым и показывает диагностику недоступности.
   await expect(page.getByTestId('notes-library-error')).toContainText('недоступна');

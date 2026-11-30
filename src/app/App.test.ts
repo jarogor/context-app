@@ -372,7 +372,7 @@ describe('тема области чтения в оболочке', () => {
 
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
     const themeBefore = document.documentElement.dataset.theme;
-    settingsChanged?.({ section: 'app.general', values: { 'reader.theme': 'dark' } });
+    settingsChanged?.({ section: 'app.interface', values: { 'reader.theme': 'dark' } });
 
     await waitFor(() => expect(document.documentElement.dataset.readerTheme).toBe('dark'));
     expect(document.documentElement.dataset.theme).toBe(themeBefore);
@@ -814,13 +814,13 @@ describe('комбинации клавиш в оболочке', () => {
     // поля «Язык интерфейса»: без перезапуска весь интерфейс берёт другой
     // словарь, а не только открытая страница.
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
-    settingsChanged?.({ section: 'app.general', values: { 'appearance.language': 'en' } });
+    settingsChanged?.({ section: 'app.interface', values: { 'appearance.language': 'en' } });
     await waitFor(() =>
       expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Projects'),
     );
     expect(document.documentElement.lang).toBe('en');
 
-    settingsChanged?.({ section: 'app.general', values: { 'appearance.language': 'ru' } });
+    settingsChanged?.({ section: 'app.interface', values: { 'appearance.language': 'ru' } });
     await waitFor(() =>
       expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Проекты'),
     );

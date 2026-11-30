@@ -78,11 +78,11 @@
   import { activeLibrary as fetchActiveLibrary } from '../shared/base-plugin';
   import { lastSegment } from '../shared/path';
   import {
-    APP_SETTINGS_SECTION,
     applyAppPalette,
     applyAppReaderFont,
     applyAppReaderTheme,
     applyAppThemeTracked,
+    INTERFACE_SETTINGS_SECTION,
     paletteFromSettingsEvent,
     persistBootAppearance,
     READER_FONT_SETTING_KEY,
@@ -651,14 +651,14 @@
     settingsSection = section;
   }
 
-  /** Сохранение оформления в секции настроек приложения.
+  /** Сохранение оформления и режима интерфейса в их секции настроек.
    *
    * Изменение применяется сразу (кнопка реагирует мгновенно), а сохранение идёт
    * асинхронно; событие `settings:changed` подтверждает записанное значение.
    */
   async function saveAppearance(values: Record<string, unknown>) {
     try {
-      await saveSettingsValues(APP_SETTINGS_SECTION, values);
+      await saveSettingsValues(INTERFACE_SETTINGS_SECTION, values);
     } catch (error) {
       // Отдельного индикатора в шапке нет: сбой сохранения остаётся в журнале
       // диагностики, откуда его берёт отчёт поддержки.

@@ -14,7 +14,7 @@
  */
 
 import { invokeCommand } from '../../shared/app-bridge';
-import { APP_SETTINGS_SECTION } from './theme';
+import { INTERFACE_SETTINGS_SECTION } from './theme';
 
 /** Выбор пользователя: следовать ширине окна или задать режим принудительно. */
 export type InterfaceMode = 'auto' | 'tablet' | 'desktop';
@@ -111,7 +111,7 @@ function settingsValues(payload: unknown): Record<string, unknown> | null {
     return null;
   }
   const event = payload as { section?: unknown; values?: Record<string, unknown> };
-  if (event.section !== APP_SETTINGS_SECTION) {
+  if (event.section !== INTERFACE_SETTINGS_SECTION) {
     return null;
   }
   return event.values ?? null;

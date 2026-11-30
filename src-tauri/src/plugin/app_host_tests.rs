@@ -191,8 +191,12 @@ fn refresh_registry_includes_session_sources() {
         "секция плагина источника книг попала в реестр"
     );
     assert!(
+        ids.contains(&"app.interface".to_string()),
+        "секция настроек интерфейса попала в реестр"
+    );
+    assert!(
         ids.contains(&"app.general".to_string()),
-        "секция приложения попала в реестр"
+        "общая секция приложения попала в реестр"
     );
     cleanup(&storage);
 }
@@ -216,8 +220,8 @@ fn refresh_registry_includes_palette_field() {
         .as_array()
         .expect("массив секций")
         .iter()
-        .find(|section| section["id"] == "app.general")
-        .expect("секция приложения");
+        .find(|section| section["id"] == "app.interface")
+        .expect("секция интерфейса");
     let palette_field = app_section["fields"]
         .as_array()
         .expect("поля секции")
@@ -254,8 +258,8 @@ fn refresh_registry_includes_language_field() {
         .as_array()
         .expect("массив секций")
         .iter()
-        .find(|section| section["id"] == "app.general")
-        .expect("секция приложения");
+        .find(|section| section["id"] == "app.interface")
+        .expect("секция интерфейса");
     let language_field = app_section["fields"]
         .as_array()
         .expect("поля секции")
@@ -293,7 +297,7 @@ fn interface_locale_defaults_to_russian_and_reads_saved_value() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.language": "en" }
         }),
     )
@@ -304,7 +308,7 @@ fn interface_locale_defaults_to_russian_and_reads_saved_value() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.language": "de" }
         }),
     )
@@ -339,8 +343,8 @@ fn refresh_registry_includes_theme_field() {
         .as_array()
         .expect("массив секций")
         .iter()
-        .find(|section| section["id"] == "app.general")
-        .expect("секция приложения");
+        .find(|section| section["id"] == "app.interface")
+        .expect("секция интерфейса");
     let theme_field = app_section["fields"]
         .as_array()
         .expect("поля секции")
@@ -468,9 +472,10 @@ fn settings_registry_survives_restart() {
     host.refresh_settings_registry(&[]).expect("регистрация");
     let ids = section_ids(&mut host);
     assert!(
-        ids.contains(&"app.general".to_string()),
-        "секция приложения"
+        ids.contains(&"app.interface".to_string()),
+        "секция интерфейса"
     );
+    assert!(ids.contains(&"app.general".to_string()), "общая секция");
     // Секции уведомлений больше нет: журнал пользовательский, а техническая
     // диагностика пишется в файл. Значения секции приложения переживают
     // перезапуск — на этом же механизме держатся все настройки.
@@ -478,7 +483,7 @@ fn settings_registry_survives_restart() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.theme": "dark" }
         }),
     )
@@ -543,7 +548,7 @@ fn theme_preference_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.theme": "dark" }
         }),
     )
@@ -558,7 +563,7 @@ fn theme_preference_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.theme": "неизвестная" }
         }),
     )
@@ -587,7 +592,7 @@ fn theme_palette_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "appearance.palette": "frost" }
         }),
     )
@@ -616,7 +621,7 @@ fn reader_theme_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "reader.theme": "dark" }
         }),
     )
@@ -631,7 +636,7 @@ fn reader_theme_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "reader.theme": "неизвестная" }
         }),
     )
@@ -667,8 +672,8 @@ fn registry_skips_fields_switched_by_reader_buttons() {
         .as_array()
         .expect("массив секций")
         .iter()
-        .find(|section| section["id"] == "app.general")
-        .expect("секция приложения");
+        .find(|section| section["id"] == "app.interface")
+        .expect("секция интерфейса");
     let keys: Vec<&str> = app_section["fields"]
         .as_array()
         .expect("поля секции")
@@ -721,7 +726,7 @@ fn reader_font_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "reader.font": "sans" }
         }),
     )
@@ -736,7 +741,7 @@ fn reader_font_reads_setting() {
         CAPABILITY_SETTINGS,
         "set",
         serde_json::json!({
-            "section": "app.general",
+            "section": "app.interface",
             "values": { "reader.font": "неизвестная" }
         }),
     )

@@ -23,19 +23,22 @@ import {
 } from '@context/ui';
 import { invokeCommand } from '../../shared/app-bridge';
 
-/** Секция настроек приложения, изменение которой может сменить оформление. */
-export const APP_SETTINGS_SECTION = 'app.general';
+/** Секция настроек с оформлением и режимом интерфейса. */
+export const INTERFACE_SETTINGS_SECTION = 'app.interface';
 
-/** Ключ значения темы в секции настроек приложения. */
+/** Секция общих настроек приложения: то, что не про оформление. */
+export const GENERAL_SETTINGS_SECTION = 'app.general';
+
+/** Ключ значения темы в секции настроек интерфейса. */
 export const THEME_SETTING_KEY = 'appearance.theme';
 
-/** Ключ значения палитры в секции настроек приложения. */
+/** Ключ значения палитры в секции настроек интерфейса. */
 export const PALETTE_SETTING_KEY = 'appearance.palette';
 
-/** Ключ темы области чтения в секции настроек приложения. */
+/** Ключ темы области чтения в секции настроек интерфейса. */
 export const READER_THEME_SETTING_KEY = 'reader.theme';
 
-/** Ключ гарнитуры книги в секции настроек приложения. */
+/** Ключ гарнитуры книги в секции настроек интерфейса. */
 export const READER_FONT_SETTING_KEY = 'reader.font';
 
 /** Чтение сохранённого предпочтения темы из ядра.
@@ -230,7 +233,7 @@ function appSettingsValues(payload: unknown): Record<string, unknown> | null {
     return null;
   }
   const event = payload as { section?: unknown; values?: Record<string, unknown> };
-  if (event.section !== APP_SETTINGS_SECTION) {
+  if (event.section !== INTERFACE_SETTINGS_SECTION) {
     return null;
   }
   return event.values ?? {};

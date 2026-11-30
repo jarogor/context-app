@@ -383,7 +383,7 @@ test('масштаб интерфейса увеличивает набор ст
 
   // Масштаб 150% ставится через настройки — тем же путём, что и пользователь.
   await page.getByTestId('nav-settings').click();
-  const scale = page.getByLabel('Масштаб, %');
+  const scale = page.getByLabel('Масштаб', { exact: true });
   await scale.click();
   await page.getByRole('option', { name: '150%' }).click();
   await page.getByRole('button', { name: 'Сохранить' }).first().click();

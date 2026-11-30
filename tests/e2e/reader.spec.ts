@@ -173,7 +173,7 @@ test('масштаб интерфейса не меняет масштаб те�
 
   // Масштаб интерфейса 150% — тем же путём, что и пользователь.
   await page.getByTestId('nav-settings').click();
-  await page.getByLabel('Масштаб, %').click();
+  await page.getByLabel('Масштаб', { exact: true }).click();
   await page.getByRole('option', { name: '150%' }).click();
   await page.getByRole('button', { name: 'Сохранить' }).first().click();
   await expect(page.locator('html')).toHaveCSS('--ui-scale', '1.5');

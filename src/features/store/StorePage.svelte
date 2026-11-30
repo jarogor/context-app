@@ -9,7 +9,8 @@
     ErrorToast,
     Icon,
     IconButton,
-      createAsyncState,
+    SectionHeading,
+    createAsyncState,
   } from '@context/ui';
   import { listenEvent, openDialog } from '../../shared/app-bridge';
   import AppInfoPage from '../settings/AppInfoPage.svelte';
@@ -462,9 +463,8 @@
       целиком из одного места, плагины — по одному из своих мест.
     -->
     <Card class="p-5">
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <div class="flex min-w-0 items-baseline gap-2">
-          <h2 class="role-heading shrink-0">{t('app.update.application')}</h2>
+      <SectionHeading title={t('app.update.application')}>
+        {#snippet aside()}
           <!--
             Все уведомления раздела стоят рядом с заголовком: отдельными
             строками они сдвигали содержимое вниз, и кнопки уезжали из-под
@@ -477,20 +477,20 @@
           >
             {appMessage || (appErrors.length > 0 ? appErrors[0] : '')}
           </span>
-        </div>
-        <!--
-          Проверка — иконочная кнопка: на телефоне подпись не помещается и
-          выталкивала соседние элементы за край окна.
-        -->
-        <div class="flex flex-none items-center gap-2">
+        {/snippet}
+        {#snippet actions()}
+          <!--
+            Проверка — иконочная кнопка: на телефоне подпись не помещается и
+            выталкивала соседние элементы за край окна.
+          -->
           <IconButton
             action="refresh"
             title={t('app.store.check')}
             ariaLabel={t('app.store.check')}
             onclick={checkAppUpdates}
           />
-        </div>
-      </div>
+        {/snippet}
+      </SectionHeading>
 
       <div class="flex flex-wrap items-center gap-2">
         {#if updateStatus}
@@ -547,9 +547,8 @@
       стоит у заголовка.
     -->
     <Card class="p-5">
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex min-w-0 items-baseline gap-2">
-          <h2 class="role-heading shrink-0">{t('app.update.plugins')}</h2>
+      <SectionHeading title={t('app.update.plugins')}>
+        {#snippet aside()}
           <!--
             Общий итог проверки — у заголовка: отдельной строкой он сдвигал
             содержимое вниз. Полный текст причин — в подсказке.
@@ -561,8 +560,8 @@
           >
             {pluginsMessage || (pluginErrors.length > 0 ? pluginErrors[0] : '')}
           </span>
-        </div>
-        <div class="flex flex-none flex-wrap items-center gap-2">
+        {/snippet}
+        {#snippet actions()}
           {#if pluginUpdates.length > 1}
             <Button variant="secondary" size="sm" onclick={updateAllPlugins}>
               {t('app.store.updateAll')}
@@ -576,8 +575,8 @@
             ariaLabel={t('app.store.check')}
             onclick={checkPluginUpdates}
           />
-        </div>
-      </div>
+        {/snippet}
+      </SectionHeading>
 
       <!-- Источники стоят выше списка: из них приходят обновления плагинов. -->
       <div class="flex flex-col gap-3 pb-3">
