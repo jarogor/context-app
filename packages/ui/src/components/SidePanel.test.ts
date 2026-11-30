@@ -86,34 +86,27 @@ describe('SidePanel', () => {
     expect(screen.queryByTestId('side-panel-close')).toBeNull();
   });
 
-  it('ставит вкладки над поиском, чтобы поиск не сдвигал их основание', () => {
+  it('ставит поиск над вкладками: он общий для них', () => {
     render(SidePanel, {
       props: { title: 'Панель', tabs: text('вкладки'), search: text('поиск'), testId: 'panel' },
     });
 
     const tabs = screen.getByText('вкладки');
     const search = screen.getByText('поиск');
-    // Вкладки обязаны стоять в разметке раньше поиска: иначе появление поля
-    // поиска у соседней вкладки сдвигало бы полосу кнопок вниз.
-    expect(tabs.parentElement!.compareDocumentPosition(search)).toBe(
+    // Поиск стоит в разметке раньше вкладок: он ищет по всем разделам панели,
+    // и так это видно — он выше их полосы.
+    expect(search.parentElement!.compareDocumentPosition(tabs)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
 
-  it('держит полосу вкладок на месте при скрытии поиска', () => {
-    const { rerender } = render(SidePanel, {
+  it('без поиска вкладки стоят сразу под шапкой', () => {
+    render(SidePanel, {
       props: { title: 'Панель', tabs: text('вкладки'), testId: 'panel' },
     });
-    const withoutSearch = screen.getByText('вкладки').getBoundingClientRect().top;
-
-    rerender({
-      title: 'Панель',
-      tabs: text('вкладки'),
-      search: text('поиск'),
-      testId: 'panel',
-    });
-
-    // Положение полосы вкладок не зависит от наличия поиска.
-    expect(screen.getByText('вкладки').getBoundingClientRect().top).toBe(withoutSearch);
+    const header = screen.getByTestId('side-panel-header');
+    const tabs = screen.getByText('вкладки');
+    // Полосы поиска нет: между шапкой и вкладками ничего не вставлено.
+    expect(header.nextElementSibling?.contains(tabs)).toBe(true);
   });
 });

@@ -61,6 +61,7 @@
     | 'download'
     | 'upload'
     | 'refresh'
+    | 'show'
     | 'hide'
     | 'external-link';
 
@@ -246,6 +247,9 @@
   {:else if name === 'monitor'}
     <rect x="2.5" y="4" width="19" height="13" rx="2" />
     <path d="M8 20.5h8" />
+  {:else if name === 'show'}
+    <path d="M2.4 12S6 5.1 12 5.1 21.6 12 21.6 12 18 18.9 12 18.9 2.4 12 2.4 12z" />
+    <circle cx="12" cy="12" r="3" />
   {:else if name === 'hide'}
     <path d="M3 3l18 18" />
     <path d="M10.6 5.1a9.7 9.7 0 0 1 11 6.9 10.4 10.4 0 0 1-2.6 3.8" />

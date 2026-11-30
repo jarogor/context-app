@@ -610,10 +610,6 @@ export const en: Dictionary = {
   'app.properties.empty.title': 'Nothing to show in this file',
   'app.properties.empty.description':
     'This book has no contents, bookmarks, page previews or embedded annotations.',
-  'app.properties.annotations.found': {
-    one: '{count} annotation found',
-    other: '{count} annotations found',
-  },
   'app.properties.annotations.progress': 'Pages parsed: {processed} of {total}',
   'app.properties.annotations.ready': 'Parsing has not started yet',
   'app.properties.annotations.stop': 'Stop',
@@ -622,7 +618,7 @@ export const en: Dictionary = {
   'app.properties.annotations.failed': 'Could not parse the embedded annotations.',
   'app.properties.annotations.show': 'Show this annotation on the page',
   'app.properties.annotations.toggle': 'Show annotation: {text}',
-  'app.properties.annotations.shown': 'Shown on the page: {count}',
+  'app.properties.annotations.counter': '{shown} of {total} shown',
   'app.properties.annotations.hideAll': 'Hide all',
   'app.properties.annotations.showAll': 'Show all',
   'app.properties.annotation.highlight': 'Highlighted',

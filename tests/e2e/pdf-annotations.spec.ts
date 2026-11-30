@@ -258,7 +258,7 @@ test('пометка показывает свой тип меткой над т
   expect(labelBox.y).toBeLessThan(textBox.y);
 });
 
-test('кнопка «показать все» включает все пометки сразу', async ({ page }) => {
+test('одна кнопка-глаз показывает и скрывает все пометки', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
   await addBookToProject(page, /Демо-PDF/);
@@ -270,12 +270,16 @@ test('кнопка «показать все» включает все поме�
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
-  await panel.getByTestId('properties-annotations-show-all').click();
+  // Одна кнопка-глаз: незачёркнутый глаз включает все пометки разом.
+  const visibility = panel.getByTestId('properties-annotations-visibility');
+  await visibility.click();
+  await expect(visibility).toHaveAttribute('aria-label', 'Скрыть все');
   // Обе пометки файла на странице: выделение и стикер.
   await expect(content(page).locator('.file-annotation')).toHaveCount(2);
 
-  // «Скрыть все» по-прежнему снимает показ.
-  await panel.getByTestId('properties-annotations-hide-all').click();
+  // Зачёркнутый глаз снимает показ всех.
+  await visibility.click();
+  await expect(visibility).toHaveAttribute('aria-label', 'Показать все');
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 });
 
@@ -290,7 +294,7 @@ test('полосы пометки не налезают друг на друга
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-annotations').click();
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(1, { timeout: 30000 });
-  await panel.getByTestId('properties-annotations-show-all').click();
+  await panel.getByTestId('properties-annotations-visibility').click();
 
   const boxes = await content(page)
     .locator('.file-annotation')

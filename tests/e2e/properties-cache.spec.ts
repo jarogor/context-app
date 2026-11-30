@@ -205,7 +205,7 @@ test('свойства файла переживают закрытие вкла
   expect(counters.reader_cache_load ?? 0).toBeGreaterThan(0);
 });
 
-test('панель свойств не сдвигает основание при смене вкладок', async ({ page }) => {
+test('поиск стоит над вкладками и общий для них', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
   await addBookToProject(page, /Демо-книга/);
@@ -213,19 +213,20 @@ test('панель свойств не сдвигает основание пр�
 
   await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
-  await panel.getByTestId('properties-tab-pages').click();
 
-  // Полоса вкладок на месте и без поиска (у страниц поиска нет).
-  const tabsBox = await panel.getByTestId('properties-tabs').boundingBox();
-  expect(tabsBox).not.toBeNull();
-
-  // Вкладка с поиском не двигает вкладки: они стоят выше поиска.
+  // Поиск — общая функция разделов: он стоит выше полосы вкладок, поэтому видно,
+  // что ищет по всем им, а не по одному.
   await panel.getByTestId('properties-tab-bookmarks').click();
-  const withSearch = await panel.getByTestId('properties-tabs').boundingBox();
-  expect(withSearch?.y).toBe(tabsBox?.y);
-  expect(withSearch?.height).toBe(tabsBox?.height);
+  const search = panel.getByTestId('properties-search');
+  await expect(search).toBeVisible();
+  const searchBox = (await search.boundingBox())!;
+  const tabsBox = (await panel.getByTestId('properties-tabs').boundingBox())!;
+  expect(searchBox.y).toBeLessThan(tabsBox.y);
 
+  // У вкладки без поиска полосы поиска нет, и вкладки поднимаются: вкладки
+  // стоят ниже поиска, а не над ним.
   await panel.getByTestId('properties-tab-pages').click();
-  const back = await panel.getByTestId('properties-tabs').boundingBox();
-  expect(back?.y).toBe(tabsBox?.y);
+  await expect(panel.getByTestId('properties-search')).toHaveCount(0);
+  const pagesTabs = (await panel.getByTestId('properties-tabs').boundingBox())!;
+  expect(pagesTabs.y).toBeLessThan(tabsBox.y);
 });

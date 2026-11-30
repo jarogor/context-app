@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '@context/i18n';
   import { untrack } from 'svelte';
-  import { Badge, Button, EmptyState, Icon, IconButton, Input, SidePanel, Skeleton } from '@context/ui';
+  import { Badge, Button, EmptyState, Icon, Input, SidePanel, Skeleton } from '@context/ui';
   import type { FileAnnotation, FileBookmark, FileChapter, FilePropertiesSnapshot, PropertiesTabId } from '../reader/file-properties';
   import { propertyTabs } from '../reader/file-properties';
 
@@ -450,13 +450,15 @@
   {/snippet}
 
   {#snippet searchSnippet()}
-    <Input
-      bind:value={query}
-      placeholder={t('app.properties.search')}
-      ariaLabel={t('app.properties.search')}
-      icon="search"
-      clearable
-    />
+    <div data-testid="properties-search">
+      <Input
+        bind:value={query}
+        placeholder={t('app.properties.search')}
+        ariaLabel={t('app.properties.search')}
+        icon="search"
+        clearable
+      />
+    </div>
   {/snippet}
 
 <SidePanel
@@ -622,22 +624,52 @@
       {:else if activeTab === 'annotations'}
         <!--
           Полоса действий стоит всегда и не меняет высоту: её появление при
-          включении пометки сдвигало список под указателем. Счётчик и действия —
-          в одной строке постоянной высоты; действия — иконками с подсказками,
-          чтобы строка не переносилась на узком окне.
+          включении пометки сдвигало список под указателем. Слева — действие над
+          всем разбором, справа — одна кнопка показа: все пометки включаются и
+          снимаются ею, а выборочный показ переводит её в состояние
+          «включено», чтобы следующим нажатием снять всё.
         -->
         <div
           class="flex h-10 flex-none items-center gap-1 px-3"
           data-testid="properties-annotations-bar"
         >
+          {#if annotating}
+            <Button
+              variant="ghost"
+              size="icon"
+              title={t('app.properties.annotations.stop')}
+              testId="properties-annotations-stop"
+              onclick={() => onStopAnnotations?.()}
+            >
+              <Icon name="close" />
+            </Button>
+          {:else if snapshot.annotationsDone}
+            <Button
+              variant="ghost"
+              size="icon"
+              title={t('app.properties.annotations.rescan')}
+              testId="properties-annotations-rescan"
+              onclick={() => onAnalyzeAnnotations?.()}
+            >
+              <Icon name="refresh" />
+            </Button>
+          {/if}
+          <!--
+            Состояние показа — счётчик «показано из найденных». Слова «найдено»
+            и «показано» не нужны: рядом стоит глаз, и пара чисел читается сразу.
+          -->
           <span
-            class="min-w-0 flex-1 truncate role-caption text-[var(--muted-foreground)]"
+            class="min-w-0 flex-1 text-right role-caption tabular-nums text-[var(--muted-foreground)]"
             data-testid="properties-annotations-status"
+            title={snapshot.annotationsDone
+              ? t('app.properties.annotations.counter', {
+                  shown: shownAnnotations.size,
+                  total: snapshot.annotations.length,
+                })
+              : undefined}
           >
             {#if snapshot.annotationsDone}
-              {shownAnnotations.size > 0
-                ? t('app.properties.annotations.shown', { count: shownAnnotations.size })
-                : t('app.properties.annotations.found', { count: snapshot.annotations.length })}
+              {shownAnnotations.size}/{snapshot.annotations.length}
             {:else if annotating}
               {t('app.properties.annotations.progress', {
                 processed: snapshot.annotationsProcessed,
@@ -647,42 +679,20 @@
               {t('app.properties.annotations.ready')}
             {/if}
           </span>
-          {#if annotating}
-            <IconButton
-              action="refresh"
-              title={t('app.properties.annotations.stop')}
-              ariaLabel={t('app.properties.annotations.stop')}
-              onclick={() => onStopAnnotations?.()}
-            />
-          {:else if snapshot.annotationsDone}
-            <IconButton
-              action="refresh"
-              title={t('app.properties.annotations.rescan')}
-              ariaLabel={t('app.properties.annotations.rescan')}
-              onclick={() => onAnalyzeAnnotations?.()}
-            />
-          {/if}
           <Button
             variant="ghost"
             size="icon"
-            title={t('app.properties.annotations.showAll')}
-            ariaLabel={t('app.properties.annotations.showAll')}
-            disabled={annotations.length === 0 || shownAnnotations.size === annotations.length}
-            testId="properties-annotations-show-all"
-            onclick={showAllAnnotations}
+            title={shownAnnotations.size > 0
+              ? t('app.properties.annotations.hideAll')
+              : t('app.properties.annotations.showAll')}
+            ariaLabel={shownAnnotations.size > 0
+              ? t('app.properties.annotations.hideAll')
+              : t('app.properties.annotations.showAll')}
+            disabled={annotations.length === 0}
+            testId="properties-annotations-visibility"
+            onclick={shownAnnotations.size > 0 ? hideAllAnnotations : showAllAnnotations}
           >
-            <Icon name="check" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t('app.properties.annotations.hideAll')}
-            ariaLabel={t('app.properties.annotations.hideAll')}
-            disabled={shownAnnotations.size === 0}
-            testId="properties-annotations-hide-all"
-            onclick={hideAllAnnotations}
-          >
-            <Icon name="hide" />
+            <Icon name={shownAnnotations.size > 0 ? 'hide' : 'show'} />
           </Button>
         </div>
         {#if snapshot.annotationsError}

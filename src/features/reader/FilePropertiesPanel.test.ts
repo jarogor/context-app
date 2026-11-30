@@ -243,8 +243,7 @@ describe('панель свойств файла', () => {
       props: { snapshot, tab: 'annotations', currentPage: 1 },
     });
     expect(screen.getByTestId('properties-annotations-status').textContent).toContain('4');
-    // Остановка — иконочная кнопка с подписью; своего testid у неё нет.
-    expect(screen.getByLabelText('Остановить')).toBeTruthy();
+    expect(screen.getByTestId('properties-annotations-stop')).toBeTruthy();
   });
 
   it('не заказывает повторно страницы, которые не нарисовались', async () => {
