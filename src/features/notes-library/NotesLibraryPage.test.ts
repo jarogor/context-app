@@ -289,7 +289,7 @@ describe('библиотека заметок', () => {
     expect(screen.queryByTestId('notes-library-notes')).toBeNull();
   });
 
-  it('открывает панель выбора и показывает два списка проектов', () => {
+  it('открывает панель выбора и показывает два списка проектов', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/lib/book.epub', name: 'A' })],
@@ -307,9 +307,11 @@ describe('библиотека заметок', () => {
 
     const panel = screen.getByTestId('notes-set-panel');
     expect(within(panel).getByTestId('notes-set-book').textContent).toContain('book.epub');
-    // Где открывалось — первым, затем остальные.
+    // Где открывалось — первым, затем остальные за дополнительным шагом.
     expect(within(panel).getByText('Последнее открытие:')).toBeTruthy();
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain('Второе');
+    expect(within(panel).queryByTestId('notes-set-project-item')).toBeNull();
+    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     const others = within(panel).getAllByTestId('notes-set-project-item');
     expect(others.map((item) => item.textContent?.trim())).toEqual(['Первое', 'Третье']);
     // Форма создания не показывается по умолчанию.
@@ -341,6 +343,7 @@ describe('библиотека заметок', () => {
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-project-item'));
     expect(onOpenSet).toHaveBeenCalledTimes(1);
     expect(onOpenSet.mock.calls[0][1]).toBe('ws-1');
@@ -366,6 +369,7 @@ describe('библиотека заметок', () => {
     await fireEvent.click(await screen.findByText('Показать заметки'));
     await fireEvent.click(screen.getByTestId('notes-item-link'));
     expect(screen.getByTestId('notes-item').getAttribute('data-selected')).toBe('true');
+    await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-project-item'));
     expect(onOpenNote).toHaveBeenCalledTimes(1);
     expect(onOpenNote.mock.calls[0][1].id).toBe('n1');
@@ -405,6 +409,7 @@ describe('библиотека заметок', () => {
       },
     });
     fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.input(screen.getByPlaceholderText('Поиск проекта'), {
       target: { value: 'бета' },
     });

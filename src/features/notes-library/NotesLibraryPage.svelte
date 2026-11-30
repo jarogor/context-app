@@ -104,6 +104,9 @@
   /** Запрос поиска проекта в панели. */
   let projectQuery = $state('');
 
+  /** Раскрыт ли список остальных проектов: он за дополнительным шагом. */
+  let otherProjectsOpen = $state(false);
+
   /** Показана ли форма создания проекта. */
   let creating = $state(false);
 
@@ -236,6 +239,7 @@
     selectedSetId = id;
     selectedNoteId = null;
     projectQuery = '';
+    otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
   }
@@ -247,6 +251,7 @@
     }
     selectedSetId = setId;
     selectedNoteId = note.id;
+    otherProjectsOpen = false;
     creating = false;
   }
 
@@ -259,6 +264,7 @@
   function closePanel() {
     selectedSetId = null;
     selectedNoteId = null;
+    otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
   }
@@ -643,17 +649,35 @@
                   {t('app.notes.library.history')}
                 </h3>
                 <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-                  {#each filteredHistory as item (item.id)}
+                  {#each filteredHistory as item, index (item.id)}
                     <li>
-                      <button
-                        type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
-                        data-testid="notes-set-history-item"
-                        onclick={() => chooseProject(item.id)}
-                      >
-                        <Icon name="project" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
-                        <span class="min-w-0 flex-1 truncate">{item.name}</span>
-                      </button>
+                      {#if index === 0}
+                        <!--
+                          Главное действие панели: набор в основном открывают там,
+                          где его открывали в последний раз. Кнопка основного веса
+                          отличается от остальных мест, которые остаются тихими
+                          строками.
+                        -->
+                        <Button
+                          variant="primary"
+                          class="w-full justify-start text-left"
+                          testId="notes-set-history-item"
+                          onclick={() => chooseProject(item.id)}
+                        >
+                          <Icon name="project" class="h-4 w-4" />
+                          <span class="min-w-0 flex-1 truncate">{item.name}</span>
+                        </Button>
+                      {:else}
+                        <button
+                          type="button"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                          data-testid="notes-set-history-item"
+                          onclick={() => chooseProject(item.id)}
+                        >
+                          <Icon name="project" class="h-4 w-4 shrink-0" />
+                          <span class="min-w-0 flex-1 truncate">{item.name}</span>
+                        </button>
+                      {/if}
                     </li>
                   {/each}
                 </ul>
@@ -662,24 +686,41 @@
 
             {#if filteredOthers.length > 0}
               <section class="flex flex-col gap-2">
-                <h3 class="role-subtitle text-[var(--muted-foreground)]">
+                <!--
+                  Остальные проекты — редкий путь, поэтому они за дополнительным
+                  шагом: раздел свёрнут, пока пользователь его не раскрыл. Место
+                  из истории остаётся основным и не прячется.
+                -->
+                <button
+                  type="button"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-1 py-1 text-left role-subtitle text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  aria-expanded={otherProjectsOpen}
+                  data-testid="notes-set-others-toggle"
+                  onclick={() => (otherProjectsOpen = !otherProjectsOpen)}
+                >
+                  <Icon
+                    name={otherProjectsOpen ? 'chevron-down' : 'chevron-right'}
+                    class="h-3.5 w-3.5 shrink-0"
+                  />
                   {t('app.notes.library.allProjects')}
-                </h3>
-                <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-                  {#each filteredOthers as item (item.id)}
-                    <li>
-                      <button
-                        type="button"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
-                        data-testid="notes-set-project-item"
-                        onclick={() => chooseProject(item.id)}
-                      >
-                        <Icon name="project" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
-                        <span class="min-w-0 flex-1 truncate">{item.name}</span>
-                      </button>
-                    </li>
-                  {/each}
-                </ul>
+                </button>
+                {#if otherProjectsOpen}
+                  <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+                    {#each filteredOthers as item (item.id)}
+                      <li>
+                        <button
+                          type="button"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                          data-testid="notes-set-project-item"
+                          onclick={() => chooseProject(item.id)}
+                        >
+                          <Icon name="project" class="h-4 w-4 shrink-0" />
+                          <span class="min-w-0 flex-1 truncate">{item.name}</span>
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
               </section>
             {/if}
 

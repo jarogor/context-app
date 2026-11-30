@@ -200,6 +200,8 @@ describe('раздел «Заметки» в оболочке', () => {
     // Клик по набору открывает панель выбора проекта, а не открывает книгу молча.
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
+    // Остальные проекты — за дополнительным шагом: раскрываем список.
+    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
@@ -288,6 +290,9 @@ describe('раздел «Заметки» в оболочке', () => {
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain(
       'Исследование',
     );
+    // Остальные проекты — за дополнительным шагом; место из истории видно сразу.
+    expect(within(panel).queryByTestId('notes-set-project-item')).toBeNull();
+    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     expect(within(panel).getByTestId('notes-set-project-item').textContent).toContain('Текущее');
 
     // Выбор проекта из истории: книга уже открыта там, вкладка не дублируется.
@@ -307,6 +312,7 @@ describe('раздел «Заметки» в оболочке', () => {
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
+    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
@@ -344,6 +350,7 @@ describe('раздел «Заметки» в оболочке', () => {
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-project-item'));
 
     // Раздел остаётся открытым и показывает диагностику недоступности.
