@@ -988,3 +988,111 @@ test('клавиши книги DjVu обрабатывает реестр пр�
   await expect(search).toHaveCount(0);
   await expect(content(page).locator('.page canvas').first()).toBeVisible();
 });
+
+/** Основные цвета растра страницы внутри прямоугольника заметки. */
+async function notePixels(page: Page) {
+  return content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const pageEl = document.querySelector('.page') as HTMLElement;
+      const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement;
+      const note = pageEl.querySelector('.overlay .note') as HTMLElement;
+      const pageRect = pageEl.getBoundingClientRect();
+      const noteRect = note.getBoundingClientRect();
+      const ratio = canvas.width / pageRect.width;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        return [];
+      }
+      const data = context.getImageData(
+        Math.round((noteRect.left - pageRect.left) * ratio),
+        Math.round((noteRect.top - pageRect.top) * ratio),
+        Math.max(1, Math.round(noteRect.width * ratio)),
+        Math.max(1, Math.round(noteRect.height * ratio)),
+      ).data;
+      const counts = new Map<string, number>();
+      for (let offset = 0; offset < data.length; offset += 4) {
+        const key = `${data[offset]},${data[offset + 1]},${data[offset + 2]}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([color]) => color);
+    });
+}
+
+/** Цитата по первому слову страницы синим цветом. */
+async function addBlueQuote(page: Page) {
+  await page.getByTestId('project-notes-toggle').click();
+  await content(page)
+    .locator('.page')
+    .first()
+    .locator('.textLayer span')
+    .first()
+    .evaluate((span) => {
+      const document = span.ownerDocument;
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const selection = document.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      span.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    });
+  await page.getByTestId('quote-menu').getByTestId('note-color-blue').click();
+  await expect(page.getByTestId('notes-item')).toHaveCount(1);
+}
+
+test('подсветка заметки DjVu в тёмной теме остаётся цветной', async ({ page }) => {
+  await openDjvu(page);
+  await addBlueQuote(page);
+
+  const light = await notePixels(page);
+  // Заливка — цветом заметки, а не цветом подписи: у синей подпись светлая,
+  // и перевёрнутые цвета дали бы белое пятно вместо выделения.
+  const [r, , b] = light[0].split(',').map(Number);
+  expect(b).toBeGreaterThan(r + 40);
+
+  await page.getByTestId('reader-theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
+
+  // Дефект: подсветка брала перекрашенный растр, бумага и буквы менялись
+  // местами, и выделение проваливалось в цвет подписи.
+  await expect.poll(async () => notePixels(page)).toEqual(light);
+});
+
+test('вспышка заметки DjVu двойная', async ({ page }) => {
+  await openDjvu(page);
+  await addBlueQuote(page);
+
+  // Наблюдатель ставится до клика: иначе первый импульс проходит, пока тест
+  // дотягивается до области книги, и виден только второй.
+  await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const state = { pulses: 0, was: false };
+      (window as unknown as { __pulse?: typeof state }).__pulse = state;
+      const tick = () => {
+        // Мишень ищется каждый кадр: наложения перерисовываются, и прежний узел
+        // к следующему импульсу уже не в документе.
+        const note = document.querySelector('.page .overlay .note') as HTMLElement | null;
+        const on = note?.dataset.flash === 'true';
+        if (on && !state.was) {
+          state.pulses += 1;
+        }
+        state.was = on;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+  await page.getByTestId('notes-item-link').click();
+  await page.waitForTimeout(1200);
+  const pulses = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => (window as unknown as { __pulse?: { pulses: number } }).__pulse?.pulses ?? 0);
+  expect(pulses).toBe(2);
+});

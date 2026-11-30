@@ -343,17 +343,18 @@ test('значок сворачивания стоит на линии знач�
   expect(collapse.top).toBe(neighbour.top);
 
   // Свёрнутое состояние: значок по центру полосы у всех кнопок, включая
-  // сворачивание. Колонка меняет ширину переходом, поэтому место значка
-  // сравнивается после его завершения, а не в первом же кадре.
+  // сворачивание. Колонка меняет ширину переходом, поэтому оба замера берутся
+  // в одном проходе после его завершения, а не по отдельности.
   await page.getByTestId('nav-collapse').click();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
 
   await expect
-    .poll(async () => (await iconPlace('nav-collapse')).left)
-    .toBe((await iconPlace('nav-settings')).left);
-  await expect
-    .poll(async () => (await iconPlace('nav-collapse')).top)
-    .toBe((await iconPlace('nav-settings')).top);
+    .poll(async () => {
+      const collapse = await iconPlace('nav-collapse');
+      const neighbour = await iconPlace('nav-settings');
+      return { left: collapse.left - neighbour.left, top: collapse.top - neighbour.top };
+    })
+    .toEqual({ left: 0, top: 0 });
 });
 
 test('левое меню держит разделы и действия внутри своих границ', async ({ page }) => {

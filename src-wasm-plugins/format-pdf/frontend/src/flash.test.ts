@@ -1,66 +1,80 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FLASH_MS, PULSE_GAP_MS, PULSE_MS, flashNote, flashTwice } from './flash';
+import { flashNote } from './flash';
 
 beforeEach(() => {
+  document.body.replaceChildren();
   vi.useFakeTimers();
 });
 
-describe('двойная вспышка заметки при переходе', () => {
-  it('включает, гасит и снова включает вспышку в том же окне', () => {
-    const states: string[] = [];
-    flashTwice(
-      () => states.push('вкл'),
-      () => states.push('выкл'),
-    );
-
-    // Первый импульс — сразу.
-    expect(states).toEqual(['вкл']);
-    vi.advanceTimersByTime(PULSE_MS);
-    expect(states).toEqual(['вкл', 'выкл']);
-    vi.advanceTimersByTime(PULSE_GAP_MS);
-    // Второй импульс: мигание дважды, а не единожды.
-    expect(states).toEqual(['вкл', 'выкл', 'вкл']);
-    vi.advanceTimersByTime(PULSE_MS);
-    expect(states).toEqual(['вкл', 'выкл', 'вкл', 'выкл']);
-  });
-
-  it('укладывает оба импульса в прежние 300 мс', () => {
-    // Раньше вспышка длилась 300 мс и гасила заметку один раз.
-    expect(FLASH_MS).toBeLessThanOrEqual(300);
-  });
-
-  it('даёт фигуре рамку области на всё время вспышки', () => {
-    const shape = document.createElement('div');
-    const framed: boolean[] = [];
-    flashNote(
-      [],
-      [shape],
-      () => undefined,
-      () => undefined,
-      () => framed.push(true),
-      () => framed.push(false),
-    );
-
-    expect(framed).toEqual([true]);
-    vi.advanceTimersByTime(FLASH_MS);
-    // Рамка снимается вместе со второй вспышкой, а не остаётся навсегда.
-    expect(framed).toEqual([true, false]);
-  });
-
-  it('не рисует рамку подсветке цитаты', () => {
+describe('вспышка заметки в PDF', () => {
+  it('мигает дважды и снимает вспышку с подсветки цитаты', () => {
     const mark = document.createElement('div');
-    const framed: boolean[] = [];
-    flashNote(
-      [mark],
-      [],
-      () => undefined,
-      () => undefined,
-      () => framed.push(true),
-      () => framed.push(false),
-    );
+    mark.className = 'note';
+    mark.dataset.noteId = 'n1';
+    document.body.append(mark);
 
-    vi.advanceTimersByTime(FLASH_MS);
-    expect(framed).toEqual([]);
+    flashNote('n1');
+    expect(mark.dataset.flash).toBe('true');
+    vi.advanceTimersByTime(1000);
+    // Два импульса закончились: вспышка снята, остаток не висит.
+    expect(mark.dataset.flash).toBeUndefined();
+  });
+
+  it('идёт дольше прежних 300 мс: одного кадра не хватает, чтобы заметить', () => {
+    const mark = document.createElement('div');
+    mark.className = 'note';
+    mark.dataset.noteId = 'n1';
+    document.body.append(mark);
+
+    flashNote('n1');
+    vi.advanceTimersByTime(250);
+    // В прежней вспышке к этому моменту всё уже погасло: импульс длился 300 мс
+    // целиком, а здесь столько длится только первый из двух.
+    expect(mark.dataset.flash).toBe('true');
+  });
+
+  it('ставит фигуре рамку области и держит её всю вспышку', () => {
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    shape.setAttribute('class', 'note-shape');
+    (shape as unknown as HTMLElement).dataset.noteId = 'n2';
+    document.body.append(shape);
+
+    flashNote('n2');
+    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBe('true');
+    vi.advanceTimersByTime(320);
+    // Рамка не гаснет вместе с первым импульсом.
+    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBe('true');
+    vi.advanceTimersByTime(1000);
+    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBeUndefined();
+  });
+
+  it('включает второй импульс на элементе, перерисованном после первого', () => {
+    const first = document.createElement('div');
+    first.className = 'note';
+    first.dataset.noteId = 'n3';
+    document.body.append(first);
+
+    flashNote('n3');
+    // Наложения перерисовываются: прежний узел заменён новым.
+    const second = document.createElement('div');
+    second.className = 'note';
+    second.dataset.noteId = 'n3';
+    first.replaceWith(second);
+
+    vi.advanceTimersByTime(400);
+    // Второй импульс снова зажёг заметку — уже на новом узле.
+    expect(second.dataset.flash).toBe('true');
+  });
+
+  it('повторяет вспышку, пока заметка не нарисована', () => {
+    flashNote('late');
+    const mark = document.createElement('div');
+    mark.className = 'note';
+    mark.dataset.noteId = 'late';
+    document.body.append(mark);
+
+    vi.advanceTimersByTime(60);
+    expect(mark.dataset.flash).toBe('true');
   });
 });

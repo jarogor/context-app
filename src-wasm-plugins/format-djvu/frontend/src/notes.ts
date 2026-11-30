@@ -17,6 +17,7 @@ import { tileLineRects } from './lines';
 import { TEXT_LAYER_CLASS } from './dom';
 import { state, type RenderedEntry } from './state';
 import { highlightPair, parseCssColor, parseTone } from './theme';
+import { isFlashing, isFraming } from './flash';
 import type { NoteAnchor, Rect, Rgb, ViewerNote } from './types';
 
 /** Разбор якоря заметки; повреждённая строка даёт null. */
@@ -316,8 +317,12 @@ function paintHighlights(
       // остаётся читаемым: у синего подпись светлая, у жёлтого и красного —
       // тёмная, как в лейблах.
       const pair = highlightPair(note.color);
-      const source = entry.base();
-      paintDuotone(context, source, x, y, width, height, pair.fill, pair.ink);
+      // Источник — светлый растр, как было до перекраски страницы: пара
+      // «заливка и подпись» считает бумагу светлой. На перекрашенном растре
+      // бумага и буквы меняются местами, и выделение проваливалось в цвет
+      // подписи (в палитрах со светлой подписью — в белую заливку), а текст
+      // красился заливкой.
+      paintDuotone(context, entry.light, x, y, width, height, pair.fill, pair.ink);
     }
   }
   context.globalCompositeOperation = 'source-over';
@@ -440,6 +445,11 @@ function drawTextCard(overlay: Element, note: ViewerNote, anchor: NoteAnchor): v
   element.style.background = pair.fill;
   element.style.color = pair.ink;
   element.textContent = note.text || '';
+  // Наложения перерисовываются, и вспышка ставится на новый узел: иначе второй
+  // импульс мигал бы в отсоединённом элементе.
+  if (isFlashing(note.id)) {
+    element.dataset.flash = 'true';
+  }
   overlay.appendChild(element);
 }
 
@@ -479,6 +489,12 @@ function drawShape(
   const hit = shapeHitElement(shape, geometry);
   hit.setAttribute('class', 'note-shape-hit');
   svg.appendChild(hit);
+  if (isFlashing(note.id)) {
+    (svg as unknown as HTMLElement).dataset.flash = 'true';
+  }
+  if (isFraming(note.id)) {
+    (svg as unknown as HTMLElement).dataset.flashFrame = 'true';
+  }
   overlay.appendChild(svg);
 }
 
@@ -594,6 +610,9 @@ export function drawNotes(
         element.style.top = rect.y * 100 + '%';
         element.style.width = rect.width * 100 + '%';
         element.style.height = rect.height * 100 + '%';
+        if (isFlashing(note.id)) {
+          element.dataset.flash = 'true';
+        }
         overlay.appendChild(element);
       }
     }

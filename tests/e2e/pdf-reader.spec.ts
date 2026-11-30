@@ -2756,3 +2756,116 @@ test('Ctrl+F в страничной книге открывает общую п
   await page.keyboard.press('Escape');
   await expect(search).toHaveCount(0);
 });
+
+/** Основные цвета растра страницы внутри прямоугольника заметки. */
+async function notePixels(page: Page) {
+  return content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const pageEl = document.querySelector('.page') as HTMLElement;
+      const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement;
+      const note = pageEl.querySelector('.note') as HTMLElement;
+      const pageRect = pageEl.getBoundingClientRect();
+      const noteRect = note.getBoundingClientRect();
+      const ratio = canvas.width / pageRect.width;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        return [];
+      }
+      const data = context.getImageData(
+        Math.round((noteRect.left - pageRect.left) * ratio),
+        Math.round((noteRect.top - pageRect.top) * ratio),
+        Math.max(1, Math.round(noteRect.width * ratio)),
+        Math.max(1, Math.round(noteRect.height * ratio)),
+      ).data;
+      const counts = new Map<string, number>();
+      for (let offset = 0; offset < data.length; offset += 4) {
+        const key = `${data[offset]},${data[offset + 1]},${data[offset + 2]}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([color]) => color);
+    });
+}
+
+test('подсветка заметки в тёмной теме остаётся цветной, а не красит буквы', async ({ page }) => {
+  await openPdf(page, 3);
+  await page.getByTestId('project-notes-toggle').click();
+  await content(page)
+    .locator('.page')
+    .first()
+    .locator('.textLayer')
+    .evaluate((layer) => {
+      const span = Array.from(layer.querySelectorAll('span')).find((s) => s.firstChild);
+      if (!span) {
+        return;
+      }
+      const document = layer.ownerDocument;
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const selection = document.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      span.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    });
+  // Синяя: у неё светлая подпись, и перевёрнутые цвета дают белое пятно.
+  await page.getByTestId('quote-menu').getByTestId('note-color-blue').click();
+
+  const light = await notePixels(page);
+  expect(light).toEqual(['16,109,197', '247,243,236']);
+
+  await page.getByTestId('reader-theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
+
+  // Та же пара цветов: заливка цветом заметки, текст — цветом подписи.
+  // Дефект: подсветка брала перекрашенный растр, бумага и буквы менялись
+  // местами, и выделение проваливалось в цвет подписи (белое пятно).
+  await expect.poll(async () => notePixels(page)).toEqual(light);
+});
+
+test('вспышка заметки двойная и дольше прежних 300 мс', async ({ page }) => {
+  await openPdf(page, 3);
+  await page.getByTestId('project-notes-toggle').click();
+  await selectTextOnPage(page, 1);
+
+  await page.getByTestId('notes-item-link').click();
+  const pulses = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(async () => {
+      const note = document.querySelector('.page .note') as HTMLElement | null;
+      if (!note) {
+        return { pulses: 0, duration: 0 };
+      }
+      let pulses = 0;
+      let was = false;
+      let first = 0;
+      let last = 0;
+      const start = performance.now();
+      while (performance.now() - start < 2500) {
+        const on = note.dataset.flash === 'true';
+        if (on && !was) {
+          pulses += 1;
+          if (first === 0) {
+            first = performance.now();
+          }
+        }
+        if (on) {
+          last = performance.now();
+        }
+        was = on;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return { pulses, duration: last - first };
+    });
+  // Мигание двойное: одиночное гашение на пёстрой странице почти незаметно.
+  expect(pulses.pulses).toBe(2);
+  // И дольше прежнего окна в 300 мс, иначе взгляд не успевает. Точная
+  // длительность задана в общем компоненте (`PULSE_MS`), а здесь проверяется,
+  // что оба импульса видны в живом окне и вспышка не укладывается в прежние
+  // 300 мс.
+  expect(pulses.duration).toBeGreaterThan(300);
+});

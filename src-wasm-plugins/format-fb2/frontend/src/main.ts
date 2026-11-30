@@ -43,7 +43,8 @@ import {
 } from './search-mark';
 import { searchBook, type SearchHit } from './search';
 import { setViewerLocale, viewerText } from './locale';
-import { NOTE_CLASS, FLASH_CLASS, FOOTNOTE_FLASH_CLASS } from './document';
+import { NOTE_CLASS, FOOTNOTE_FLASH_CLASS } from './document';
+import { flashNote } from './flash';
 import { decodeText, parseIncoming, post, type ViewerBinding, type ViewerNote, type ViewerTool } from './protocol';
 
 /** Состояние чтения плагина. */
@@ -251,18 +252,9 @@ function gotoAnchor(note: ViewerNote): void {
   } else if (anchor && anchor.percent > 0) {
     gotoPercent(anchor.percent);
   }
-  for (const mark of Array.from(
-    bookDocument().querySelectorAll(`mark.${NOTE_CLASS}[data-note-id="${note.id}"]`),
-  )) {
-    mark.classList.add(FLASH_CLASS);
-    setTimeout(() => mark.classList.remove(FLASH_CLASS), 300);
-  }
-  for (const overlay of Array.from(
-    bookDocument().querySelectorAll(`.${NOTE_OVERLAY_CLASS}[data-note-id="${note.id}"]`),
-  )) {
-    overlay.classList.add(FLASH_CLASS);
-    setTimeout(() => overlay.classList.remove(FLASH_CLASS), 300);
-  }
+  // Двойная вспышка общим компонентом: заметка в любом формате мигает
+  // одинаково, фигуры получают ещё и рамку области.
+  flashNote(bookDocument, note.id);
 }
 
 /** Переход к главе из панели содержания. */

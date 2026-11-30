@@ -17,6 +17,8 @@ export const CHAPTER_CLASS = 'context-chapter';
 export const NOTE_CLASS = 'context-note';
 /** Класс временной вспышки подсветки при переходе к заметке. */
 export const FLASH_CLASS = 'context-note-flash';
+/** Класс рамки области фигуры на время вспышки. */
+export const SHAPE_FRAME_CLASS = 'context-shape-frame';
 /** Класс временной подсветки маркера сноски при возврате к месту чтения. */
 export const FOOTNOTE_FLASH_CLASS = 'context-footnote-flash';
 /** Класс превью подсветки при правке границ цитаты. */
@@ -140,6 +142,12 @@ const BASE_STYLE = [
   'color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;}',
   `.${SEARCH_CLASS}.${SEARCH_ACTIVE_CLASS}{background:var(--rt-search-active);}`,
   `.context-overlay.${FLASH_CLASS}{opacity:0.4;}`,
+  // Рамка области фигуры: пунктирный контрастный контур поверх бумаги. Фигура
+  // лежит на тексте умножением, поэтому свой цвет у неё слабый; рамка рисуется
+  // в нормальном режиме и видна на любой странице.
+  `.context-overlay.${SHAPE_FRAME_CLASS}{mix-blend-mode:normal;`,
+  'outline:2px dashed var(--rt-link,#1d4ed8);outline-offset:2px;',
+  'border-radius:2px;pointer-events:none;}',
   `.${FOOTNOTE_FLASH_CLASS}{background:#f59e0b;border-radius:2px;}`,
   `.${FOOTNOTE_BACK_CLASS}{font-size:0.85em;margin-left:0.35em;text-decoration:none;`,
   'vertical-align:super;line-height:0;opacity:0.65;}',

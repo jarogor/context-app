@@ -107,8 +107,10 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
+/* Вспышка перехода: цвет один и тот же во всех форматах (`#f59e0b`). Здесь он
+   полупрозрачный: мишень лежит над текстом, и плотная заливка закрыла бы буквы. */
 .overlay .note[data-flash='true'] {
-  background: rgba(245, 158, 11, 0.35) !important;
+  background: rgba(245, 158, 11, 0.45) !important;
 }
 /* Карточка текстовой заметки в долях страницы. */
 .overlay .note-card {

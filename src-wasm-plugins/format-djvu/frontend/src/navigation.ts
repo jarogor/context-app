@@ -16,6 +16,7 @@ import { pageAtOffset } from './list';
 import { showMoveGuide } from './note-ops';
 import { editor } from './editing-state';
 import { state } from './state';
+import { flashNote } from './flash';
 
 /** Страница, находящаяся у верха области чтения. */
 export function pageAtTop(): number {
@@ -129,27 +130,5 @@ export function gotoNote(noteId: string | undefined, attempt = 0): void {
   flashNote(noteId);
 }
 
-/** Вспышка заметки при переходе из списка.
- *
- * Заметка может быть ещё не нарисована: страница при переходе рендерится заново.
- * Тогда вспышка повторяется, пока её элемент не появится, иначе мигала бы сама
- * страница, а не заметка.
- */
-export function flashNote(noteId: string | undefined, attempt = 0): void {
-  if (!noteId) {
-    return;
-  }
-  const elements = document.querySelectorAll(`[data-note-id="${noteId}"]`);
-  if (elements.length === 0) {
-    if (attempt < 40) {
-      setTimeout(() => flashNote(noteId, attempt + 1), 50);
-    }
-    return;
-  }
-  for (const element of elements) {
-    (element as HTMLElement).dataset.flash = 'true';
-    setTimeout(() => {
-      delete (element as HTMLElement).dataset.flash;
-    }, 300);
-  }
-}
+/** Вспышка заметки при переходе из списка. */
+export { flashNote } from './flash';
