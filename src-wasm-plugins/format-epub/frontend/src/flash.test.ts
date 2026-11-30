@@ -15,6 +15,7 @@ describe('вспышка заметки в EPUB', () => {
     document.body.append(mark);
 
     flashNote(() => document, 'n1');
+    // Первый кадр — гашение: подсветка снята, цвет не подменяется.
     expect(mark.classList.contains('context-note-flash')).toBe(true);
     vi.advanceTimersByTime(1500);
     expect(mark.classList.contains('context-note-flash')).toBe(false);
@@ -45,19 +46,18 @@ describe('вспышка заметки в EPUB', () => {
     expect(shape.classList.contains('context-shape-frame')).toBe(false);
   });
 
-  it('включает второй импульс на элементе, перерисованном после первого', () => {
+  it('возвращает заметку в паузе между гашениями', () => {
     const first = document.createElement('mark');
     first.className = 'context-note';
     first.dataset.noteId = 'n3';
     document.body.append(first);
 
     flashNote(() => document, 'n3');
-    const second = document.createElement('mark');
-    second.className = 'context-note';
-    second.dataset.noteId = 'n3';
-    first.replaceWith(second);
-
-    vi.advanceTimersByTime(400);
-    expect(second.classList.contains('context-note-flash')).toBe(true);
+    expect(first.classList.contains('context-note-flash')).toBe(true);
+    vi.advanceTimersByTime(200);
+    // Пауза: заметка снова видна.
+    expect(first.classList.contains('context-note-flash')).toBe(false);
+    vi.advanceTimersByTime(50);
+    expect(first.classList.contains('context-note-flash')).toBe(true);
   });
 });

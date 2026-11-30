@@ -7,74 +7,88 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
-describe('вспышка заметки в PDF', () => {
-  it('мигает дважды и снимает вспышку с подсветки цитаты', () => {
-    const mark = document.createElement('div');
-    mark.className = 'note';
-    mark.dataset.noteId = 'n1';
-    document.body.append(mark);
+/** Подсветка заметки в разметке страницы. */
+function markOf(noteId: string): HTMLElement {
+  const mark = document.createElement('div');
+  mark.className = 'note';
+  mark.dataset.noteId = noteId;
+  document.body.append(mark);
+  return mark;
+}
+
+describe('мигание заметки в PDF', () => {
+  it('гасит и возвращает подсветку дважды, не меняя её цвет', () => {
+    const mark = markOf('n1');
 
     flashNote('n1');
-    expect(mark.dataset.flash).toBe('true');
-    vi.advanceTimersByTime(1000);
-    // Два импульса закончились: вспышка снята, остаток не висит.
-    expect(mark.dataset.flash).toBeUndefined();
+    // Первый кадр — гашение: заметка исчезает, а не перекрашивается.
+    expect(mark.dataset.flashHidden).toBe('true');
+    vi.advanceTimersByTime(2000);
+    // К концу заметка снова видна.
+    expect(mark.dataset.flashHidden).toBeUndefined();
+    // Цвет подсветки не менялся: его и не было — заливка живёт в растре.
+    expect(mark.style.background).toBe('');
   });
 
-  it('идёт дольше прежних 300 мс: одного кадра не хватает, чтобы заметить', () => {
-    const mark = document.createElement('div');
-    mark.className = 'note';
-    mark.dataset.noteId = 'n1';
-    document.body.append(mark);
-
+  it('идёт дольше прежних 300 мс', () => {
+    const mark = markOf('n1');
     flashNote('n1');
-    vi.advanceTimersByTime(250);
-    // В прежней вспышке к этому моменту всё уже погасло: импульс длился 300 мс
-    // целиком, а здесь столько длится только первый из двух.
-    expect(mark.dataset.flash).toBe('true');
+    vi.advanceTimersByTime(300);
+    // В прежнем мигании к этому моменту всё уже закончилось.
+    expect(mark.dataset.flashHidden).toBe('true');
   });
 
-  it('ставит фигуре рамку области и держит её всю вспышку', () => {
+  it('ставит фигуре рамку области по её границам и держит её всё мигание', () => {
+    // Слой фигуры занимает всю страницу, поэтому рамка — отдельный элемент по
+    // области самой фигуры, а не `outline` у слоя.
+    const page = document.createElement('div');
+    page.className = 'page';
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    page.append(overlay);
+    document.body.append(page);
+    Object.defineProperty(page, 'getBoundingClientRect', {
+      value: () => ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200 }),
+    });
     const shape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     shape.setAttribute('class', 'note-shape');
     (shape as unknown as HTMLElement).dataset.noteId = 'n2';
-    document.body.append(shape);
+    const graphic = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    Object.defineProperty(graphic, 'getBoundingClientRect', {
+      value: () => ({ left: 40, top: 20, width: 100, height: 60, right: 140, bottom: 80 }),
+    });
+    shape.append(graphic);
+    overlay.append(shape);
 
     flashNote('n2');
-    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBe('true');
-    vi.advanceTimersByTime(320);
-    // Рамка не гаснет вместе с первым импульсом.
-    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBe('true');
-    vi.advanceTimersByTime(1000);
-    expect((shape as unknown as HTMLElement).dataset.flashFrame).toBeUndefined();
+    const frame = overlay.querySelector('.note-shape-frame') as HTMLElement | null;
+    expect(frame).not.toBeNull();
+    // Рамка стоит по области фигуры, а не по краю страницы.
+    expect(frame?.style.left).toBe('20%');
+    expect(frame?.style.top).toBe('10%');
+    expect(frame?.style.width).toBe('50%');
+    expect(frame?.style.height).toBe('30%');
+    vi.advanceTimersByTime(2000);
+    // Рамка снимается вместе с концом мигания.
+    expect(overlay.querySelector('.note-shape-frame')).toBeNull();
   });
 
-  it('включает второй импульс на элементе, перерисованном после первого', () => {
-    const first = document.createElement('div');
-    first.className = 'note';
-    first.dataset.noteId = 'n3';
-    document.body.append(first);
-
+  it('возвращает заметку в паузе между гашениями', () => {
+    const mark = markOf('n3');
     flashNote('n3');
-    // Наложения перерисовываются: прежний узел заменён новым.
-    const second = document.createElement('div');
-    second.className = 'note';
-    second.dataset.noteId = 'n3';
-    first.replaceWith(second);
-
-    vi.advanceTimersByTime(400);
-    // Второй импульс снова зажёг заметку — уже на новом узле.
-    expect(second.dataset.flash).toBe('true');
+    expect(mark.dataset.flashHidden).toBe('true');
+    vi.advanceTimersByTime(200);
+    // Пауза: заметка снова видна, гашение не держится постоянно.
+    expect(mark.dataset.flashHidden).toBeUndefined();
+    // Второе гашение — после паузы.
+    vi.advanceTimersByTime(50);
+    expect(mark.dataset.flashHidden).toBe('true');
   });
 
-  it('повторяет вспышку, пока заметка не нарисована', () => {
+  it('повторяет мигание, пока заметка не нарисована', () => {
     flashNote('late');
-    const mark = document.createElement('div');
-    mark.className = 'note';
-    mark.dataset.noteId = 'late';
-    document.body.append(mark);
-
+    const mark = markOf('late');
     vi.advanceTimersByTime(60);
-    expect(mark.dataset.flash).toBe('true');
+    expect(mark.dataset.flashHidden).toBe('true');
   });
 });

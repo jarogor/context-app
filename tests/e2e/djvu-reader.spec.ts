@@ -1078,7 +1078,7 @@ test('вспышка заметки DjVu двойная', async ({ page }) => {
         // Мишень ищется каждый кадр: наложения перерисовываются, и прежний узел
         // к следующему импульсу уже не в документе.
         const note = document.querySelector('.page .overlay .note') as HTMLElement | null;
-        const on = note?.dataset.flash === 'true';
+        const on = note?.dataset.flashHidden === 'true';
         if (on && !state.was) {
           state.pulses += 1;
         }

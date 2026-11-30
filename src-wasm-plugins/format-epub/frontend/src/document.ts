@@ -15,7 +15,8 @@ import { SEARCH_ACTIVE_CLASS, SEARCH_CLASS } from './search-mark';
 export const CHAPTER_CLASS = 'context-chapter';
 /** Класс подсветки заметки-цитаты. */
 export const NOTE_CLASS = 'context-note';
-/** Класс временной вспышки подсветки при переходе к заметке. */
+/** Класс гашения подсветки при переходе к заметке: заливка снята, цвет не
+ * подменяется. */
 export const FLASH_CLASS = 'context-note-flash';
 /** Класс временной подсветки маркера сноски при возврате к месту чтения. */
 export const FOOTNOTE_FLASH_CLASS = 'context-footnote-flash';
@@ -136,13 +137,15 @@ const BASE_STYLE = [
   '.context-note-shape[data-color="purple"] rect,',
   '.context-note-shape[data-color="purple"] ellipse{fill:var(--note-mark-purple-fill);}',
   '.context-note-shape[data-color="purple"] line{stroke:var(--note-mark-purple-fill);}',
-  `.${NOTE_CLASS}.${FLASH_CLASS}{background:#f59e0b;}`,
+  // Гашение мигания: заливка подсветки снимается, а цвет заметки остаётся
+  // прежним. Плашка чужого цвета была бы сменой цвета, а не миганием.
+  `.${NOTE_CLASS}.${FLASH_CLASS}{background:transparent;}`,
   `.${NOTE_CLASS}.${SEARCH_ACTIVE_CLASS}{background:var(--rt-search-active);}`,
   `.${SEARCH_CLASS}{border-radius:2px;background:var(--rt-search);`,
   'color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;}',
   `.${SEARCH_CLASS}.${SEARCH_ACTIVE_CLASS}{background:var(--rt-search-active);}`,
   // Вспышка гасит наложение; импульсов два, и каждый гасится и возвращается.
-  `.context-overlay.${FLASH_CLASS}{opacity:0.4;}`,
+  `.context-overlay.${FLASH_CLASS}{visibility:hidden;}`,
   // Рамка области фигуры: пунктирный контрастный контур поверх бумаги. Фигура
   // лежит на тексте умножением, поэтому свой цвет у неё слабый; рамка рисуется
   // в нормальном режиме и видна на любой странице.

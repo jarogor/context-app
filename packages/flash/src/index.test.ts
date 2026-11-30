@@ -6,6 +6,7 @@ import {
   PULSE_MS,
   flashElements,
   flashTwice,
+  isFlashHidden,
   isFlashing,
   isFraming,
 } from './index';
@@ -14,42 +15,34 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
-describe('двойная вспышка заметки при переходе', () => {
-  it('включает, гасит и снова включает вспышку', () => {
+describe('двойное мигание заметки при переходе', () => {
+  it('гасит и возвращает заметку дважды', () => {
     const states: string[] = [];
     flashTwice(
-      () => states.push('вкл'),
-      () => states.push('выкл'),
+      () => states.push('погасла'),
+      () => states.push('видна'),
     );
 
-    expect(states).toEqual(['вкл']);
+    expect(states).toEqual(['погасла']);
     vi.advanceTimersByTime(PULSE_MS);
-    expect(states).toEqual(['вкл', 'выкл']);
+    expect(states).toEqual(['погасла', 'видна']);
     vi.advanceTimersByTime(PULSE_GAP_MS);
-    expect(states).toEqual(['вкл', 'выкл', 'вкл']);
+    expect(states).toEqual(['погасла', 'видна', 'погасла']);
     vi.advanceTimersByTime(PULSE_MS);
-    expect(states).toEqual(['вкл', 'выкл', 'вкл', 'выкл']);
+    expect(states).toEqual(['погасла', 'видна', 'погасла', 'видна']);
   });
 
-  it('делает импульс вдвое длиннее прежней вспышки', () => {
-    // Прежняя вспышка длилась 300 мс одним импульсом и гасла слишком быстро.
-    expect(PULSE_MS).toBeGreaterThanOrEqual(240);
+  it('идёт дольше прежних 300 мс', () => {
+    // Прежнее гашение длилось 300 мс одним импульсом и было почти незаметным.
     expect(FLASH_MS).toBeGreaterThan(500);
   });
 
-  it('ищет элементы заново перед каждым импульсом', () => {
-    // Страничные форматы перерисовывают наложения: прежний узел к второму
-    // импульсу уже не в документе, и мигание в нём невидимо.
-    const document = createDocument();
+  it('показывает заметку в начале и в конце: мигание, а не постоянная плашка', () => {
     const marks = new Set<Element>();
-    const found: Element[][] = [];
-    const element = document.createElement('div');
+    const element = createDocument().createElement('div');
     flashElements(
       'n1',
-      () => {
-        found.push([element]);
-        return [element];
-      },
+      () => [element],
       () => false,
       {
         on: (target) => marks.add(target),
@@ -58,23 +51,20 @@ describe('двойная вспышка заметки при переходе',
         unframe: () => undefined,
       },
     );
-    // Поиск идёт и для вспышки, и для рамки: первый проход зовёт его дважды.
-    expect(found.length).toBeGreaterThanOrEqual(1);
-    const before = found.length;
+    // Первый же кадр — гашение: заметка гаснет, а не перекрашивается.
+    expect(marks.has(element)).toBe(false);
     vi.advanceTimersByTime(PULSE_MS);
-    // Второй импульс ищет заново, а не машет прежним списком.
-    expect(found.length).toBeGreaterThan(before);
-    expect(marks.size).toBe(0);
-    vi.advanceTimersByTime(PULSE_GAP_MS);
+    expect(marks.has(element)).toBe(true);
+    vi.advanceTimersByTime(FLASH_MS);
+    // К концу заметка снова видна.
     expect(marks.has(element)).toBe(true);
   });
 
-  it('сообщает, что заметка мигает: по этому признаку вспышка восстанавливается', () => {
-    const document = createDocument();
-    const mark = document.createElement('div');
+  it('сообщает, что заметка скрыта: по этому признаку гашение восстанавливается', () => {
+    const element = createDocument().createElement('div');
     flashElements(
       'n2',
-      () => [mark],
+      () => [element],
       () => false,
       {
         on: () => undefined,
@@ -83,82 +73,81 @@ describe('двойная вспышка заметки при переходе',
         unframe: () => undefined,
       },
     );
+    expect(isFlashHidden('n2')).toBe(true);
     expect(isFlashing('n2')).toBe(true);
+    vi.advanceTimersByTime(PULSE_MS);
+    // В паузе заметка видна: гашение не переносится на перерисованный узел.
+    expect(isFlashHidden('n2')).toBe(false);
     vi.advanceTimersByTime(FLASH_MS);
-    // Признак снят вместе со вспышкой: на новой отрисовке мигать уже нечему.
     expect(isFlashing('n2')).toBe(false);
   });
 
-  it('снимает признак вспышки в паузе между импульсами', () => {
-    // Иначе перерисованное наложение получало бы вспышку и в паузе, и заметка
-    // не гасла бы вовсе.
-    const document = createDocument();
-    const mark = document.createElement('div');
+  it('держит рамку области фигуры всё время мигания', () => {
+    const shape = createDocument().createElement('div');
+    const events: string[] = [];
     flashElements(
       'n3',
+      () => [shape],
+      () => true,
+      {
+        on: () => events.push('видна'),
+        off: () => events.push('погасла'),
+        frame: () => events.push('рамка'),
+        unframe: () => events.push('без рамки'),
+      },
+    );
+
+    expect(events).toEqual(['рамка', 'погасла']);
+    vi.advanceTimersByTime(FLASH_MS);
+    // Рамка снимается в самом конце, а не вместе с первым гашением.
+    expect(events).toEqual(['рамка', 'погасла', 'видна', 'погасла', 'видна', 'без рамки']);
+    expect(isFraming('n3')).toBe(false);
+  });
+
+  it('не рисует рамку подсветке цитаты', () => {
+    const mark = createDocument().createElement('div');
+    const events: string[] = [];
+    flashElements(
+      'n4',
       () => [mark],
+      () => false,
+      {
+        on: () => events.push('видна'),
+        off: () => events.push('погасла'),
+        frame: () => events.push('рамка'),
+        unframe: () => events.push('без рамки'),
+      },
+    );
+
+    vi.advanceTimersByTime(FLASH_MS);
+    expect(events).toEqual(['погасла', 'видна', 'погасла', 'видна']);
+  });
+
+  it('перерисовывает заметку после каждой смены фазы', () => {
+    // Страничные форматы рисуют подсветку в растре: без перерисовки гашение
+    // осталось бы только в разметке и было бы невидимым.
+    const element = createDocument().createElement('div');
+    const redraws: number[] = [];
+    flashElements(
+      'n5',
+      () => [element],
       () => false,
       {
         on: () => undefined,
         off: () => undefined,
         frame: () => undefined,
         unframe: () => undefined,
+        redraw: () => redraws.push(1),
       },
     );
-    vi.advanceTimersByTime(PULSE_MS);
-    expect(isFlashing('n3')).toBe(false);
-    vi.advanceTimersByTime(PULSE_GAP_MS);
-    expect(isFlashing('n3')).toBe(true);
-    vi.advanceTimersByTime(PULSE_MS);
-    expect(isFlashing('n3')).toBe(false);
-  });
-
-  it('держит рамку области фигуры всё время вспышки', () => {
-    const document = createDocument();
-    const shape = document.createElement('div');
-    const events: string[] = [];
-    flashElements(
-      'n1',
-      () => [shape],
-      () => true,
-      {
-        on: () => events.push('вкл'),
-        off: () => events.push('выкл'),
-        frame: () => events.push('рамка'),
-        unframe: () => events.push('без рамки'),
-      },
-    );
-
-    // Первый проход ставит рамку и вспышку.
-    expect(events).toEqual(['рамка', 'вкл']);
+    expect(redraws).toHaveLength(1);
     vi.advanceTimersByTime(FLASH_MS);
-    // Рамка снимается в самом конце, а не вместе с первым импульсом.
-    expect(events).toEqual(['рамка', 'вкл', 'выкл', 'вкл', 'выкл', 'без рамки']);
-    expect(isFraming('n1')).toBe(false);
-  });
-
-  it('не рисует рамку подсветке цитаты', () => {
-    const document = createDocument();
-    const mark = document.createElement('div');
-    const events: string[] = [];
-    flashElements(
-      'n1',
-      () => [mark],
-      () => false,
-      {
-        on: () => events.push('вкл'),
-        off: () => events.push('выкл'),
-        frame: () => events.push('рамка'),
-        unframe: () => events.push('без рамки'),
-      },
-    );
-
-    vi.advanceTimersByTime(FLASH_MS);
-    expect(events).toEqual(['вкл', 'выкл', 'вкл', 'выкл']);
+    // Четыре смены фазы: гашение, возврат, гашение, возврат.
+    expect(redraws).toHaveLength(4);
   });
 });
 
-/** Пустой документ для элементов вспышки. */
+/** Пустой документ для элементов мигания. */
 function createDocument(): Document {
   return document.implementation.createHTMLDocument('книга');
 }

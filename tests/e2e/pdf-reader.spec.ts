@@ -2826,46 +2826,318 @@ test('подсветка заметки в тёмной теме остаётс�
   await expect.poll(async () => notePixels(page)).toEqual(light);
 });
 
-test('вспышка заметки двойная и дольше прежних 300 мс', async ({ page }) => {
+test('мигание заметки двойное и заметно дольше 300 мс', async ({ page }) => {
   await openPdf(page, 3);
   await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
 
-  await page.getByTestId('notes-item-link').click();
-  const pulses = await content(page)
+  // Наблюдатель ставится до клика: иначе первое гашение проходит, пока тест
+  // дотягивается до области книги, и виден только второй.
+  await content(page)
     .locator('.page')
     .first()
-    .evaluate(async () => {
-      const note = document.querySelector('.page .note') as HTMLElement | null;
-      if (!note) {
-        return { pulses: 0, duration: 0 };
-      }
-      let pulses = 0;
-      let was = false;
-      let first = 0;
-      let last = 0;
-      const start = performance.now();
-      while (performance.now() - start < 2500) {
-        const on = note.dataset.flash === 'true';
-        if (on && !was) {
-          pulses += 1;
-          if (first === 0) {
-            first = performance.now();
+    .evaluate(() => {
+      const state = { pulses: 0, was: false, first: 0, last: 0 };
+      (window as unknown as { __pulse?: typeof state }).__pulse = state;
+      const tick = () => {
+        // Мишень ищется каждый кадр: наложения перерисовываются, и прежний
+        // узел к следующему гашению уже не в документе.
+        const note = document.querySelector('.page .note') as HTMLElement | null;
+        const on = note?.dataset.flashHidden === 'true';
+        if (on && !state.was) {
+          state.pulses += 1;
+          if (state.first === 0) {
+            state.first = performance.now();
           }
         }
         if (on) {
-          last = performance.now();
+          state.last = performance.now();
         }
-        was = on;
+        state.was = on;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+  await page.getByTestId('notes-item-link').click();
+  await page.waitForTimeout(1500);
+  const pulses = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const state = (
+        window as unknown as { __pulse?: { pulses: number; first: number; last: number } }
+      ).__pulse;
+      return {
+        pulses: state?.pulses ?? 0,
+        duration: (state?.last ?? 0) - (state?.first ?? 0),
+      };
+    });
+  // Гашение двойное: одиночное на пёстрой странице почти незаметно.
+  expect(pulses.pulses).toBe(2);
+  // И дольше прежнего окна в 300 мс, иначе взгляд не успевает.
+  expect(pulses.duration).toBeGreaterThan(300);
+});
+
+test('мигание гасит подсветку в растре, а не красит её', async ({ page }) => {
+  await openPdf(page, 3);
+  await page.getByTestId('project-notes-toggle').click();
+  await selectTextOnPage(page, 1);
+  await expect(page.getByTestId('notes-item')).toHaveCount(1);
+
+  /** Есть ли цвет заметки в растре на месте подсветки. */
+  const hasHighlight = () =>
+    content(page)
+      .locator('.page')
+      .first()
+      .evaluate(() => {
+        const pageEl = document.querySelector('.page') as HTMLElement;
+        const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement;
+        const note = pageEl.querySelector('.note') as HTMLElement;
+        const pageRect = pageEl.getBoundingClientRect();
+        const noteRect = note.getBoundingClientRect();
+        const ratio = canvas.width / pageRect.width;
+        const data = canvas
+          .getContext('2d')!
+          .getImageData(
+            Math.round((noteRect.left - pageRect.left) * ratio),
+            Math.round((noteRect.top - pageRect.top) * ratio),
+            Math.max(1, Math.round(noteRect.width * ratio)),
+            Math.max(1, Math.round(noteRect.height * ratio)),
+          ).data;
+        let colored = 0;
+        for (let offset = 0; offset < data.length; offset += 4) {
+          // Жёлтая заливка: красный и зелёный много выше синего.
+          if (data[offset] > 200 && data[offset + 1] > 160 && data[offset + 2] < 140) {
+            colored += 1;
+          }
+        }
+        return colored;
+      });
+
+  expect(await hasHighlight()).toBeGreaterThan(0);
+
+  // Во время мигания подсветка в растре гаснет, потом возвращается.
+  await page.getByTestId('notes-item-link').click();
+  const seen = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(async () => {
+      const pageEl = document.querySelector('.page') as HTMLElement;
+      const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement;
+      const ratio = canvas.width / pageEl.getBoundingClientRect().width;
+      const samples: number[] = [];
+      const start = performance.now();
+      while (performance.now() - start < 1200) {
+        const note = document.querySelector('.page .note') as HTMLElement | null;
+        if (!note) {
+          samples.push(-1);
+        } else {
+          const pageRect = pageEl.getBoundingClientRect();
+          const noteRect = note.getBoundingClientRect();
+          const data = canvas
+            .getContext('2d')!
+            .getImageData(
+              Math.round((noteRect.left - pageRect.left) * ratio),
+              Math.round((noteRect.top - pageRect.top) * ratio),
+              Math.max(1, Math.round(noteRect.width * ratio)),
+              Math.max(1, Math.round(noteRect.height * ratio)),
+            ).data;
+          let colored = 0;
+          for (let offset = 0; offset < data.length; offset += 4) {
+            if (data[offset] > 200 && data[offset + 1] > 160 && data[offset + 2] < 140) {
+              colored += 1;
+            }
+          }
+          samples.push(colored);
+        }
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
-      return { pulses, duration: last - first };
+      return samples;
     });
-  // Мигание двойное: одиночное гашение на пёстрой странице почти незаметно.
-  expect(pulses.pulses).toBe(2);
-  // И дольше прежнего окна в 300 мс, иначе взгляд не успевает. Точная
-  // длительность задана в общем компоненте (`PULSE_MS`), а здесь проверяется,
-  // что оба импульса видны в живом окне и вспышка не укладывается в прежние
-  // 300 мс.
-  expect(pulses.duration).toBeGreaterThan(300);
+  // В растре заливка действительно исчезала и возвращалась: мигание видно.
+  expect(seen.some((value) => value === 0)).toBe(true);
+  expect(seen.some((value) => value > 0)).toBe(true);
+});
+
+test('мигание текстовой заметки не перерисовывает страницу', async ({ page }) => {
+  await openPdf(page, 3);
+  await page.getByTestId('project-notes-toggle').click();
+  await selectTool(page, 'Текст');
+  await content(page)
+    .locator('.page')
+    .first()
+    .click({ position: { x: 300, y: 260 } });
+  const editor = page.getByTestId('text-card-editor');
+  await editor.getByLabel('Текст заметки').fill('Мысль');
+  await editor.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(page.getByTestId('notes-item')).toHaveCount(1);
+
+  // Карточка живёт в разметке, а не в растре: мигание не должно трогать растр,
+  // иначе страница на миг гасла бы и читалась как подгрузка.
+  await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const pageEl = document.querySelector('.page') as HTMLElement;
+      const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement;
+      const counters = { paints: 0 };
+      (window as unknown as { __paintCounters?: typeof counters }).__paintCounters = counters;
+      const proto = CanvasRenderingContext2D.prototype;
+      const drawImage = proto.drawImage;
+      proto.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+        if (canvas === this.canvas) {
+          counters.paints += 1;
+        }
+        return (drawImage as (...a: unknown[]) => void).apply(this, args);
+      };
+    });
+
+  const paints = () =>
+    content(page)
+      .locator('.page')
+      .first()
+      .evaluate(
+        () =>
+          (window as unknown as { __paintCounters?: { paints: number } }).__paintCounters?.paints ??
+          -1,
+      );
+
+  const before = await paints();
+  await page.getByTestId('notes-item-link').click();
+  await page.waitForTimeout(1200);
+  // Ни одной перерисовки растра за всё мигание.
+  expect(await paints()).toBe(before);
+});
+
+test('мигает только выбранная заметка: соседние подсветки не гаснут', async ({ page }) => {
+  await openPdf(page, 3, true);
+  await page.getByTestId('project-notes-toggle').click();
+
+  // Две цитаты: по первой и второй строке страницы.
+  for (const index of [0, 1]) {
+    await content(page)
+      .locator('.page')
+      .first()
+      .locator('.textLayer')
+      .evaluate((layer, i) => {
+        const spans = Array.from(layer.querySelectorAll('span')).filter((s) => s.firstChild);
+        const span = spans[i];
+        if (!span) {
+          return;
+        }
+        const document = layer.ownerDocument;
+        const range = document.createRange();
+        range.selectNodeContents(span);
+        const selection = document.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        span.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      }, index);
+    await page.getByTestId('quote-menu').getByTestId('note-color-yellow').click();
+  }
+  await expect(page.getByTestId('notes-item')).toHaveCount(2);
+
+  // Наблюдатель ставится до клика: каждый кадр он запоминает, какие заметки
+  // были скрыты гашением. Мишень ищется каждый кадр: наложения перерисовываются.
+  await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => {
+      const hidden = new Map<string, number>();
+      (window as unknown as { __hidden?: typeof hidden }).__hidden = hidden;
+      const tick = () => {
+        for (const note of Array.from(document.querySelectorAll('.page [data-note-id]'))) {
+          const el = note as HTMLElement;
+          const id = el.dataset.noteId ?? '';
+          if (el.dataset.flashHidden === 'true') {
+            hidden.set(id, (hidden.get(id) ?? 0) + 1);
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+
+  const selected =
+    (await content(page)
+      .locator('.page')
+      .first()
+      .evaluate(() => (document.querySelector('.page .note') as HTMLElement).dataset.noteId)) ?? '';
+  await page.getByTestId('notes-item-link').first().click();
+  await page.waitForTimeout(1400);
+  const hidden = await content(page)
+    .locator('.page')
+    .first()
+    .evaluate(() => [
+      ...((window as unknown as { __hidden?: Map<string, number> }).__hidden ?? new Map()),
+    ]);
+  const hiddenOf = (id: string) => hidden.find(([key]) => key === id)?.[1] ?? 0;
+  // Мигающая заметка гасла: её скрывали в разметке.
+  expect(hiddenOf(selected)).toBeGreaterThan(0);
+  // Соседняя — нет: её гашение не включалось ни разу.
+  for (const [id, count] of hidden) {
+    if (id === selected) {
+      continue;
+    }
+    expect(count).toBe(0);
+  }
+});
+
+test('фигура при переходе получает рамку по своей области', async ({ page }) => {
+  await openPdf(page, 3);
+  await page.getByTestId('project-notes-toggle').click();
+  await selectTool(page, 'Фигура');
+  const pageEl = content(page).locator('.page').first();
+  await pageEl.dragTo(pageEl, {
+    sourcePosition: { x: 300, y: 260 },
+    targetPosition: { x: 460, y: 360 },
+  });
+  await expect(page.getByTestId('notes-item')).toHaveCount(1);
+
+  // Рамка живёт только во время мигания, поэтому её ловит наблюдатель.
+  await pageEl.evaluate(() => {
+    const seen: unknown[] = [];
+    (window as unknown as { __frames?: unknown[] }).__frames = seen;
+    const tick = () => {
+      const frame = document.querySelector('.note-shape-frame') as HTMLElement | null;
+      if (frame) {
+        const box = frame.getBoundingClientRect();
+        const item = {
+          x: Math.round(box.x),
+          y: Math.round(box.y),
+          w: Math.round(box.width),
+          h: Math.round(box.height),
+        };
+        if (!seen.some((value) => JSON.stringify(value) === JSON.stringify(item))) {
+          seen.push(item);
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  await page.getByTestId('notes-item-link').click();
+  await page.waitForTimeout(1400);
+  const result = await pageEl.evaluate(() => {
+    const graphic = document.querySelector(
+      '.note-shape line, .note-shape rect, .note-shape ellipse',
+    );
+    const box = graphic?.getBoundingClientRect();
+    return {
+      frames: (window as unknown as { __frames?: unknown[] }).__frames ?? [],
+      shape: box
+        ? {
+            x: Math.round(box.x),
+            y: Math.round(box.y),
+            w: Math.round(box.width),
+            h: Math.round(box.height),
+          }
+        : null,
+    };
+  });
+  // Рамка совпадает с областью фигуры. Дефект: рамка ставилась на SVG-слой,
+  // который занимает всю страницу, и шла по её краю.
+  expect(result.frames).toContainEqual(result.shape);
 });

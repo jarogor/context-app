@@ -85,10 +85,11 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
-/* Вспышка перехода: цвет один и тот же во всех форматах (`#f59e0b`). Здесь он
-   полупрозрачный: мишень лежит над текстом, и плотная заливка закрыла бы буквы. */
-.overlay .note[data-flash='true'] {
-  background: rgba(245, 158, 11, 0.45) !important;
+/* Гашение мигания: подсветка снимается, а не красится другим цветом. Мишень
+   цитаты прозрачна (заливка нарисована в растре), поэтому здесь она просто
+   исчезает; цвет заметки не меняется. */
+.overlay .note[data-flash-hidden='true'] {
+  visibility: hidden;
 }
 /* Карточка текстовой заметки в долях страницы. */
 .overlay .note-card {
@@ -175,18 +176,21 @@ body {
   left: 50%;
   width: 1px;
 }
-.overlay .note-card[data-flash='true'],
-.overlay .note-shape[data-flash='true'] {
-  opacity: 0.4;
+.overlay .note-card[data-flash-hidden='true'],
+.overlay .note-shape[data-flash-hidden='true'] {
+  visibility: hidden;
 }
-/* Рамка области фигуры на время вспышки при переходе к заметке.
+/* Рамка области фигуры на время мигания при переходе к заметке.
    Фигура лежит на странице умножением, и её собственный цвет на светлой бумаге
    слабый: пунктирный контрастный контур рисуется в нормальном режиме и виден на
-   любой странице. */
-.overlay .note-shape[data-flash-frame='true'] {
-  mix-blend-mode: normal;
-  outline: 2px dashed var(--reader-link, #1d4ed8);
-  outline-offset: 2px;
+   любой странице.
+
+   Рамка — отдельный элемент по области фигуры, а не `outline` у слоя: слой
+   занимает всю страницу, и контур шёл по её краю вместо области фигуры. */
+.overlay .note-shape-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--reader-link, #1d4ed8);
   border-radius: 2px;
   pointer-events: none;
 }

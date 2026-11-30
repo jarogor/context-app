@@ -39,6 +39,8 @@ export const NOTE_HANDLE_CLASS = 'note-handle';
 export const MOVE_GUIDE_CLASS = 'note-move-guide';
 /** Класс рамки предпросмотра фигуры. */
 export const NOTE_PREVIEW_CLASS = 'note-preview';
+/** Класс рамки области фигуры на время мигания. */
+export const SHAPE_FRAME_CLASS = 'note-shape-frame';
 /** Класс слоя черновика правимой цитаты. */
 export const NOTE_RESIZE_DRAFT_CLASS = 'note-resize-draft';
 

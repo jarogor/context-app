@@ -9,6 +9,7 @@ import {
   NOTE_CLASS,
   NOTE_RESIZE_DRAFT_CLASS,
   NOTE_SHAPE_CLASS,
+  SHAPE_FRAME_CLASS,
   overlayOf,
 } from './dom';
 import { editor } from './editing-state';
@@ -17,8 +18,8 @@ import { tileLineRects } from './lines';
 import { TEXT_LAYER_CLASS } from './dom';
 import { state, type RenderedEntry } from './state';
 import { highlightPair, parseCssColor, parseTone } from './theme';
-import { isFlashing, isFraming } from './flash';
-import type { NoteAnchor, Rect, Rgb, ViewerNote } from './types';
+import { isFlashHidden, isFraming } from './flash';
+import type { NoteAnchor, Rect, Rgb, ShapeGeometry, ViewerNote } from './types';
 
 /** Разбор якоря заметки; повреждённая строка даёт null. */
 export function anchorOf(note: ViewerNote | null | undefined): NoteAnchor | null {
@@ -80,7 +81,7 @@ export interface BandsChange {
 }
 
 /** Объединение полос в один прямоугольник, в долях страницы. */
-function unionOf(bands: Rect[]): Rect {
+export function unionOf(bands: Rect[]): Rect {
   let x = Number.POSITIVE_INFINITY;
   let y = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;
@@ -303,6 +304,11 @@ function paintHighlights(
     if (!anchor || (note.type || 'quote') !== 'quote' || anchor.page !== index) {
       continue;
     }
+    // Гашение мигания: подсветка снимается в растре, а цвет заметки остаётся
+    // прежним. Плашка другого цвета здесь была бы сменой цвета, а не миганием.
+    if (isFlashHidden(note.id)) {
+      continue;
+    }
     if (editor.resizeDrag && editor.resizeDrag.note.id === note.id) {
       continue;
     }
@@ -408,8 +414,7 @@ function paintSelectionTint(
   const span = paperLuminance - inkLuminance;
   const scale = Math.abs(span) > 1 ? 1 / span : 0;
   for (let offset = 0; offset < data.length; offset += 4) {
-    const luminance =
-      0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
+    const luminance = 0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
     // 1 — бумага, 0 — чернила.
     const paper = Math.max(0, Math.min(1, (luminance - inkLuminance) * scale));
     if (paper <= 0) {
@@ -447,18 +452,34 @@ function drawTextCard(overlay: Element, note: ViewerNote, anchor: NoteAnchor): v
   element.textContent = note.text || '';
   // Наложения перерисовываются, и вспышка ставится на новый узел: иначе второй
   // импульс мигал бы в отсоединённом элементе.
-  if (isFlashing(note.id)) {
-    element.dataset.flash = 'true';
+  if (isFlashHidden(note.id)) {
+    element.dataset.flashHidden = 'true';
   }
   overlay.appendChild(element);
 }
 
+/** Рамка области фигуры на время мигания: пунктирный контур по её границам.
+ *
+ * Отдельный элемент, а не `outline` у SVG-слоя: слой занимает всю страницу, и
+ * контур шёл бы по её краю, а не вокруг фигуры.
+ */
+function shapeFrame(noteId: string, geometry: ShapeGeometry): HTMLElement {
+  const left = Math.min(geometry.x1, geometry.x2);
+  const top = Math.min(geometry.y1, geometry.y2);
+  const width = Math.abs(geometry.x2 - geometry.x1);
+  const height = Math.abs(geometry.y2 - geometry.y1);
+  const frame = document.createElement('div');
+  frame.className = SHAPE_FRAME_CLASS;
+  frame.dataset.noteId = noteId;
+  frame.style.left = left * 100 + '%';
+  frame.style.top = top * 100 + '%';
+  frame.style.width = width * 100 + '%';
+  frame.style.height = height * 100 + '%';
+  return frame;
+}
+
 /** Наложение фигуры по её виду и геометрии на странице. */
-function drawShape(
-  overlay: Element,
-  note: ViewerNote,
-  geometryValue: string | undefined,
-): void {
+function drawShape(overlay: Element, note: ViewerNote, geometryValue: string | undefined): void {
   const geometry = parseGeometry(geometryValue ?? note.geometry);
   if (!geometry) {
     return;
@@ -489,13 +510,13 @@ function drawShape(
   const hit = shapeHitElement(shape, geometry);
   hit.setAttribute('class', 'note-shape-hit');
   svg.appendChild(hit);
-  if (isFlashing(note.id)) {
-    (svg as unknown as HTMLElement).dataset.flash = 'true';
-  }
-  if (isFraming(note.id)) {
-    (svg as unknown as HTMLElement).dataset.flashFrame = 'true';
+  if (isFlashHidden(note.id)) {
+    (svg as unknown as HTMLElement).dataset.flashHidden = 'true';
   }
   overlay.appendChild(svg);
+  if (isFraming(note.id)) {
+    overlay.appendChild(shapeFrame(note.id, geometry));
+  }
 }
 
 /** Подпись уже нарисованного растра по странице.
@@ -512,10 +533,7 @@ function highlightSignature(pageEl: HTMLElement, notes: ViewerNote[]): string {
   const index = Number(pageEl.dataset.page);
   // Полосы живого выделения тоже рисуются в растре: их изменение — причина
   // перерисовать кадр, иначе выделение не появлялось бы до прокрутки.
-  const parts: string[] = [
-    String(state.readerTheme),
-    JSON.stringify(selectionBandsOf(pageEl)),
-  ];
+  const parts: string[] = [String(state.readerTheme), JSON.stringify(selectionBandsOf(pageEl))];
   for (const note of notes) {
     if ((note.type || 'quote') !== 'quote') {
       continue;
@@ -528,9 +546,46 @@ function highlightSignature(pageEl: HTMLElement, notes: ViewerNote[]): string {
     if (!anchor || anchor.page !== index) {
       continue;
     }
-    parts.push(`${note.id}:${note.color ?? ''}:${JSON.stringify(anchor.rects || [])}`);
+    // Скрытость — часть подписи: без неё перерисовка на фазе гашения не
+    // применилась бы, и подсветка осталась бы на месте.
+    parts.push(
+      `${note.id}:${note.color ?? ''}:${isFlashHidden(note.id) ? 'hidden' : 'shown'}:${JSON.stringify(anchor.rects || [])}`,
+    );
   }
   return parts.join('|');
+}
+
+/** Перерисовка растра одной цитаты: мигание не трогает соседние заметки.
+ *
+ * Полная перерисовка (`drawNotes`) снимает и создаёт заново наложения ВСЕЙ
+ * страницы, и на кадр соседние заметки пропадают — они «моргают» вместе с
+ * мигающей. Здесь перерисовывается только участок одной цитаты и рисуется только
+ * она; разметка прочих заметок не меняется вовсе.
+ */
+export function repaintQuote(pageEl: HTMLElement, note: ViewerNote, visible: boolean): void {
+  const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement | null;
+  const entry = state.rendered.get(pageEl);
+  if (!canvas || !entry) {
+    return;
+  }
+  const anchor = anchorOf(note);
+  const rects = anchor?.rects ?? [];
+  if (rects.length === 0) {
+    return;
+  }
+  // При гашении участок восстанавливается из чистого растра, и сама заметка не
+  // рисуется: подсветка исчезает. Вместе с ней рисуются прочие заметки страницы:
+  // иначе восстановление участка стёрло бы соседнюю подсветку, попавшую в тот
+  // же прямоугольник.
+  const page = Number(pageEl.dataset.page);
+  const others = state.notes.filter(
+    (item) =>
+      item.id !== note.id &&
+      !isFlashHidden(item.id) &&
+      (item.type || 'quote') === 'quote' &&
+      anchorOf(item)?.page === page,
+  );
+  paintHighlights(canvas, entry, pageEl, visible ? [note, ...others] : others, unionOf(rects));
 }
 
 /** Подсветка заметок и наложения карточек и фигур на странице.
@@ -610,8 +665,8 @@ export function drawNotes(
         element.style.top = rect.y * 100 + '%';
         element.style.width = rect.width * 100 + '%';
         element.style.height = rect.height * 100 + '%';
-        if (isFlashing(note.id)) {
-          element.dataset.flash = 'true';
+        if (isFlashHidden(note.id)) {
+          element.dataset.flashHidden = 'true';
         }
         overlay.appendChild(element);
       }
@@ -625,12 +680,7 @@ export function drawNotes(
  * а буквы остаются читаемыми. В растр черновик не пишется — там подсветка
  * появится по отпусканию, когда правка закончится.
  */
-function drawResizeDraft(
-  overlay: Element,
-  note: ViewerNote,
-  rects: Rect[],
-  pitch: number,
-): void {
+function drawResizeDraft(overlay: Element, note: ViewerNote, rects: Rect[], pitch: number): void {
   const pair = highlightPair(note.color);
   const layer = document.createElement('div');
   layer.className = NOTE_RESIZE_DRAFT_CLASS;

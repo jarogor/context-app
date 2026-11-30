@@ -11,7 +11,7 @@ import { NOTE_OVERLAY_CLASS, NOTE_SHAPE_CLASS } from './overlay';
 type DocumentGetter = () => Document;
 
 /**
- * Вспышка заметки: два импульса.
+ * Мигание заметки: два гашения.
  *
  * Фигуры получают ещё и рамку области: жёлтая линия на белой бумаге видна плохо,
  * и мигание её не спасает — нужен контрастный контур области.
@@ -28,9 +28,11 @@ export function flashNote(doc: DocumentGetter, noteId: string): void {
     Array.from(doc().querySelectorAll(`[data-note-id="${noteId}"]`)).filter(
       (element) => !element.classList.contains(NOTE_SHAPE_CLASS),
     );
+  // «Показать» — снять гашение, «скрыть» — надеть его. Класс гашения только
+  // снимает заливку подсветки: цвет заметки остаётся прежним.
   const marks: FlashMarks = {
-    on: (element) => element.classList.add(FLASH_CLASS),
-    off: (element) => element.classList.remove(FLASH_CLASS),
+    on: (element) => element.classList.remove(FLASH_CLASS),
+    off: (element) => element.classList.add(FLASH_CLASS),
     frame: (element) => element.classList.add(SHAPE_FRAME_CLASS),
     unframe: (element) => element.classList.remove(SHAPE_FRAME_CLASS),
   };

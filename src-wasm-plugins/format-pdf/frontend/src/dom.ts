@@ -39,6 +39,8 @@ export const NOTE_HANDLE_CLASS = 'note-handle';
 export const MOVE_GUIDE_CLASS = 'note-move-guide';
 /** Класс рамки предпросмотра фигуры. */
 export const NOTE_PREVIEW_CLASS = 'note-preview';
+/** Класс рамки области фигуры на время мигания. */
+export const SHAPE_FRAME_CLASS = 'note-shape-frame';
 
 /** Наложение заметок страницы. */
 export function overlayOf(pageEl: Element): Element | null {
