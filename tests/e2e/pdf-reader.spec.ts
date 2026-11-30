@@ -2469,24 +2469,54 @@ test('серия нажатий масштаба даёт один перехо�
         css: Math.round(canvas.getBoundingClientRect().width),
       }));
   const before = await density();
+  const frame = content(page);
 
-  const widths: number[] = [];
+  // Считаются сообщения масштаба, которые получает плагин: склейка отправляет
+  // одно, а каждый отдельный шаг — своё. Ни канвасы, ни ширина страницы не
+  // годятся: отрисовки отменяются по эпохе, а наблюдатель размера склеивает
+  // изменения одного кадра.
+  await frame.locator('#viewer').evaluate(() => {
+    const counter = { zooms: 0 };
+    (window as unknown as { __zoomMessages__?: typeof counter }).__zoomMessages__ = counter;
+    window.addEventListener('message', (event: MessageEvent) => {
+      const data = event.data as { type?: string } | null;
+      if (data?.type === 'zoom') {
+        counter.zooms += 1;
+      }
+    });
+  });
+
+  // Серия — с человеческим темпом, но с запасом к пределу склейки
+  // (`ZOOM_MAX_DELAY`): прежние 250 мс между кликами в сумме с накладными
+  // расходами Playwright переваливали за предел, и на медленном раннере
+  // исправная склейка законно распадалась на две серии.
+  const smaller = page.getByRole('button', { name: 'Уменьшить масштаб' });
   for (let index = 0; index < 8; index += 1) {
-    await page.getByRole('button', { name: 'Уменьшить масштаб' }).click();
-    await page.waitForTimeout(250);
+    await smaller.click();
+    await page.waitForTimeout(60);
   }
-  const until = Date.now() + 12000;
-  let last = -1;
-  while (Date.now() < until) {
-    const value = await density();
-    if (value.px !== last) {
-      widths.push(value.px);
-      last = value.px;
-    }
-    await page.waitForTimeout(70);
-  }
-  // Один переход на серию: промежуточные масштабы не отрисовываются.
-  expect(new Set(widths).size, JSON.stringify(widths)).toBe(1);
+
+  // Счётчик перестал расти — сообщения доставлены; в сломанном случае каждая
+  // ступень успевает отправить своё сообщение до этого момента.
+  await expect
+    .poll(
+      async () => {
+        const stable = () =>
+          frame
+            .locator('#viewer')
+            .evaluate(
+              () =>
+                (window as unknown as { __zoomMessages__: { zooms: number } }).__zoomMessages__
+                  .zooms,
+            );
+        const first = await stable();
+        await page.waitForTimeout(400);
+        const second = await stable();
+        return first === second ? first : -1;
+      },
+      { timeout: 20000 },
+    )
+    .toBe(1);
   // Растр после серии той же плотности: масштаб не «прорисован» по шагам.
   const after = await density();
   expect(after.px / after.css).toBeCloseTo(before.px / before.css, 1);
