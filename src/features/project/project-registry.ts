@@ -193,9 +193,7 @@ export function renameProject(
   }
   return {
     ...registry,
-    projects: registry.projects.map((item) =>
-      item.id === id ? { ...item, name: trimmed } : item,
-    ),
+    projects: registry.projects.map((item) => (item.id === id ? { ...item, name: trimmed } : item)),
   };
 }
 

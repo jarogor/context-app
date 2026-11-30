@@ -328,11 +328,7 @@ export function updateTab(
 }
 
 /** Замена книги вкладки с сохранением состояния чтения. */
-export function replaceTabBook(
-  state: ProjectState,
-  tabId: string,
-  book: BookRef,
-): ProjectState {
+export function replaceTabBook(state: ProjectState, tabId: string, book: BookRef): ProjectState {
   return updateTab(state, tabId, {
     path: book.path,
     title: book.title,

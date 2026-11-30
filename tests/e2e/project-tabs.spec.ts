@@ -113,9 +113,7 @@ test('на панели вкладки имя вкладки, а без него
   await expect(active.getByTestId('project-tab-name')).toHaveText('Черновик');
   // Вторая строка набрана мельче первой.
   const [bookSize, nameSize] = await active.evaluate((el) => [
-    Number.parseFloat(
-      getComputedStyle(el.querySelector('[data-testid="project-tab"]')!).fontSize,
-    ),
+    Number.parseFloat(getComputedStyle(el.querySelector('[data-testid="project-tab"]')!).fontSize),
     Number.parseFloat(
       getComputedStyle(el.querySelector('[data-testid="project-tab-name"]')!).fontSize,
     ),

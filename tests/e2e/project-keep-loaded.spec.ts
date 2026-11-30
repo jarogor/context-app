@@ -108,7 +108,7 @@ async function openCurrentProject(page: import('@playwright/test').Page) {
   await expect(tabs).toBeVisible();
 }
 
-/** Добавление книги вкладкой в текущее проект. */
+/** Добавление книги вкладкой в текущий проект. */
 async function addBook(page: import('@playwright/test').Page) {
   await openCurrentProject(page);
   await page.getByRole('button', { name: /Добавить книгу/ }).click();

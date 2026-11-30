@@ -161,5 +161,7 @@ test('на планшете в нижней полосе видны коротк
   // иконки: полоса обязана помещаться по ширине.
   const project = page.getByTestId('section-nav').getByTestId('nav-project');
   await expect(project).toContainText('Проекты');
-  await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText('Библиотеки');
+  await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText(
+    'Библиотеки',
+  );
 });

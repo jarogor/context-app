@@ -542,7 +542,8 @@ describe('панель открытых книг: живой порядок пр
     dismissTopLayer();
   });
 
-  it('по отпусканию фиксирует показанный порядок', async () => {    const base = handlers();
+  it('по отпусканию фиксирует показанный порядок', async () => {
+    const base = handlers();
     render(OpenBooksPanel, {
       props: { ...base, tabs: [tab('t1'), tab('t2'), tab('t3')], activeTabId: 't1' },
     });

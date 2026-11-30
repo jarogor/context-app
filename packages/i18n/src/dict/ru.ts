@@ -142,8 +142,7 @@ export const ru = {
   'app.hotkey.layers': 'Слои',
 
   'app.hotkey.app.section.project.title': 'Проект',
-  'app.hotkey.app.section.project.description':
-    'Переход к проекту, не меняя открытые вкладки',
+  'app.hotkey.app.section.project.description': 'Переход к проекту, не меняя открытые вкладки',
   'app.hotkey.app.section.library.title': 'Библиотека',
   'app.hotkey.app.section.library.description': 'Переход к библиотеке',
   'app.hotkey.app.section.notes.title': 'Заметки',

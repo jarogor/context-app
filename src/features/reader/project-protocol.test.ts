@@ -19,9 +19,7 @@ function message(type: string, value?: unknown, extra: Record<string, unknown> =
 describe('протокол проекта: источник и канал', () => {
   it('принимает сообщение только от области содержимого', () => {
     const source = {} as Window;
-    expect(isProjectMessage({ source, data: message('ready') } as MessageEvent, source)).toBe(
-      true,
-    );
+    expect(isProjectMessage({ source, data: message('ready') } as MessageEvent, source)).toBe(true);
     expect(
       isProjectMessage({ source: {} as Window, data: message('ready') } as MessageEvent, source),
     ).toBe(false);

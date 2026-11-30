@@ -124,10 +124,7 @@ test('левое меню запоминает свёрнутость между
 test('при запуске открыт список проектов', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('projects-page')).toBeVisible();
 });
@@ -142,10 +139,7 @@ test('закрытие настроек возвращает к списку п�
 
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.getByTestId('projects-page')).toBeVisible();
-  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('настройки закрываются клавишей Escape', async ({ page }) => {

@@ -33,7 +33,7 @@ describe('реестр проектов', () => {
     expect(registry.projects[0].name).toBe(defaultProjectName());
   });
 
-  it('переключает текущее проект и игнорирует неизвестное', () => {
+  it('переключает текущий проект и игнорирует неизвестное', () => {
     let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
     registry = addProject(registry, 'Второе', 'ws-2', 2);
 
@@ -53,7 +53,7 @@ describe('реестр проектов', () => {
     expect(unchanged.projects[0].name).toBe('Новое');
   });
 
-  it('при удалении текущего проекта не выбирает соседнее автоматически', () => {
+  it('при удалении текущего проекта не выбирает соседний автоматически', () => {
     let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
     registry = addProject(registry, 'Второе', 'ws-2', 2);
 
@@ -93,7 +93,7 @@ describe('реестр проектов', () => {
     expect(registry).toEqual(emptyRegistry());
   });
 
-  it('возвращает вкладки текущего проекта и сбрасывает текущее при удалении', () => {
+  it('возвращает вкладки текущего проекта и сбрасывает текущий при удалении', () => {
     let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
     registry = updateProjectTabs(registry, 'ws-1', (state) =>
       openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
@@ -191,7 +191,7 @@ describe('реестр проектов', () => {
     expect(tab.color).toBe('blue');
   });
 
-  it('хранит все проекта набора, поднимая свежее в начало', () => {
+  it('хранит все проекты набора, поднимая свежий в начало', () => {
     let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
     registry = addProject(registry, 'Второе', 'ws-2', 2);
     registry = rememberSetProject(registry, 'ns-1', 'ws-1');

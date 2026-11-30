@@ -40,7 +40,7 @@
   } from '@context/ui';
 
   interface Props {
-    /** Текущее проект или null, когда его нет. */
+    /** Текущий проект или null, когда его нет. */
     project: ProjectRecord | null;
     /** Проекты для списка. */
     projects: ProjectRecord[];

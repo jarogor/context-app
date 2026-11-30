@@ -193,9 +193,7 @@ describe('диспетчер клавиатуры', () => {
     expect(ids).toContain('project.notes');
     expect(ids).toContain('reader.search');
     // Описание — физический код, а не символ: раскладка на совпадение не влияет.
-    const project = dispatcher
-      .viewerBindings()
-      .find((item) => item.id === 'app.section.project');
+    const project = dispatcher.viewerBindings().find((item) => item.id === 'app.section.project');
     expect(project).toEqual({
       id: 'app.section.project',
       code: 'Digit1',

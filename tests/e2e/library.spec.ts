@@ -92,7 +92,11 @@ test('возврат раздела стоит в шапке: к списку б
 
     // Страница книги: возврат ведёт к книгам библиотеки, название в шапке
     // называет и библиотеку, и книгу.
-    await page.locator('main').getByRole('button', { name: /Демо-книга/ }).first().click();
+    await page
+      .locator('main')
+      .getByRole('button', { name: /Демо-книга/ })
+      .first()
+      .click();
     await expect(page.getByTestId('book-page')).toBeVisible();
 
     const back = page.getByTestId('library-book-back');
@@ -120,7 +124,9 @@ test('содержимое раздела не прижимается к ниж�
   await page.getByTestId('library-choose').click();
   await page.getByTestId('library-card').waitFor();
   // Ждём, когда колонки отрисуются: до этого прокручивать нечего.
-  await expect(page.getByTestId('libraries-grid').or(page.getByTestId('libraries-view'))).toBeVisible();
+  await expect(
+    page.getByTestId('libraries-grid').or(page.getByTestId('libraries-view')),
+  ).toBeVisible();
 
   // Прокрутка до упора — так же, как это делает пользователь колесом.
   await page.evaluate(() => {

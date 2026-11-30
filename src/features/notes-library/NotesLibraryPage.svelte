@@ -205,7 +205,7 @@
       filteredOthers.length === 0,
   );
 
-  /** Последнее проект набора, если оно ещё существует. */
+  /** Последний проект набора, если он ещё существует. */
   function lastProjectName(set: (typeof view)[number]): string {
     for (const id of projectHistory[set.id] ?? []) {
       const name = projectNames.get(id);

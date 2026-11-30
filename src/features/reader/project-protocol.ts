@@ -200,10 +200,7 @@ export type ViewerMessage =
   | { type: 'file-annotations'; value: FileAnnotationBatch };
 
 /** Проверка источника и канала сообщения области содержимого. */
-export function isProjectMessage(
-  event: MessageEvent,
-  source: Window | null | undefined,
-): boolean {
+export function isProjectMessage(event: MessageEvent, source: Window | null | undefined): boolean {
   if (event.source !== source) {
     return false;
   }

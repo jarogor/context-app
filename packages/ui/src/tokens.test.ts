@@ -34,9 +34,7 @@ describe('токены оформления', () => {
 
     // Переопределения в блоке тёмной темы нет: значение одно, сторона темы
     // подставляется цветом текста.
-    const dark = tokens.match(
-      /:root\[data-theme='dark'\]\s*\{[\s\S]*?--drag-draft-line:/,
-    );
+    const dark = tokens.match(/:root\[data-theme='dark'\]\s*\{[\s\S]*?--drag-draft-line:/);
     expect(dark).toBeNull();
   });
 

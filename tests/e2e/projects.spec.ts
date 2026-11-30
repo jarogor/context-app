@@ -348,9 +348,7 @@ test('список проектов адаптивен к ширине окна'
   await createProject(page, 'Второе');
   await backToList(page);
 
-  await expect(
-    page.getByTestId('projects-page').getByPlaceholder('Поиск проекта'),
-  ).toBeVisible();
+  await expect(page.getByTestId('projects-page').getByPlaceholder('Поиск проекта')).toBeVisible();
   // Создание и поиск стоят в одной полосе: кнопка и поле на одной высоте, а не
   // двумя отдельными рядами.
   const search = await page.getByPlaceholder('Поиск проекта').boundingBox();
@@ -361,9 +359,7 @@ test('список проектов адаптивен к ширине окна'
   // Кнопка стоит слева от поля поиска, как в списке библиотек.
   expect(create!.x).toBeLessThan(search!.x);
   // Счётчик найденного — часть поля поиска, а не отдельный элемент полосы.
-  await expect(
-    page.getByTestId('projects-controls').getByTestId('projects-counter'),
-  ).toBeVisible();
+  await expect(page.getByTestId('projects-controls').getByTestId('projects-counter')).toBeVisible();
 
   const narrow = await page.evaluate(
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
