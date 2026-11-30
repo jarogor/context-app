@@ -173,11 +173,18 @@
         <span class="min-w-0 truncate role-subtitle">{t('app.settings.short')}</span>
       {/if}
     </button>
+    <!--
+      Кнопка сворачивания — клавиша полосы: она идёт от края до края и внизу
+      примыкает к краю меню, поэтому её подложка шире остальных кнопок. Значок
+      при этом стоит на тех местах, что у соседей: слева — на линии их значков,
+      сверху — на общей высоте ряда (`pt-2` против `pb-3` у прежнего вида: при
+      высоте 48 значок съезжал на 13 вместо 9 у соседей).
+    -->
     <Button
       variant="panel"
-      class="h-12 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 px-2 pb-3 [font-family:inherit] pointer-coarse:h-14 {collapsed
-        ? 'justify-center'
-        : 'justify-start'}"
+      class="h-12 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 pt-0 pb-3 [font-family:inherit] pointer-coarse:h-14 {collapsed
+        ? 'justify-center px-2'
+        : 'justify-start pl-4 pr-2'}"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       ariaLabel={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       ariaExpanded={!collapsed}

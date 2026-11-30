@@ -313,6 +313,49 @@ test('меню разделов показывает разделы левого
   await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('значок сворачивания стоит на линии значков соседних кнопок', async ({ page }) => {
+  // Кнопка сворачивания — клавиша полосы: её подложка шире прочих и идёт от
+  // края до края. Значок при этом обязан стоять там же, где у соседей: по
+  // левому краю на их линии, а внутри своей кнопки — на той же высоте. Иначе в
+  // развёрнутом меню он прижимался к краю, а в свёрнутом стоял ниже остальных.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto('/');
+
+  /**
+   * Место значка: общий левый край и отступ от верхнего края своей кнопки.
+   *
+   * Левый край сравнивается по странице: подложка кнопки сворачивания шире
+   * остальных (она идёт от края до края), поэтому отсчёт от её левого края
+   * показал бы разницу там, где значки выровнены.
+   */
+  async function iconPlace(testId: string) {
+    const button = page.getByTestId(testId);
+    const buttonBox = await button.boundingBox();
+    const iconBox = await button.locator('svg').first().boundingBox();
+    expect(buttonBox).not.toBeNull();
+    expect(iconBox).not.toBeNull();
+    return { left: iconBox!.x, top: iconBox!.y - buttonBox!.y };
+  }
+
+  const neighbour = await iconPlace('nav-settings');
+  const collapse = await iconPlace('nav-collapse');
+  expect(collapse.left).toBe(neighbour.left);
+  expect(collapse.top).toBe(neighbour.top);
+
+  // Свёрнутое состояние: значок по центру полосы у всех кнопок, включая
+  // сворачивание. Колонка меняет ширину переходом, поэтому место значка
+  // сравнивается после его завершения, а не в первом же кадре.
+  await page.getByTestId('nav-collapse').click();
+  await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
+
+  await expect
+    .poll(async () => (await iconPlace('nav-collapse')).left)
+    .toBe((await iconPlace('nav-settings')).left);
+  await expect
+    .poll(async () => (await iconPlace('nav-collapse')).top)
+    .toBe((await iconPlace('nav-settings')).top);
+});
+
 test('левое меню держит разделы и действия внутри своих границ', async ({ page }) => {
   // Разделы стоят сверху, служебные действия — внизу меню: колонка не обрезает
   // ни то, ни другое.
