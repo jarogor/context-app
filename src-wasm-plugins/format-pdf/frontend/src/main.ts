@@ -294,7 +294,7 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       stopAnnotations();
       break;
     case 'show-annotations':
-      showAnnotations(message.value.ids ?? []);
+      showAnnotations(message.value.ids ?? [], message.value.annotations ?? []);
       break;
   }
 }

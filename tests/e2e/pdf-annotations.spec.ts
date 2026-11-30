@@ -47,6 +47,13 @@ function bookBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'annotated.pdf')).toString('base64');
 }
 
+/** Книга с пометкой на две строки: quads перекрываются по высоте. */
+function twoLineBookBase64(): string {
+  return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'annotated-two-lines.pdf')).toString(
+    'base64',
+  );
+}
+
 /** Каталог с книгой формата pdf. */
 const PDF_BOOKS = {
   catalog: {
@@ -173,7 +180,7 @@ test('встроенные пометки PDF: в панели есть, на с
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
 });
 
-test('закрытие панели свойств снимает показ встроенной пометки', async ({ page }) => {
+test('показ встроенной пометки переживает переключение панелей', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
   await addBookToProject(page, /Демо-PDF/);
@@ -189,8 +196,113 @@ test('закрытие панели свойств снимает показ в�
   await panel.getByTestId('properties-annotation-toggle').first().check();
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
 
-  // Панель закрыта — пометка снята: без панели её нечем убрать.
+  // Панель закрыта, а пометка осталась на странице: выбор показа не сбрасывается
+  // переключением панелей, снять его можно кнопкой «Скрыть все».
   await toggle.click();
   await expect(panel).toHaveCount(0);
+  await expect(content(page).locator('.file-annotation')).toHaveCount(1);
+});
+
+test('включение пометки не сдвигает список под указателем', async ({ page }) => {
+  await installMock(page, bookBase64());
+  await page.goto('/');
+  await addBookToProject(page, /Демо-PDF/);
+  await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
+
+  await page.getByTestId('project-properties-toggle').click();
+  const panel = page.getByTestId('properties-panel');
+  await panel.getByTestId('properties-tab-annotations').click();
+  await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
+
+  // Полоса действий стоит всегда и не появляется от включения пометки: раньше
+  // она добавляла строку и список под указателем уезжал вниз.
+  const bar = panel.getByTestId('properties-annotations-bar');
+  await expect(bar).toBeVisible();
+  const barBefore = (await bar.boundingBox())!;
+  const listBefore = (await panel.getByTestId('properties-annotations').boundingBox())!;
+  const rowBefore = (await panel.getByTestId('properties-annotation-row').first().boundingBox())!;
+
+  await panel.getByTestId('properties-annotation-toggle').first().check();
+  await page.waitForTimeout(150);
+
+  const barAfter = (await bar.boundingBox())!;
+  const listAfter = (await panel.getByTestId('properties-annotations').boundingBox())!;
+  const rowAfter = (await panel.getByTestId('properties-annotation-row').first().boundingBox())!;
+  expect(Math.round(barBefore.height)).toBe(Math.round(barAfter.height));
+  expect(Math.round(listBefore.y)).toBe(Math.round(listAfter.y));
+  expect(Math.round(rowBefore.y)).toBe(Math.round(rowAfter.y));
+});
+
+test('пометка показывает свой тип меткой над текстом', async ({ page }) => {
+  await installMock(page, bookBase64());
+  await page.goto('/');
+  await addBookToProject(page, /Демо-PDF/);
+  await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
+
+  await page.getByTestId('project-properties-toggle').click();
+  const panel = page.getByTestId('properties-panel');
+  await panel.getByTestId('properties-tab-annotations').click();
+  const rows = panel.getByTestId('properties-annotation-row');
+  await expect(rows).toHaveCount(2, { timeout: 30000 });
+
+  // Тип стоит над текстом и подписан по-русски понятно: «Выделено», а не
+  // «Выделение» отдельной надписью в строке.
+  const first = rows.first();
+  const label = first.getByText('Выделено', { exact: true });
+  await expect(label).toBeVisible();
+  const text = first.getByText('Highlighted text on page one');
+  await expect(text).toBeVisible();
+  // Метка выше текста, а не сбоку от него.
+  const labelBox = (await label.boundingBox())!;
+  const textBox = (await text.boundingBox())!;
+  expect(labelBox.y).toBeLessThan(textBox.y);
+});
+
+test('кнопка «показать все» включает все пометки сразу', async ({ page }) => {
+  await installMock(page, bookBase64());
+  await page.goto('/');
+  await addBookToProject(page, /Демо-PDF/);
+  await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
+
+  await page.getByTestId('project-properties-toggle').click();
+  const panel = page.getByTestId('properties-panel');
+  await panel.getByTestId('properties-tab-annotations').click();
+  await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
+
+  await panel.getByTestId('properties-annotations-show-all').click();
+  // Обе пометки файла на странице: выделение и стикер.
+  await expect(content(page).locator('.file-annotation')).toHaveCount(2);
+
+  // «Скрыть все» по-прежнему снимает показ.
+  await panel.getByTestId('properties-annotations-hide-all').click();
+  await expect(content(page).locator('.file-annotation')).toHaveCount(0);
+});
+
+test('полосы пометки не налезают друг на друга', async ({ page }) => {
+  // Файл с пометкой на две строки: quads перекрываются по высоте строки.
+  await installMock(page, twoLineBookBase64());
+  await page.goto('/');
+  await addBookToProject(page, /Демо-PDF/);
+  await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
+
+  await page.getByTestId('project-properties-toggle').click();
+  const panel = page.getByTestId('properties-panel');
+  await panel.getByTestId('properties-tab-annotations').click();
+  await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(1, { timeout: 30000 });
+  await panel.getByTestId('properties-annotations-show-all').click();
+
+  const boxes = await content(page)
+    .locator('.file-annotation')
+    .evaluateAll((elements) =>
+      elements
+        .map((element) => element.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top)
+        .map((rect) => ({ top: rect.top, bottom: rect.bottom })),
+    );
+  expect(boxes.length).toBeGreaterThanOrEqual(2);
+  for (let index = 1; index < boxes.length; index += 1) {
+    // Следующая полоса начинается не выше низа предыдущей.
+    expect(boxes[index].top).toBeGreaterThanOrEqual(boxes[index - 1].bottom - 1);
+  }
 });

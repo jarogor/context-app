@@ -5,6 +5,7 @@
  * тему и команды. Разбор входящих сообщений живёт здесь и не зависит от
  * остальных модулей: приложение присылает opaque-данные.
  */
+import type { ViewerAnnotation } from './annotations';
 import type { ViewerNote, ViewerTool } from './types';
 import type { BindingsMessage, CommandMessage } from './hotkeys';
 
@@ -168,6 +169,14 @@ export interface ShowAnnotationsMessage {
   value: {
     /** Идентификаторы пометок; пустой список снимает показ. */
     ids?: string[];
+    /**
+     * Сами пометки из панели свойств.
+     *
+     * Панель помнит найденное между запусками и читает из кэша, а модуль
+     * рисования знает только разобранное в этом сеансе: без этих данных показ
+     * после открытия книги с кэшем не рисовался бы.
+     */
+    annotations?: ViewerAnnotation[];
   };
 }
 
@@ -297,11 +306,15 @@ export function parseIncoming(data: unknown): IncomingMessage | null {
     case 'show-annotations': {
       const value = (raw.value && typeof raw.value === 'object' ? raw.value : {}) as {
         ids?: unknown;
+        annotations?: unknown;
       };
       return {
         type: 'show-annotations',
         value: {
           ids: Array.isArray(value.ids) ? value.ids.map(String).filter(Boolean) : [],
+          annotations: Array.isArray(value.annotations)
+            ? (value.annotations as ViewerAnnotation[])
+            : [],
         },
       };
     }

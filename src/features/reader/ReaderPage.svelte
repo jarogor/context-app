@@ -235,7 +235,7 @@
         requestThumbs: (pages: number[], width: number) => void;
         analyzeAnnotations: () => void;
         stopAnnotations: () => void;
-        showAnnotations: (ids: string[]) => void;
+        showAnnotations: (ids: string[], annotations: FileAnnotation[]) => void;
         resetThumbs: () => void;
       }
     | undefined = $state();
@@ -1106,7 +1106,10 @@
       ? [...shownAnnotations.filter((id) => id !== annotation.id), annotation.id]
       : shownAnnotations.filter((id) => id !== annotation.id);
     shownAnnotations = next;
-    projectContent?.showAnnotations(next);
+    // Пометки передаются вместе с показом: список в панели переживает
+    // перезапуск и читается из кэша, а модуль рисования знает только
+    // разобранное в этом сеансе.
+    projectContent?.showAnnotations(next, properties.annotations);
   }
 
   /** Перегенерация превью страниц.
@@ -1130,7 +1133,7 @@
    */
   export function hideAnnotations() {
     shownAnnotations = [];
-    projectContent?.showAnnotations([]);
+    projectContent?.showAnnotations([], []);
   }
 
   /** Приём порции найденных пометок файла. */

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '@context/i18n';
   import { untrack } from 'svelte';
-  import { EmptyState, Icon, Input, SidePanel, Skeleton } from '@context/ui';
+  import { Badge, Button, EmptyState, Icon, IconButton, Input, SidePanel, Skeleton } from '@context/ui';
   import type { FileAnnotation, FileBookmark, FileChapter, FilePropertiesSnapshot, PropertiesTabId } from '../reader/file-properties';
   import { propertyTabs } from '../reader/file-properties';
 
@@ -227,6 +227,29 @@
     }
     shownAnnotations = next;
     onToggleAnnotation?.(annotation, shown);
+  }
+
+  /** Показ всех пометок файла.
+   *
+   * Пометок бывает много, и включать их по одной долго. Показанные остаются
+   * показанными: включаются недостающие, а не заменяется весь набор.
+   */
+  function showAllAnnotations() {
+    const next = new Set(shownAnnotations);
+    const added: FileAnnotation[] = [];
+    for (const annotation of annotations) {
+      if (!next.has(annotation.id)) {
+        next.add(annotation.id);
+        added.push(annotation);
+      }
+    }
+    if (added.length === 0) {
+      return;
+    }
+    shownAnnotations = next;
+    for (const annotation of added) {
+      onToggleAnnotation?.(annotation, true);
+    }
   }
 
   /** Снятие показа всех пометок файла. */
@@ -597,13 +620,24 @@
           {/if}
         </div>
       {:else if activeTab === 'annotations'}
-        <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+        <!--
+          Полоса действий стоит всегда и не меняет высоту: её появление при
+          включении пометки сдвигало список под указателем. Счётчик и действия —
+          в одной строке постоянной высоты; действия — иконками с подсказками,
+          чтобы строка не переносилась на узком окне.
+        -->
+        <div
+          class="flex h-10 flex-none items-center gap-1 px-3"
+          data-testid="properties-annotations-bar"
+        >
           <span
-            class="min-w-0 flex-1 role-caption text-[var(--muted-foreground)]"
+            class="min-w-0 flex-1 truncate role-caption text-[var(--muted-foreground)]"
             data-testid="properties-annotations-status"
           >
             {#if snapshot.annotationsDone}
-              {t('app.properties.annotations.found', { count: snapshot.annotations.length })}
+              {shownAnnotations.size > 0
+                ? t('app.properties.annotations.shown', { count: shownAnnotations.size })
+                : t('app.properties.annotations.found', { count: snapshot.annotations.length })}
             {:else if annotating}
               {t('app.properties.annotations.progress', {
                 processed: snapshot.annotationsProcessed,
@@ -613,98 +647,123 @@
               {t('app.properties.annotations.ready')}
             {/if}
           </span>
-          {#if snapshot.annotationsDone}
-            <button
-              type="button"
-              class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
-              data-testid="properties-annotations-rescan"
-              onclick={() => onAnalyzeAnnotations?.()}
-            >
-              {t('app.properties.annotations.rescan')}
-            </button>
-          {:else if annotating}
-            <button
-              type="button"
-              class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
-              data-testid="properties-annotations-stop"
+          {#if annotating}
+            <IconButton
+              action="refresh"
+              title={t('app.properties.annotations.stop')}
+              ariaLabel={t('app.properties.annotations.stop')}
               onclick={() => onStopAnnotations?.()}
-            >
-              {t('app.properties.annotations.stop')}
-            </button>
+            />
+          {:else if snapshot.annotationsDone}
+            <IconButton
+              action="refresh"
+              title={t('app.properties.annotations.rescan')}
+              ariaLabel={t('app.properties.annotations.rescan')}
+              onclick={() => onAnalyzeAnnotations?.()}
+            />
           {/if}
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('app.properties.annotations.showAll')}
+            ariaLabel={t('app.properties.annotations.showAll')}
+            disabled={annotations.length === 0 || shownAnnotations.size === annotations.length}
+            testId="properties-annotations-show-all"
+            onclick={showAllAnnotations}
+          >
+            <Icon name="check" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('app.properties.annotations.hideAll')}
+            ariaLabel={t('app.properties.annotations.hideAll')}
+            disabled={shownAnnotations.size === 0}
+            testId="properties-annotations-hide-all"
+            onclick={hideAllAnnotations}
+          >
+            <Icon name="hide" />
+          </Button>
         </div>
         {#if snapshot.annotationsError}
           <p class="px-3 py-2 role-caption text-[var(--destructive)]">
             {snapshot.annotationsError}
           </p>
         {/if}
-        {#if shownAnnotations.size > 0}
-          <div class="flex items-center gap-2 px-3 py-2">
-            <span class="role-caption text-[var(--muted-foreground)]"
-              >{t('app.properties.annotations.shown', { count: shownAnnotations.size })}</span
-            >
-            <button
-              type="button"
-              class="ml-auto cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
-              data-testid="properties-annotations-hide-all"
-              onclick={hideAllAnnotations}
-            >
-              {t('app.properties.annotations.hideAll')}
-            </button>
-          </div>
-        {/if}
-        <ul class="m-0 list-none p-1" data-testid="properties-annotations">
+        <ul class="m-0 flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2" data-testid="properties-annotations">
           {#each annotations as annotation (annotation.id)}
+            <!--
+              Пометка — блок: сверху тип лейблом и текст, снизу страница и автор.
+              Галочка стоит вровень с первой строкой и относится ко всему блоку:
+              раньше она была центрирована по всей высоте и висела ниже строки.
+            -->
             <li
-              class="flex items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 transition-colors {shownAnnotations.has(
- annotation.id,
- )
- ? 'bg-[var(--surface-selected)]'
- : 'hover:bg-[var(--surface-hover)]'}"
+              class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
+                annotation.id,
+              )
+                ? 'bg-[var(--surface-selected)]'
+                : 'hover:bg-[var(--surface-hover)]'}"
+              data-testid="properties-annotation-item"
             >
-              <!--
-                Галочка — единственный переключатель показа: по умолчанию она
-                снята, и чужой слой файла на странице не появляется.
-              -->
-              <input
-                type="checkbox"
-                class="size-4 shrink-0 cursor-pointer accent-[var(--primary)]"
-                checked={shownAnnotations.has(annotation.id)}
-                aria-label={t('app.properties.annotations.toggle', {
-                  text: annotation.quote || annotation.comment || annotationKindLabel(annotation.kind),
-                })}
-                data-testid="properties-annotation-toggle"
-                onchange={(event) =>
-                  setAnnotationShown(annotation, event.currentTarget.checked)}
-              />
-              <button
-                type="button"
-                class="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left [font-family:inherit]"
-                title={t('app.properties.annotations.show')}
-                data-testid="properties-annotation-row"
-                onclick={() => showOnlyAnnotation(annotation)}
-              >
-                <span class="flex w-full items-center gap-2">
+              <div class="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  class="mt-[0.1875rem] size-4 shrink-0 cursor-pointer accent-[var(--primary)]"
+                  checked={shownAnnotations.has(annotation.id)}
+                  aria-label={t('app.properties.annotations.toggle', {
+                    text: annotation.quote || annotation.comment || annotationKindLabel(annotation.kind),
+                  })}
+                  data-testid="properties-annotation-toggle"
+                  onchange={(event) =>
+                    setAnnotationShown(annotation, event.currentTarget.checked)}
+                />
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 cursor-pointer flex-col text-left [font-family:inherit]"
+                  title={t('app.properties.annotations.show')}
+                  data-testid="properties-annotation-row"
+                  onclick={() => showOnlyAnnotation(annotation)}
+                >
+                  <!--
+                    Тип пометки — метка над текстом: в одной строке с текстом она
+                    отнимала половину ширины и читалась как кнопка.
+                  -->
+                  <Badge
+                    variant="muted"
+                    class="mb-1 gap-1 py-0 text-[0.6875rem]"
+                    title={annotationKindLabel(annotation.kind)}
+                  >
+                    <span
+                      class="size-1.5 shrink-0 rounded-full"
+                      style="background: {annotation.color || 'transparent'}"
+                      aria-hidden="true"
+                    ></span>
+                    {annotationKindLabel(annotation.kind)}
+                  </Badge>
+                  <!--
+                    Цитата обрезается двумя строками: у пометки бывает выделен
+                    целый абзац или страница, и в списке она вытеснила бы всё
+                    остальное. Полный текст виден по подсказке.
+                  -->
                   <span
-                    class="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style="background: {annotation.color || 'transparent'}"
-                    aria-hidden="true"
-                  ></span>
-                  <span class="min-w-0 flex-1 truncate role-body">
+                    class="line-clamp-2 break-words role-body"
+                    title={annotation.quote || annotation.comment}
+                  >
                     {annotation.quote ||
                       annotation.comment ||
                       annotationKindLabel(annotation.kind)}
                   </span>
-                  <span class="shrink-0 role-caption text-[var(--muted-foreground)]"
-                    >{annotationKindLabel(annotation.kind)}</span
+                  {#if annotation.quote && annotation.comment}
+                    <span
+                      class="line-clamp-2 break-words role-caption text-[var(--muted-foreground)]"
+                      title={annotation.comment}>{annotation.comment}</span
+                    >
+                  {/if}
+                  <span class="mt-0.5 role-caption text-[var(--muted-foreground)]"
+                    >{annotationPlace(annotation)}</span
                   >
-                </span>
-                <span class="role-caption text-[var(--muted-foreground)]"
-                  >{annotationPlace(annotation)}{annotation.comment && annotation.quote
-                    ? ` — ${annotation.comment}`
-                    : ''}</span
-                >
-              </button>
+                </button>
+              </div>
             </li>
           {:else}
             <li class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]">

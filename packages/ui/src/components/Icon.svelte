@@ -61,6 +61,7 @@
     | 'download'
     | 'upload'
     | 'refresh'
+    | 'hide'
     | 'external-link';
 
   /** Иконки, предлагаемые для оформления вкладки проекта.
@@ -245,6 +246,11 @@
   {:else if name === 'monitor'}
     <rect x="2.5" y="4" width="19" height="13" rx="2" />
     <path d="M8 20.5h8" />
+  {:else if name === 'hide'}
+    <path d="M3 3l18 18" />
+    <path d="M10.6 5.1a9.7 9.7 0 0 1 11 6.9 10.4 10.4 0 0 1-2.6 3.8" />
+    <path d="M6.3 6.3A10.4 10.4 0 0 0 2.4 12a9.7 9.7 0 0 0 11 6.9 10.2 10.2 0 0 0 4.3-1.9" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
   {:else if name === 'external-link'}
     <path d="M18 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5.5" />
     <path d="M14 3h7v7M21 3l-9 9" />

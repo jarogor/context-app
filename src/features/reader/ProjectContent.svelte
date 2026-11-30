@@ -14,7 +14,12 @@
   import type { Note, NoteColor, NoteTool, ShapeKind } from '../notes/notes';
   import { DEFAULT_NOTE_TOOL } from '../notes/notes';
   import type { QuoteAnchor } from './reader/anchor';
-  import type { FileAnnotationBatch, FileBookmark, FileChapter } from './file-properties';
+  import type {
+  FileAnnotation,
+  FileAnnotationBatch,
+  FileBookmark,
+  FileChapter,
+} from './file-properties';
   import type { ProjectThumbnail } from './project-protocol';
   import {
     PROJECT_CHANNEL,
@@ -586,12 +591,35 @@
     post({ type: 'thumbs-reset' });
   }
 
-  /** Показ выбранных встроенных пометок на страницах. */
-  export function showAnnotations(ids: string[]) {
+  /** Показ выбранных встроенных пометок на страницах.
+   *
+   * Вместе с идентификаторами передаются сами пометки из панели свойств: она
+   * помнит найденное между запусками и читает из кэша, а модуль рисования знает
+   * только разобранное в этом сеансе.
+   */
+  export function showAnnotations(ids: string[], annotations: FileAnnotation[] = []) {
     if (!ready) {
       return;
     }
-    post({ type: 'show-annotations', value: { ids } });
+    // Значения передаются простыми копиями: состояние Svelte — прокси, и
+    // `postMessage` такой объект не клонирует.
+    const plain = annotations.map((annotation) => ({
+      id: annotation.id,
+      kind: annotation.kind,
+      page: annotation.page,
+      rects: annotation.rects.map((rect) => ({
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      })),
+      quote: annotation.quote,
+      comment: annotation.comment,
+      author: annotation.author,
+      color: annotation.color,
+      modified: annotation.modified,
+    }));
+    post({ type: 'show-annotations', value: { ids: [...ids], annotations: plain } });
   }
 
   /** Команда действия над содержимым книги.

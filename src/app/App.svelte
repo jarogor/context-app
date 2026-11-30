@@ -770,7 +770,6 @@
       }
       if (propertiesPanelOpen) {
         propertiesPanelOpen = false;
-        reader?.hideAnnotations?.();
         reader?.closeBookSearch?.();
       }
       propertiesTab = null;
@@ -794,7 +793,6 @@
     if (propertiesPanelOpen) {
       propertiesPanelOpen = false;
       propertiesTab = null;
-      reader?.hideAnnotations?.();
     }
   }
 
@@ -827,7 +825,6 @@
     }
     if (propertiesPanelOpen) {
       propertiesPanelOpen = false;
-      reader?.hideAnnotations?.();
       reader?.closeBookSearch?.();
     }
     propertiesTab = null;
@@ -855,11 +852,10 @@
         searchPanelOpen = false;
         reader?.closeBookSearch?.();
       }
-    } else {
-      // Закрытие панели снимает показ встроенных пометок активной вкладки:
-      // без панели у них не осталось бы управления.
-      reader?.hideAnnotations?.();
     }
+    // Пометки файла остаются на странице и при закрытии панели: выбор показа
+    // переживает переключение вкладок и панелей, а снять его можно кнопкой
+    // «Скрыть все» в самой панели.
   }
 
   /** Закрытие панели заметок без зависимости от текущего состояния.

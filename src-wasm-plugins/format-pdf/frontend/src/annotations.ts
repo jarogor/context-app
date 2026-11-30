@@ -12,6 +12,7 @@
  */
 import type { PdfDocument, PdfPage } from './engine';
 import { PAGE_CLASS, overlayOf } from './dom';
+import { tileLineRects } from './lines';
 import { post } from './protocol';
 import { state } from './state';
 import type { Rect } from './types';
@@ -411,11 +412,29 @@ export function stopAnnotations(): void {
   stopRequested = true;
 }
 
-/** Показ выбранных пометок на страницах и снятие остальных. */
-export function showAnnotations(ids: string[]): void {
+/**
+ * Показ выбранных пометок на страницах и снятие остальных.
+ *
+ * Пометки могут прийти вместе с запросом: список в панели свойств переживает
+ * перезапуск и читается из кэша, а модуль рисования знает только то, что
+ * разобрал сам. Без присланных данных включение пометки после открытия книги с
+ * кэшем ничего бы не нарисовало — показ появлялся лишь после повторного разбора.
+ *
+ * @param ids Идентификаторы пометок; пустой список снимает показ.
+ * @param annotations Пометки из панели свойств; необязательны.
+ */
+export function showAnnotations(ids: string[], annotations: ViewerAnnotation[] = []): void {
   shown.clear();
   for (const id of ids) {
     shown.add(id);
+  }
+  for (const annotation of annotations) {
+    const page = byPage.get(annotation.page) ?? [];
+    const existing = page.find((item) => item.id === annotation.id);
+    if (existing) {
+      continue;
+    }
+    byPage.set(annotation.page, [...page, annotation]);
   }
   drawVisibleAnnotations();
 }
@@ -442,7 +461,13 @@ export function drawAnnotations(pageEl: HTMLElement): void {
     if (!shown.has(annotation.id)) {
       continue;
     }
-    for (const rect of annotation.rects) {
+    // Полосы пометки приводятся к строкам так же, как у заметок: quads файла
+    // перекрываются по высоте строки, и без этого заливка соседних строк
+    // налезала друг на друга.
+    const rects = isTextLayerAnnotation(annotation.kind)
+      ? tileLineRects(annotation.rects)
+      : annotation.rects;
+    for (const rect of rects) {
       const element = document.createElement('div');
       element.className = FILE_ANNOTATION_CLASS;
       element.dataset.fileAnnotation = 'true';

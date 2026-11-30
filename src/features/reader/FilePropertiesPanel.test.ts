@@ -243,7 +243,8 @@ describe('панель свойств файла', () => {
       props: { snapshot, tab: 'annotations', currentPage: 1 },
     });
     expect(screen.getByTestId('properties-annotations-status').textContent).toContain('4');
-    expect(screen.getByTestId('properties-annotations-stop')).toBeTruthy();
+    // Остановка — иконочная кнопка с подписью; своего testid у неё нет.
+    expect(screen.getByLabelText('Остановить')).toBeTruthy();
   });
 
   it('не заказывает повторно страницы, которые не нарисовались', async () => {
@@ -301,7 +302,8 @@ describe('панель свойств файла', () => {
     });
     const rows = screen.getAllByTestId('properties-annotation-row');
     expect(rows[0].textContent).toContain('подчёркнутое');
-    expect(rows[0].textContent).toContain('Подчёркивание');
+    // Тип пометки — короткая метка «Подчёркнуто», а не «Подчёркивание».
+    expect(rows[0].textContent).toContain('Подчёркнуто');
     expect(noop()).toBeUndefined();
   });
 });
