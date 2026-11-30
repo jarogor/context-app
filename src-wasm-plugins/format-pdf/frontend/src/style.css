@@ -107,11 +107,12 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
-/* Гашение мигания: подсветка снимается, а не красится другим цветом. Мишень
-   цитаты прозрачна (заливка нарисована в растре), поэтому здесь она просто
-   исчезает; цвет заметки не меняется. */
+/* Фаза мигания: заметка притухает, а не исчезает и не красится другим цветом.
+   Полное исчезновение читается как сбой отрисовки; лёгкое притухание — как знак
+   «смотри сюда». Мишень цитаты прозрачна: заливка нарисована в растре, и там она
+   слабеет по силе тона. */
 .overlay .note[data-flash-hidden='true'] {
-  visibility: hidden;
+  opacity: 0.15;
 }
 /* Карточка текстовой заметки в долях страницы. */
 .overlay .note-card {
@@ -200,7 +201,8 @@ body {
 }
 .overlay .note-card[data-flash-hidden='true'],
 .overlay .note-shape[data-flash-hidden='true'] {
-  visibility: hidden;
+  /* Притухание заметное: слабое изменение глаз не ловит на пёстрой странице. */
+  opacity: 0.15;
 }
 /* Рамка области фигуры на время мигания при переходе к заметке.
    Фигура лежит на странице умножением, и её собственный цвет на светлой бумаге
@@ -212,9 +214,20 @@ body {
 .overlay .note-shape-frame {
   position: absolute;
   box-sizing: border-box;
-  border: 2px dashed var(--reader-link, #1d4ed8);
-  border-radius: 2px;
+  border: 1.5px dashed var(--reader-link, #1d4ed8);
+  border-radius: 4px;
   pointer-events: none;
+  /* Рамка появляется мягко: резкое появление спорит с притуханием заметки. */
+  animation: note-shape-frame-in 120ms ease-out;
+}
+
+@keyframes note-shape-frame-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 /* Рамка предпросмотра фигуры во время протяжки. */
 .overlay .note-preview {

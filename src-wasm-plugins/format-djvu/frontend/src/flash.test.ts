@@ -30,12 +30,12 @@ describe('мигание заметки в PDF', () => {
     expect(mark.style.background).toBe('');
   });
 
-  it('идёт дольше прежних 300 мс', () => {
+  it('идёт коротко: подсказка не задерживает взгляд', () => {
     const mark = markOf('n1');
     flashNote('n1');
-    vi.advanceTimersByTime(300);
-    // В прежнем мигании к этому моменту всё уже закончилось.
-    expect(mark.dataset.flashHidden).toBe('true');
+    // Прежнее мигание занимало около 0,8 с; теперь весь цикл короче.
+    vi.advanceTimersByTime(400);
+    expect(mark.dataset.flashHidden).toBeUndefined();
   });
 
   it('ставит фигуре рамку области по её границам и держит её всё мигание', () => {
@@ -77,11 +77,11 @@ describe('мигание заметки в PDF', () => {
     const mark = markOf('n3');
     flashNote('n3');
     expect(mark.dataset.flashHidden).toBe('true');
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(100);
     // Пауза: заметка снова видна, гашение не держится постоянно.
     expect(mark.dataset.flashHidden).toBeUndefined();
     // Второе гашение — после паузы.
-    vi.advanceTimersByTime(50);
+    vi.advanceTimersByTime(30);
     expect(mark.dataset.flashHidden).toBe('true');
   });
 

@@ -38,7 +38,7 @@ describe('рамка области фигуры при переходе к за
     expect(style).toContain('.overlay .note-shape-frame');
     const index = style.indexOf('.overlay .note-shape-frame');
     const rule = style.slice(index, style.indexOf('}', index));
-    expect(rule).toContain('border: 2px dashed');
+    expect(rule).toMatch(/border:\s*[\d.]+px dashed/);
     expect(rule).toContain('position: absolute');
   });
 });

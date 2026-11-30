@@ -304,11 +304,10 @@ function paintHighlights(
     if (!anchor || (note.type || 'quote') !== 'quote' || anchor.page !== index) {
       continue;
     }
-    // Гашение мигания: подсветка снимается в растре, а цвет заметки остаётся
-    // прежним. Плашка другого цвета здесь была бы сменой цвета, а не миганием.
-    if (isFlashHidden(note.id)) {
-      continue;
-    }
+    // Фаза мигания: заметка на миг слабеет, но не пропадает. Полное
+    // исчезновение читается как сбой отрисовки, а притухание — как знак
+    // «смотри сюда», при этом цвет остаётся своим.
+    const dimmed = isFlashHidden(note.id);
     if (editor.resizeDrag && editor.resizeDrag.note.id === note.id) {
       continue;
     }
@@ -328,7 +327,17 @@ function paintHighlights(
       // бумага и буквы меняются местами, и выделение проваливалось в цвет
       // подписи (в палитрах со светлой подписью — в белую заливку), а текст
       // красился заливкой.
-      paintDuotone(context, entry.light, x, y, width, height, pair.fill, pair.ink);
+      paintDuotone(
+        context,
+        entry.light,
+        x,
+        y,
+        width,
+        height,
+        pair.fill,
+        pair.ink,
+        dimmed ? 0.2 : 1,
+      );
     }
   }
   context.globalCompositeOperation = 'source-over';
@@ -350,6 +359,7 @@ function paintDuotone(
   height: number,
   fill: string,
   ink: string,
+  strength = 1,
 ): void {
   const fillColor = parseTone(fill);
   const inkColor = parseTone(ink);
@@ -374,9 +384,17 @@ function paintDuotone(
     // Яркость исходного пикселя: тёмные буквы дают единицу, бумага — ноль.
     const darkness =
       1 - (0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2]) / 255;
-    data[offset] = Math.round(fillColor.r + (inkColor.r - fillColor.r) * darkness);
-    data[offset + 1] = Math.round(fillColor.g + (inkColor.g - fillColor.g) * darkness);
-    data[offset + 2] = Math.round(fillColor.b + (inkColor.b - fillColor.b) * darkness);
+    // Цвет подсветки: заливка на бумаге, подпись на буквах.
+    const target = (fill: number, ink: number): number => fill + (ink - fill) * darkness;
+    // Сила меньше единицы смешивает цвет с исходным пикселем: заметка притухает,
+    // оставаясь своим цветом. Смешение идёт по всему цвету, а не только по
+    // бумаге: иначе на буквах оставался бы исходный пиксель и подсветка
+    // «проваливалась» в чёрное.
+    const mix = (value: number, goal: number): number =>
+      Math.round(value + (goal - value) * strength);
+    data[offset] = mix(data[offset], target(fillColor.r, inkColor.r));
+    data[offset + 1] = mix(data[offset + 1], target(fillColor.g, inkColor.g));
+    data[offset + 2] = mix(data[offset + 2], target(fillColor.b, inkColor.b));
     data[offset + 3] = 255;
   }
   context.putImageData(image, box.x, box.y);
@@ -606,7 +624,7 @@ export function drawNotes(
   // а замена содержимого разрушила бы захваченный указатель.
   overlay
     .querySelectorAll(
-      `.${NOTE_CLASS}, .${NOTE_CARD_CLASS}, .${NOTE_SHAPE_CLASS}, .${NOTE_RESIZE_DRAFT_CLASS}`,
+      `.${NOTE_CLASS}, .${NOTE_CARD_CLASS}, .${NOTE_SHAPE_CLASS}, .${NOTE_RESIZE_DRAFT_CLASS}, .${SHAPE_FRAME_CLASS}`,
     )
     .forEach((element) => element.remove());
   const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement | null;

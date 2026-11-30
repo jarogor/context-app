@@ -16,9 +16,9 @@
  */
 
 /** Длительность одного гашения в миллисекундах. */
-export const PULSE_MS = 170;
+export const PULSE_MS = 85;
 /** Пауза между гашениями: заметка видна. */
-export const PULSE_GAP_MS = 45;
+export const PULSE_GAP_MS = 22;
 /** Полная длительность мигания: два гашения, паузы и возврат заметки. */
 export const FLASH_MS = PULSE_MS * 3 + PULSE_GAP_MS * 2;
 

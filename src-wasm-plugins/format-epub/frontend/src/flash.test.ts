@@ -21,18 +21,18 @@ describe('вспышка заметки в EPUB', () => {
     expect(mark.classList.contains('context-note-flash')).toBe(false);
   });
 
-  it('идёт дольше прежних 300 мс', () => {
+  it('идёт коротко: подсказка не задерживает взгляд', () => {
     const mark = document.createElement('mark');
     mark.className = 'context-note';
     mark.dataset.noteId = 'n1';
     document.body.append(mark);
 
     flashNote(() => document, 'n1');
-    vi.advanceTimersByTime(250);
-    expect(mark.classList.contains('context-note-flash')).toBe(true);
+    vi.advanceTimersByTime(400);
+    expect(mark.classList.contains('context-note-flash')).toBe(false);
   });
 
-  it('ставит фигуре рамку области и держит её всю вспышку', () => {
+  it('ставит фигуре рамку области и держит её всё мигание', () => {
     const shape = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     shape.setAttribute('class', 'context-overlay context-note-shape');
     (shape as unknown as HTMLElement).dataset.noteId = 'n2';
@@ -40,7 +40,7 @@ describe('вспышка заметки в EPUB', () => {
 
     flashNote(() => document, 'n2');
     expect(shape.classList.contains('context-shape-frame')).toBe(true);
-    vi.advanceTimersByTime(320);
+    vi.advanceTimersByTime(100);
     expect(shape.classList.contains('context-shape-frame')).toBe(true);
     vi.advanceTimersByTime(1500);
     expect(shape.classList.contains('context-shape-frame')).toBe(false);
@@ -54,10 +54,10 @@ describe('вспышка заметки в EPUB', () => {
 
     flashNote(() => document, 'n3');
     expect(first.classList.contains('context-note-flash')).toBe(true);
-    vi.advanceTimersByTime(200);
+    vi.advanceTimersByTime(100);
     // Пауза: заметка снова видна.
     expect(first.classList.contains('context-note-flash')).toBe(false);
-    vi.advanceTimersByTime(50);
+    vi.advanceTimersByTime(30);
     expect(first.classList.contains('context-note-flash')).toBe(true);
   });
 });

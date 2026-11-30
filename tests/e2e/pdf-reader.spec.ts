@@ -2826,7 +2826,7 @@ test('подсветка заметки в тёмной теме остаётс�
   await expect.poll(async () => notePixels(page)).toEqual(light);
 });
 
-test('мигание заметки двойное и заметно дольше 300 мс', async ({ page }) => {
+test('мигание заметки двойное и короткое', async ({ page }) => {
   await openPdf(page, 3);
   await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
@@ -2875,8 +2875,8 @@ test('мигание заметки двойное и заметно дольш�
     });
   // Гашение двойное: одиночное на пёстрой странице почти незаметно.
   expect(pulses.pulses).toBe(2);
-  // И дольше прежнего окна в 300 мс, иначе взгляд не успевает.
-  expect(pulses.duration).toBeGreaterThan(300);
+  // И короткое: подсказка не должна задерживать взгляд на себе.
+  expect(pulses.duration).toBeLessThan(400);
 });
 
 test('мигание гасит подсветку в растре, а не красит её', async ({ page }) => {
