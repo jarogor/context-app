@@ -314,6 +314,15 @@ test('щелчок по полосе пометки открывает спис�
   );
   const selected = page.locator(`[data-annotation-id="${id}"][data-selected="true"]`);
   await expect(selected).toHaveCount(1);
+
+  // Показ сужен до кликнутой пометки: остальные сняты, и в списке видно, к
+  // какой записи вёл щелчок.
+  await expect(panel.getByTestId('properties-annotation-toggle').first()).toBeChecked();
+  await expect(panel.getByTestId('properties-annotation-toggle').nth(1)).not.toBeChecked();
+  const status = panel.getByTestId('properties-annotations-status');
+  await expect(status).toContainText('1/2');
+  // Кликнутая строка отличается меткой типа, а не только заливкой.
+  await expect(selected.getByTestId('properties-annotation-kind')).toHaveClass(/bg-primary/);
 });
 
 test('полоса пометки на две строки одна и идёт вдоль обеих строк', async ({ page }) => {

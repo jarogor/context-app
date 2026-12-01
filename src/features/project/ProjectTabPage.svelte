@@ -45,6 +45,8 @@
     stopAnnotations: () => void;
     /** Показ или снятие показа пометки на странице. */
     toggleAnnotation: (annotation: FileAnnotation, shown: boolean) => void;
+    /** Показ только этой пометки: остальные снимаются. */
+    showOnlyAnnotation: (annotation: FileAnnotation) => void;
     /** Перегенерация превью страниц. */
     regenerateThumbs: () => void;
   }

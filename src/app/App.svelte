@@ -389,6 +389,7 @@
   let reader:
     | {
         goto: (note: Note) => void;
+        selectAnnotation?: (annotationId: string) => void;
         closeBookSearch?: () => void;
       }
     | undefined = $state();
@@ -891,6 +892,9 @@
    */
   function selectAnnotation(annotationId: string) {
     selectedAnnotationId = annotationId;
+    // Показ сужается до этой пометки: среди всех включённых не понять, к какой
+    // записи вёл щелчок, а выбранная строка остаётся единственной показанной.
+    reader?.selectAnnotation?.(annotationId);
     propertiesPanelOpen = true;
     booksPanelOpen = false;
     notesPanelOpen = false;

@@ -567,6 +567,25 @@
     }
   }
 
+  /**
+   * Показ только одной встроенной пометки активной вкладки.
+   *
+   * Клик по полосе пометки на странице сужает показ до этой записи: остальные
+   * снимаются, и в списке видно, к какой пометке вёл щелчок.
+   */
+  export function selectAnnotation(annotationId: string) {
+    if (!tab) {
+      return;
+    }
+    const annotation = (mergedProperties[tab.id]?.annotations ?? []).find(
+      (item) => item.id === annotationId,
+    );
+    if (!annotation) {
+      return;
+    }
+    readers.get(tab.id)?.showOnlyAnnotation(annotation);
+  }
+
   /** Выбор заметки в панели: переход к ней.
    *
    * Панель стоит рядом с книгой и остаётся открытой: результат перехода виден

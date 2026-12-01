@@ -319,6 +319,10 @@ describe('панель свойств файла', () => {
       expect(items[1].className).toContain('bg-[var(--surface-selected)]');
       expect(items[0].dataset.selected).toBe('false');
       expect(scrolled).toContain(items[1]);
+      // Отличие выбранной строки не только в заливке: метка типа акцентная.
+      const kinds = screen.getAllByTestId('properties-annotation-kind');
+      expect(kinds[1].className).toContain('bg-primary');
+      expect(kinds[0].className).toContain('bg-muted');
     } finally {
       Element.prototype.scrollIntoView = original;
     }
