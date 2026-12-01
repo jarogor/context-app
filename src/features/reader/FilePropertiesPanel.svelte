@@ -12,8 +12,8 @@
     tab: PropertiesTabId | null;
     /** Текущая страница чтения для отметки в превью. */
     currentPage: number | null;
-    /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
-    selectedAnnotationId?: string | null;
+    /** Пометка, к которой нужно прокрутить список после клика по её полосе. */
+    revealAnnotationId?: string | null;
     /** Переход к главе текучей книги. */
     onGoToChapter?: (chapter: FileChapter) => void;
     /** Переход к странице по закладке. */
@@ -40,7 +40,7 @@
     snapshot,
     tab,
     currentPage,
-    selectedAnnotationId = null,
+    revealAnnotationId = null,
     onGoToChapter,
     onGoToBookmark,
     onGoToPage,
@@ -207,7 +207,7 @@
     return t(`app.properties.annotation.${kind}`);
   }
 
-  /** Место пометки и её автор. */
+  /** Место пометки и её автор: подпись справа от метки типа. */
   function annotationPlace(annotation: FileAnnotation): string {
     const page = t('app.note.page', { page: annotation.page });
     return annotation.author ? `${page} · ${annotation.author}` : page;
@@ -412,26 +412,23 @@
     }
   });
 
-  /** Список пометок: к выбранной записи прокручивается клик по её полосе. */
+  /** Список пометок: после клика по полосе к записи прокручивается список. */
   let annotationsListEl: HTMLUListElement | undefined = $state();
 
   /**
-   * Прокрутка списка к пометке, выбранной на странице.
+   * Прокрутка списка к пометке, к которой привёл клик по полосе.
    *
-   * Клик по полосе пометки открывает вкладку пометок и передаёт её
-   * идентификатор. Прокрутка ставит запись в видимую часть списка, иначе при
-   * длинном списке выбранная строка осталась бы за кадром.
+   * Клик по полосе открывает вкладку пометок: запись сразу в видимой части
+   * списка, иначе при длинном списке она осталась бы за кадром.
    */
   $effect(() => {
-    const id = selectedAnnotationId;
+    const id = revealAnnotationId;
     if (!id || activeTab !== 'annotations') {
       return;
     }
-    // Разметка списка к этому моменту уже обновлена: ждём следующий кадр.
     untrack(() => {
       requestAnimationFrame(() => {
-        const list = annotationsListEl;
-        const row = list?.querySelector(`[data-annotation-id="${id}"]`);
+        const row = annotationsListEl?.querySelector(`[data-annotation-id="${id}"]`);
         if (row instanceof HTMLElement) {
           row.scrollIntoView({ block: 'nearest' });
         }
@@ -732,19 +729,15 @@
               Пометка — блок: сверху тип лейблом и текст, снизу страница и автор.
               Галочка стоит вровень с первой строкой и относится ко всему блоку:
               раньше она была центрирована по всей высоте и висела ниже строки.
-              Строка, к которой пришёл клик по полосе на странице, выделяется
-              заливкой и акцентной меткой типа: одной заливки мало, когда включено
-              несколько пометок подряд — они стояли одинаковыми.
             -->
             <li
               class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
-              ) || selectedAnnotationId === annotation.id
+              )
                 ? 'bg-[var(--surface-selected)]'
                 : 'hover:bg-[var(--surface-hover)]'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
-              data-selected={selectedAnnotationId === annotation.id ? 'true' : 'false'}
             >
               <div class="flex items-start gap-2">
                 <input
@@ -768,24 +761,30 @@
                   onclick={() => showOnlyAnnotation(annotation)}
                 >
                   <!--
-                    Тип пометки — метка над текстом: в одной строке с текстом она
-                    отнимала половину ширины и читалась как кнопка. У пометки, к
-                    которой пришёл клик по полосе, метка становится акцентной:
-                    заливка строки видна и у включённых пометок, а метка — нет.
+                    Тип пометки и её место — одна строка над текстом: в строке с
+                    текстом метка отнимала половину ширины и читалась как кнопка,
+                    а место отдельной строкой добавляло высоты без пользы.
                   -->
-                  <Badge
-                    variant={selectedAnnotationId === annotation.id ? 'default' : 'muted'}
-                    class="mb-1 gap-1 py-0 text-[0.6875rem]"
-                    title={annotationKindLabel(annotation.kind)}
-                    testId="properties-annotation-kind"
-                  >
+                  <div class="mb-1 flex min-w-0 items-center gap-1.5">
+                    <Badge
+                      variant="muted"
+                      class="gap-1 py-0 text-[0.6875rem]"
+                      title={annotationKindLabel(annotation.kind)}
+                      testId="properties-annotation-kind"
+                    >
+                      <span
+                        class="size-1.5 shrink-0 rounded-full"
+                        style="background: {annotation.color || 'transparent'}"
+                        aria-hidden="true"
+                      ></span>
+                      {annotationKindLabel(annotation.kind)}
+                    </Badge>
                     <span
-                      class="size-1.5 shrink-0 rounded-full"
-                      style="background: {annotation.color || 'transparent'}"
-                      aria-hidden="true"
-                    ></span>
-                    {annotationKindLabel(annotation.kind)}
-                  </Badge>
+                      class="min-w-0 truncate role-caption text-[var(--muted-foreground)]"
+                      data-testid="properties-annotation-place"
+                      >{annotationPlace(annotation)}</span
+                    >
+                  </div>
                   <!--
                     Цитата обрезается двумя строками: у пометки бывает выделен
                     целый абзац или страница, и в списке она вытеснила бы всё
@@ -806,9 +805,6 @@
                       title={annotationHint(annotation.comment)}>{annotation.comment}</span
                     >
                   {/if}
-                  <span class="mt-0.5 role-caption text-[var(--muted-foreground)]"
-                    >{annotationPlace(annotation)}</span
-                  >
                 </button>
               </div>
             </li>

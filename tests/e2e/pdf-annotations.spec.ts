@@ -255,6 +255,13 @@ test('пометка показывает свой тип меткой над т
   const labelBox = (await label.boundingBox())!;
   const textBox = (await text.boundingBox())!;
   expect(labelBox.y).toBeLessThan(textBox.y);
+
+  // Место пометки — в одной строке с меткой, справа от неё.
+  const place = first.getByTestId('properties-annotation-place');
+  await expect(place).toContainText('Стр. 1');
+  const placeBox = (await place.boundingBox())!;
+  expect(Math.abs(placeBox.y - labelBox.y)).toBeLessThan(4);
+  expect(placeBox.x).toBeGreaterThan(labelBox.x + labelBox.width - 1);
 });
 
 test('одна кнопка-глаз показывает и скрывает все пометки', async ({ page }) => {
@@ -304,7 +311,6 @@ test('щелчок по полосе пометки открывает спис�
 
   // Щелчок по первой полосе открывает свойства на вкладке пометок.
   const bar = content(page).locator('.file-annotation[data-mark="bar"]').first();
-  const id = (await bar.getAttribute('data-annotation-id'))!;
   await bar.click();
 
   await expect(page.getByTestId('properties-panel')).toBeVisible();
@@ -312,17 +318,11 @@ test('щелчок по полосе пометки открывает спис�
     'aria-selected',
     'true',
   );
-  const selected = page.locator(`[data-annotation-id="${id}"][data-selected="true"]`);
-  await expect(selected).toHaveCount(1);
-
-  // Показ сужен до кликнутой пометки: остальные сняты, и в списке видно, к
-  // какой записи вёл щелчок.
+  // Показ сужен до кликнутой пометки: остальные сняты, включённой осталась одна.
   await expect(panel.getByTestId('properties-annotation-toggle').first()).toBeChecked();
   await expect(panel.getByTestId('properties-annotation-toggle').nth(1)).not.toBeChecked();
   const status = panel.getByTestId('properties-annotations-status');
   await expect(status).toContainText('1/2');
-  // Кликнутая строка отличается меткой типа, а не только заливкой.
-  await expect(selected.getByTestId('properties-annotation-kind')).toHaveClass(/bg-primary/);
 });
 
 test('полоса пометки на две строки одна и идёт вдоль обеих строк', async ({ page }) => {

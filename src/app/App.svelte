@@ -321,7 +321,7 @@
   let propertiesTab: PropertiesTabId | null = $state(null);
 
   /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
-  let selectedAnnotationId: string | null = $state(null);
+  let revealAnnotationId: string | null = $state(null);
 
   /** Выбранная в списке заметка (для подсветки и после клика по подсветке). */
   let selectedNoteId: string | null = $state(null);
@@ -888,12 +888,12 @@
    *
    * На странице у пометки нет меню — только полоса слева. Щелчок по ней ведёт
    * в список пометок к этой записи: панель открывается на нужной вкладке, а
-   * выбранная строка подсвечивается и прокручивается в видимую часть.
+   * список прокручивается к пометке.
    */
   function selectAnnotation(annotationId: string) {
-    selectedAnnotationId = annotationId;
-    // Показ сужается до этой пометки: среди всех включённых не понять, к какой
-    // записи вёл щелчок, а выбранная строка остаётся единственной показанной.
+    revealAnnotationId = annotationId;
+    // Показ сужается до этой пометки: остальные снимаются, и в списке остаётся
+    // включённой одна кликнутая.
     reader?.selectAnnotation?.(annotationId);
     propertiesPanelOpen = true;
     booksPanelOpen = false;
@@ -1609,7 +1609,7 @@
           onOpenSearchPanel={openSearchPanel}
           onCloseSearch={closeSearchPanel}
           propertiesTab={propertiesTab}
-          selectedAnnotationId={selectedAnnotationId}
+          {revealAnnotationId}
           notes={notesController.items}
           noteSets={notesController.sets}
           activeSetId={notesController.setId}

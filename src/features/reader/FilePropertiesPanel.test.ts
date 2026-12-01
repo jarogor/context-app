@@ -291,9 +291,9 @@ describe('панель свойств файла', () => {
     expect(row.textContent).toContain('слово299');
   });
 
-  it('выделяет пометку, к которой привёл клик по полосе на странице', async () => {
+  it('прокручивает список к пометке, к которой привёл клик по полосе', async () => {
     // Клик по полосе пометки сразу открывает вкладку пометок, но запись может
-    // быть далеко в списке: её нужно и подсветить, и подкрутить в видимую часть.
+    // быть далеко в списке: её нужно подкрутить в видимую часть.
     // jsdom не умеет прокручивать: вызов перехватывается и записывается.
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
@@ -309,23 +309,37 @@ describe('панель свойств файла', () => {
         snapshot: pagedSnapshot(),
         tab: 'annotations',
         currentPage: 1,
-        selectedAnnotationId: 'a2',
+        revealAnnotationId: 'a2',
       });
       await tick();
       await new Promise((resolve) => setTimeout(resolve, 20));
 
       const items = screen.getAllByTestId('properties-annotation-item');
-      expect(items[1].dataset.selected).toBe('true');
-      expect(items[1].className).toContain('bg-[var(--surface-selected)]');
-      expect(items[0].dataset.selected).toBe('false');
       expect(scrolled).toContain(items[1]);
-      // Отличие выбранной строки не только в заливке: метка типа акцентная.
-      const kinds = screen.getAllByTestId('properties-annotation-kind');
-      expect(kinds[1].className).toContain('bg-primary');
-      expect(kinds[0].className).toContain('bg-muted');
+      // Своего выделения у строки нет: видно только включённые пометки.
+      expect(items[1].dataset.selected).toBeUndefined();
+      expect(items[0].dataset.selected).toBeUndefined();
     } finally {
       Element.prototype.scrollIntoView = original;
     }
+  });
+
+  it('ставит место пометки в одну строку с меткой типа', () => {
+    // Место было отдельной строкой под текстом: строка добавляла высоты без
+    // пользы. Теперь оно стоит справа от метки типа над текстом.
+    render(FilePropertiesPanel, {
+      props: { snapshot: pagedSnapshot(), tab: 'annotations', currentPage: 1 },
+    });
+
+    const row = screen.getAllByTestId('properties-annotation-row')[0];
+    const place = screen.getAllByTestId('properties-annotation-place')[0];
+    expect(place.textContent).toContain('Стр. 2');
+    // Место и метка — в одном контейнере-строке, а не в разных блоках.
+    const kind = screen.getAllByTestId('properties-annotation-kind')[0];
+    expect(place.parentElement).toBe(kind.parentElement);
+    expect(place.parentElement?.className).toContain('flex');
+    // Место больше не идёт отдельной строкой после текста.
+    expect(row.textContent).not.toMatch(/highlighted text[\s\S]*Стр\. 2/);
   });
 
   it('не показывает панель с пустым набором вкладок', () => {

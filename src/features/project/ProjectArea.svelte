@@ -62,8 +62,8 @@
     onCloseSearch?: () => void;
     /** Выбранная вкладка панели свойств. */
     propertiesTab?: PropertiesTabId | null;
-    /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
-    selectedAnnotationId?: string | null;
+    /** Пометка, к которой нужно прокрутить список после клика по её полосе. */
+    revealAnnotationId?: string | null;
     /** Снимки свойств открытых книг по идентификатору вкладки. */
     propertiesByTab?: Record<string, FilePropertiesSnapshot>;
     /** Переключение панели свойств файла. */
@@ -184,7 +184,7 @@
     onOpenSearchPanel,
     onCloseSearch,
     propertiesTab = null,
-    selectedAnnotationId = null,
+    revealAnnotationId = null,
     propertiesByTab = {},
     onToggleProperties,
     onSelectPropertiesTab,
@@ -787,7 +787,7 @@
             <FilePropertiesPanel
               snapshot={activeProperties ?? emptyProperties(formatFromPath(tab?.path ?? ''))}
               tab={propertiesTab}
-              selectedAnnotationId={selectedAnnotationId}
+              {revealAnnotationId}
               currentPage={activeFooter?.page ?? null}
               onGoToChapter={goToChapter}
               onGoToBookmark={goToBookmark}
