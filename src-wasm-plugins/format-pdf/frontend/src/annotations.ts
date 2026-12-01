@@ -15,7 +15,7 @@ import { PAGE_CLASS, overlayOf } from './dom';
 import { tileLineRects } from './lines';
 import { post } from './protocol';
 import { state } from './state';
-import type { Rect } from './types';
+import type { Rect, Rgb } from './types';
 
 /** Вид встроенной пометки. */
 export type AnnotationKind =
@@ -94,6 +94,15 @@ const KINDS: Record<string, AnnotationKind> = {
 
 /** Идентификаторы пометок, которые сейчас показаны на страницах. */
 const shown = new Set<string>();
+
+/** Серая заливка встроенной пометки: тон и сила.
+ *
+ * Пометка файла — чужой слой, и её цвет не должен спорить с цветами заметок
+ * пользователя. Серый одинаково отличается от мягких тонов заметок и на
+ * светлой, и на тёмной стороне. Заливка рисуется в растре страницы и ложится
+ * только на бумагу, поэтому буквы сохраняют свой цвет.
+ */
+export const FILE_ANNOTATION_TINT: Rgb & { a: number } = { r: 128, g: 128, b: 128, a: 0.35 };
 
 /** Найденные пометки: страница (1-based) → пометки. */
 const byPage = new Map<number, ViewerAnnotation[]>();
@@ -439,11 +448,69 @@ export function showAnnotations(ids: string[], annotations: ViewerAnnotation[] =
   drawVisibleAnnotations();
 }
 
-/** Отрисовка показанных пометок страницы поверх растра.
+/** Строки показанных выделений страницы: серая заливка под текстом.
  *
- * Выделения рисуются полосами по строкам, как заметки-цитаты, но своим
- * классом: это не заметка пользователя, а пометка файла, и её нельзя двигать.
- * Стикеры и надписи показываются рамкой в месте аннотации.
+ * Заливка рисуется в растре страницы (`notes.ts`), а не слоем над текстом:
+ * слой плёнкой ложится на буквы и делает текст мутным. Серый тон ложится только
+ * на бумагу, поэтому цвет букв остаётся прежним.
+ *
+ * @param pageNumber Номер страницы (1-based).
+ */
+export function visibleHighlightRects(pageNumber: number): Rect[] {
+  const rects: Rect[] = [];
+  for (const annotation of byPage.get(pageNumber) ?? []) {
+    if (!shown.has(annotation.id) || annotation.kind !== 'highlight') {
+      continue;
+    }
+    rects.push(...tileLineRects(annotation.rects));
+  }
+  return rects;
+}
+
+/** Вертикальная полоса слева от полос пометки.
+ *
+ * Стоит на расстоянии примерно одной буквы от текста и шириной с букву: по ней
+ * видно, что в этом месте есть пометка файла, даже когда её строки перекрыты
+ * заметкой пользователя. Высота полосы повторяет все строки пометки.
+ */
+function appendMark(
+  overlay: Element,
+  annotation: ViewerAnnotation,
+  lines: Rect[],
+  pageWidth: number,
+  pageHeight: number,
+): void {
+  const top = Math.min(...lines.map((line) => line.y));
+  const bottom = Math.max(...lines.map((line) => line.y + line.height));
+  const left = Math.min(...lines.map((line) => line.x));
+  // Строка пометки задаёт кегль: буква примерно вдвое уже строки, отступ до
+  // неё — тоже в одну букву.
+  const rowHeight = ((bottom - top) / lines.length) * pageHeight;
+  const width = Math.max(2, rowHeight * 0.45);
+  const markLeft = Math.max(0, left * pageWidth - width * 2);
+  const element = document.createElement('div');
+  element.className = FILE_ANNOTATION_CLASS;
+  element.dataset.fileAnnotation = 'true';
+  element.dataset.annotationId = annotation.id;
+  // Собственный вид `mark`: вид аннотации оставлен отдельно, иначе оформление
+  // подчёркивания или рамки перебило бы заливку полосы.
+  element.dataset.kind = 'mark';
+  element.dataset.annotationKind = annotation.kind;
+  element.dataset.mark = 'bar';
+  element.dataset.lines = String(lines.length);
+  element.style.left = markLeft + 'px';
+  element.style.top = top * pageHeight + 'px';
+  element.style.width = width + 'px';
+  element.style.height = (bottom - top) * pageHeight + 'px';
+  overlay.appendChild(element);
+}
+
+/** Отрисовка показанных пометок страницы.
+ *
+ * Выделение файла не рисуется заливкой здесь: серая заливка лежит в растре
+ * страницы под текстом (см. `visibleHighlightRects`), а поверх — заметки
+ * пользователя. На странице остаются только вертикальная полоса слева от
+ * пометки и линии подчёркивания/зачёркивания либо рамка стикера.
  */
 export function drawAnnotations(pageEl: HTMLElement): void {
   const overlay = overlayOf(pageEl);
@@ -457,6 +524,8 @@ export function drawAnnotations(pageEl: HTMLElement): void {
   }
   const pageNumber = Number(pageEl.dataset.page);
   const annotations = byPage.get(pageNumber) ?? [];
+  const pageWidth = pageEl.clientWidth;
+  const pageHeight = pageEl.clientHeight;
   for (const annotation of annotations) {
     if (!shown.has(annotation.id)) {
       continue;
@@ -464,10 +533,31 @@ export function drawAnnotations(pageEl: HTMLElement): void {
     // Полосы пометки приводятся к строкам так же, как у заметок: quads файла
     // перекрываются по высоте строки, и без этого заливка соседних строк
     // налезала друг на друга.
-    const rects = isTextLayerAnnotation(annotation.kind)
-      ? tileLineRects(annotation.rects)
-      : annotation.rects;
-    for (const rect of rects) {
+    if (isTextLayerAnnotation(annotation.kind)) {
+      const lines = tileLineRects(annotation.rects);
+      if (lines.length === 0) {
+        continue;
+      }
+      if (annotation.kind !== 'highlight') {
+        for (const rect of lines) {
+          const element = document.createElement('div');
+          element.className = FILE_ANNOTATION_CLASS;
+          element.dataset.fileAnnotation = 'true';
+          element.dataset.annotationId = annotation.id;
+          element.dataset.kind = annotation.kind;
+          element.style.left = rect.x * 100 + '%';
+          element.style.top = rect.y * 100 + '%';
+          element.style.width = rect.width * 100 + '%';
+          element.style.height = rect.height * 100 + '%';
+          overlay.appendChild(element);
+        }
+      }
+      if (pageWidth > 0 && pageHeight > 0) {
+        appendMark(overlay, annotation, lines, pageWidth, pageHeight);
+      }
+      continue;
+    }
+    for (const rect of annotation.rects) {
       const element = document.createElement('div');
       element.className = FILE_ANNOTATION_CLASS;
       element.dataset.fileAnnotation = 'true';
@@ -477,9 +567,6 @@ export function drawAnnotations(pageEl: HTMLElement): void {
       element.style.top = rect.y * 100 + '%';
       element.style.width = rect.width * 100 + '%';
       element.style.height = rect.height * 100 + '%';
-      if (annotation.color) {
-        element.style.setProperty('--file-annotation-color', annotation.color);
-      }
       overlay.appendChild(element);
     }
   }

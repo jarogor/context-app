@@ -295,6 +295,9 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       break;
     case 'show-annotations':
       showAnnotations(message.value.ids ?? [], message.value.annotations ?? []);
+      // Серая заливка пометок лежит в растре страницы: показ и снятие
+      // перерисовывают заметки вместе с ней.
+      redrawAllNotes(state.notes);
       break;
   }
 }

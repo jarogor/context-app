@@ -11,6 +11,7 @@ import { parseGeometry, shapeElement, shapeHitElement } from './geometry';
 import { tileLineRects } from './lines';
 import { highlightPair, parseCssColor, parseTone } from './theme';
 import { isFlashHidden, isFraming } from './flash';
+import { FILE_ANNOTATION_TINT, visibleHighlightRects } from './annotations';
 import type { NoteAnchor, Rect, Rgb, ShapeGeometry, ViewerNote } from './types';
 
 /** Разбор якоря заметки; повреждённая строка даёт null. */
@@ -231,8 +232,62 @@ function paintHighlights(
   const ratioY = canvas.height / entry.info.height;
   const offsetX = -entry.info.x * ratioX;
   const offsetY = -entry.info.y * ratioY;
+  /* Шкала тона: на светлой стороне бумага белая, на тёмной — цвета темы;
+     чернила на тёмной стороне светлее бумаги. Общая для пометок файла и живого
+     выделения: обе заливки ложатся только на бумагу. */
+  const dark = state.readerTheme === 'dark';
+  const paperLuminance = dark
+    ? 0.299 * state.pageColors.paper.r +
+      0.587 * state.pageColors.paper.g +
+      0.114 * state.pageColors.paper.b
+    : 255;
+  const inkLuminance = dark
+    ? 0.299 * state.pageColors.ink.r +
+      0.587 * state.pageColors.ink.g +
+      0.114 * state.pageColors.ink.b
+    : 0;
 
-  /* Живое выделение — первым слоем, заметки поверх. Заливка рисуется здесь, в
+  /* Встроенные пометки файла — серым первым слоем, под заметками пользователя.
+     Тон ложится только на бумагу, поэтому цвет букв не угасает. Заливка лежит
+     ниже заметок: заметка того же места перекрывает цвет пометки своим, а
+     вертикальная полоса пометки остаётся видна и говорит, что пометка есть. */
+  for (const rect of visibleHighlightRects(index)) {
+    // При перерисовке участка (движение выделения) берутся только пометки,
+    // попавшие в него: остальные остаются как были.
+    if (
+      region &&
+      (Math.min(rect.x + rect.width, region.x + region.width) <= Math.max(rect.x, region.x) ||
+        Math.min(rect.y + rect.height, region.y + region.height) <= Math.max(rect.y, region.y))
+    ) {
+      continue;
+    }
+    const box = canvasBox(rect, canvas, pageEl, entry);
+    if (!box) {
+      continue;
+    }
+    context.clearRect(box.x, box.y, box.width, box.height);
+    context.drawImage(
+      entry.base(),
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+    );
+    paintSelectionTint(
+      context,
+      box,
+      FILE_ANNOTATION_TINT,
+      FILE_ANNOTATION_TINT.a,
+      paperLuminance,
+      inkLuminance,
+    );
+  }
+
+  /* Живое выделение — вторым слоем, заметки поверх. Заливка рисуется здесь, в
      растре: полоса слоем над текстом ложится плёнкой на буквы, и текст мутнеет.
      Тон ложится на бумагу, а чернила остаются ровно своего цвета: полупрозрачная
      заливка поверх растра уменьшала яркость и букв тоже, и текст под выделением
@@ -240,19 +295,6 @@ function paintHighlights(
   const selection = selectionBandsOf(pageEl);
   if (selection.length > 0) {
     const tone = parseCssColor(selectionColor());
-    /* Шкала тона: на светлой стороне бумага белая, на тёмной — цвета темы;
-       чернила на тёмной стороне светлее бумаги. */
-    const dark = state.readerTheme === 'dark';
-    const paperLuminance = dark
-      ? 0.299 * state.pageColors.paper.r +
-        0.587 * state.pageColors.paper.g +
-        0.114 * state.pageColors.paper.b
-      : 255;
-    const inkLuminance = dark
-      ? 0.299 * state.pageColors.ink.r +
-        0.587 * state.pageColors.ink.g +
-        0.114 * state.pageColors.ink.b
-      : 0;
     if (tone) {
       /* Каждая полоса тонируется отдельно: объединение полос захватило бы
          промежуток между абзацами, и выделение закрасило бы пустое место.

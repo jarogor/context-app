@@ -283,7 +283,7 @@ test('одна кнопка-глаз показывает и скрывает в
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 });
 
-test('полосы пометки не налезают друг на друга', async ({ page }) => {
+test('полоса пометки на две строки одна и идёт вдоль обеих строк', async ({ page }) => {
   // Файл с пометкой на две строки: quads перекрываются по высоте строки.
   await installMock(page, twoLineBookBase64());
   await page.goto('/');
@@ -296,17 +296,11 @@ test('полосы пометки не налезают друг на друга
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(1, { timeout: 30000 });
   await panel.getByTestId('properties-annotations-visibility').click();
 
-  const boxes = await content(page)
-    .locator('.file-annotation')
-    .evaluateAll((elements) =>
-      elements
-        .map((element) => element.getBoundingClientRect())
-        .sort((a, b) => a.top - b.top)
-        .map((rect) => ({ top: rect.top, bottom: rect.bottom })),
-    );
-  expect(boxes.length).toBeGreaterThanOrEqual(2);
-  for (let index = 1; index < boxes.length; index += 1) {
-    // Следующая полоса начинается не выше низа предыдущей.
-    expect(boxes[index].top).toBeGreaterThanOrEqual(boxes[index - 1].bottom - 1);
-  }
+  // Заливка выделения лежит в растре страницы, а на странице остаётся одна
+  // вертикальная полоса: она повторяет обе строки пометки и не налезает на текст.
+  const marks = content(page).locator('.file-annotation[data-mark="bar"]');
+  await expect(marks).toHaveCount(1);
+  await expect(marks.first()).toHaveAttribute('data-lines', '2');
+  const box = (await marks.first().boundingBox())!;
+  expect(box.height).toBeGreaterThan(0);
 });

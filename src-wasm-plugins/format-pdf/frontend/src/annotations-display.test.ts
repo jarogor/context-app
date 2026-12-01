@@ -13,6 +13,10 @@ function page(number: number): HTMLElement {
   const el = document.createElement('div');
   el.className = 'page';
   el.dataset.page = String(number);
+  // jsdom не считает размеры: страница задаёт их явно, иначе полоса пометки
+  // не может быть построена.
+  Object.defineProperty(el, 'clientWidth', { value: 600 });
+  Object.defineProperty(el, 'clientHeight', { value: 800 });
   const overlay = document.createElement('div');
   overlay.className = 'overlay';
   el.append(overlay);
@@ -45,7 +49,7 @@ describe('показ встроенных пометок на странице',
     el.remove();
   });
 
-  it('рисует только показанную пометку и ставит её цвет', () => {
+  it('рисует только показанную пометку и ставит ей серую полосу', () => {
     resetAnnotations();
     setAnnotationsForPage(1, [
       annotation({ id: 'a1' }),
@@ -58,10 +62,31 @@ describe('показ встроенных пометок на странице',
     const bands = el.querySelectorAll('[data-file-annotation="true"]');
     expect(bands).toHaveLength(1);
     expect((bands[0] as HTMLElement).dataset.annotationId).toBe('a2');
+    expect((bands[0] as HTMLElement).dataset.mark).toBe('bar');
+    // Цвет пометки файла на странице всегда серый: цвет из файла не берётся.
     expect((bands[0] as HTMLElement).style.getPropertyValue('--file-annotation-color')).toBe(
-      '#00ff00',
+      '',
     );
-    expect((bands[0] as HTMLElement).style.left).toBe('10%');
+    // Полоса стоит слева от строки, а не поверх текста.
+    const left = Number.parseFloat((bands[0] as HTMLElement).style.left);
+    const width = Number.parseFloat((bands[0] as HTMLElement).style.width);
+    expect(left).toBeGreaterThan(0);
+    expect(left + width).toBeLessThan(0.1 * 600);
+    el.remove();
+  });
+
+  it('не рисует заливку выделения слоем над текстом', () => {
+    // Заливка выделения лежит в растре страницы под текстом: слой над буквами
+    // делал текст мутным на светлой стороне.
+    resetAnnotations();
+    setAnnotationsForPage(1, [annotation({ id: 'a1' })]);
+    const el = page(1);
+    showAnnotations(['a1']);
+    drawAnnotations(el);
+
+    const elements = el.querySelectorAll('[data-file-annotation="true"]');
+    expect(elements).toHaveLength(1);
+    expect((elements[0] as HTMLElement).dataset.mark).toBe('bar');
     el.remove();
   });
 
@@ -79,7 +104,7 @@ describe('показ встроенных пометок на странице',
     el.remove();
   });
 
-  it('рисует вид пометки на полосе: подчёркивание, зачёркивание, стикер', () => {
+  it('рисует вид пометки: подчёркивание, зачёркивание, стикер', () => {
     resetAnnotations();
     setAnnotationsForPage(1, [
       annotation({ id: 'u', kind: 'underline' }),
@@ -90,10 +115,14 @@ describe('показ встроенных пометок на странице',
     showAnnotations(['u', 's', 'n']);
     drawAnnotations(el);
 
-    const kinds = Array.from(el.querySelectorAll('[data-file-annotation="true"]')).map(
-      (band) => (band as HTMLElement).dataset.kind,
-    );
-    expect(kinds).toEqual(['underline', 'strikeout', 'note']);
+    const elements = Array.from(el.querySelectorAll('[data-file-annotation="true"]')) as HTMLElement[];
+    // У выделений сначала полоса строки, потом вертикальная метка — обе серые.
+    const lineKinds = elements
+      .filter((band) => band.dataset.mark !== 'bar')
+      .map((band) => band.dataset.kind);
+    expect(lineKinds).toEqual(['underline', 'strikeout', 'note']);
+    // Метки стоят у всех трёх пометок: выделений два, стикер без строк.
+    expect(elements.filter((band) => band.dataset.mark === 'bar')).toHaveLength(2);
     el.remove();
   });
 
