@@ -92,6 +92,8 @@
     onShape?: (anchor: QuoteAnchor, shape: ShapeKind, geometry: string, color: NoteColor) => void;
     /** Клик по подсветке заметки. */
     onNoteClick?: (noteId: string) => void;
+    /** Клик по полосе встроенной пометки: открыть панель свойств на пометках. */
+    onAnnotationClick?: (annotationId: string) => void;
     /** Перемещение заметки или сдвиг границ цитаты. */
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
     /** Просьба указать файл недоступной книги. */
@@ -122,6 +124,7 @@
     onEditNoteText,
     onShape,
     onNoteClick,
+    onAnnotationClick,
     onPlaceNote,
     onRepoint,
     onProperties,
@@ -156,6 +159,7 @@
   {onEditNoteText}
   {onShape}
   {onNoteClick}
+  {onAnnotationClick}
   {onPlaceNote}
   {onRepoint}
   {onProperties}

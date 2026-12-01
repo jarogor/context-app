@@ -351,6 +351,16 @@ body[data-editing='move'] .overlay [data-note-id] {
   pointer-events: none;
   border-radius: 999px;
 }
+/* Полоса пометки кликабельна: щелчок открывает список пометок у этой записи.
+   Наведение показывает, что за полосу можно взяться. */
+.overlay .file-annotation[data-mark='bar'] {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.overlay .file-annotation[data-mark='bar']:hover {
+  background: rgba(128, 128, 128, 0.8);
+}
 .overlay .file-annotation[data-kind='underline'] {
   background: transparent;
   border-bottom: 2px solid rgba(128, 128, 128, 0.85);

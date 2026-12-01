@@ -504,6 +504,14 @@ function appendMark(
   element.style.top = top * pageHeight + 'px';
   element.style.width = width + 'px';
   element.style.height = (bottom - top) * pageHeight + 'px';
+  // Полоса — единственный орган управления пометкой на странице: щелчок по ней
+  // открывает список пометок у этой записи. Строки текста по-прежнему выбираются
+  // как обычно — полоса стоит слева от них.
+  element.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    post({ type: 'annotation-click', value: { annotationId: annotation.id } });
+  });
   overlay.appendChild(element);
 }
 

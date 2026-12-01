@@ -125,6 +125,17 @@ describe('протокол проекта: разбор сообщений', () 
     });
   });
 
+  it('принимает клик по полосе встроенной пометки и отбрасывает пустой', () => {
+    // Полоса пометки на странице — ссылка в список пометок: модуль сообщает
+    // идентификатор записи, к которой ведёт щелчок.
+    expect(parseViewerMessage(message('annotation-click', { annotationId: 'a7' }), TOOL)).toEqual({
+      type: 'annotation-click',
+      annotationId: 'a7',
+    });
+    expect(parseViewerMessage(message('annotation-click', { annotationId: 7 }), TOOL)).toBeNull();
+    expect(parseViewerMessage(message('annotation-click', {}), TOOL)).toBeNull();
+  });
+
   it('различает отсутствие геометрии и её значение в перемещении', () => {
     const anchor = { v: 1, chapter: 0, start: 0, end: 0, quote: '', percent: 0, page: null };
     expect(parseViewerMessage(message('place-note', { noteId: 'n1', anchor }), TOOL)).toEqual({

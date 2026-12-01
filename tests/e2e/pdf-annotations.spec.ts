@@ -282,6 +282,40 @@ test('одна кнопка-глаз показывает и скрывает в
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 });
 
+test('щелчок по полосе пометки открывает список пометок у этой записи', async ({ page }) => {
+  await installMock(page, bookBase64());
+  await page.goto('/');
+  await addBookToProject(page, /Демо-PDF/);
+  await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
+
+  // Пометку включают в панели свойств, затем панель закрывают: полоса остаётся
+  // на странице, и щелчок по ней должен снова привести в список пометок.
+  const toggle = page.getByTestId('project-properties-toggle');
+  await toggle.click();
+  const panel = page.getByTestId('properties-panel');
+  await panel.getByTestId('properties-tab-annotations').click();
+  await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
+  await panel.getByTestId('properties-annotations-visibility').click();
+  // Полоса есть только у выделения: стикер показывается рамкой в своём месте.
+  await expect(content(page).locator('.file-annotation[data-mark="bar"]')).toHaveCount(1);
+
+  await toggle.click();
+  await expect(panel).toHaveCount(0);
+
+  // Щелчок по первой полосе открывает свойства на вкладке пометок.
+  const bar = content(page).locator('.file-annotation[data-mark="bar"]').first();
+  const id = (await bar.getAttribute('data-annotation-id'))!;
+  await bar.click();
+
+  await expect(page.getByTestId('properties-panel')).toBeVisible();
+  await expect(page.getByTestId('properties-tab-annotations')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const selected = page.locator(`[data-annotation-id="${id}"][data-selected="true"]`);
+  await expect(selected).toHaveCount(1);
+});
+
 test('полоса пометки на две строки одна и идёт вдоль обеих строк', async ({ page }) => {
   // Файл с пометкой на две строки: quads перекрываются по высоте строки.
   await installMock(page, twoLineBookBase64());

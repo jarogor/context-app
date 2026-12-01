@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import FilePropertiesPanel from './FilePropertiesPanel.svelte';
@@ -288,6 +289,39 @@ describe('панель свойств файла', () => {
     expect(hint.endsWith('…')).toBe(true);
     // В списке по-прежнему полный текст: обрезается только подсказка.
     expect(row.textContent).toContain('слово299');
+  });
+
+  it('выделяет пометку, к которой привёл клик по полосе на странице', async () => {
+    // Клик по полосе пометки сразу открывает вкладку пометок, но запись может
+    // быть далеко в списке: её нужно и подсветить, и подкрутить в видимую часть.
+    // jsdom не умеет прокручивать: вызов перехватывается и записывается.
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function mockScroll(this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      const { rerender } = render(FilePropertiesPanel, {
+        props: { snapshot: pagedSnapshot(), tab: 'annotations', currentPage: 1 },
+      });
+
+      await rerender({
+        snapshot: pagedSnapshot(),
+        tab: 'annotations',
+        currentPage: 1,
+        selectedAnnotationId: 'a2',
+      });
+      await tick();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      const items = screen.getAllByTestId('properties-annotation-item');
+      expect(items[1].dataset.selected).toBe('true');
+      expect(items[1].className).toContain('bg-[var(--surface-selected)]');
+      expect(items[0].dataset.selected).toBe('false');
+      expect(scrolled).toContain(items[1]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it('не показывает панель с пустым набором вкладок', () => {

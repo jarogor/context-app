@@ -98,6 +98,8 @@
     onRepoint?: () => void;
     /** Клик по подсветке заметки: открыть панель и выбрать заметку. */
     onNoteClick?: (noteId: string) => void;
+    /** Клик по полосе встроенной пометки на странице. */
+    onAnnotationClick?: (annotationId: string) => void;
     /** Перемещение заметки или сдвиг границ цитаты. */
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
     /** Снимок свойств открытого файла для панели проекта. */
@@ -163,6 +165,7 @@
     onShape,
     onRepoint,
     onNoteClick,
+    onAnnotationClick,
     onPlaceNote,
     onProperties,
   }: Props = $props();
@@ -1322,6 +1325,7 @@
           onShape={(anchor, shape, geometry, color) =>
             onShape?.(anchor, shape, geometry, color)}
           onNoteClick={(noteId) => onNoteClick?.(noteId)}
+          onAnnotationClick={(annotationId) => onAnnotationClick?.(annotationId)}
           onNoteMenu={(menu) => (noteMenu = menu)}
           onNoteMenuClose={closeNoteMenu}
           onNoteEditEnd={finishNoteEditing}

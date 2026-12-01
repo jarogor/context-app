@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   drawAnnotations,
@@ -142,6 +142,40 @@ describe('показ встроенных пометок на странице',
     setAnnotationsForPage(1, [annotation()]);
     drawAnnotations(el);
     expect(el.querySelectorAll('[data-file-annotation="true"]')).toHaveLength(1);
+    el.remove();
+  });
+
+  it('щелчок по полосе пометки сообщает приложению её идентификатор', () => {
+    // Полоса пометки — орган управления: щелчок по ней ведёт в список пометок
+    // к этой записи.
+    resetAnnotations();
+    setAnnotationsForPage(1, [annotation({ id: 'a7' })]);
+    const el = page(1);
+    showAnnotations(['a7']);
+    drawAnnotations(el);
+
+    const posted: unknown[] = [];
+    const original = window.parent.postMessage;
+    const spy = vi
+      .spyOn(window.parent, 'postMessage')
+      .mockImplementation((message: unknown) => {
+        posted.push(message);
+      });
+    try {
+      const bar = el.querySelector('[data-mark="bar"]') as HTMLElement;
+      expect(bar).not.toBeNull();
+      bar.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    } finally {
+      spy.mockRestore();
+      window.parent.postMessage = original;
+    }
+
+    expect(posted).toContainEqual(
+      expect.objectContaining({
+        type: 'annotation-click',
+        value: { annotationId: 'a7' },
+      }),
+    );
     el.remove();
   });
 

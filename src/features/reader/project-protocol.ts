@@ -183,6 +183,7 @@ export type ViewerMessage =
     }
   | { type: 'shape'; anchor: QuoteAnchor; shape: ShapeKind; geometry: string; color: NoteColor }
   | { type: 'note-click'; noteId: string }
+  | { type: 'annotation-click'; annotationId: string }
   | { type: 'note-menu'; value: ProjectNoteMenu }
   | { type: 'note-menu-close' }
   | { type: 'note-edit-end' }
@@ -286,6 +287,12 @@ export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMes
     case 'note-click': {
       const value = (message.value as { noteId?: unknown }) ?? {};
       return typeof value.noteId === 'string' ? { type: 'note-click', noteId: value.noteId } : null;
+    }
+    case 'annotation-click': {
+      const value = (message.value as { annotationId?: unknown }) ?? {};
+      return typeof value.annotationId === 'string'
+        ? { type: 'annotation-click', annotationId: value.annotationId }
+        : null;
     }
     case 'note-menu': {
       const value =

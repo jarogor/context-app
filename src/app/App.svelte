@@ -320,6 +320,9 @@
   /** Выбранная вкладка панели свойств файла; `null` — первая доступная. */
   let propertiesTab: PropertiesTabId | null = $state(null);
 
+  /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
+  let selectedAnnotationId: string | null = $state(null);
+
   /** Выбранная в списке заметка (для подсветки и после клика по подсветке). */
   let selectedNoteId: string | null = $state(null);
 
@@ -877,6 +880,25 @@
     // Клик по заметке лишь выбирает её и открывает панель: активный инструмент
     // не переключается, чтобы создание заметок не зависело от прежнего выбора.
     openNotesPanel();
+  }
+
+  /**
+   * Клик по полосе встроенной пометки: открыть свойства файла на пометках.
+   *
+   * На странице у пометки нет меню — только полоса слева. Щелчок по ней ведёт
+   * в список пометок к этой записи: панель открывается на нужной вкладке, а
+   * выбранная строка подсвечивается и прокручивается в видимую часть.
+   */
+  function selectAnnotation(annotationId: string) {
+    selectedAnnotationId = annotationId;
+    propertiesPanelOpen = true;
+    booksPanelOpen = false;
+    notesPanelOpen = false;
+    if (searchPanelOpen) {
+      searchPanelOpen = false;
+      reader?.closeBookSearch?.();
+    }
+    propertiesTab = 'annotations';
   }
 
 
@@ -1583,6 +1605,7 @@
           onOpenSearchPanel={openSearchPanel}
           onCloseSearch={closeSearchPanel}
           propertiesTab={propertiesTab}
+          selectedAnnotationId={selectedAnnotationId}
           notes={notesController.items}
           noteSets={notesController.sets}
           activeSetId={notesController.setId}
@@ -1621,6 +1644,7 @@
           onEditNote={notesController.editDetails}
           onGoToNote={goToNote}
           onSelectNote={selectNote}
+          onSelectAnnotation={selectAnnotation}
           onSelectSet={notesController.selectSet}
           onCreateSet={notesController.createSet}
           onRenameSet={notesController.renameSet}

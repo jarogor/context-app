@@ -62,6 +62,8 @@
     onCloseSearch?: () => void;
     /** Выбранная вкладка панели свойств. */
     propertiesTab?: PropertiesTabId | null;
+    /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
+    selectedAnnotationId?: string | null;
     /** Снимки свойств открытых книг по идентификатору вкладки. */
     propertiesByTab?: Record<string, FilePropertiesSnapshot>;
     /** Переключение панели свойств файла. */
@@ -134,6 +136,8 @@
     onGoToNote: (note: Note) => void;
     /** Клик по подсветке заметки в книге: открыть панель и выбрать заметку. */
     onSelectNote: (noteId: string) => void;
+    /** Клик по полосе встроенной пометки: открыть список пометок у этой записи. */
+    onSelectAnnotation?: (annotationId: string) => void;
     /** Перемещение заметки или сдвиг границ цитаты. */
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
     /** Выбор активного набора заметок книги. */
@@ -180,6 +184,7 @@
     onOpenSearchPanel,
     onCloseSearch,
     propertiesTab = null,
+    selectedAnnotationId = null,
     propertiesByTab = {},
     onToggleProperties,
     onSelectPropertiesTab,
@@ -218,6 +223,7 @@
     onEditNote,
     onGoToNote,
     onSelectNote,
+    onSelectAnnotation,
     onPlaceNote,
     onSelectSet,
     onCreateSet,
@@ -762,6 +768,7 @@
             <FilePropertiesPanel
               snapshot={activeProperties ?? emptyProperties(formatFromPath(tab?.path ?? ''))}
               tab={propertiesTab}
+              selectedAnnotationId={selectedAnnotationId}
               currentPage={activeFooter?.page ?? null}
               onGoToChapter={goToChapter}
               onGoToBookmark={goToBookmark}
@@ -861,6 +868,7 @@
                     onEditNoteText={onEditNoteText}
                     onShape={onShape}
                     onNoteClick={onSelectNote}
+                    onAnnotationClick={onSelectAnnotation}
                     onPlaceNote={onPlaceNote}
                     onRepoint={() => onRepointTab(item.id)}
                     onProperties={(snapshot) => handleProperties(item.id, snapshot)}

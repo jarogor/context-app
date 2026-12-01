@@ -12,6 +12,8 @@
     tab: PropertiesTabId | null;
     /** Текущая страница чтения для отметки в превью. */
     currentPage: number | null;
+    /** Встроенная пометка, к которой ведёт клик по её полосе на странице. */
+    selectedAnnotationId?: string | null;
     /** Переход к главе текучей книги. */
     onGoToChapter?: (chapter: FileChapter) => void;
     /** Переход к странице по закладке. */
@@ -38,6 +40,7 @@
     snapshot,
     tab,
     currentPage,
+    selectedAnnotationId = null,
     onGoToChapter,
     onGoToBookmark,
     onGoToPage,
@@ -408,6 +411,33 @@
       analysisRequested = false;
     }
   });
+
+  /** Список пометок: к выбранной записи прокручивается клик по её полосе. */
+  let annotationsListEl: HTMLUListElement | undefined = $state();
+
+  /**
+   * Прокрутка списка к пометке, выбранной на странице.
+   *
+   * Клик по полосе пометки открывает вкладку пометок и передаёт её
+   * идентификатор. Прокрутка ставит запись в видимую часть списка, иначе при
+   * длинном списке выбранная строка осталась бы за кадром.
+   */
+  $effect(() => {
+    const id = selectedAnnotationId;
+    if (!id || activeTab !== 'annotations') {
+      return;
+    }
+    // Разметка списка к этому моменту уже обновлена: ждём следующий кадр.
+    untrack(() => {
+      requestAnimationFrame(() => {
+        const list = annotationsListEl;
+        const row = list?.querySelector(`[data-annotation-id="${id}"]`);
+        if (row instanceof HTMLElement) {
+          row.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    });
+  });
 </script>
 
   {#snippet tabsSnippet()}
@@ -692,20 +722,28 @@
             {snapshot.annotationsError}
           </p>
         {/if}
-        <ul class="m-0 flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2" data-testid="properties-annotations">
+        <ul
+          bind:this={annotationsListEl}
+          class="m-0 flex min-h-0 flex-col gap-1.5 overflow-y-auto p-2"
+          data-testid="properties-annotations"
+        >
           {#each annotations as annotation (annotation.id)}
             <!--
               Пометка — блок: сверху тип лейблом и текст, снизу страница и автор.
               Галочка стоит вровень с первой строкой и относится ко всему блоку:
               раньше она была центрирована по всей высоте и висела ниже строки.
+              Строка, к которой пришёл клик по полосе на странице, выделяется:
+              иначе в длинном списке не видно, к какой записи вёл щелчок.
             -->
             <li
               class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
-              )
+              ) || selectedAnnotationId === annotation.id
                 ? 'bg-[var(--surface-selected)]'
                 : 'hover:bg-[var(--surface-hover)]'}"
               data-testid="properties-annotation-item"
+              data-annotation-id={annotation.id}
+              data-selected={selectedAnnotationId === annotation.id ? 'true' : 'false'}
             >
               <div class="flex items-start gap-2">
                 <input

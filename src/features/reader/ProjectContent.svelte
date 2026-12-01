@@ -90,6 +90,8 @@
     onShape?: (anchor: QuoteAnchor, shape: ShapeKind, geometry: string, color: NoteColor) => void;
     /** Клик по подсветке заметки: открыть панель и выбрать заметку. */
     onNoteClick?: (noteId: string) => void;
+    /** Клик по полосе встроенной пометки на странице. */
+    onAnnotationClick?: (annotationId: string) => void;
     /** Открытие контекстного меню заметки: прямоугольник в координатах области. */
     onNoteMenu?: (menu: ProjectNoteMenu) => void;
     /** Закрытие контекстного меню заметки. */
@@ -143,6 +145,7 @@
     onTextPoint,
     onShape,
     onNoteClick,
+    onAnnotationClick,
     onNoteMenu,
     onNoteMenuClose,
     onNoteEditEnd,
@@ -384,6 +387,9 @@
         break;
       case 'note-click':
         onNoteClick?.(message.noteId);
+        break;
+      case 'annotation-click':
+        onAnnotationClick?.(message.annotationId);
         break;
       case 'note-menu':
         onNoteMenu?.(message.value);
