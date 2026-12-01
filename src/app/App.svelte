@@ -386,7 +386,6 @@
   let reader:
     | {
         goto: (note: Note) => void;
-        hideAnnotations?: () => void;
         closeBookSearch?: () => void;
       }
     | undefined = $state();

@@ -606,7 +606,7 @@ export const ru = {
   'app.properties.annotations.counter': 'Показано {shown} из {total}',
   'app.properties.annotations.hideAll': 'Скрыть все',
   'app.properties.annotations.showAll': 'Показать все',
-  'app.properties.annotation.highlight': 'Выделено',
+  'app.properties.annotation.highlight': 'Выделение',
   'app.properties.annotation.underline': 'Подчёркнуто',
   'app.properties.annotation.squiggly': 'Волнистая',
   'app.properties.annotation.strikeout': 'Зачёркнуто',

@@ -245,10 +245,9 @@ test('пометка показывает свой тип меткой над т
   const rows = panel.getByTestId('properties-annotation-row');
   await expect(rows).toHaveCount(2, { timeout: 30000 });
 
-  // Тип стоит над текстом и подписан по-русски понятно: «Выделено», а не
-  // «Выделение» отдельной надписью в строке.
+  // Тип стоит над текстом и подписан по-русски: «Выделение».
   const first = rows.first();
-  const label = first.getByText('Выделено', { exact: true });
+  const label = first.getByText('Выделение', { exact: true });
   await expect(label).toBeVisible();
   const text = first.getByText('Highlighted text on page one');
   await expect(text).toBeVisible();

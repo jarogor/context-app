@@ -3,7 +3,7 @@
   import { untrack } from 'svelte';
   import { Badge, Button, EmptyState, Icon, Input, SidePanel, Skeleton } from '@context/ui';
   import type { FileAnnotation, FileBookmark, FileChapter, FilePropertiesSnapshot, PropertiesTabId } from '../reader/file-properties';
-  import { propertyTabs } from '../reader/file-properties';
+  import { annotationHint, propertyTabs } from '../reader/file-properties';
 
   interface Props {
     /** Снимок свойств открытой книги. */
@@ -56,6 +56,13 @@
   /** Действующая вкладка: выбранная, если доступна, иначе первая доступная. */
   const activeTab = $derived(tab && tabs.includes(tab) ? tab : (tabs[0] ?? null));
 
+  /** Пометки, показ которых включён на страницах.
+   *
+   * Набор приходит в снимке свойств: его хранит читалка. Панель пересоздаётся
+   * при смене вкладки и закрытии, и собственный набор терялся бы вместе с ней.
+   */
+  const shownAnnotations = $derived(new Set(snapshot.shownAnnotations));
+
   /** Заголовки вкладок. */
   const TAB_TITLES: Record<PropertiesTabId, string> = $derived({
     contents: t('app.properties.contents'),
@@ -66,14 +73,6 @@
 
   /** Поиск по текущему списку. */
   let query = $state('');
-
-  /** Пометки, включённые для показа на странице; по умолчанию ни одной.
-   *
-   * Пометки — чужой слой внутри файла, сделанный неизвестно кем: он может
-   * конфликтовать с заметками приложения. Поэтому по умолчанию он выключен, и
-   * включается только явно — галочкой в списке или кнопкой «Показать».
-   */
-  let shownAnnotations = $state<Set<string>>(new Set());
 
   /** Список страниц для превью: контейнер прокрутки и первая видимая страница. */
   let pagesListEl: HTMLDivElement | undefined = $state();
@@ -216,16 +215,14 @@
    * Пометка включается явно: кликом по галочке или кнопкой «Показать». При
    * включении страница чтения переходит к её месту — иначе пометка на другой
    * странице оказалась бы вне экрана и включение выглядело бы безрезультатным.
+   *
+   * Сам набор показа хранит читалка: панель пересоздаётся при смене вкладки и
+   * закрытии, и собственный набор терялся бы вместе с ней.
    */
   function setAnnotationShown(annotation: FileAnnotation, shown: boolean) {
-    const next = new Set(shownAnnotations);
     if (shown) {
-      next.add(annotation.id);
       onGoToPage?.(annotation.page);
-    } else {
-      next.delete(annotation.id);
     }
-    shownAnnotations = next;
     onToggleAnnotation?.(annotation, shown);
   }
 
@@ -235,18 +232,15 @@
    * показанными: включаются недостающие, а не заменяется весь набор.
    */
   function showAllAnnotations() {
-    const next = new Set(shownAnnotations);
     const added: FileAnnotation[] = [];
     for (const annotation of annotations) {
-      if (!next.has(annotation.id)) {
-        next.add(annotation.id);
+      if (!shownAnnotations.has(annotation.id)) {
         added.push(annotation);
       }
     }
     if (added.length === 0) {
       return;
     }
-    shownAnnotations = next;
     for (const annotation of added) {
       onToggleAnnotation?.(annotation, true);
     }
@@ -257,7 +251,6 @@
     const shown = snapshot.annotations.filter((annotation) =>
       shownAnnotations.has(annotation.id),
     );
-    shownAnnotations = new Set();
     for (const annotation of shown) {
       onToggleAnnotation?.(annotation, false);
     }
@@ -275,7 +268,6 @@
     for (const candidate of shown) {
       onToggleAnnotation?.(candidate, false);
     }
-    shownAnnotations = new Set([annotation.id]);
     onGoToPage?.(annotation.page);
     onToggleAnnotation?.(annotation, true);
   }
@@ -721,7 +713,9 @@
                   class="mt-[0.1875rem] size-4 shrink-0 cursor-pointer accent-[var(--primary)]"
                   checked={shownAnnotations.has(annotation.id)}
                   aria-label={t('app.properties.annotations.toggle', {
-                    text: annotation.quote || annotation.comment || annotationKindLabel(annotation.kind),
+                    text: annotationHint(
+                      annotation.quote || annotation.comment || annotationKindLabel(annotation.kind),
+                    ),
                   })}
                   data-testid="properties-annotation-toggle"
                   onchange={(event) =>
@@ -753,11 +747,12 @@
                   <!--
                     Цитата обрезается двумя строками: у пометки бывает выделен
                     целый абзац или страница, и в списке она вытеснила бы всё
-                    остальное. Полный текст виден по подсказке.
+                    остальное. Подсказка тоже обрезается: полный текст бывает
+                    размером со всю книгу, и подсказка во весь экран не помогает.
                   -->
                   <span
                     class="line-clamp-2 break-words role-body"
-                    title={annotation.quote || annotation.comment}
+                    title={annotationHint(annotation.quote || annotation.comment)}
                   >
                     {annotation.quote ||
                       annotation.comment ||
@@ -766,7 +761,7 @@
                   {#if annotation.quote && annotation.comment}
                     <span
                       class="line-clamp-2 break-words role-caption text-[var(--muted-foreground)]"
-                      title={annotation.comment}>{annotation.comment}</span
+                      title={annotationHint(annotation.comment)}>{annotation.comment}</span
                     >
                   {/if}
                   <span class="mt-0.5 role-caption text-[var(--muted-foreground)]"

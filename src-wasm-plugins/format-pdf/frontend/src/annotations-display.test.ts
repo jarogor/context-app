@@ -126,6 +126,25 @@ describe('показ встроенных пометок на странице',
     el.remove();
   });
 
+  it('не сбрасывает выбор показа при повторном открытии книги', () => {
+    // Дефект: открытие книги очищало и найденное, и выбор показа. Модуль
+    // получает выбор один раз, а книга открывается после готовности — пометки
+    // исчезали сами, без действия пользователя.
+    resetAnnotations();
+    setAnnotationsForPage(1, [annotation()]);
+    const el = page(1);
+    showAnnotations(['a1']);
+    drawAnnotations(el);
+    expect(el.querySelectorAll('[data-file-annotation="true"]')).toHaveLength(1);
+
+    // Повторное открытие книги: найденное разбирается заново, выбор остаётся.
+    resetAnnotations();
+    setAnnotationsForPage(1, [annotation()]);
+    drawAnnotations(el);
+    expect(el.querySelectorAll('[data-file-annotation="true"]')).toHaveLength(1);
+    el.remove();
+  });
+
   it('не рисует пометки другой страницы', () => {
     resetAnnotations();
     setAnnotationsForPage(2, [annotation({ id: 'a1', page: 2 })]);

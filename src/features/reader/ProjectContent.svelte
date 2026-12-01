@@ -110,6 +110,10 @@
     onThumbs?: (thumbnails: ProjectThumbnail[]) => void;
     /** Порция найденных в файле пометок. */
     onFileAnnotations?: (batch: FileAnnotationBatch) => void;
+    /** Пометки, показ которых включён на страницах; выбор хранит читалка. */
+    shownAnnotations?: string[];
+    /** Найденные в файле пометки: модуль рисования получает их с выбором показа. */
+    fileAnnotations?: FileAnnotation[];
     /** Сноска книги, показанная плагином у её маркера (`null` — закрыть). */
     onFootnote?: (footnote: ProjectFootnote | null) => void;
     /** Содержание книги: главы, которые разобрал плагин. */
@@ -149,6 +153,8 @@
     onBookmarks,
     onThumbs,
     onFileAnnotations,
+    shownAnnotations = [],
+    fileAnnotations = [],
     onFootnote,
     onContents,
     flowing = false,
@@ -218,6 +224,11 @@
         zoom,
       });
       sendNotes();
+      // Выбор показа пометок отправляется и после открытия книги: открытие
+      // снимает в модуле найденное прежней книги, а сами пометки с их местами
+      // приходят из кэша вместе с выбором. Без этого показанная пометка
+      // исчезала бы при каждом открытии вкладки.
+      sendAnnotations();
       return;
     }
     post({ type: 'show' });
@@ -342,6 +353,7 @@
         sendLocale();
         sendTool();
         sendBindings();
+        sendAnnotations();
         sendBookWhenReady();
         // Поиск, запрошенный до готовности модуля, отправляется теперь: иначе
         // запрос, набранный во время загрузки книги, терялся.
@@ -591,19 +603,19 @@
     post({ type: 'thumbs-reset' });
   }
 
-  /** Показ выбранных встроенных пометок на страницах.
+  /** Отправка модулю рисования выбора показанных пометок.
    *
-   * Вместе с идентификаторами передаются сами пометки из панели свойств: она
-   * помнит найденное между запусками и читает из кэша, а модуль рисования знает
-   * только разобранное в этом сеансе.
+   * Вместе с идентификаторами передаются сами пометки: список найденного
+   * переживает запуск и читается из кэша, а модуль рисования знает только
+   * разобранное в этом сеансе.
    */
-  export function showAnnotations(ids: string[], annotations: FileAnnotation[] = []) {
+  function sendAnnotations() {
     if (!ready) {
       return;
     }
     // Значения передаются простыми копиями: состояние Svelte — прокси, и
     // `postMessage` такой объект не клонирует.
-    const plain = annotations.map((annotation) => ({
+    const plain = fileAnnotations.map((annotation) => ({
       id: annotation.id,
       kind: annotation.kind,
       page: annotation.page,
@@ -619,8 +631,25 @@
       color: annotation.color,
       modified: annotation.modified,
     }));
-    post({ type: 'show-annotations', value: { ids: [...ids], annotations: plain } });
+    post({
+      type: 'show-annotations',
+      value: { ids: [...shownAnnotations], annotations: plain },
+    });
   }
+
+  /** Передача выбора показа пометок при его смене.
+   *
+   * Модуль рисования пересоздаётся вместе с содержимым книги и выбор теряет:
+   * при его готовности выбор отправляется заново. Без этого пометки исчезали бы
+   * сами при перезагрузке содержимого, без действия пользователя.
+   */
+  $effect(() => {
+    void shownAnnotations;
+    void fileAnnotations;
+    if (ready) {
+      sendAnnotations();
+    }
+  });
 
   /** Команда действия над содержимым книги.
    *

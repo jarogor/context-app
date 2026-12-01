@@ -235,7 +235,6 @@
         requestThumbs: (pages: number[], width: number) => void;
         analyzeAnnotations: () => void;
         stopAnnotations: () => void;
-        showAnnotations: (ids: string[], annotations: FileAnnotation[]) => void;
         resetThumbs: () => void;
       }
     | undefined = $state();
@@ -754,7 +753,6 @@
       // Читатель выбирается по плагину формата: встроенного чтения нет.
       flowing: false,
     };
-    shownAnnotations = [];
     try {
       if (!format) {
         unsupported = true;
@@ -1056,7 +1054,11 @@
    */
   $effect(() => {
     const value = properties;
-    untrack(() => onProperties?.(value));
+    // Выбор показа пометок — часть снимка: его хранит читалка, а панель
+    // свойств только показывает. Панель пересоздаётся при смене вкладки и
+    // закрытии, поэтому собственный набор в ней терялся бы.
+    const shown = shownAnnotations;
+    untrack(() => onProperties?.({ ...value, shownAnnotations: shown }));
   });
 
   /** Переход к главе текучей книги: прокрутка документа книги к разделу. */
@@ -1099,17 +1101,15 @@
   /** Показ или снятие показа встроенной пометки на странице.
    *
    * Пометка файла не добавляется в заметки: она принадлежит документу, поэтому
-   * показывается только подсветкой по запросу из панели свойств.
+   * показывается только подсветкой по запросу из панели свойств. Выбор живёт
+   * здесь, а не в панели: панель пересоздаётся при смене вкладки и закрытии, и
+   * её собственный набор терялся бы вместе с ней — показ «сбрасывался» без
+   * действия пользователя.
    */
   export function toggleAnnotation(annotation: FileAnnotation, shown: boolean) {
-    const next = shown
+    shownAnnotations = shown
       ? [...shownAnnotations.filter((id) => id !== annotation.id), annotation.id]
       : shownAnnotations.filter((id) => id !== annotation.id);
-    shownAnnotations = next;
-    // Пометки передаются вместе с показом: список в панели переживает
-    // перезапуск и читается из кэша, а модуль рисования знает только
-    // разобранное в этом сеансе.
-    projectContent?.showAnnotations(next, properties.annotations);
   }
 
   /** Перегенерация превью страниц.
@@ -1124,16 +1124,6 @@
     properties = { ...properties, thumbs: {}, thumbsEpoch: properties.thumbsEpoch + 1 };
     await forgetThumbsCache(path);
     projectContent?.resetThumbs();
-  }
-
-  /** Снятие показа всех встроенных пометок на страницах.
-   *
-   * Закрытие панели свойств снимает показ: пометки файла — справочный слой,
-   * и без панели у них нет органа управления, чтобы их убрать.
-   */
-  export function hideAnnotations() {
-    shownAnnotations = [];
-    projectContent?.showAnnotations([], []);
   }
 
   /** Приём порции найденных пометок файла. */
@@ -1358,6 +1348,8 @@
           }}
           onThumbs={handleThumbs}
           onFileAnnotations={handleFileAnnotations}
+          shownAnnotations={shownAnnotations}
+          fileAnnotations={properties.annotations}
           onFootnote={(footnote) => (projectFootnote = footnote)}
           onContents={(chapters) => (properties = { ...properties, chapters })}
         />

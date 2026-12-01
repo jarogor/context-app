@@ -43,10 +43,8 @@
     analyzeAnnotations: () => void;
     /** Остановка анализа встроенных пометок файла. */
     stopAnnotations: () => void;
-    /** Показ или снятие показа встроенной пометки на странице. */
+    /** Показ или снятие показа пометки на странице. */
     toggleAnnotation: (annotation: FileAnnotation, shown: boolean) => void;
-    /** Снятие показа всех встроенных пометок. */
-    hideAnnotations: () => void;
     /** Перегенерация превью страниц. */
     regenerateThumbs: () => void;
   }

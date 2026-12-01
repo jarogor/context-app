@@ -475,13 +475,6 @@
     }
   }
 
-  /** Снятие показа встроенных пометок активной вкладки. */
-  export function hideAnnotations() {
-    if (tab) {
-      readers.get(tab.id)?.hideAnnotations();
-    }
-  }
-
   /**
    * Закрытие поиска по книге активной вкладки.
    *

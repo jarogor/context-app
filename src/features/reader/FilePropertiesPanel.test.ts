@@ -191,8 +191,7 @@ describe('панель свойств файла', () => {
     );
   });
 
-  it('фильтрует пометки по комментарию', async () => {
-    render(FilePropertiesPanel, {
+  it('фильтрует пометки по комментарию', async () => {    render(FilePropertiesPanel, {
       props: { snapshot: pagedSnapshot(), tab: 'annotations', currentPage: 1 },
     });
 
@@ -203,6 +202,92 @@ describe('панель свойств файла', () => {
     const rows = screen.getAllByTestId('properties-annotation-row');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('стикер');
+  });
+
+  it('показ пометок приходит в снимке и не теряется при пересоздании панели', async () => {
+    // Дефект: набор показанного жил в самой панели. Панель пересоздаётся при
+    // смене вкладки и при закрытии свойств, и после этого она показывала
+    // «0 из N», а пометки на странице оставались — состояние расходилось.
+    const snapshot: FilePropertiesSnapshot = {
+      ...pagedSnapshot(),
+      shownAnnotations: ['a1'],
+    };
+    const onToggleAnnotation = vi.fn();
+    const { unmount } = render(FilePropertiesPanel, {
+      props: { snapshot, tab: 'annotations', currentPage: 1, onToggleAnnotation },
+    });
+
+    const toggles = screen.getAllByTestId('properties-annotation-toggle');
+    expect((toggles[0] as HTMLInputElement).checked).toBe(true);
+    expect((toggles[1] as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByTestId('properties-annotations-status').textContent).toContain('1/2');
+    expect(
+      screen.getByTestId('properties-annotations-visibility').getAttribute('aria-label'),
+    ).toBe('Скрыть все');
+
+    // Повторное открытие панели читает тот же набор из снимка: выбор пользователя
+    // не сбрасывается ни закрытием, ни сменой вкладки.
+    unmount();
+    render(FilePropertiesPanel, {
+      props: { snapshot, tab: 'annotations', currentPage: 1, onToggleAnnotation },
+    });
+    expect(
+      (screen.getAllByTestId('properties-annotation-toggle')[0] as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(onToggleAnnotation).not.toHaveBeenCalled();
+  });
+
+  it('снимает показ всех пометок только по кнопке глаза', async () => {
+    const onToggleAnnotation = vi.fn();
+    render(FilePropertiesPanel, {
+      props: {
+        snapshot: { ...pagedSnapshot(), shownAnnotations: ['a1', 'a2'] },
+        tab: 'annotations',
+        currentPage: 1,
+        onToggleAnnotation,
+      },
+    });
+
+    await fireEvent.click(screen.getByTestId('properties-annotations-visibility'));
+    expect(onToggleAnnotation).toHaveBeenCalledTimes(2);
+    expect(onToggleAnnotation).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), false);
+    expect(onToggleAnnotation).toHaveBeenCalledWith(expect.objectContaining({ id: 'a2' }), false);
+  });
+
+  it('обрезает подсказку длинной цитаты', async () => {
+    // Дефект: в подсказку шёл весь текст пометки. Выделение бывает размером со
+    // всю книгу, и подсказка занимала экран целиком.
+    const long = Array.from({ length: 300 }, (_, index) => `слово${index}`).join(' ');
+    const snapshot: FilePropertiesSnapshot = {
+      ...pagedSnapshot(),
+      annotations: [
+        {
+          id: 'long',
+          kind: 'highlight',
+          page: 1,
+          rects: [{ x: 0.1, y: 0.1, width: 0.2, height: 0.02 }],
+          quote: long,
+          comment: '',
+          author: '',
+          color: '',
+          modified: '',
+        },
+      ],
+    };
+    render(FilePropertiesPanel, {
+      props: { snapshot, tab: 'annotations', currentPage: 1 },
+    });
+
+    const row = screen.getAllByTestId('properties-annotation-row')[0];
+    const hints = Array.from(row.querySelectorAll('[title]')).map(
+      (node) => node.getAttribute('title') ?? '',
+    );
+    const hint = hints.find((value) => value.startsWith('слово0')) ?? '';
+    expect(hint.length).toBeGreaterThan(0);
+    expect(hint.length).toBeLessThanOrEqual(181);
+    expect(hint.endsWith('…')).toBe(true);
+    // В списке по-прежнему полный текст: обрезается только подсказка.
+    expect(row.textContent).toContain('слово299');
   });
 
   it('не показывает панель с пустым набором вкладок', () => {

@@ -110,6 +110,12 @@ export interface FilePropertiesSnapshot {
   bookmarksSupported: boolean;
   /** Пометки пришли из кэша целиком: повторный разбор не нужен. */
   annotationsCached: boolean;
+  /** Идентификаторы пометок, показ которых включён на страницах.
+   *
+   * Выбор хранит читалка: панель свойств пересоздаётся при смене вкладки и
+   * закрытии, и её собственный набор терялся бы вместе с ней.
+   */
+  shownAnnotations: string[];
   /** Номер перегенерации превью: по нему панель начинает заказ заново. */
   thumbsEpoch: number;
 }
@@ -135,6 +141,7 @@ export function emptyProperties(format = ''): FilePropertiesSnapshot {
     annotationsTotal: null,
     bookmarksSupported: false,
     annotationsCached: false,
+    shownAnnotations: [],
     thumbsEpoch: 0,
   };
 }
@@ -234,6 +241,25 @@ function normalizeAnnotation(value: unknown): FileAnnotation | null {
     color: String(record.color ?? ''),
     modified: String(record.modified ?? ''),
   };
+}
+
+/** Подсказка при наведении: обрезанная цитата или комментарий пометки.
+ *
+ * Встроенная пометка может покрывать целый абзац или целую книгу, и полный
+ * текст в `title` браузер показывает одной огромной подсказкой. Здесь текст
+ * приводится к одной строке и обрезается по границе слова — этого хватает,
+ * чтобы узнать пометку, а полный текст читается по самой пометке.
+ */
+export function annotationHint(text: string, limit = 180): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (flat.length <= limit) {
+    return flat;
+  }
+  const cut = flat.slice(0, limit);
+  const space = cut.lastIndexOf(' ');
+  // Обрезка по последнему целому слову: рваное слово читается хуже многоточия.
+  const short = space > limit * 0.6 ? cut.slice(0, space) : cut;
+  return short.replace(/[\s,;:.—-]+$/, '') + '…';
 }
 
 /** Разбор порции пометок из сообщения плагина. */
