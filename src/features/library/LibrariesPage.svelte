@@ -752,7 +752,8 @@
     -->
     <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
       <Button
-        variant="primary"
+        variant="secondary"
+        size="icon"
         disabled={opening}
         title={t('app.library.libraries.add')}
         ariaLabel={t('app.library.libraries.add')}
@@ -762,7 +763,6 @@
           <Spinner class="h-4 w-4" />
         {/if}
         <Icon name="folder" />
-        <span class="max-large-tablet:hidden">{t('app.library.libraries.addShort')}</span>
       </Button>
       <SearchField
         bind:value={query}

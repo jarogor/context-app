@@ -275,6 +275,14 @@ describe('полоса управления проектов', () => {
     expect(
       controls.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // Кнопка создания — только с иконкой: подписи внутри нет, название
+    // остаётся в aria-label и подсказке.
+    expect(create.textContent?.trim()).toBe('');
+    expect(create.querySelector('svg')).not.toBeNull();
+    expect(create.getAttribute('aria-label')).toBe('Создать проект');
+    // Кнопка не акцентная: создание проекта не должно бросаться в глаза.
+    expect(create.className).toContain('bg-[var(--control-surface)]');
+    expect(create.className).not.toContain('bg-primary');
   });
 
   it('кнопка создания не переезжает при появлении поля имени', async () => {

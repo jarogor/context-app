@@ -502,13 +502,13 @@
         </div>
       {:else}
         <Button
-          variant="primary"
+          variant="secondary"
+          size="icon"
           title={t('app.project.create')}
           ariaLabel={t('app.project.create')}
           onclick={openComposer}
         >
           <Icon name="plus" />
-          <span class="max-large-tablet:hidden">{t('app.project.createShort')}</span>
         </Button>
       {/if}
 

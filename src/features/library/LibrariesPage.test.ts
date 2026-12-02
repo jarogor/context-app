@@ -45,7 +45,16 @@ describe('список библиотек', () => {
     await waitFor(() => expect(screen.getByTestId('library-item')).toBeTruthy());
     // Кнопка полосы добавляет новую библиотеку, а не открывает выбранную:
     // открытие выбранной — отдельная кнопка карточки.
-    expect(screen.getByRole('button', { name: /Добавить/ })).toBeTruthy();
+    const add = screen.getByRole('button', { name: /Добавить/ });
+    expect(add).toBeTruthy();
+    // Кнопка только с иконкой: подписи внутри нет, название остаётся в
+    // aria-label и подсказке.
+    expect(add.textContent?.trim()).toBe('');
+    expect(add.querySelector('svg')).not.toBeNull();
+    expect(add.getAttribute('aria-label')).toBe('Добавить библиотеку');
+    // Кнопка не акцентная: добавление библиотеки не должно бросаться в глаза.
+    expect(add.className).toContain('bg-[var(--control-surface)]');
+    expect(add.className).not.toContain('bg-primary');
   });
 
   it('показывает открытую библиотеку карточкой, а список — без неё', async () => {

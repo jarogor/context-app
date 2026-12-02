@@ -90,8 +90,20 @@ describe('библиотека заметок', () => {
     });
     const button = screen.getByRole('button', { name: 'Импорт' });
     expect(button.getAttribute('title')).toBe('Импортировать набор заметок из файла');
+    // Кнопка только с иконкой: подписи внутри нет.
+    expect(button.textContent?.trim()).toBe('');
+    expect(button.querySelector('svg')).not.toBeNull();
     await fireEvent.click(button);
     expect(prepare).toHaveBeenCalledTimes(1);
+  });
+
+  it('кнопка импорта не акцентная: она не главное действие раздела', () => {
+    // Импорт стоит рядом с поиском и не должен бросаться в глаза: заливка
+    // обычной кнопки (`secondary`), а не акцентная `primary`.
+    render(NotesLibraryPage, { props: { sets: [] } });
+    const button = screen.getByRole('button', { name: 'Импорт' });
+    expect(button.className).toContain('bg-[var(--control-surface)]');
+    expect(button.className).not.toContain('bg-primary');
   });
 
   it('принимает набор сразу, без вопроса о книге', async () => {

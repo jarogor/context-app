@@ -491,7 +491,8 @@
       -->
       <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
         <Button
-          variant="primary"
+          variant="secondary"
+          size="icon"
           disabled={fileState.loading}
           title={t('app.notes.library.importHint')}
           ariaLabel={t('app.notes.library.import')}
@@ -501,7 +502,6 @@
             <Spinner class="h-4 w-4" />
           {/if}
           <Icon name="download" />
-          <span class="max-large-tablet:hidden">{t('app.notes.library.import')}</span>
         </Button>
         <SearchField
           bind:value={query}
