@@ -394,7 +394,7 @@
   </div>
 {/snippet}
 
-<div class="@container flex min-h-0 min-w-0 flex-1 flex-col" data-testid="book-page">
+<div class="@container flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-3 tablet:gap-5 tablet:pt-4" data-testid="book-page">
   <!--
     Шапка страницы книги: возврат к списку стоит в верхней панели приложения,
     здесь остаются сброс правок и переключатель режима правки. Правка идёт по
@@ -402,7 +402,7 @@
     остаётся той же, меняются лишь значения.
   -->
   <header
-    class="flex flex-none flex-wrap items-center gap-2 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+    class="flex flex-none flex-wrap items-center gap-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
   >
     <div class="ml-auto flex flex-wrap items-center gap-2">
       {#if editing && hasOverrides}
@@ -449,7 +449,7 @@
       (`contents`), поэтому разметка одна, а порядок блоков задаёт сетка.
     -->
     <div
-      class="mx-auto grid w-full max-w-[var(--book-page-max-width)] grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-6 px-4 py-6 [grid-template-areas:'cover_head'_'actions_actions'_'body_body'_'meta_meta'] tablet:px-8 tablet:py-8 @min-columns:grid-cols-[9rem_minmax(0,1fr)] @min-columns:gap-x-6 @min-columns:[grid-template-areas:'cover_head'_'cover_actions'_'body_body'_'meta_meta'] @min-spread:flex @min-spread:items-start @min-spread:gap-10 desktop:gap-12 large-desktop:gap-14"
+      class="mx-auto grid w-full max-w-[var(--book-page-max-width)] grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-6 px-4 pb-6 [grid-template-areas:'cover_head'_'actions_actions'_'body_body'_'meta_meta'] tablet:px-8 tablet:pb-8 @min-columns:grid-cols-[9rem_minmax(0,1fr)] @min-columns:gap-x-6 @min-columns:[grid-template-areas:'cover_head'_'cover_actions'_'body_body'_'meta_meta'] @min-spread:flex @min-spread:items-start @min-spread:gap-10 desktop:gap-12 large-desktop:gap-14"
     >
       <div
         class="contents @min-spread:flex @min-spread:w-[14rem] @min-spread:shrink-0 @min-spread:flex-col @min-spread:gap-8 desktop:w-[16rem] large-desktop:w-[18rem]"

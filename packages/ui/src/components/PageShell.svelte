@@ -143,10 +143,13 @@
   {/if}
 {/snippet}
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid={testId}>
+<div
+  class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5"
+  data-testid={testId}
+>
   {#if eyebrow || title || subtitle || actions}
     <header
-      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -169,8 +172,19 @@
   {/if}
 
   {#if controls}
+    <!--
+      Полоса управления стоит на фоне страницы, а не отдельной заливкой: при
+      меню слева шапка приложения уже отделяет содержимое от окна, и вторая
+      цветная полоса под ней читалась бы как остаток прежней верхней панели.
+      Поля и кнопки на полосе берут цвет шапки (`--strip-control-surface`) и
+      остаются различимыми на фоне страницы.
+
+      Промежутки между шапкой, полосой и содержимым — один шаг (`gap-4`
+      каркаса): отдельной плашки больше нет, и прежние поля полосы оставляли
+      элементы прижатыми к заголовку.
+    -->
     <div
-      class="flex flex-none flex-wrap items-center gap-3 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}
@@ -180,7 +194,7 @@
   <div class="relative flex min-h-0 min-w-0 flex-1">
     <ScrollArea class={className}>
       <div
-        class="flex w-full shrink-0 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pt-5 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
+        class="flex w-full shrink-0 flex-col gap-4 px-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
         'full'
           ? 'min-h-full'
           : 'max-w-[var(--content-max-width)]'}"

@@ -663,7 +663,7 @@
     onOpen={(format) => openFormatFile(openedBook as BookWithCover, format)}
   />
 {:else}
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">
     {#if librarySelected}
       <!--
         Полоса управления каталогом.
@@ -673,9 +673,12 @@
         вида. На планшете и десктопе всё в одну строку: выбор библиотеки,
         фильтры, поиск со счётчиком, затем сортировка и вид. От сортировки
         счётчик отделяет отступ — счётчик не слипается с выпадающим списком.
+
+        Поля по вертикали сняты: промежутки до шапки и до списка задаёт общий шаг
+        каркаса, иначе элементы прижимались к заголовку.
       -->
       <div
-        class="flex flex-none flex-col gap-3 bg-[var(--app-bar-strip)] px-4 py-2.5 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -842,7 +845,7 @@
         </SidePanel>
       {/if}
 
-      <ScrollArea testId="library-page" class="p-4 tablet:p-6">
+      <ScrollArea testId="library-page" class="px-4 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
         {#if !librarySelected}
           <EmptyState
@@ -944,13 +947,20 @@
       страница — иначе строка не помещается. Планшет и десктоп показывают три.
     -->
     {#if librarySelected}
-      <nav
-        class="flex min-h-[var(--app-bar-height-wide)] flex-none items-center gap-2 overflow-hidden bg-[var(--app-bar-strip)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6"
-        aria-label={t('app.library.page.label')}
-        data-testid="library-pagination"
-      >
-        {#if totalPages > 1}
-          <span class="ml-auto hidden truncate role-caption text-[var(--muted-foreground)] large-tablet:block">
+      <!--
+        Постраничность повторяет полосу управления: ни собственной заливки, ни
+        высокой полосы. При меню слева нижняя плашка прежней структуры спорила с
+        содержимым и обрезала его край; при одной странице её нет вовсе.
+      -->
+      {#if totalPages > 1}
+        <nav
+          class="flex flex-none items-center gap-2 px-4 pb-3 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+          aria-label={t('app.library.page.label')}
+          data-testid="library-pagination"
+        >
+          <span
+            class="ml-auto hidden truncate role-caption text-[var(--muted-foreground)] large-tablet:block"
+          >
             {t('app.library.page.status', { page: currentPage, total: totalPages })}
           </span>
           <div class="ml-auto flex flex-none items-center gap-0.5 large-tablet:ml-3">
@@ -1008,8 +1018,8 @@
               <Icon name="chevrons-right" />
             </Button>
           </div>
-        {/if}
-      </nav>
+        </nav>
+      {/if}
     {/if}
   </div>
 {/if}
