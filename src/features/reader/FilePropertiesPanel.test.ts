@@ -192,7 +192,8 @@ describe('панель свойств файла', () => {
     );
   });
 
-  it('фильтрует пометки по комментарию', async () => {    render(FilePropertiesPanel, {
+  it('фильтрует пометки по комментарию', async () => {
+    render(FilePropertiesPanel, {
       props: { snapshot: pagedSnapshot(), tab: 'annotations', currentPage: 1 },
     });
 
@@ -222,9 +223,9 @@ describe('панель свойств файла', () => {
     expect((toggles[0] as HTMLInputElement).checked).toBe(true);
     expect((toggles[1] as HTMLInputElement).checked).toBe(false);
     expect(screen.getByTestId('properties-annotations-status').textContent).toContain('1/2');
-    expect(
-      screen.getByTestId('properties-annotations-visibility').getAttribute('aria-label'),
-    ).toBe('Скрыть все');
+    expect(screen.getByTestId('properties-annotations-visibility').getAttribute('aria-label')).toBe(
+      'Скрыть все',
+    );
 
     // Повторное открытие панели читает тот же набор из снимка: выбор пользователя
     // не сбрасывается ни закрытием, ни сменой вкладки.
