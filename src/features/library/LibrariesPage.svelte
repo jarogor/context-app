@@ -1042,6 +1042,28 @@
                   <span class="min-w-0 flex-1 truncate role-title" data-testid="library-name">
                     {libraryLabel(entry)}
                   </span>
+                  <!--
+                    Меню стоит в строке названия, как в списках проектов и
+                    наборов заметок: один и тот же компонент, один размер и одно
+                    место — справа вровень с названием.
+                  -->
+                  <span class="pointer-events-auto relative z-[1] flex shrink-0">
+                    <ActionMenu
+                      ariaLabel={t('app.library.libraries.actionsLabel')}
+                      title={t('app.library.libraries.actionsLabel')}
+                      mark={libraryColorMark(entry.color)}
+                      items={entryActions(entry)}
+                      icons={iconOptions(entry)}
+                      iconsLabel={t('app.library.libraries.iconLabel')}
+                      oniconselect={(icon) =>
+                        void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
+                      colors={colorOptions(entry)}
+                      colorsLabel={t('app.library.libraries.colorLabel')}
+                      oncolorselect={(color) =>
+                        void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
+                      onselect={(action) => runEntryAction(entry, action)}
+                    />
+                  </span>
                 </div>
 
                 <!-- Тип — лейбл слева внизу, дата — под ним. -->
@@ -1058,27 +1080,6 @@
                     </span>
                   {/if}
                 </div>
-
-                <!-- Меню действий поверх наложения карточки. Цвет библиотеки
-                     показывает кнопка меню: плитка остаётся такой же, как
-                     соседние, и выбор читается по выделению. -->
-                <span class="absolute top-2 right-2 z-[1] flex">
-                  <ActionMenu
-                    ariaLabel={t('app.library.libraries.actionsLabel')}
-                    title={t('app.library.libraries.actionsLabel')}
-                    mark={libraryColorMark(entry.color)}
-                    items={entryActions(entry)}
-                    icons={iconOptions(entry)}
-                    iconsLabel={t('app.library.libraries.iconLabel')}
-                    oniconselect={(icon) =>
-                      void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
-                    colors={colorOptions(entry)}
-                    colorsLabel={t('app.library.libraries.colorLabel')}
-                    oncolorselect={(color) =>
-                      void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
-                    onselect={(action) => runEntryAction(entry, action)}
-                  />
-                </span>
               </article>
             </li>
           {/each}

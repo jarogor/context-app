@@ -134,7 +134,7 @@
   </button>
 
   {#if actions}
-    <RowActions class="p-2">
+    <RowActions class="py-3 pr-3">
       {@render actions()}
     </RowActions>
   {/if}

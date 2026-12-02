@@ -713,47 +713,48 @@
                 {/if}
               </div>
 
-              <div class="pointer-events-none flex min-w-0 flex-1 flex-col gap-2 p-4 text-left">
-                <span class="flex min-w-0 items-center gap-2">
-                  <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
-                    {item.name}
+              <div class="pointer-events-none flex min-w-0 flex-1 items-start gap-2 p-3 text-left">
+                <span class="flex min-w-0 flex-1 flex-col gap-2">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
+                      {item.name}
+                    </span>
+                    {#if item.id === currentId}
+                      <Badge testId="project-current">{t('app.project.current')}</Badge>
+                    {/if}
                   </span>
-                  {#if item.id === currentId}
-                    <Badge testId="project-current">{t('app.project.current')}</Badge>
-                  {/if}
-                  <!--
-                    Меню действий — в строке названия, как в списках библиотек и
-                    наборов заметок: тот же размер кнопки по умолчанию и те же
-                    отступы. Прежние собственный размер и абсолютное
-                    позиционирование расходились с остальными списками.
-                  -->
-                  <span class="pointer-events-auto relative z-[2] flex shrink-0 items-center">
-                    <ActionMenu
-                      ariaLabel={t('app.project.area.actionsLabel')}
-                      title={t('app.action.actions')}
-                      items={projectActions}
-                      onselect={(action) => runProjectAction(item, action)}
-                    />
+                  <span
+                    class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
+                    data-testid="project-meta"
+                  >
+                    {#if formatDateTime(item.createdAtMillis ?? 0)}
+                      <span class="inline-flex items-center gap-1">
+                        <Icon name="calendar" class="h-3.5 w-3.5" />
+                        {formatDateTime(item.createdAtMillis ?? 0)}
+                      </span>
+                    {/if}
+                    <span class="inline-flex items-center gap-1" data-testid="project-book-count">
+                      <Icon name="book" class="h-3.5 w-3.5" />
+                      {bookCountLabel(bookCount(item))}
+                    </span>
+                    <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
+                      <Icon name="tabs" class="h-3.5 w-3.5" />
+                      {tabCountLabel(tabCount(item))}
+                    </span>
                   </span>
                 </span>
-                <span
-                  class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
-                  data-testid="project-meta"
-                >
-                  {#if formatDateTime(item.createdAtMillis ?? 0)}
-                    <span class="inline-flex items-center gap-1">
-                      <Icon name="calendar" class="h-3.5 w-3.5" />
-                      {formatDateTime(item.createdAtMillis ?? 0)}
-                    </span>
-                  {/if}
-                  <span class="inline-flex items-center gap-1" data-testid="project-book-count">
-                    <Icon name="book" class="h-3.5 w-3.5" />
-                    {bookCountLabel(bookCount(item))}
-                  </span>
-                  <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
-                    <Icon name="tabs" class="h-3.5 w-3.5" />
-                    {tabCountLabel(tabCount(item))}
-                  </span>
+                <!--
+                  Меню действий — тот же общий компонент и то же место в строке,
+                  что в списках библиотек и наборов заметок: меню стоит справа
+                  вровень с названием, а не отдельной строкой под ним.
+                -->
+                <span class="pointer-events-auto relative z-[2] flex shrink-0">
+                  <ActionMenu
+                    ariaLabel={t('app.project.area.actionsLabel')}
+                    title={t('app.action.actions')}
+                    items={projectActions}
+                    onselect={(action) => runProjectAction(item, action)}
+                  />
                 </span>
               </div>
             </article>
