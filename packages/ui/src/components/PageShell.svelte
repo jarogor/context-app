@@ -33,8 +33,26 @@
     controls?: Snippet;
     /** Содержимое страницы, когда нет состояний загрузки, ошибки или пустоты. */
     children?: Snippet;
-    /** Боковая область страницы: справа от содержимого, под шапкой и полосой управления. */
+    /** Боковая область страницы: справа от содержимого. */
     side?: Snippet;
+    /**
+     * Панель раздела справа — отдельная колонка на всю доступную высоту.
+     *
+     * `false` (по умолчанию) — `side` стоит рядом со списком внутри содержимого.
+     * `true` — панель становится отдельной колонкой страницы: шапка, полоса
+     * управления и список остаются слева от неё, а сама панель занимает высоту
+     * раздела от края до края. Так устроены реестры проектов, библиотек и
+     * наборов заметок: выбранный элемент показывается панелью, а не карточкой
+     * внутри списка.
+     */
+    panel?: boolean;
+    /**
+     * Показана ли панель раздела.
+     *
+     * На узком окне панель накладная и закрывает список, поэтому при скрытой
+     * панели список остаётся на месте. На широком окне панель видна всегда.
+     */
+    panelOpen?: boolean;
     /** Идёт загрузка содержимого. */
     loading?: boolean;
     /** Ошибка загрузки содержимого (пустая строка — ошибки нет). */
@@ -85,6 +103,8 @@
     controls,
     children,
     side,
+    panel = false,
+    panelOpen = true,
     loading = false,
     error = '',
     onRetry,
@@ -107,7 +127,66 @@
 
   /** Текущее состояние содержимого каркаса. */
   const state = $derived(loading ? 'loading' : error ? 'error' : empty ? 'empty' : 'content');
+
+  /** Есть ли шапка: без неё лишний отступ не резервируется. */
+  const hasHeader = $derived(Boolean(eyebrow || title || subtitle || actions));
+
+  /**
+   * Скрыт ли список под накладной панелью.
+   *
+   * На узком окне панель занимает область целиком, поэтому список под ней не
+   * должен ни читаться диктором, ни ловить нажатия.
+   */
+  const contentHidden = $derived(panel && panelOpen);
 </script>
+
+{#snippet header()}
+  {#if hasHeader}
+    <header
+      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      data-testid="page-header"
+    >
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        {#if eyebrow}
+          <span class="role-eyebrow text-[var(--muted-foreground)]">{eyebrow}</span>
+        {/if}
+        {#if title}
+          <h1 class="truncate role-display text-[var(--foreground)]" data-testid="page-title">
+            {title}
+          </h1>
+        {/if}
+        {#if subtitle}
+          <span class="truncate role-body text-[var(--muted-foreground)]">{subtitle}</span>
+        {/if}
+      </div>
+      {#if actions}
+        <div class="flex min-w-0 flex-wrap items-center gap-2">{@render actions()}</div>
+      {/if}
+    </header>
+  {/if}
+{/snippet}
+
+{#snippet controlStrip()}
+  {#if controls}
+    <!--
+      Полоса управления стоит на фоне страницы, а не отдельной заливкой: при
+      меню слева шапка приложения уже отделяет содержимое от окна, и вторая
+      цветная полоса под ней читалась бы как остаток прежней верхней панели.
+      Поля и кнопки на полосе берут цвет шапки (`--strip-control-surface`) и
+      остаются различимыми на фоне страницы.
+
+      Промежутки между шапкой, полосой и содержимым — один шаг (`gap-4`
+      каркаса): отдельной плашки больше нет, и прежние поля полосы оставляли
+      элементы прижатыми к заголовку.
+    -->
+    <div
+      class="flex flex-none flex-wrap items-center gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      data-testid="page-controls"
+    >
+      {@render controls()}
+    </div>
+  {/if}
+{/snippet}
 
 {#snippet content()}
   {#if state === 'loading'}
@@ -144,64 +223,43 @@
 {/snippet}
 
 <div
-  class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5"
+  class="flex min-h-0 min-w-0 flex-1 flex-col {panel ? '' : 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'}"
   data-testid={testId}
+  data-layout={panel ? 'panel' : undefined}
 >
-  {#if eyebrow || title || subtitle || actions}
-    <header
-      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
-      data-testid="page-header"
-    >
-      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        {#if eyebrow}
-          <span class="role-eyebrow text-[var(--muted-foreground)]">{eyebrow}</span>
-        {/if}
-        {#if title}
-          <h1 class="truncate role-display text-[var(--foreground)]" data-testid="page-title">
-            {title}
-          </h1>
-        {/if}
-        {#if subtitle}
-          <span class="truncate role-body text-[var(--muted-foreground)]">{subtitle}</span>
-        {/if}
-      </div>
-      {#if actions}
-        <div class="flex min-w-0 flex-wrap items-center gap-2">{@render actions()}</div>
-      {/if}
-    </header>
-  {/if}
-
-  {#if controls}
-    <!--
-      Полоса управления стоит на фоне страницы, а не отдельной заливкой: при
-      меню слева шапка приложения уже отделяет содержимое от окна, и вторая
-      цветная полоса под ней читалась бы как остаток прежней верхней панели.
-      Поля и кнопки на полосе берут цвет шапки (`--strip-control-surface`) и
-      остаются различимыми на фоне страницы.
-
-      Промежутки между шапкой, полосой и содержимым — один шаг (`gap-4`
-      каркаса): отдельной плашки больше нет, и прежние поля полосы оставляли
-      элементы прижатыми к заголовку.
-    -->
-    <div
-      class="flex flex-none flex-wrap items-center gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
-      data-testid="page-controls"
-    >
-      {@render controls()}
-    </div>
+  {#if !panel}
+    {@render header()}
+    {@render controlStrip()}
   {/if}
 
   <div class="relative flex min-h-0 min-w-0 flex-1">
-    <ScrollArea class={className}>
-      <div
-        class="flex w-full shrink-0 flex-col gap-4 px-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
-        'full'
-          ? 'min-h-full'
-          : 'max-w-[var(--content-max-width)]'}"
-      >
-        {@render content()}
-      </div>
-    </ScrollArea>
+    <!--
+      Содержимое и панель раздела делят ширину. В режиме панели шапка и полоса
+      управления стоят в колонке содержимого, а панель занимает правый край на
+      всю доступную высоту — как отдельная колонка, а не карточка в списке.
+    -->
+    <div
+      class="flex min-h-0 min-w-0 flex-1 flex-col {panel
+        ? 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'
+        : ''} {contentHidden ? 'max-large-tablet:invisible' : ''}"
+      data-testid={panel ? 'page-content' : undefined}
+    >
+      {#if panel}
+        {@render header()}
+        {@render controlStrip()}
+      {/if}
+
+      <ScrollArea class={className}>
+        <div
+          class="flex w-full shrink-0 flex-col gap-4 px-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
+          'full'
+            ? 'min-h-full'
+            : 'max-w-[var(--content-max-width)]'}"
+        >
+          {@render content()}
+        </div>
+      </ScrollArea>
+    </div>
     {@render side?.()}
   </div>
 </div>

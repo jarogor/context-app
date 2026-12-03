@@ -21,6 +21,7 @@
     PropertiesTabId,
   } from '../reader/file-properties';
   import type { TabAppearancePatch } from './project';
+  import type { ProjectAppearancePatch } from './project-registry';
   import type { ProjectRecord } from './project-registry';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import type { Note, NoteListItem, NoteSetSummary, NoteTool, NoteType, ShapeKind } from '../notes/notes';
@@ -170,6 +171,8 @@
     onRenameProject: (id: string, name: string) => void;
     /** Удаление проекта. */
     onRemoveProject: (id: string) => void;
+    /** Правка пользовательского оформления проекта. */
+    onEditProjectAppearance: (id: string, patch: ProjectAppearancePatch) => void;
   }
 
   let {
@@ -238,6 +241,7 @@
     onOpenProject,
     onRenameProject,
     onRemoveProject,
+    onEditProjectAppearance,
   }: Props = $props();
 
   /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
@@ -687,12 +691,16 @@
         openedAtMillis: item.openedAtMillis,
         bookCount: item.tabs.length,
         bookPaths: item.tabs.map((tab) => tab.path),
+        description: item.description,
+        icon: item.icon,
+        color: item.color,
       }))}
       currentId={currentProjectId}
       onCreate={onCreateProject}
       onOpen={onOpenProject}
       onRename={onRenameProject}
       onRemove={onRemoveProject}
+      onAppearance={onEditProjectAppearance}
     />
   {/if}
   <!--

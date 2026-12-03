@@ -78,6 +78,15 @@ pub struct ProjectRecord {
     /// Время последнего открытия проекта (Unix, мс); 0 — не открывали.
     #[serde(default)]
     pub opened_at_millis: u64,
+    /// Пользовательское описание проекта; отсутствует, если не задано.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Иконка оформления проекта; отсутствует, если не задана.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Цвет оформления проекта; отсутствует, если не задан.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     /// Вкладки проекта в порядке отображения.
     #[serde(default)]
     pub tabs: Vec<ProjectTab>,
@@ -195,6 +204,9 @@ fn migrate_legacy(root: &Path) -> ProjectsFile {
             // миграция переставала быть идемпотентной.
             created_at_millis: legacy_modified_millis(&legacy_path),
             opened_at_millis: legacy_modified_millis(&legacy_path),
+            description: None,
+            icon: None,
+            color: None,
             tabs: legacy.tabs,
             active_tab_id: legacy.active_tab_id,
         }],

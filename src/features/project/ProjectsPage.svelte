@@ -1,19 +1,23 @@
 <script lang="ts">
   import {
     ActionMenu,
-    Badge,
     BookCover,
     Button,
+    Dialog,
     EmptyState,
     EntityList,
     Icon,
     IconButton,
     Input,
+    NameDescriptionEditor,
     PageShell,
     SearchField,
     SegmentedControl,
+    SidePanel,
     SortControl,
     type MenuAction,
+    type MenuColor,
+    type MenuIcon,
     type MetaItem,
     type SortDirection,
   } from '@context/ui';
@@ -23,6 +27,20 @@
   import { formatDateTime } from '../../shared/format';
   import { pushDismissLayer } from '../hotkeys/dismiss-layer';
   import { cachedCovers, loadCovers, type CoverMap } from '../library/covers';
+  import { noteColorLabel } from '../notes/model';
+  import {
+    PROJECT_COLORS,
+    PROJECT_COLOR_SWATCHES,
+    PROJECT_ICONS,
+    normalizeProjectColor,
+    normalizeProjectIcon,
+    optionalProjectText,
+    projectColorMark,
+    projectPanelStyle,
+    type ProjectColor,
+    type ProjectIcon,
+  } from './project-appearance';
+  import type { ProjectAppearancePatch } from './project-registry';
 
   /** Проект в списке. */
   interface ProjectItem {
@@ -38,6 +56,12 @@
     bookCount?: number;
     /** Пути книг открытых вкладок — для превью обложек. */
     bookPaths?: string[];
+    /** Пользовательское описание проекта; отсутствует, если не задано. */
+    description?: string;
+    /** Иконка оформления проекта; отсутствует, если не задана. */
+    icon?: ProjectIcon;
+    /** Цвет оформления проекта; отсутствует, если не задан. */
+    color?: ProjectColor;
   }
 
   interface Props {
@@ -53,9 +77,11 @@
     onRename: (id: string, name: string) => void;
     /** Удаление проекта. */
     onRemove: (id: string) => void;
+    /** Правка пользовательского оформления проекта. */
+    onAppearance: (id: string, patch: ProjectAppearancePatch) => void;
   }
 
-  let { projects, currentId, onCreate, onOpen, onRename, onRemove }: Props = $props();
+  let { projects, currentId, onCreate, onOpen, onRename, onRemove, onAppearance }: Props = $props();
 
   /**
    * Открыто ли поле создания.
@@ -69,12 +95,44 @@
   /** Узел поля создания: к нему ставится фокус при открытии. */
   let composerField = $state<HTMLInputElement | undefined>();
 
+  /** Узкая компоновка: панель проекта накладная. */
+  let narrowWindow = $state(false);
+
+  /** Показана ли панель на узком окне; на широком панель видна всегда. */
+  let panelOpen = $state(true);
+
+  /**
+   * Выбранный проект — тот, что показан панелью справа.
+   *
+   * Выбор и открытие разделены, как в реестре библиотек: клик по строке только
+   * выбирает проект и показывает его сведения, а вкладки открываются явным
+   * действием панели — тогда пользователь точно понимает, куда перешёл.
+   */
+  let selectedId = $state<string | null>(null);
+
+  /** Проект панели: выбранный, а без выбора — текущий (открытый). */
+  const activeProject = $derived(
+    projects.find((item) => item.id === selectedId) ??
+      projects.find((item) => item.id === currentId) ??
+      null,
+  );
+
+  /** Показывать ли панель: на широком окне всегда, на узком — по выбору. */
+  const showPanel = $derived(panelOpen || !narrowWindow);
+
   onMount(() => {
     const query = window.matchMedia(NARROW_MAX_WIDTH);
     // Смена ширины закрывает поле: в широком окне оно и так всегда видно.
     const onChange = () => {
       composerOpen = false;
+      narrowWindow = query.matches;
+      // На узком окне панель не должна накрывать список при входе в раздел.
+      if (query.matches) {
+        panelOpen = false;
+      }
     };
+    narrowWindow = query.matches;
+    panelOpen = !query.matches;
     query.addEventListener('change', onChange);
     // Смартфон — подступень узкого окна: там плитка и список неразличимы.
     const phoneQuery = window.matchMedia(PHONE_MAX_WIDTH);
@@ -127,23 +185,17 @@
     newName = '';
   }
 
-  /** Пункты меню действий проекта. */
-  const projectActions: MenuAction[] = $derived([
-    { id: 'rename', label: t('app.project.rename') },
-    { id: 'delete', label: t('app.project.delete'), destructive: true },
-  ]);
-
   /** Строка поиска по имени проекта. */
   let query = $state('');
 
   /** Черновик имени создаваемого проекта. */
   let newName = $state('');
 
-  /** Идентификатор переименовываемого проекта. */
-  let editingId: string | null = $state(null);
+  /** Проект, оформление которого правится диалогом; `null` — диалог закрыт. */
+  let editingId = $state<string | null>(null);
 
-  /** Черновик имени при переименовании. */
-  let editingName = $state('');
+  /** Поле оформления, которое правится диалогом. */
+  let editingField = $state<'name' | 'description' | null>(null);
 
   /** Регистрация правки имени слоем закрытия: Escape снимает правку, не трогая
    * раздел. Клавиша приходит от общего диспетчера, поэтому собственного
@@ -153,8 +205,7 @@
       return;
     }
     return pushDismissLayer(() => {
-      editingId = null;
-      editingName = '';
+      cancelEditing();
     });
   });
 
@@ -414,29 +465,148 @@
     newName = '';
   }
 
-  /** Начало переименования. */
-  function startRename(id: string, name: string) {
-    editingId = id;
-    editingName = name;
+  /**
+   * Выбор проекта в списке.
+   *
+   * Клик только выбирает проект и показывает его сведения в панели: вкладки
+   * открываются действием панели, чтобы выбор не уносил из раздела.
+   */
+  function pickProject(item: ProjectItem) {
+    selectedId = item.id;
+    panelOpen = true;
   }
 
-  /** Подтверждение переименования. */
-  function commitRename() {
-    if (editingId === null) {
+  /** Открытие проекта: его вкладки становятся текущими. */
+  function openProject(id: string) {
+    selectedId = id;
+    panelOpen = true;
+    onOpen(id);
+  }
+
+  /** Закрытие панели на узком окне; список остаётся на месте. */
+  function closePanel() {
+    panelOpen = false;
+  }
+
+  /** Пункты меню проекта: открытие, оформление и удаление — как у библиотеки. */
+  function projectActions(item: ProjectItem): MenuAction[] {
+    const hasDescription = Boolean(item.description?.trim());
+    return [
+      { id: 'open', label: t('app.project.openProject') },
+      { id: 'rename', label: t('app.project.editName') },
+      {
+        id: 'describe',
+        label: hasDescription ? t('app.project.editDescription') : t('app.project.addDescription'),
+      },
+      { id: 'reset', label: t('app.project.reset'), destructive: true },
+      {
+        id: 'delete',
+        label: t('app.project.delete'),
+        separatorBefore: true,
+        destructive: true,
+      },
+    ];
+  }
+
+  /** Образцы выбора цвета проекта: общая палитра, текущий цвет отмечен. */
+  function colorOptions(item: ProjectItem): MenuColor[] {
+    return PROJECT_COLORS.map((color) => ({
+      id: color,
+      label: noteColorLabel(color),
+      color: PROJECT_COLOR_SWATCHES[color],
+      selected: color === item.color,
+    }));
+  }
+
+  /** Образцы выбора иконки проекта: текущая иконка отмечена. */
+  function iconOptions(item: ProjectItem): MenuIcon[] {
+    return PROJECT_ICONS.map((icon) => ({
+      id: icon,
+      label: icon,
+      selected: icon === item.icon,
+    }));
+  }
+
+  /** Пункты меню панели: те же действия, что у строки списка. */
+  const panelActions = $derived(activeProject ? projectActions(activeProject) : []);
+
+  /** Заголовок, подпись и вид открытой формы оформления. */
+  const editingDialog = $derived.by(() => {
+    if (editingField === 'description') {
+      return {
+        title: t('app.project.descriptionLabel'),
+        label: t('app.project.descriptionLabel'),
+        multiline: true,
+      };
+    }
+    return {
+      title: t('app.project.nameLabel'),
+      label: t('app.project.nameLabel'),
+      multiline: false,
+    };
+  });
+
+  /** Проект открытой формы оформления. */
+  const editingItem = $derived(projects.find((item) => item.id === editingId) ?? null);
+
+  /** Значение поля открытой формы оформления. */
+  const editingValue = $derived(
+    editingField === 'description' ? (editingItem?.description ?? '') : (editingItem?.name ?? ''),
+  );
+
+  /** Начало правки текстового оформления проекта. */
+  function startEditing(item: ProjectItem, field: 'name' | 'description') {
+    editingId = item.id;
+    editingField = field;
+  }
+
+  /** Закрытие формы оформления без сохранения. */
+  function cancelEditing() {
+    editingId = null;
+    editingField = null;
+  }
+
+  /** Сохранение введённого текста; пустая строка снимает значение.
+   *
+   * Имя проекта — его основной идентификатор, поэтому снятие пустым полем к
+   * нему не применяется: пустое имя не сохраняется. Описание снимается пустым
+   * значением, как у библиотеки.
+   */
+  function commitEditing(value: string) {
+    const id = editingId;
+    const field = editingField;
+    if (!id || !field) {
       return;
     }
-    const name = editingName.trim();
-    if (name) {
-      onRename(editingId, name);
+    const text = optionalProjectText(value);
+    if (field === 'name') {
+      if (text) {
+        onRename(id, text);
+      }
+    } else {
+      onAppearance(id, { description: text });
     }
-    editingId = null;
-    editingName = '';
+    cancelEditing();
+  }
+
+  /** Сброс оформления: описание, иконка и цвет снимаются разом. */
+  function resetAppearance(item: ProjectItem) {
+    onAppearance(item.id, { description: undefined, icon: undefined, color: undefined });
   }
 
   /** Обработка действия проекта из меню. */
   function runProjectAction(item: ProjectItem, action: string) {
+    if (action === 'open') {
+      openProject(item.id);
+    }
     if (action === 'rename') {
-      startRename(item.id, item.name);
+      startEditing(item, 'name');
+    }
+    if (action === 'describe') {
+      startEditing(item, 'description');
+    }
+    if (action === 'reset') {
+      resetAppearance(item);
     }
     if (action === 'delete') {
       onRemove(item.id);
@@ -446,6 +616,9 @@
 
 <PageShell
   testId="projects-page"
+  width="full"
+  panel
+  panelOpen={showPanel && projects.length > 0}
   empty={projects.length === 0}
   emptyTestId="projects-empty"
 >
@@ -574,51 +747,29 @@
       key={(item) => item.id}
       itemTestId="project-item"
       buttonTestId="project-open"
-      selected={(item) => item.id === currentId}
-      onSelect={(item) => onOpen(item.id)}
+      selected={(item) => item.id === activeProject?.id}
+      onSelect={(item) => pickProject(item)}
       metaItems={projectMeta}
       metaTestId="project-meta"
-      actions={() => projectActions}
-      actionsLabel={t('app.project.area.actionsLabel')}
+      actions={projectActions}
+      actionsLabel={t('app.project.actionsLabel')}
+      actionMark={(item) => projectColorMark(item.color)}
+      colors={colorOptions}
+      colorsLabel={t('app.project.colorLabel')}
+      onColorSelect={(item, color) =>
+        onAppearance(item.id, { color: normalizeProjectColor(color) })}
+      icons={iconOptions}
+      iconsLabel={t('app.project.iconLabel')}
+      onIconSelect={(item, icon) => onAppearance(item.id, { icon: normalizeProjectIcon(icon) })}
       onAction={(item, action) => runProjectAction(item, action)}
-      isEditing={(item) => editingId === item.id}
     >
       {#snippet titleContent(item)}
+        {#if item.icon}
+          <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
+        {/if}
         <span class="min-w-0 flex-1 truncate role-title" data-testid="project-name">
           {item.name}
         </span>
-      {/snippet}
-
-      {#snippet trailing(item)}
-        {#if item.id === currentId}
-          <Badge testId="project-current">{t('app.project.current')}</Badge>
-        {/if}
-      {/snippet}
-
-      {#snippet editContent()}
-        <div class="flex flex-col gap-2 p-3">
-          <span class="role-eyebrow text-[var(--muted-foreground)]"
-            >{t('app.project.renameEyebrow')}</span
-          >
-          <Input
-            bind:value={editingName}
-            placeholder={t('app.search.newName.placeholder')}
-            ariaLabel={t('app.project.newNameLabel')}
-            onkeydown={(event) => {
-              if (event.key === 'Enter') {
-                commitRename();
-              }
-            }}
-          />
-          <div class="flex items-center gap-2">
-            <Button variant="primary" size="sm" onclick={commitRename}>
-              {t('app.action.save')}
-            </Button>
-            <Button variant="secondary" size="sm" onclick={() => (editingId = null)}>
-              {t('app.reader.cancel')}
-            </Button>
-          </div>
-        </div>
       {/snippet}
     </EntityList>
   {:else}
@@ -628,139 +779,282 @@
     >
       {#each visible as item (item.id)}
         <li data-testid="project-item">
-          {#if editingId === item.id}
+          <article
+            class="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius)] transition-colors {item.id ===
+            activeProject?.id
+              ? 'bg-[var(--surface-selected)]'
+              : 'bg-[var(--card)] hover:bg-[var(--surface-hover)]'}"
+            data-selected={item.id === activeProject?.id ? 'true' : undefined}
+          >
+            <!--
+              Весь пункт кликабелен: невидимая кнопка-наложение кроет карточку
+              целиком, поэтому выбрать проект можно и по обложкам, и по тексту.
+              Меню действий стоит выше наложения и нажатий проекта не перехватывает.
+            -->
+            <button
+              type="button"
+              class="absolute inset-0 z-[1] cursor-pointer"
+              data-testid="project-open"
+              aria-label={t('app.project.openNamed', { name: item.name })}
+              title={item.name}
+              onclick={() => pickProject(item)}
+            ></button>
+
+            <!--
+              Обложки открытых книг — обложкой проекта: по ней проект
+              узнаётся быстрее, чем по имени. Пустая полка подсказывает, что
+              проект ещё не заполнен. Счётчик скрытых книг — такой же слот в
+              ряду (см. `previewPaths`): число превью уменьшается на один,
+              поэтому весь ряд помещается в карточку и не обрезается.
+            -->
             <div
-              class="flex h-full flex-col gap-2 rounded-[var(--radius)] bg-[var(--card)] p-4"
+              class="pointer-events-none flex h-[calc(var(--spacing)*26)] items-center gap-2 overflow-hidden bg-[var(--card)] px-3"
             >
-              <span class="role-eyebrow text-[var(--muted-foreground)]"
-                >{t('app.project.renameEyebrow')}</span
-              >
-              <Input
-                bind:value={editingName}
-                placeholder={t('app.search.newName.placeholder')}
-                ariaLabel={t('app.project.newNameLabel')}
-                onkeydown={(event) => {
-                  if (event.key === 'Enter') {
-                    commitRename();
-                  }
-                }}
-              />
-              <div class="flex items-center gap-2">
-                <Button variant="primary" size="sm" onclick={commitRename}
-                  >{t('app.action.save')}</Button
-                >
-                <Button variant="secondary" size="sm" onclick={() => (editingId = null)}>
-                  {t('app.reader.cancel')}
-                </Button>
-              </div>
+              {#if previewPaths(item).length > 0}
+                <span class="flex items-center gap-2" data-testid="project-covers">
+                  {#each previewPaths(item) as path (path)}
+                    <BookCover
+                      src={covers[path]}
+                      class="h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 rounded-sm"
+                      testId="project-cover"
+                    />
+                  {/each}
+                  {#if hiddenCount(item) > 0}
+                    <span
+                      class="flex h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 items-center justify-center rounded-sm bg-[var(--muted)] role-caption text-[var(--muted-foreground)]"
+                      data-testid="project-covers-more"
+                      title={t('app.project.moreBooks', { count: hiddenCount(item) })}
+                    >
+                      +{hiddenCount(item)}
+                    </span>
+                  {/if}
+                </span>
+              {:else}
+                <span class="flex flex-col items-center gap-1 text-[var(--muted-foreground)]">
+                  <Icon name="project" class="size-6" />
+                  <span class="role-caption">{t('app.project.emptyShelf')}</span>
+                </span>
+              {/if}
             </div>
-          {:else}
-            <article
-              class="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)] transition-colors hover:bg-[var(--surface-hover)]"
-              data-current={item.id === currentId ? 'true' : 'false'}
-            >
-              <!--
-                Весь пункт кликабелен: невидимая кнопка-наложение кроет карточку
-                целиком, поэтому открыть проект можно и по обложкам, и по тексту.
-                Меню действий стоит выше наложения и нажатий проекта не перехватывает.
-              -->
-              <button
-                type="button"
-                class="absolute inset-0 z-[1] cursor-pointer"
-                data-testid="project-open"
-                aria-label={t('app.project.openNamed', { name: item.name })}
-                title={item.name}
-                onclick={() => onOpen(item.id)}
-              ></button>
 
-              <!--
-                Обложки открытых книг — обложкой проекта: по ней проект
-                узнаётся быстрее, чем по имени. Пустая полка подсказывает, что
-                проект ещё не заполнен. Счётчик скрытых книг — такой же слот в
-                ряду (см. `previewPaths`): число превью уменьшается на один,
-                поэтому весь ряд помещается в карточку и не обрезается.
-              -->
-              <div
-                class="pointer-events-none flex h-[calc(var(--spacing)*26)] items-center gap-2 overflow-hidden bg-[var(--card)] px-3"
-              >
-                {#if previewPaths(item).length > 0}
-                  <span
-                    class="flex items-center gap-2"
-                    data-testid="project-covers"
-                  >
-                    {#each previewPaths(item) as path (path)}
-                      <BookCover
-                        src={covers[path]}
-                        class="h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 rounded-sm"
-                        testId="project-cover"
-                      />
-                    {/each}
-                    {#if hiddenCount(item) > 0}
-                      <span
-                        class="flex h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 items-center justify-center rounded-sm bg-[var(--muted)] role-caption text-[var(--muted-foreground)]"
-                        data-testid="project-covers-more"
-                        title={t('app.project.moreBooks', { count: hiddenCount(item) })}
-                      >
-                        +{hiddenCount(item)}
-                      </span>
-                    {/if}
-                  </span>
-                {:else}
-                  <span class="flex flex-col items-center gap-1 text-[var(--muted-foreground)]">
-                    <Icon name="project" class="size-6" />
-                    <span class="role-caption">{t('app.project.emptyShelf')}</span>
-                  </span>
-                {/if}
-              </div>
-
-              <div class="pointer-events-none flex min-w-0 flex-1 items-start gap-2 p-3 text-left">
-                <span class="flex min-w-0 flex-1 flex-col gap-2">
-                  <span class="flex min-w-0 items-center gap-2">
-                    <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
-                      {item.name}
-                    </span>
-                    {#if item.id === currentId}
-                      <Badge testId="project-current">{t('app.project.current')}</Badge>
-                    {/if}
-                  </span>
-                  <span
-                    class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
-                    data-testid="project-meta"
-                  >
-                    {#if formatDateTime(item.createdAtMillis ?? 0)}
-                      <span class="inline-flex items-center gap-1">
-                        <Icon name="calendar" class="h-3.5 w-3.5" />
-                        {formatDateTime(item.createdAtMillis ?? 0)}
-                      </span>
-                    {/if}
-                    <span class="inline-flex items-center gap-1" data-testid="project-book-count">
-                      <Icon name="book" class="h-3.5 w-3.5" />
-                      {bookCountLabel(bookCount(item))}
-                    </span>
-                    <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
-                      <Icon name="tabs" class="h-3.5 w-3.5" />
-                      {tabCountLabel(tabCount(item))}
-                    </span>
+            <div class="pointer-events-none flex min-w-0 flex-1 items-start gap-2 p-3 text-left">
+              <span class="flex min-w-0 flex-1 flex-col gap-2">
+                <span class="flex min-w-0 items-center gap-2">
+                  {#if item.icon}
+                    <Icon name={item.icon} class="h-4 w-4 shrink-0" />
+                  {/if}
+                  <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
+                    {item.name}
                   </span>
                 </span>
-                <!--
-                  Меню действий — тот же общий компонент и то же место в строке,
-                  что в списках библиотек и наборов заметок: меню стоит справа
-                  вровень с названием, а не отдельной строкой под ним.
-                -->
-                <span class="pointer-events-auto relative z-[2] flex shrink-0">
-                  <ActionMenu
-                    ariaLabel={t('app.project.area.actionsLabel')}
-                    title={t('app.action.actions')}
-                    items={projectActions}
-                    onselect={(action) => runProjectAction(item, action)}
-                  />
+                <span
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
+                  data-testid="project-meta"
+                >
+                  {#if formatDateTime(item.createdAtMillis ?? 0)}
+                    <span class="inline-flex items-center gap-1">
+                      <Icon name="calendar" class="h-3.5 w-3.5" />
+                      {formatDateTime(item.createdAtMillis ?? 0)}
+                    </span>
+                  {/if}
+                  <span class="inline-flex items-center gap-1" data-testid="project-book-count">
+                    <Icon name="book" class="h-3.5 w-3.5" />
+                    {bookCountLabel(bookCount(item))}
+                  </span>
+                  <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
+                    <Icon name="tabs" class="h-3.5 w-3.5" />
+                    {tabCountLabel(tabCount(item))}
+                  </span>
                 </span>
-              </div>
-            </article>
-          {/if}
+              </span>
+              <!--
+                Меню действий — тот же общий компонент и то же место в строке,
+                что в списках библиотек и наборов заметок: меню стоит справа
+                вровень с названием, а не отдельной строкой под ним.
+              -->
+              <span class="pointer-events-auto relative z-[2] flex shrink-0">
+                <ActionMenu
+                  ariaLabel={t('app.project.actionsLabel')}
+                  title={t('app.action.actions')}
+                  mark={projectColorMark(item.color)}
+                  items={projectActions(item)}
+                  icons={iconOptions(item)}
+                  iconsLabel={t('app.project.iconLabel')}
+                  oniconselect={(icon) =>
+                    onAppearance(item.id, { icon: normalizeProjectIcon(icon) })}
+                  colors={colorOptions(item)}
+                  colorsLabel={t('app.project.colorLabel')}
+                  oncolorselect={(color) =>
+                    onAppearance(item.id, { color: normalizeProjectColor(color) })}
+                  onselect={(action) => runProjectAction(item, action)}
+                />
+              </span>
+            </div>
+          </article>
         </li>
       {/each}
     </ul>
   {/if}
+
+  {#snippet side()}
+    {#if showPanel && projects.length > 0}
+      <!--
+        Панель активного проекта — отдельная колонка справа на всю высоту
+        раздела, как главное меню: шапка, поиск и список остаются слева. Внутри
+        — сведения о проекте и полка его книг; переход в проект — явной кнопкой.
+      -->
+      <SidePanel
+        title={activeProject?.name ?? t('app.project.panel.title')}
+        icon={activeProject?.icon}
+        flush
+        testId="project-panel"
+        class="w-[var(--section-panel-width)] max-large-tablet:w-auto"
+        headerStyle={activeProject ? projectPanelStyle(activeProject.color) : ''}
+        onClose={closePanel}
+      >
+        {#snippet headerActions()}
+          {#if activeProject}
+            <ActionMenu
+              ariaLabel={t('app.project.actionsLabel')}
+              title={t('app.project.actionsLabel')}
+              mark={projectColorMark(activeProject.color)}
+              items={panelActions}
+              icons={iconOptions(activeProject)}
+              iconsLabel={t('app.project.iconLabel')}
+              oniconselect={(icon) =>
+                onAppearance(activeProject.id, { icon: normalizeProjectIcon(icon) })}
+              colors={colorOptions(activeProject)}
+              colorsLabel={t('app.project.colorLabel')}
+              oncolorselect={(color) =>
+                onAppearance(activeProject.id, { color: normalizeProjectColor(color) })}
+              onselect={(action) => runProjectAction(activeProject, action)}
+            />
+          {/if}
+        {/snippet}
+
+        {#if activeProject}
+          <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+            {#if activeProject.description}
+              <p
+                class="m-0 whitespace-pre-wrap break-words role-body text-[var(--muted-foreground)]"
+                data-testid="project-panel-description"
+              >
+                {activeProject.description}
+              </p>
+            {/if}
+
+            <Button
+              variant="primary"
+              class="w-full justify-start text-left"
+              testId="project-panel-open"
+              onclick={() => openProject(activeProject.id)}
+            >
+              <Icon name="project" class="h-4 w-4" />
+              <span class="min-w-0 flex-1 truncate">{t('app.project.openProject')}</span>
+            </Button>
+
+            <dl class="m-0 flex flex-col gap-2">
+              {#if activeProject.createdAtMillis}
+                <div class="flex flex-col gap-0.5">
+                  <dt class="role-caption text-[var(--muted-foreground)]">
+                    {t('app.project.panel.created')}
+                  </dt>
+                  <dd class="m-0 role-body">{formatDateTime(activeProject.createdAtMillis)}</dd>
+                </div>
+              {/if}
+              {#if activeProject.openedAtMillis}
+                <div class="flex flex-col gap-0.5">
+                  <dt class="role-caption text-[var(--muted-foreground)]">
+                    {t('app.project.panel.opened')}
+                  </dt>
+                  <dd class="m-0 role-body">{formatDateTime(activeProject.openedAtMillis)}</dd>
+                </div>
+              {/if}
+              <div
+                class="flex flex-wrap items-center gap-x-4 gap-y-1 role-body"
+                data-testid="project-panel-counts"
+              >
+                <span class="inline-flex items-center gap-1.5">
+                  <Icon name="book" class="h-3.5 w-3.5" />
+                  {bookCountLabel(bookCount(activeProject))}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <Icon name="tabs" class="h-3.5 w-3.5" />
+                  {tabCountLabel(tabCount(activeProject))}
+                </span>
+              </div>
+            </dl>
+
+            <section class="flex flex-col gap-2">
+              <h3 class="role-subtitle text-[var(--muted-foreground)]">
+                {t('app.project.panel.books')}
+              </h3>
+              {#if bookPaths(activeProject).length > 0}
+                <ul
+                  class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(calc(var(--spacing)*14),1fr))] gap-2 p-0"
+                  data-testid="project-panel-covers"
+                >
+                  {#each bookPaths(activeProject) as path (path)}
+                    <li>
+                      <BookCover
+                        src={covers[path]}
+                        class="aspect-[2/3] w-full rounded-sm"
+                        testId="project-panel-cover"
+                      />
+                    </li>
+                  {/each}
+                </ul>
+              {:else}
+                <p class="m-0 role-body text-[var(--muted-foreground)]">
+                  {t('app.project.panel.noBooks')}
+                </p>
+              {/if}
+            </section>
+          </div>
+        {:else}
+          <div
+            class="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-6 text-center"
+            data-testid="project-panel-empty"
+          >
+            <span
+              class="flex size-12 items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--muted-foreground)]"
+              aria-hidden="true"
+            >
+              <Icon name="project" class="h-6 w-6" />
+            </span>
+            <span class="role-title text-[var(--foreground)]">
+              {t('app.project.panel.noSelection.title')}
+            </span>
+            <span class="role-body text-[var(--muted-foreground)]">
+              {t('app.project.panel.noSelection.description')}
+            </span>
+          </div>
+        {/if}
+      </SidePanel>
+    {/if}
+  {/snippet}
 </PageShell>
+
+<!--
+  Правка названия и описания — диалогом: список показывается и списком, и
+  плиткой, а встраиваемая форма не поместилась бы в узкую плитку. Сама форма —
+  общий компонент дизайн-системы, тот же, что у библиотеки и вкладки.
+-->
+<Dialog
+  open={editingId !== null && editingField !== null}
+  title={editingDialog.title}
+  onOpenChange={(next) => !next && cancelEditing()}
+>
+  {#if editingField}
+    {#key `${editingId}:${editingField}`}
+      <NameDescriptionEditor
+        label={editingDialog.label}
+        value={editingValue}
+        multiline={editingDialog.multiline}
+        testId="project-appearance-editor"
+        onSave={commitEditing}
+        onCancel={cancelEditing}
+      />
+    {/key}
+  {/if}
+</Dialog>

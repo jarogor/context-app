@@ -455,6 +455,7 @@ async function reopenProject(page: Page) {
   const open = page.getByTestId('project-open').first();
   if (await open.isVisible().catch(() => false)) {
     await open.click();
+    await page.getByTestId('project-panel-open').click();
   }
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }

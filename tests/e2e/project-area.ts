@@ -115,6 +115,7 @@ export async function addBookToProject(page: Page, title: string | RegExp) {
   const open = page.getByTestId('project-open').first();
   if (await open.isVisible().catch(() => false)) {
     await open.click();
+    await page.getByTestId('project-panel-open').click();
   }
   // Добавление книги живёт в панели вкладок. На узком окне панель закрыта по
   // умолчанию — сначала открываем её.

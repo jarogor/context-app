@@ -46,6 +46,7 @@ function handlers() {
     onOpenProject: vi.fn(),
     onRenameProject: vi.fn(),
     onRemoveProject: vi.fn(),
+    onEditProjectAppearance: vi.fn(),
   };
 }
 
@@ -186,7 +187,8 @@ describe('область проекта: список и вкладки', () => 
     });
 
     expect(screen.getByTestId('projects-page')).toBeTruthy();
-    expect(screen.getByTestId('project-current')).toBeTruthy();
+    // Открытый проект показан панелью справа, а не меткой в строке.
+    expect(screen.getByTestId('project-panel')).toBeTruthy();
   });
 
   it('оставляет вкладки смонтированными, когда показан список', () => {

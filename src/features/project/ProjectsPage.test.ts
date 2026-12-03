@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import ProjectsPage from './ProjectsPage.svelte';
+import type { ProjectAppearancePatch } from './project-registry';
 import { NARROW_MAX_WIDTH, PHONE_MAX_WIDTH } from '../../shared/breakpoints';
 
 vi.mock('../../shared/app-bridge', () => ({
@@ -16,11 +17,12 @@ function handlers() {
     onOpen: vi.fn<(id: string) => void>(),
     onRename: vi.fn<(id: string, name: string) => void>(),
     onRemove: vi.fn<(id: string) => void>(),
+    onAppearance: vi.fn<(id: string, patch: ProjectAppearancePatch) => void>(),
   };
 }
 
 describe('экран списка проектов', () => {
-  it('показывает проекты и отмечает текущее', () => {
+  it('показывает проекты и сведения текущего в панели справа', () => {
     render(ProjectsPage, {
       props: {
         projects: [
@@ -33,8 +35,37 @@ describe('экран списка проектов', () => {
     });
 
     expect(screen.getAllByTestId('project-item')).toHaveLength(2);
-    expect(screen.getByTestId('project-current').textContent).toContain('Текущее');
-    expect(screen.getAllByTestId('project-current')).toHaveLength(1);
+    // Метки «Текущее» больше нет: открытый проект показан панелью справа.
+    expect(screen.queryByTestId('project-current')).toBeNull();
+    const panel = screen.getByTestId('project-panel');
+    expect(panel.textContent).toContain('Второе');
+    expect(screen.getByTestId('project-panel-open')).toBeTruthy();
+  });
+
+  it('выбор строки показывает сведения проекта, а не открывает его', async () => {
+    const base = handlers();
+    render(ProjectsPage, {
+      props: {
+        projects: [
+          { id: 'ws-1', name: 'Первое' },
+          { id: 'ws-2', name: 'Второе' },
+        ],
+        currentId: 'ws-2',
+        ...base,
+      },
+    });
+
+    const first = screen
+      .getAllByTestId('project-item')
+      .find((item) => item.textContent?.includes('Первое')) as HTMLElement;
+    await fireEvent.click(first.querySelector('[data-testid="project-open"]') as HTMLElement);
+
+    // Выбор только показывает сведения: вкладки открывает действие панели.
+    expect(base.onOpen).not.toHaveBeenCalled();
+    expect(screen.getByTestId('project-panel').textContent).toContain('Первое');
+
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
+    expect(base.onOpen).toHaveBeenCalledWith('ws-1');
   });
 
   it('показывает дату создания проекта', () => {
@@ -208,13 +239,14 @@ describe('экран списка проектов', () => {
     vi.unstubAllGlobals();
   });
 
-  it('открывает проект по клику', async () => {
+  it('открывает проект кнопкой панели', async () => {
     const base = handlers();
     render(ProjectsPage, {
       props: { projects: [{ id: 'ws-1', name: 'Первое' }], currentId: null, ...base },
     });
 
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
 
     expect(base.onOpen).toHaveBeenCalledWith('ws-1');
   });
@@ -228,10 +260,12 @@ describe('экран списка проектов', () => {
     await fireEvent.pointerDown(screen.getByLabelText(/Действия с проектом/), {
       button: 0,
     });
-    await fireEvent.click(screen.getByRole('menuitem', { name: 'Переименовать' }));
-    const input = screen.getByPlaceholderText('Новое имя');
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Редактировать название' }));
+    const input = (await screen.findByRole('textbox', {
+      name: 'Название проекта',
+    })) as HTMLInputElement;
     await fireEvent.input(input, { target: { value: 'Новое' } });
-    await fireEvent.click(screen.getByText('Сохранить'));
+    await fireEvent.click(screen.getByLabelText('Сохранить'));
 
     expect(base.onRename).toHaveBeenCalledWith('ws-1', 'Новое');
   });
@@ -248,6 +282,59 @@ describe('экран списка проектов', () => {
     await fireEvent.click(screen.getByRole('menuitem', { name: 'Удалить' }));
 
     expect(base.onRemove).toHaveBeenCalledWith('ws-1');
+  });
+  it('даёт меню проекта то же оформление, что и библиотеке', async () => {
+    const base = handlers();
+    render(ProjectsPage, {
+      props: {
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            description: 'Сравнение глав',
+            icon: 'star',
+            color: 'blue',
+          },
+        ],
+        currentId: null,
+        ...base,
+      },
+    });
+
+    // Иконка стоит в строке названия, цвет — на кнопке меню.
+    const item = screen.getByTestId('project-item');
+    expect(item.querySelector('svg')).not.toBeNull();
+    const menu = item.querySelector('[aria-label="Действия с проектом"]');
+    expect(menu?.getAttribute('style') ?? '').toContain('background-color: var(--accent-fill-blue');
+
+    // Смена цвета из меню уходит в оформление проекта, а не в переименование.
+    await fireEvent.pointerDown(menu as HTMLElement, { button: 0 });
+    await fireEvent.click(await screen.findByTestId('menu-color-red'));
+    expect(base.onAppearance).toHaveBeenCalledWith('ws-1', { color: 'red' });
+  });
+
+  it('показывает описание проекта в панели и снимает его сбросом', async () => {
+    const base = handlers();
+    render(ProjectsPage, {
+      props: {
+        projects: [{ id: 'ws-1', name: 'Первое', description: 'Сравнение глав' }],
+        currentId: 'ws-1',
+        ...base,
+      },
+    });
+
+    expect(screen.getByTestId('project-panel-description').textContent).toContain('Сравнение глав');
+
+    const panel = screen.getByTestId('project-panel');
+    await fireEvent.pointerDown(within(panel).getByLabelText('Действия с проектом'), {
+      button: 0,
+    });
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Сбросить оформление' }));
+    expect(base.onAppearance).toHaveBeenCalledWith('ws-1', {
+      description: undefined,
+      icon: undefined,
+      color: undefined,
+    });
   });
 });
 

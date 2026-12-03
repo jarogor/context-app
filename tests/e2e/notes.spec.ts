@@ -46,6 +46,7 @@ async function openProject(page: import('@playwright/test').Page) {
     await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
     if (await open.isVisible().catch(() => false)) {
       await open.click();
+      await page.getByTestId('project-panel-open').click();
     }
   }
 }

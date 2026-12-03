@@ -1,5 +1,6 @@
 <script lang="ts">
   import { currentLocale, t } from '@context/i18n';
+  import { onMount } from 'svelte';
   import {
     Button,
     EmptyState,
@@ -21,6 +22,7 @@
     type SortDirection,
   } from '@context/ui';
   import { formatDateTime } from '../../shared/format';
+  import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import NoteEntry from '../notes/NoteEntry.svelte';
   import {
     bindNoteSetBook,
@@ -97,6 +99,12 @@
 
   /** Набор, для которого открыта панель выбора проекта. */
   let selectedSetId = $state<string | null>(null);
+
+  /** Узкая компоновка: панель набора накладная. */
+  let narrowWindow = $state(false);
+
+  /** Показана ли панель на узком окне; на широком панель видна всегда. */
+  let panelOpen = $state(true);
 
   /** Заметка, которая откроется в выбранном проекте. */
   let selectedNoteId = $state<string | null>(null);
@@ -179,6 +187,25 @@
   /** Набор, для которого открыта панель. */
   const selectedSet = $derived(sets.find((set) => set.id === selectedSetId) ?? null);
 
+  /** Показывать ли панель: на широком окне всегда, на узком — по выбору. */
+  const showPanel = $derived(panelOpen || !narrowWindow);
+
+  onMount(() => {
+    const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
+    narrowWindow = narrowQuery.matches;
+    panelOpen = !narrowQuery.matches;
+    const onNarrowChange = () => {
+      narrowWindow = narrowQuery.matches;
+      if (narrowQuery.matches) {
+        panelOpen = false;
+      }
+    };
+    narrowQuery.addEventListener('change', onNarrowChange);
+    return () => {
+      narrowQuery.removeEventListener('change', onNarrowChange);
+    };
+  });
+
   /** Места, где набор уже открывали (только существующие, свежие первыми). */
   const history = $derived.by(() => {
     const ids = selectedSetId ? projectHistory[selectedSetId] ?? [] : [];
@@ -238,6 +265,7 @@
     }
     selectedSetId = id;
     selectedNoteId = null;
+    panelOpen = true;
     projectQuery = '';
     otherProjectsOpen = false;
     creating = false;
@@ -251,6 +279,7 @@
     }
     selectedSetId = setId;
     selectedNoteId = note.id;
+    panelOpen = true;
     otherProjectsOpen = false;
     creating = false;
   }
@@ -453,6 +482,8 @@
 
   <PageShell
     testId="notes-library"
+    panel
+    panelOpen={showPanel}
     {loading}
     {error}
     empty={!loading && !error && view.length === 0}
@@ -607,20 +638,19 @@
       {/snippet}
     </EntityList>
     {#snippet side()}
-    {#if selectedSet}
+    {#if selectedSet && showPanel}
         <!--
-          Панель оформлена как карточка библиотеки: тот же фон, то же скругление
-          и те же отступы со всех сторон. Это одна и та же роль — сведения о
-          выбранном объекте, поэтому и вид у них общий. Промежутки до шапки
-          полосы управления и до правого края задаёт общий шаг каркаса: панель
-          стоит в общей колонке содержимого и не смещается собственными полями.
-          На узком окне панель накладная и занимает область целиком.
+          Панель — отдельная колонка справа на всю высоту раздела, как главное
+          меню: шапка, поиск и список наборов остаются слева. Внутри — где
+          открывали набор и остальные проекты; вид общий с панелями библиотеки
+          и проекта. На узком окне панель накладная и занимает область целиком.
         -->
         <SidePanel
           title={selectedSet.name}
+          flush
           testId="notes-set-panel"
           onClose={closePanel}
-          class="mb-6 mr-6 h-auto w-[var(--notes-panel-width)] self-stretch overflow-hidden rounded-[var(--radius)] bg-[var(--card)] max-large-tablet:mb-0 max-large-tablet:mr-0 max-large-tablet:w-auto max-large-tablet:rounded-none"
+          class="w-[var(--section-panel-width)] max-large-tablet:w-auto"
         >
           {#snippet search()}
             <Input

@@ -822,9 +822,10 @@ describe('оформление библиотек', () => {
     await waitFor(() => expect(screen.getAllByTestId('library-item')).toHaveLength(1));
     const item = screen.getByTestId('library-item');
     await fireEvent.click(item.querySelector('[data-testid="library-item"] button') as HTMLElement);
-    const card = await screen.findByTestId('library-card-open');
-    // Шапка карточки залита цветом библиотеки; контура у карточки нет.
-    expect(card.parentElement?.className).toContain('bg-[var(--row-fill-selected');
+    await screen.findByTestId('library-card-open');
+    // Шапка панели залита цветом библиотеки; контура у панели нет.
+    const head = screen.getByTestId('side-panel-header');
+    expect(head.className).toContain('bg-[var(--row-fill-selected');
     expect(screen.getByTestId('library-card').getAttribute('style') ?? '').not.toContain(
       '--row-line',
     );
@@ -848,10 +849,10 @@ describe('оформление библиотек', () => {
     const menu = item.querySelector('[aria-label="Действия с библиотекой"]');
     expect(menu?.getAttribute('style') ?? '').toContain('background-color: var(--accent-fill-blue');
 
-    const card = screen.getByTestId('library-card');
-    const cardStyle = card.getAttribute('style') ?? '';
-    expect(cardStyle).toContain('--row-fill-selected');
-    expect(cardStyle).toContain('--row-ink-selected');
+    // Цвет записи несут шапка панели и кнопка меню строки, а не строка списка.
+    const head = screen.getByTestId('side-panel-header');
+    expect(head.getAttribute('style') ?? '').toContain('--row-fill-selected');
+    expect(head.getAttribute('style') ?? '').toContain('--row-ink-selected');
   });
 
   it('не задаёт цветовых переменных записи без цвета', async () => {

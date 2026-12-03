@@ -51,7 +51,9 @@
     updateCurrentProjectTabs,
     updateProjectTabs,
     rememberSetProject,
+    applyProjectAppearance,
     type ProjectRegistry,
+    type ProjectAppearancePatch,
   } from '../features/project/project-registry';
   import { logEvent } from '../shared/app-log';
   import type { ActiveLibrary } from '../features/lifecycle/bootstrap';
@@ -975,6 +977,11 @@
     registry = renameProject(registry, id, name);
   }
 
+  /** Правка пользовательского оформления проекта. */
+  function editExistingProjectAppearance(id: string, patch: ProjectAppearancePatch) {
+    registry = applyProjectAppearance(registry, id, patch);
+  }
+
   /** Удаление проекта. */
   function removeExistingProject(id: string) {
     registry = removeProject(registry, id);
@@ -1660,6 +1667,7 @@
           onOpenProject={openProject}
           onRenameProject={renameExistingProject}
           onRemoveProject={removeExistingProject}
+          onEditProjectAppearance={editExistingProjectAppearance}
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>

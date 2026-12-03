@@ -109,4 +109,22 @@ describe('SidePanel', () => {
     // Полосы поиска нет: между шапкой и вкладками ничего не вставлено.
     expect(header.nextElementSibling?.contains(tabs)).toBe(true);
   });
+
+  it('показывает иконку оформления рядом с заголовком', () => {
+    render(SidePanel, { props: { title: 'Панель', icon: 'star', testId: 'panel' } });
+
+    const header = screen.getByTestId('side-panel-header');
+    expect(header.querySelector('svg')).not.toBeNull();
+  });
+
+  it('в режиме колонки раздела занимает высоту и берёт свой фон', () => {
+    // Панель раздела — не карточка в списке, а отдельная колонка: у неё нет
+    // скругления и накладного фона, высоту она берёт у раздела.
+    render(SidePanel, { props: { title: 'Панель', flush: true, testId: 'panel' } });
+
+    const panel = screen.getByTestId('panel');
+    expect(panel.className).toContain('h-full');
+    expect(panel.className).toContain('bg-[var(--app-bar-surface)]');
+    expect(panel.getAttribute('data-flush')).toBe('true');
+  });
 });

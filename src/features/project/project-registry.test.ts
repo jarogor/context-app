@@ -8,6 +8,7 @@ import {
   normalizeRegistry,
   removeProject,
   renameProject,
+  applyProjectAppearance,
   selectProject,
   serializeRegistry,
   updateCurrentProjectTabs,
@@ -232,5 +233,56 @@ describe('реестр проектов', () => {
       note_set_projects: Record<string, string[]>;
     };
     expect(serialized.note_set_projects['ns-1']).toEqual(['ws-1', 'ws-2']);
+  });
+
+  it('применяет оформление и снимает его сбросом', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+
+    registry = applyProjectAppearance(registry, 'ws-1', {
+      description: '  Про чтение  ',
+      icon: 'star',
+      color: 'blue',
+    });
+    const decorated = registry.projects[0];
+    expect(decorated.description).toBe('Про чтение');
+    expect(decorated.icon).toBe('star');
+    expect(decorated.color).toBe('blue');
+
+    // Неизвестные значения отбрасываются, а не сохраняются как есть. На границе
+    // с ядром они приходят строками, поэтому проверка идёт через приведение.
+    registry = applyProjectAppearance(registry, 'ws-1', {
+      icon: 'not-an-icon' as never,
+      color: 'black' as never,
+    });
+    expect(registry.projects[0].icon).toBeUndefined();
+    expect(registry.projects[0].color).toBeUndefined();
+
+    registry = applyProjectAppearance(registry, 'ws-1', { description: undefined });
+    expect(registry.projects[0].description).toBeUndefined();
+  });
+
+  it('сохраняет оформление проекта в контракте ядра и читает обратно', () => {
+    let registry = addProject(emptyRegistry(), 'Первое', 'ws-1', 1);
+    registry = applyProjectAppearance(registry, 'ws-1', {
+      description: 'Описание',
+      icon: 'star',
+      color: 'blue',
+    });
+
+    const serialized = serializeRegistry(registry) as {
+      projects: Array<Record<string, unknown>>;
+    };
+    expect(serialized.projects[0]).toMatchObject({
+      description: 'Описание',
+      icon: 'star',
+      color: 'blue',
+    });
+
+    const roundtrip = normalizeRegistry(serialized);
+    expect(roundtrip.projects[0]).toMatchObject({
+      description: 'Описание',
+      icon: 'star',
+      color: 'blue',
+    });
   });
 });

@@ -38,6 +38,7 @@ async function openBook(page: import('@playwright/test').Page) {
     const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
+      await page.getByTestId('project-panel-open').click();
     }
   }
   await page.getByRole('button', { name: /Добавить книгу/ }).click();

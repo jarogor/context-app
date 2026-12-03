@@ -56,6 +56,7 @@ test('состав и активная вкладка восстанавлива
   await openAfterReload.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await openAfterReload.isVisible().catch(() => false)) {
     await openAfterReload.click();
+    await page.getByTestId('project-panel-open').click();
   }
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 });
@@ -98,6 +99,7 @@ test('прежнее одиночное состояние переноситс�
   await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await open.isVisible().catch(() => false)) {
     await open.click();
+    await page.getByTestId('project-panel-open').click();
   }
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(page.getByTestId('reader-zoom')).toHaveText('130%');
@@ -175,6 +177,7 @@ test('недоступную книгу можно переуказать на �
   await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await open.isVisible().catch(() => false)) {
     await open.click();
+    await page.getByTestId('project-panel-open').click();
   }
   // Книга не читается — вкладка предлагает указать файл, не падает.
   await expect(page.getByTestId('reader-unavailable')).toBeVisible();
@@ -225,6 +228,7 @@ test('проект читает книгу без открытой библио�
   await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   if (await open.isVisible().catch(() => false)) {
     await open.click();
+    await page.getByTestId('project-panel-open').click();
   }
 
   // Никакого состояния «библиотека не открыта»: книга просто читается.

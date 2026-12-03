@@ -13,9 +13,9 @@
     Progress,
     SearchField,
     SegmentedControl,
+    SidePanel,
     SortControl,
     Spinner,
-    accentText,
     type MenuAction,
     type MenuColor,
     type MenuIcon,
@@ -28,13 +28,12 @@
   import { currentLocale } from '@context/i18n';
   import { lastSegment } from '../../shared/path';
   import { activeLibrary } from '../../shared/base-plugin';
-  import { PHONE_MAX_WIDTH } from '../../shared/breakpoints';
+  import { NARROW_MAX_WIDTH, PHONE_MAX_WIDTH } from '../../shared/breakpoints';
   import { noteColorLabel } from '../notes/model';
   import {
     LIBRARY_COLORS,
     LIBRARY_COLOR_SWATCHES,
     LIBRARY_ICONS,
-    libraryColorFill,
     libraryColorMark,
     normalizeLibraryColor,
     normalizeLibraryIcon,
@@ -42,8 +41,10 @@
     type LibraryColor,
     type LibraryIcon,
   } from './library-appearance';
+  import {
+    entityPanelStyle,
+  } from '../../shared/entity-appearance';
   import appConfig from './app-config.json';
-
   interface Props {
     /** Вызывается после успешного открытия библиотеки. */
     onOpened: () => void;
@@ -133,6 +134,12 @@
    * смысл.
    */
   let phoneWindow = $state(false);
+
+  /** Узкая компоновка: панель библиотеки накладная. */
+  let narrowWindow = $state(false);
+
+  /** Показана ли панель на узком окне; на широком панель видна всегда. */
+  let panelOpen = $state(true);
 
   /** Режим показа с учётом смартфона: там всегда строки. */
   const effectiveViewMode = $derived(phoneWindow ? 'list' : viewMode);
@@ -379,23 +386,9 @@
     }));
   }
 
-  /** Цвет записи остаётся у шапки карточки, а строки списка одинаковы.
-   *
-   * Карточка одна на весь список и стоит отдельно от строк, поэтому её шапка
-   * по-прежнему заливается цветом записи: заливка не мешает узнаванию списка, а
-   * подпись и значок берут свою пару чернил, чтобы читаться на ней. В строках
-   * списка цвет показывает только кнопка контекстного меню.
-   */
+  /** Стиль шапки панели: заливка цветом записи и пара чернил на ней. */
   function cardStyle(entry: HistoryEntry | null): string {
-    if (!entry?.color) {
-      return '';
-    }
-    const fill = libraryColorFill(entry.color);
-    const selected = libraryColorFill(entry.color, { selected: true });
-    const hover = libraryColorFill(entry.color, { strength: 'soft' });
-    const ink = accentText(entry.color, { strength: 'tint' });
-    const inkSelected = accentText(entry.color, { strength: 'active' });
-    return `--row-fill: ${fill}; --row-fill-selected: ${selected}; --row-fill-hover: ${hover}; --row-ink: ${ink}; --row-ink-selected: ${inkSelected}; --meta-ink: ${ink}; --meta-strong-ink: ${ink};;`;
+    return entityPanelStyle(entry?.color);
   }
 
   /** Пункты меню карточки: те же действия, что у записи списка. */
@@ -511,6 +504,9 @@
     }
   }
 
+  /** Показывать ли панель: на широком окне всегда, на узком — по выбору. */
+  const showPanel = $derived(panelOpen || !narrowWindow);
+
   /** Загрузка сведений об активной библиотеке. */
   async function loadActive() {
     try {
@@ -588,20 +584,25 @@
     }
   }
 
-  /**
-   * Выбор библиотеки строкой списка.
+  /** Выбор библиотеки строкой списка.
    *
    * Отсутствующая библиотека тоже выбирается: пользователь должен увидеть её
    * путь и понять, что запись ведёт в никуда. Открытие книг для неё закрыто
    * отдельно — в панели.
    */
   function pickEntry(entry: HistoryEntry) {
+    panelOpen = true;
     if (!entry.available) {
       // Загружать нечего: показываются сведения записи без обращения к диску.
       selectedPath = entry.path;
       return;
     }
     void loadLibrary(entry.path);
+  }
+
+  /** Закрытие панели на узком окне; список остаётся на месте. */
+  function closePanel() {
+    panelOpen = false;
   }
 
   /** Переход к книгам выбранной библиотеки: её каталог уже загружен выбором. */
@@ -680,6 +681,17 @@
       phoneWindow = event.matches;
     };
     phoneQuery.addEventListener('change', onPhoneChange);
+    // Узкое окно: панель загрузки библиотеки накладная.
+    const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
+    narrowWindow = narrowQuery.matches;
+    panelOpen = !narrowQuery.matches;
+    const onNarrowChange = () => {
+      narrowWindow = narrowQuery.matches;
+      if (narrowQuery.matches) {
+        panelOpen = false;
+      }
+    };
+    narrowQuery.addEventListener('change', onNarrowChange);
     // Режим показа переживает перезапуск: он хранится в браузере, как у книг.
     try {
       const stored = localStorage.getItem('libraries-view-mode');
@@ -718,6 +730,7 @@
     void loadActive();
     return () => {
       phoneQuery.removeEventListener('change', onPhoneChange);
+      narrowQuery.removeEventListener('change', onNarrowChange);
       unlisten?.();
     };
   });
@@ -726,6 +739,8 @@
 <PageShell
   testId="libraries-page"
   width="full"
+  panel
+  panelOpen={showPanel && entries.length > 0}
   loading={loading && entries.length === 0}
   loadingText={t('app.loading')}
   empty={entries.length === 0}
@@ -743,8 +758,7 @@
     </Button>
   {/snippet}
 
-  {#snippet controls()}
-    <!--
+  {#snippet controls()}    <!--
       Полоса управления как в библиотеке книг: добавление, поиск и счётчик —
       слева, сортировка и переключатель вида — справа в той же строке. Только
       на планшете им не хватает места: там они переносятся на свою
@@ -810,347 +824,345 @@
   {/if}
 
   <!--
-    Две колонки на всю доступную ширину: слева панель выбранной библиотеки,
-    справа список всех библиотек. Выбор в списке только загружает библиотеку и
-    показывает её сведения; книги открываются нажатием на название в панели.
+    Список библиотек: строки или плитка. Обе раскладки показывают одно и то же
+    содержимое, поэтому переключение вида не меняет данные, а только подачу.
   -->
-  <div
-    class="grid min-w-0 gap-4 large-tablet:grid-cols-[22rem_minmax(0,1fr)] large-tablet:items-start large-tablet:gap-6 desktop:grid-cols-[26rem_minmax(0,1fr)]"
-  >
-    <!-- Панель стоит на месте всегда: без загруженной библиотеки она объясняет,
-         что та не загружена, а не исчезает, сдвигая список. Высота карточки —
-         по содержимому: раньше она растягивалась на высоту списка и обрезала
-         всё, что не влезало (описание, путь, кнопку открытия папки). -->
-    <aside
-      class="relative flex w-full min-w-0 flex-col self-start rounded-[var(--radius)] bg-[var(--card)]"
-      style={cardStyle(selectedEntry)}
-      data-testid="library-card"
-    >
-      {#if opening}
-        <!--
-          Пока библиотека загружается и индексируется, карточка показывает
-          прогресс вместо сведений: состояние «Загружена» ещё не подтверждено, а
-          кнопка перехода к книгам была бы заблокирована и выглядела сломанной.
-          Сведения появляются, как только загрузка закончилась.
-        -->
-        <div class="flex flex-col gap-2 px-4 py-3" data-testid="library-card-progress">
-          <span class="m-0 break-words role-heading text-[var(--foreground)]">{openingName}</span>
-          <span class="role-caption text-[var(--muted-foreground)]">
-            {t('app.library.libraries.indexing')}
-          </span>
-          <Progress value={progress?.percent ?? 0} />
-          {#if progress}
-            <span class="role-caption text-[var(--muted-foreground)]">
-              {t('app.library.libraries.indexingCount', {
-                done: progress.done,
-                total: progress.total,
-              })}
-            </span>
-          {/if}
-        </div>
-      {:else if selectedEntry}
-        <!--
-          Шапка карточки — единственный вход к книгам: выбор в списке только
-          показывает сведения, а переход начинается здесь. Кликабельна вся
-          шапка целиком — название и описание: описание относится к библиотеке,
-          а не к её состоянию, поэтому стоит в кликабельной области, увеличивая её.
-
-          Кнопка-наложение только ловит нажатие: фон наведения рисует сама шапка,
-          иначе заливка кнопки легла бы поверх текста. Меню стоит в своей колонке
-          у верхнего правого края — при длинном тексте оно не уезжает в середину
-          названия, а текст занимает оставшуюся ширину и не обрезается.
-        -->
-        <div
-          class="relative flex w-full items-start gap-2 rounded-t-[var(--radius)] bg-[var(--row-fill-selected,var(--card))] py-4 pr-4 pl-4 transition-colors hover:bg-[var(--row-fill-hover,var(--surface-hover))]"
-        >
-          <button
-            type="button"
-            class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed"
-            title={t('app.library.libraries.toBooks')}
-            aria-label={t('app.library.libraries.toBooks')}
-            disabled={!selectedEntry.available}
-            data-testid="library-card-open"
-            onclick={() => openLibraryBooks()}
-          ></button>
-
-          <span class="pointer-events-none flex min-w-0 flex-1 flex-col gap-2">
-            <span class="flex min-w-0 items-start gap-2">
-              {#if selectedEntry.icon}
-                <!-- Значок берёт ту же подпись, что и название: на цветной
-                     заливке шапки светлый значок темы пропадал, а на жёлтой
-                     заливке он читался белым при тёмном тексте. -->
-                <Icon
-                  name={selectedEntry.icon}
-                  class="mt-1 h-4 w-4 shrink-0 {selectedEntry.color
-                    ? 'text-[var(--row-ink-selected,var(--on-accent-fill))]'
-                    : ''}"
-                />
-              {/if}
-              <span
-                class="block min-w-0 break-words role-heading {selectedEntry.color
-                  ? 'text-[var(--row-ink-selected,var(--on-accent-fill))]'
-                  : 'text-[var(--foreground)]'}"
-              >
-                {libraryLabel(selectedEntry)}
-              </span>
-            </span>
-            {#if selectedEntry.description}
-              <span
-                class="m-0 block whitespace-pre-wrap break-words role-body {selectedEntry.color
-                  ? 'text-[var(--row-ink-selected,var(--on-accent-fill))] opacity-85'
-                  : 'text-[var(--muted-foreground)]'}"
-                data-testid="library-card-description"
-              >
-                {selectedEntry.description}
-              </span>
-            {/if}
-          </span>
-
-          <!-- Меню карточки: то же оформление, что у записи списка. Цвет
-               библиотеки показывает кнопка меню. -->
-          <span class="relative z-[1] flex shrink-0">
-            <ActionMenu
-              ariaLabel={t('app.library.libraries.actionsLabel')}
-              title={t('app.library.libraries.actionsLabel')}
-              mark={libraryColorMark(selectedEntry.color)}
-              items={cardActions}
-              icons={iconOptions(selectedEntry)}
-              iconsLabel={t('app.library.libraries.iconLabel')}
-              oniconselect={(icon) =>
-                void saveAppearance(selectedEntry!.path, { icon: normalizeLibraryIcon(icon) })}
-              colors={colorOptions(selectedEntry)}
-              colorsLabel={t('app.library.libraries.colorLabel')}
-              oncolorselect={(color) =>
-                void saveAppearance(selectedEntry!.path, { color: normalizeLibraryColor(color) })}
-              onselect={(action) => runEntryAction(selectedEntry!, action)}
-            />
-          </span>
-        </div>
-
-        <!-- Состояние и тип библиотеки — справочные сведения: они стоят ниже
-             кликабельной шапки, чтобы нажатие всегда открывало книги. -->
-        <div class="flex flex-col gap-3 overflow-y-auto px-4 py-3">
-          <span class="flex flex-wrap items-center gap-1.5">
-            {#if selectedEntry.available}
-              <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
-            {:else}
-              <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
-            {/if}
-            <Badge variant="outline">{providerLabel(selectedEntry.providerName)}</Badge>
-          </span>
-          <dl class="m-0 flex flex-col gap-2">
-            {#if selectedEntry.addedAtMillis}
-              <div class="flex flex-col gap-0.5">
-                <dt class="role-caption text-[var(--muted-foreground)]">
-                  {t('app.library.libraries.openedLabel')}
-                </dt>
-                <dd class="m-0 role-body">
-                  {formatDateTime(selectedEntry.addedAtMillis)}
-                </dd>
-              </div>
-            {/if}
-            <!-- Расположение — общий компонент пути: адрес отдельным блоком,
-                 копирование рядом, отсутствие подписано под адресом. -->
-            <div class="flex flex-col gap-0.5">
-              <dd class="m-0">
-                <PathField
-                  value={selectedEntry.path}
-                  label={t('app.library.libraries.locationShort')}
-                  tone={selectedEntry.available ? undefined : 'danger'}
-                  note={selectedEntry.available ? '' : t('app.library.libraries.missing')}
-                  testId="library-card-path"
-                />
-              </dd>
-            </div>
-          </dl>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            class="self-start"
-            disabled={!selectedEntry.available}
-            testId="library-card-folder"
-            onclick={() => void openFolder(selectedEntry.path)}
-          >
-            <Icon name="folder" />
-            {t('app.library.libraries.openShort')}
-          </Button>
-        </div>
-      {:else}
-        <div
-          class="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-6 text-center"
-          data-testid="library-card-empty"
-        >
-          <span
-            class="flex size-12 items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--muted-foreground)]"
-            aria-hidden="true"
-          >
-            <Icon name="library" class="h-6 w-6" />
-          </span>
-          <span class="role-body text-[var(--muted-foreground)]">
-            {t('app.library.libraries.noSelection.title')}
-          </span>
-        </div>
-      {/if}
-    </aside>
-
-    <!--
-      Список библиотек: строки или плитка. Обе раскладки показывают одно и то же
-      содержимое, поэтому переключение вида не меняет данные, а только подачу.
-    -->
-    <div
-      class="flex min-w-0 flex-col"
-      data-testid="libraries-view"
-    >
-      {#if filtered.length === 0}
-        <p class="text-[var(--muted-foreground)]" data-testid="libraries-not-found">
-          {entries.length > 0 ? t('app.library.libraries.notFound') : t('app.list.notFound')}
-        </p>
-      {:else if effectiveViewMode === 'grid'}
-        <ul
-          class="grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]"
-          data-testid="libraries-grid"
-        >
-          {#each filtered as entry (entry.path)}
-            <li data-testid="library-item">
-              <!--
-                Плитка устроена как строка списка: кликабельна вся карточка, а
-                меню действий стоит поверх и нажатий карточки не перехватывает.
-                Активная библиотека выделяется тем же фоном, что и в списке, а
-                наведение подсвечивает карточку так же, как строку: отклик
-                одинаков в обеих раскладках.
-              -->
-              <article
-                class="relative flex h-full flex-col gap-2 rounded-[var(--radius)] p-3 transition-colors {entry.path ===
+  <div class="flex min-w-0 flex-col" data-testid="libraries-view">
+    {#if filtered.length === 0}
+      <p class="text-[var(--muted-foreground)]" data-testid="libraries-not-found">
+        {entries.length > 0 ? t('app.library.libraries.notFound') : t('app.list.notFound')}
+      </p>
+    {:else if effectiveViewMode === 'grid'}
+      <ul
+        class="grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]"
+        data-testid="libraries-grid"
+      >
+        {#each filtered as entry (entry.path)}
+          <li data-testid="library-item">
+            <!--
+              Плитка устроена как строка списка: кликабельна вся карточка, а
+              меню действий стоит поверх и нажатий карточки не перехватывает.
+              Активная библиотека выделяется тем же фоном, что и в списке, а
+              наведение подсвечивает карточку так же, как строку: отклик
+              одинаков в обеих раскладках.
+            -->
+            <article
+              class="relative flex h-full flex-col gap-2 rounded-[var(--radius)] p-3 transition-colors {entry.path ===
  selectedEntry?.path
  ? ' bg-[var(--surface-selected)]'
  : ' bg-[var(--card)] hover:bg-[var(--surface-hover)]'} {entry.available ? '' : 'opacity-60'}"
-                data-selected={entry.path === selectedEntry?.path ? 'true' : undefined}
-              >
-                <button
-                  type="button"
-                  class="absolute inset-0 cursor-pointer rounded-[var(--radius)] [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
-                  aria-label={libraryLabel(entry)}
-                  data-testid="library-open"
-                  onclick={() => pickEntry(entry)}
-                ></button>
+              data-selected={entry.path === selectedEntry?.path ? 'true' : undefined}
+            >
+              <button
+                type="button"
+                class="absolute inset-0 cursor-pointer rounded-[var(--radius)] [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                aria-label={libraryLabel(entry)}
+                data-testid="library-open"
+                onclick={() => pickEntry(entry)}
+              ></button>
 
-                <div class="pointer-events-none flex min-w-0 items-start gap-2">
-                  {#if entry.icon}
-                    <Icon name={entry.icon} class="mt-0.5 h-4 w-4 shrink-0" />
-                  {/if}
-                  <span class="min-w-0 flex-1 truncate role-title" data-testid="library-name">
-                    {libraryLabel(entry)}
+              <div class="pointer-events-none flex min-w-0 items-start gap-2">
+                {#if entry.icon}
+                  <Icon name={entry.icon} class="mt-0.5 h-4 w-4 shrink-0" />
+                {/if}
+                <span class="min-w-0 flex-1 truncate role-title" data-testid="library-name">
+                  {libraryLabel(entry)}
+                </span>
+                <!--
+                  Меню стоит в строке названия, как в списках проектов и
+                  наборов заметок: один и тот же компонент, один размер и одно
+                  место — справа вровень с названием.
+                -->
+                <span class="pointer-events-auto relative z-[1] flex shrink-0">
+                  <ActionMenu
+                    ariaLabel={t('app.library.libraries.actionsLabel')}
+                    title={t('app.library.libraries.actionsLabel')}
+                    mark={libraryColorMark(entry.color)}
+                    items={entryActions(entry)}
+                    icons={iconOptions(entry)}
+                    iconsLabel={t('app.library.libraries.iconLabel')}
+                    oniconselect={(icon) =>
+                      void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
+                    colors={colorOptions(entry)}
+                    colorsLabel={t('app.library.libraries.colorLabel')}
+                    oncolorselect={(color) =>
+                      void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
+                    onselect={(action) => runEntryAction(entry, action)}
+                  />
+                </span>
+              </div>
+
+              <!-- Тип — лейбл слева внизу, дата — под ним. -->
+              <div class="pointer-events-none mt-auto flex min-w-0 flex-col items-start gap-1">
+                <!-- Лейбл стоит на фоне карточки, как меню действий: цвет строки
+                     сквозь него не просвечивает и подпись не меняет цвет. -->
+                <Badge variant="outline" class="bg-[var(--card)]">
+                  {providerLabel(entry.providerName)}
+                </Badge>
+                {#if formatDateTime(entry.addedAtMillis)}
+                  <span class="flex items-center gap-1.5 role-caption text-[var(--muted-foreground)]">
+                    <Icon name="clock" class="h-3.5 w-3.5 shrink-0" />
+                    {formatDateTime(entry.addedAtMillis)}
                   </span>
-                  <!--
-                    Меню стоит в строке названия, как в списках проектов и
-                    наборов заметок: один и тот же компонент, один размер и одно
-                    место — справа вровень с названием.
-                  -->
-                  <span class="pointer-events-auto relative z-[1] flex shrink-0">
-                    <ActionMenu
-                      ariaLabel={t('app.library.libraries.actionsLabel')}
-                      title={t('app.library.libraries.actionsLabel')}
-                      mark={libraryColorMark(entry.color)}
-                      items={entryActions(entry)}
-                      icons={iconOptions(entry)}
-                      iconsLabel={t('app.library.libraries.iconLabel')}
-                      oniconselect={(icon) =>
-                        void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
-                      colors={colorOptions(entry)}
-                      colorsLabel={t('app.library.libraries.colorLabel')}
-                      oncolorselect={(color) =>
-                        void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
-                      onselect={(action) => runEntryAction(entry, action)}
-                    />
-                  </span>
-                </div>
+                {/if}
+              </div>
+            </article>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <EntityList
+        items={filtered}
+        key={(entry) => entry.path}
+        itemTestId="library-item"
+        notFound={entries.length > 0 && filtered.length === 0}
+        notFoundTestId="libraries-not-found"
+        selected={(entry) => entry.path === selectedEntry?.path}
+        onSelect={(entry) => pickEntry(entry)}
+        metaItems={metaItems}
+        metaTestId="library-meta"
+        actionMark={(entry) => libraryColorMark(entry.color)}
+        actions={entryActions}
+        actionsLabel={t('app.library.libraries.actionsLabel')}
+        colors={colorOptions}
+        colorsLabel={t('app.library.libraries.colorLabel')}
+        onColorSelect={(entry, color) =>
+          void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
+        icons={iconOptions}
+        iconsLabel={t('app.library.libraries.iconLabel')}
+        onIconSelect={(entry, icon) =>
+          void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
+        onAction={runEntryAction}
+      >
+        {#snippet titleContent(entry)}
+          <!-- Индикатора доступности нет: состояние видно по метаданным. -->
+          {#if entry.icon}
+            <Icon name={entry.icon} class="h-3.5 w-3.5 shrink-0" />
+          {/if}
+          <strong class="min-w-0 flex-1 truncate role-title" data-testid="library-name">
+            {libraryLabel(entry)}
+          </strong>
+        {/snippet}
 
-                <!-- Тип — лейбл слева внизу, дата — под ним. -->
-                <div class="pointer-events-none mt-auto flex min-w-0 flex-col items-start gap-1">
-                  <!-- Лейбл стоит на фоне карточки, как меню действий: цвет строки
-                       сквозь него не просвечивает и подпись не меняет цвет. -->
-                  <Badge variant="outline" class="bg-[var(--card)]">
-                    {providerLabel(entry.providerName)}
-                  </Badge>
-                  {#if formatDateTime(entry.addedAtMillis)}
-                    <span class="flex items-center gap-1.5 role-caption text-[var(--muted-foreground)]">
-                      <Icon name="clock" class="h-3.5 w-3.5 shrink-0" />
-                      {formatDateTime(entry.addedAtMillis)}
-                    </span>
-                  {/if}
-                </div>
-              </article>
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <EntityList
-          items={filtered}
-          key={(entry) => entry.path}
-          itemTestId="library-item"
-          notFound={entries.length > 0 && filtered.length === 0}
-          notFoundTestId="libraries-not-found"
-          selected={(entry) => entry.path === selectedEntry?.path}
-          onSelect={(entry) => pickEntry(entry)}
-          metaItems={metaItems}
-          metaTestId="library-meta"
-          actionMark={(entry) => libraryColorMark(entry.color)}
-          actions={entryActions}
-          actionsLabel={t('app.library.libraries.actionsLabel')}
-          colors={colorOptions}
-          colorsLabel={t('app.library.libraries.colorLabel')}
-          onColorSelect={(entry, color) =>
-            void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
-          icons={iconOptions}
-          iconsLabel={t('app.library.libraries.iconLabel')}
-          onIconSelect={(entry, icon) =>
-            void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
-          onAction={runEntryAction}
-        >
-          {#snippet titleContent(entry)}
-            <!-- Индикатора доступности нет: состояние видно по метаданным. -->
-            {#if entry.icon}
-              <Icon name={entry.icon} class="h-3.5 w-3.5 shrink-0" />
-            {/if}
-            <strong class="min-w-0 flex-1 truncate role-title" data-testid="library-name">
-              {libraryLabel(entry)}
-            </strong>
-          {/snippet}
-
-          {#snippet trailing(entry)}
-            <!-- Лейбл стоит на фоне карточки, как меню действий: цвет строки
-                 сквозь него не просвечивает и подпись не меняет цвет. -->
-            <Badge variant="outline" class="bg-[var(--card)]">
-              {providerLabel(entry.providerName)}
-            </Badge>
-          {/snippet}
-        </EntityList>
-      {/if}
-    </div>
+        {#snippet trailing(entry)}
+          <!-- Лейбл стоит на фоне карточки, как меню действий: цвет строки
+               сквозь него не просвечивает и подпись не меняет цвет. -->
+          <Badge variant="outline" class="bg-[var(--card)]">
+            {providerLabel(entry.providerName)}
+          </Badge>
+        {/snippet}
+      </EntityList>
+    {/if}
   </div>
 
-  <!--
-    Правка названия и описания — диалогом: список показывается и списком, и
-    плиткой, а встраиваемая форма не поместилась бы в узкую плитку. Сама форма —
-    общий компонент дизайн-системы, тот же, что у вкладки.
-  -->
-  <Dialog
-    open={editingEntry !== null && editingField !== null}
-    title={editingDialog.title}
-    onOpenChange={(next) => !next && cancelEditing()}
-  >
-    {#if editingField}
-      {#key `${editingEntry?.path}:${editingField}`}
-        <NameDescriptionEditor
-          label={editingDialog.label}
-          value={editingValue}
-          multiline={editingDialog.multiline}
-          testId="library-appearance-editor"
-          onSave={commitEditing}
-          onCancel={cancelEditing}
-        />
-      {/key}
+  {#snippet side()}
+    {#if showPanel && entries.length > 0}
+      <!--
+        Панель выбранной библиотеки — отдельная колонка справа на всю высоту
+        раздела, как главное меню: шапка, поиск и список остаются слева. Шапка
+        панели — единственный вход к книгам: выбор в списке только показывает
+        сведения, переход начинается здесь.
+      -->
+      <SidePanel
+        title={selectedEntry
+          ? libraryLabel(selectedEntry)
+          : t('app.library.libraries.noSelection.title')}
+        icon={selectedEntry?.icon}
+        flush
+        testId="library-card"
+        class="w-[var(--section-panel-width)] max-large-tablet:w-auto"
+        headerStyle={cardStyle(selectedEntry)}
+        onClose={closePanel}
+      >
+        {#snippet header()}
+          {#if opening}
+            <!--
+              Пока библиотека загружается и индексируется, панель показывает
+              прогресс вместо сведений: состояние «Загружена» ещё не
+              подтверждено, а кнопка перехода к книгам была бы заблокирована и
+              выглядела сломанной. Сведения появляются, как только загрузка
+              закончилась.
+            -->
+            <div class="flex flex-col gap-1 px-3" data-testid="library-card-progress">
+              <span class="m-0 truncate role-heading text-[var(--foreground)]">{openingName}</span>
+              <span class="role-caption text-[var(--muted-foreground)]">
+                {t('app.library.libraries.indexing')}
+              </span>
+            </div>
+          {:else if selectedEntry}
+            <!--
+              Кликабельна вся шапка целиком — название и описание: описание
+              относится к библиотеке, а не к её состоянию, поэтому стоит в
+              кликабельной области, увеличивая её. Кнопка-наложение только ловит
+              нажатие: фон наведения рисует сама шапка, иначе заливка кнопки
+              легла бы поверх текста. Меню стоит в своей колонке у верхнего
+              правого края — при длинном тексте оно не уезжает в середину
+              названия, а текст занимает оставшуюся ширину и не обрезается.
+            -->
+            <div
+              class="relative flex w-full items-start gap-2 py-3 pr-3 pl-3 transition-colors hover:bg-[var(--row-fill-hover,var(--surface-hover))]"
+            >
+              <button
+                type="button"
+                class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed"
+                title={t('app.library.libraries.toBooks')}
+                aria-label={t('app.library.libraries.toBooks')}
+                disabled={!selectedEntry.available}
+                data-testid="library-card-open"
+                onclick={() => openLibraryBooks()}
+              ></button>
+
+              <span class="pointer-events-none flex min-w-0 flex-1 flex-col gap-1">
+                <span class="flex min-w-0 items-start gap-2">
+                  {#if selectedEntry.icon}
+                    <Icon name={selectedEntry.icon} class="mt-1 h-4 w-4 shrink-0" />
+                  {/if}
+                  <span class="block min-w-0 break-words role-heading">
+                    {libraryLabel(selectedEntry)}
+                  </span>
+                </span>
+                {#if selectedEntry.description}
+                  <span
+                    class="m-0 block whitespace-pre-wrap break-words role-caption opacity-85"
+                    data-testid="library-card-description"
+                  >
+                    {selectedEntry.description}
+                  </span>
+                {/if}
+              </span>
+
+              <!-- Меню панели: то же оформление, что у записи списка. Цвет
+                   библиотеки показывает кнопка меню. -->
+              <span class="relative z-[1] flex shrink-0">
+                <ActionMenu
+                  ariaLabel={t('app.library.libraries.actionsLabel')}
+                  title={t('app.library.libraries.actionsLabel')}
+                  mark={libraryColorMark(selectedEntry.color)}
+                  items={cardActions}
+                  icons={iconOptions(selectedEntry)}
+                  iconsLabel={t('app.library.libraries.iconLabel')}
+                  oniconselect={(icon) =>
+                    void saveAppearance(selectedEntry!.path, {
+                      icon: normalizeLibraryIcon(icon),
+                    })}
+                  colors={colorOptions(selectedEntry)}
+                  colorsLabel={t('app.library.libraries.colorLabel')}
+                  oncolorselect={(color) =>
+                    void saveAppearance(selectedEntry!.path, {
+                      color: normalizeLibraryColor(color),
+                    })}
+                  onselect={(action) => runEntryAction(selectedEntry!, action)}
+                />
+              </span>
+            </div>
+          {/if}
+        {/snippet}
+
+        {#if opening}
+          <!-- Прогресс индексации живёт под шапкой панели, а не в ней: шапка
+               одной высоты у всех панелей, и полоса прогресса её не меняет. -->
+          <div class="flex flex-col gap-2 px-3 py-2" data-testid="library-card-progress-bar">
+            <Progress value={progress?.percent ?? 0} />
+            {#if progress}
+              <span class="role-caption text-[var(--muted-foreground)]">
+                {t('app.library.libraries.indexingCount', {
+                  done: progress.done,
+                  total: progress.total,
+                })}
+              </span>
+            {/if}
+          </div>
+        {:else if selectedEntry}
+          <!-- Состояние и тип библиотеки — справочные сведения: они стоят ниже
+               кликабельной шапки, чтобы нажатие всегда открывало книги. -->
+          <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+            <span class="flex flex-wrap items-center gap-1.5">
+              {#if selectedEntry.available}
+                <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
+              {:else}
+                <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
+              {/if}
+              <Badge variant="outline">{providerLabel(selectedEntry.providerName)}</Badge>
+            </span>
+            <dl class="m-0 flex flex-col gap-2">
+              {#if selectedEntry.addedAtMillis}
+                <div class="flex flex-col gap-0.5">
+                  <dt class="role-caption text-[var(--muted-foreground)]">
+                    {t('app.library.libraries.openedLabel')}
+                  </dt>
+                  <dd class="m-0 role-body">
+                    {formatDateTime(selectedEntry.addedAtMillis)}
+                  </dd>
+                </div>
+              {/if}
+              <!-- Расположение — общий компонент пути: адрес отдельным блоком,
+                   копирование рядом, отсутствие подписано под адресом. -->
+              <div class="flex flex-col gap-0.5">
+                <dd class="m-0">
+                  <PathField
+                    value={selectedEntry.path}
+                    label={t('app.library.libraries.locationShort')}
+                    tone={selectedEntry.available ? undefined : 'danger'}
+                    note={selectedEntry.available ? '' : t('app.library.libraries.missing')}
+                    testId="library-card-path"
+                  />
+                </dd>
+              </div>
+            </dl>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              class="self-start"
+              disabled={!selectedEntry.available}
+              testId="library-card-folder"
+              onclick={() => void openFolder(selectedEntry.path)}
+            >
+              <Icon name="folder" />
+              {t('app.library.libraries.openShort')}
+            </Button>
+          </div>
+        {:else}
+          <div
+            class="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-6 text-center"
+            data-testid="library-card-empty"
+          >
+            <span
+              class="flex size-12 items-center justify-center rounded-full bg-[var(--surface-inset)] text-[var(--muted-foreground)]"
+              aria-hidden="true"
+            >
+              <Icon name="library" class="h-6 w-6" />
+            </span>
+            <span class="role-body text-[var(--muted-foreground)]">
+              {t('app.library.libraries.noSelection.title')}
+            </span>
+          </div>
+        {/if}
+      </SidePanel>
     {/if}
-  </Dialog>
+  {/snippet}
 </PageShell>
+
+<!--
+  Правка названия и описания — диалогом: список показывается и списком, и
+  плиткой, а встраиваемая форма не поместилась бы в узкую плитку. Сама форма —
+  общий компонент дизайн-системы, тот же, что у вкладки.
+-->
+<Dialog
+  open={editingEntry !== null && editingField !== null}
+  title={editingDialog.title}
+  onOpenChange={(next) => !next && cancelEditing()}
+>
+  {#if editingField}
+    {#key `${editingEntry?.path}:${editingField}`}
+      <NameDescriptionEditor
+        label={editingDialog.label}
+        value={editingValue}
+        multiline={editingDialog.multiline}
+        testId="library-appearance-editor"
+        onSave={commitEditing}
+        onCancel={cancelEditing}
+      />
+    {/key}
+  {/if}
+</Dialog>

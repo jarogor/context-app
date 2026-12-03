@@ -114,43 +114,55 @@ test('возврат раздела стоит в шапке: к списку б
   }
 });
 
-test('содержимое раздела не прижимается к нижнему краю окна', async ({ page }) => {
-  // Отступ снизу принадлежит странице, а не карточке: прокрутка одна — страницы,
-  // и после прокрутки до упора содержимое остаётся на расстоянии от края окна.
-  // Внутренняя прокрутка карточки отнимала бы этот отступ и оставляла его внутри.
-  await page.setViewportSize({ width: 1400, height: 380 });
+test('панель раздела стоит справа отдельной колонкой на всю высоту', async ({ page }) => {
+  // Панель выбранной библиотеки — не карточка внутри списка, а отдельная
+  // колонка справа: полоса управления остаётся слева от неё, а сама панель
+  // занимает высоту раздела от края до края.
+  await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/');
   await showLibraryBookList(page);
   await page.getByTestId('library-choose').click();
   await page.getByTestId('library-card').waitFor();
-  // Ждём, когда колонки отрисуются: до этого прокручивать нечего.
   await expect(
     page.getByTestId('libraries-grid').or(page.getByTestId('libraries-view')),
   ).toBeVisible();
 
-  // Прокрутка до упора — так же, как это делает пользователь колесом.
-  await page.evaluate(() => {
-    const card = document.querySelector('[data-testid="library-card"]') as HTMLElement;
-    const scroller = card.closest('.overflow-y-auto') as HTMLElement;
-    scroller.scrollTop = scroller.scrollHeight;
-  });
-
-  const result = await page.evaluate(() => {
-    const card = document.querySelector('[data-testid="library-card"]') as HTMLElement;
-    const scroller = card.closest('.overflow-y-auto') as HTMLElement;
-    const cardBox = card.getBoundingClientRect();
-    const scrollerBox = scroller.getBoundingClientRect();
+  const geometry = await page.evaluate(() => {
+    const page_ = document.querySelector('[data-testid="libraries-page"]') as HTMLElement;
+    const content = document.querySelector('[data-testid="page-content"]') as HTMLElement;
+    const controls = document.querySelector('[data-testid="page-controls"]') as HTMLElement;
+    const panel = document.querySelector('[data-testid="library-card"]') as HTMLElement;
+    if (!page_ || !content || !controls || !panel) {
+      return null;
+    }
+    const pageBox = page_.getBoundingClientRect();
+    const contentBox = content.getBoundingClientRect();
+    const controlsBox = controls.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
     return {
-      gap: Math.round(scrollerBox.bottom - cardBox.bottom),
-      cardOwnScroll: getComputedStyle(card.parentElement as HTMLElement).overflowY,
-      scrollTop: Math.round(scroller.scrollTop),
+      panelRight: Math.round(pageBox.right - panelBox.right),
+      panelWidth: Math.round(panelBox.width),
+      pageWidth: Math.round(pageBox.width),
+      panelTop: Math.round(panelBox.top - pageBox.top),
+      contentRight: Math.round(contentBox.right),
+      panelLeft: Math.round(panelBox.left),
+      controlsRight: Math.round(controlsBox.right),
+      contentLeft: Math.round(contentBox.left),
+      controlsLeft: Math.round(controlsBox.left),
     };
   });
 
-  expect(result.scrollTop, 'страница прокручивается').toBeGreaterThan(0);
-  expect(result.gap, 'низ содержимого не у края окна').toBeGreaterThanOrEqual(16);
-  // Прокрутка одна: карточка не прокручивается сама.
-  expect(result.cardOwnScroll).not.toBe('auto');
+  expect(geometry).not.toBeNull();
+  // Панель прижата к правому краю раздела и начинается от его верха.
+  expect(geometry!.panelRight).toBeLessThanOrEqual(1);
+  expect(geometry!.panelTop).toBeLessThanOrEqual(1);
+  // Ширина панели — около трети раздела, но не больше трети и не уже пятой.
+  expect(geometry!.panelWidth / geometry!.pageWidth).toBeGreaterThan(0.2);
+  expect(geometry!.panelWidth / geometry!.pageWidth).toBeLessThan(0.4);
+  // Полоса управления и список остались слева от панели, а не над ней.
+  expect(geometry!.controlsRight).toBeLessThanOrEqual(geometry!.panelLeft + 1);
+  expect(geometry!.contentRight).toBeLessThanOrEqual(geometry!.panelLeft + 1);
+  expect(geometry!.contentLeft).toBe(geometry!.controlsLeft);
 });
 
 test('клавиша возврата в шапке стоит вплотную к своему месту', async ({ page }) => {

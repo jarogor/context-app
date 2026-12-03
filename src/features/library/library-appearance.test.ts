@@ -4,13 +4,12 @@ import {
   LIBRARY_COLORS,
   LIBRARY_COLOR_SWATCHES,
   LIBRARY_ICONS,
-  libraryColorFill,
   libraryColorMark,
   normalizeLibraryColor,
   normalizeLibraryIcon,
   optionalLibraryText,
 } from './library-appearance';
-import { ACCENT_COLOR_SWATCHES, accentFill, accentMark } from '@context/ui';
+import { ACCENT_COLOR_SWATCHES, accentMark } from '@context/ui';
 
 describe('оформление библиотеки', () => {
   it('отбрасывает неизвестные иконку и цвет', () => {
@@ -24,18 +23,6 @@ describe('оформление библиотеки', () => {
     expect(optionalLibraryText('  Домашняя ')).toBe('Домашняя');
     expect(optionalLibraryText('   ')).toBeUndefined();
     expect(optionalLibraryText(null)).toBeUndefined();
-  });
-
-  it('даёт заливку шапки карточки только для известного цвета', () => {
-    expect(libraryColorFill(undefined)).toBeUndefined();
-    expect(libraryColorFill('blue')).toContain('var(--accent-fill-blue-tint');
-    // Шапка выбранной карточки заливается плотной ступенью, обычная — тихой.
-    expect(libraryColorFill('blue', { selected: true })).toContain('var(--accent-fill-blue-active');
-  });
-
-  it('берёт заливку из общего реестра цветов', () => {
-    // Библиотека и вкладка не подбирают оттенок порознь: расчёт один.
-    expect(libraryColorFill('blue')).toBe(accentFill('blue', { strength: 'tint' }));
   });
 
   it('даёт знак строки тем же цветом, что и вкладку', () => {

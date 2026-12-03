@@ -415,6 +415,7 @@ describe('тема области чтения в оболочке', () => {
     render(App, { props: { ...appProps(), initialRegistry: registry } });
     await fireEvent.click(screen.getByTestId('nav-project'));
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
 
     // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
@@ -521,7 +522,9 @@ describe('активность кнопки проекта', () => {
     expect(projectPressed()).toBe('true');
 
     // Открытие конкретного проекта: кнопка перестаёт выглядеть нажатой.
+    // Строка списка только выбирает проект, вкладки открывает кнопка панели.
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     expect(projectPressed()).toBe('false');
 
     // Возврат к списку кнопкой раздела в шапке: она снова нажата.
@@ -535,6 +538,7 @@ describe('активность кнопки проекта', () => {
     });
 
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
     expect(projectPressed()).toBe('false');
 
@@ -661,6 +665,7 @@ describe('текущий проект остаётся загруженным п
 
     // Открываем текущий проект: книга читается один раз.
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     // Уходим в «Библиотеки» и возвращаемся кнопкой проекта: раздел
@@ -677,6 +682,7 @@ describe('текущий проект остаётся загруженным п
 
     // Открытие текущего проекта из списка показывает уже загруженную книгу.
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     expect(screen.queryByTestId('reader-loading')).toBeNull();
     expect(contentReads()).toBe(1);
   });
@@ -685,6 +691,7 @@ describe('текущий проект остаётся загруженным п
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
@@ -700,6 +707,7 @@ describe('текущий проект остаётся загруженным п
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     await fireEvent.click(screen.getByTestId('nav-settings'));
@@ -761,18 +769,22 @@ describe('текущий проект остаётся загруженным п
         .getAllByTestId('project-item')
         .find((node) => node.textContent?.includes(name)) as HTMLElement;
 
-    // Открываем текущий проект: книга читается один раз.
+    // Открываем текущий проект: книга читается один раз. Строка списка только
+    // выбирает проект, вкладки открывает кнопка панели.
     await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(contentReads()).toBe(1));
 
     // Возврат к списку, повторное открытие текущего проекта — без нового чтения.
     await fireEvent.click(screen.getByTestId('nav-project'));
     await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     expect(contentReads()).toBe(1);
 
     // Открытие другого места читает его книгу: другие места не держатся загруженными.
     await fireEvent.click(screen.getByTestId('nav-project'));
     await fireEvent.click(within(item('Другое')).getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(contentReads()).toBe(2));
   });
 });
@@ -871,6 +883,7 @@ describe('комбинации клавиш в оболочке', () => {
   it('Ctrl+B переключает панель открытых книг проекта', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
     // Список вкладок открыт по умолчанию: это единственное место, где виден
@@ -885,6 +898,7 @@ describe('комбинации клавиш в оболочке', () => {
   it('Escape закрывает поиск по книге', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
     await fireEvent.click(screen.getByTestId('project-open'));
+    await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
     await fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrlKey: true });

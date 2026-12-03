@@ -178,6 +178,7 @@ test('кнопка проекта активна только в списке и
 
   // Открытие конкретного проекта: показаны вкладки, кнопка больше не нажата.
   await page.getByTestId('project-open').first().click();
+  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(project).toHaveAttribute('aria-pressed', 'false');
 

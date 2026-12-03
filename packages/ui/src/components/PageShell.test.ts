@@ -65,4 +65,33 @@ describe('PageShell', () => {
     expect(screen.getByText('Пусто')).toBeTruthy();
     expect(screen.queryByText('список')).toBeNull();
   });
+
+  it('в режиме панели ставит шапку и управление слева от неё', () => {
+    // Панель раздела — отдельная колонка: шапка и полоса управления остаются в
+    // колонке содержимого, а не растягиваются над панелью.
+    render(PageShell, {
+      props: {
+        title: 'Раздел',
+        controls: text('управление'),
+        side: text('панель'),
+        panel: true,
+        testId: 'page',
+      },
+    });
+
+    const content = screen.getByTestId('page-content');
+    expect(content.contains(screen.getByTestId('page-header'))).toBe(true);
+    expect(content.contains(screen.getByTestId('page-controls'))).toBe(true);
+    // Панель — сосед колонки содержимого, а не её часть.
+    expect(content.contains(screen.getByText('панель'))).toBe(false);
+    expect(screen.getByTestId('page').getAttribute('data-layout')).toBe('panel');
+  });
+
+  it('скрывает список под накладной панелью на узком окне', () => {
+    render(PageShell, {
+      props: { panel: true, panelOpen: true, children: text('список'), testId: 'page' },
+    });
+
+    expect(screen.getByTestId('page-content').className).toContain('max-large-tablet:invisible');
+  });
 });

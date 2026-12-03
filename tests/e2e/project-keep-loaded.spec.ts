@@ -103,6 +103,7 @@ async function openCurrentProject(page: import('@playwright/test').Page) {
     await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
     if (await open.isVisible().catch(() => false)) {
       await open.click();
+      await page.getByTestId('project-panel-open').click();
     }
   }
   await expect(tabs).toBeVisible();
@@ -148,6 +149,7 @@ test('уход в «Библиотеки» и возврат не перечит
 
   // Открытие текущего проекта показывает уже загруженную книгу без индикатора.
   await page.getByTestId('project-open').first().click();
+  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('project-tabs-layer')).toHaveAttribute('data-shown', 'true');
   await expect(page.getByTestId('reader-loading')).toHaveCount(0);
   await expect(
@@ -171,6 +173,7 @@ test('уход в «Заметки» и возврат не перечитыва
   expect(await bookChunks(page)).toBe(1);
 
   await page.getByTestId('project-open').first().click();
+  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('reader-loading')).toHaveCount(0);
   expect(await bookChunks(page)).toBe(1);
 });

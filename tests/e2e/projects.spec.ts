@@ -207,7 +207,8 @@ test('создание проекта добавляет его в список 
 
   await backToList(page);
   await expect(page.getByTestId('project-name')).toContainText('Исследование');
-  await expect(page.getByTestId('project-current')).toBeVisible();
+  // Открытый проект показан панелью справа: метки «Текущее» больше нет.
+  await expect(page.getByTestId('project-panel')).toContainText('Исследование');
 });
 
 test('переключение между проектами сохраняет их вкладки', async ({ page }) => {
@@ -230,6 +231,7 @@ test('переключение между проектами сохраняет 
     .locator('[data-testid="project-item"]', { hasText: 'Первое' })
     .getByTestId('project-open')
     .click();
+  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await backToList(page);
@@ -237,6 +239,7 @@ test('переключение между проектами сохраняет 
     .locator('[data-testid="project-item"]', { hasText: 'Второе' })
     .getByTestId('project-open')
     .click();
+  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
 });
 
@@ -245,10 +248,11 @@ test('переименование проекта отражается в спи
   await createProject(page, 'Черновик');
   await backToList(page);
 
-  await page.getByLabel(/Действия с проектом/).click();
-  await page.getByRole('menuitem', { name: 'Переименовать' }).click();
-  await page.getByPlaceholder('Новое имя').fill('Основное');
-  await page.getByRole('button', { name: 'Сохранить' }).click();
+  // Меню строки: в панели справа есть такое же, поэтому цель — пункт списка.
+  await page.getByTestId('project-item').getByLabel('Действия с проектом').click();
+  await page.getByRole('menuitem', { name: 'Редактировать название' }).click();
+  await page.getByRole('textbox', { name: 'Название проекта' }).fill('Основное');
+  await page.getByLabel('Сохранить').click();
 
   await expect(page.getByTestId('project-name')).toContainText('Основное');
 });
@@ -268,8 +272,8 @@ test('удаление проекта убирает его из списка', 
 
   await expect(page.getByTestId('project-item')).toHaveCount(1);
   await expect(page.getByTestId('project-name')).toContainText('Второе');
-  // Удалено не текущий проект — Второе остаётся текущим.
-  await expect(page.getByTestId('project-current')).toBeVisible();
+  // Удалён не текущий проект — Второе остаётся текущим и видным в панели.
+  await expect(page.getByTestId('project-panel')).toContainText('Второе');
 });
 
 test('удаление последнего проекта показывает пустой список', async ({ page }) => {
@@ -277,7 +281,7 @@ test('удаление последнего проекта показывает 
   await createProject(page, 'Единственное');
   await backToList(page);
 
-  await page.getByLabel(/Действия с проектом/).click();
+  await page.getByTestId('project-item').getByLabel('Действия с проектом').click();
   await page.getByRole('menuitem', { name: 'Удалить' }).click();
 
   await expect(page.getByTestId('projects-empty')).toBeVisible();

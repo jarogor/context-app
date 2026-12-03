@@ -42,6 +42,7 @@ async function openBook(page: Page) {
     const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
+      await page.getByTestId('project-panel-open').click();
     }
   }
   await page.getByRole('button', { name: /Добавить книгу/ }).click();
@@ -121,6 +122,7 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
     const open = page.getByTestId('project-open').first();
     if (await open.isVisible().catch(() => false)) {
       await open.click();
+      await page.getByTestId('project-panel-open').click();
     }
   }
   await page.getByRole('button', { name: /Добавить книгу/ }).click();

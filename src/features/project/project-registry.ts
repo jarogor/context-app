@@ -18,6 +18,13 @@ import {
   normalizeProject,
   serializeProject,
 } from './project';
+import {
+  normalizeProjectColor,
+  normalizeProjectIcon,
+  optionalProjectText,
+  type ProjectColor,
+  type ProjectIcon,
+} from './project-appearance';
 
 /** Проект: имя и собственный набор вкладок. */
 export interface ProjectRecord {
@@ -33,6 +40,26 @@ export interface ProjectRecord {
   tabs: ProjectTab[];
   /** Идентификатор активной вкладки. */
   activeTabId: string | null;
+  /** Пользовательское описание проекта; отсутствует, если не задано. */
+  description?: string;
+  /** Иконка оформления проекта; отсутствует, если не задана. */
+  icon?: ProjectIcon;
+  /** Цвет оформления проекта; отсутствует, если не задан. */
+  color?: ProjectColor;
+}
+
+/** Правка пользовательского оформления проекта.
+ *
+ * `undefined` в поле означает «снять оформление»: так кнопка сброса очищает все
+ * поля сразу. Пустая строка в описании тоже снимает значение.
+ */
+export interface ProjectAppearancePatch {
+  /** Новое описание проекта; `undefined` — снять описание. */
+  description?: string;
+  /** Новая иконка проекта; `undefined` — снять иконку. */
+  icon?: ProjectIcon;
+  /** Новый цвет проекта; `undefined` — снять цвет. */
+  color?: ProjectColor;
 }
 
 /** Реестр проектов. */
@@ -105,7 +132,7 @@ export function normalizeRegistry(value: unknown): ProjectRegistry {
         return null;
       }
       const tabs = normalizeProject({ tabs: entry.tabs, activeTabId: entry.active_tab_id });
-      return {
+      const project: ProjectRecord = {
         id,
         name: String(entry.name ?? '').trim() || defaultProjectName(),
         createdAtMillis:
@@ -118,7 +145,22 @@ export function normalizeRegistry(value: unknown): ProjectRegistry {
             : 0,
         tabs: tabs.tabs,
         activeTabId: tabs.activeTabId,
-      } satisfies ProjectRecord;
+      };
+      // Оформление необязательно: неизвестные иконка и цвет отбрасываются, а
+      // пустые строки читаются как «не задано».
+      const description = optionalProjectText(entry.description);
+      const icon = normalizeProjectIcon(entry.icon);
+      const color = normalizeProjectColor(entry.color);
+      if (description !== undefined) {
+        project.description = description;
+      }
+      if (icon !== undefined) {
+        project.icon = icon;
+      }
+      if (color !== undefined) {
+        project.color = color;
+      }
+      return project;
     })
     .filter((item): item is ProjectRecord => item !== null);
 
@@ -195,6 +237,54 @@ export function renameProject(
     ...registry,
     projects: registry.projects.map((item) => (item.id === id ? { ...item, name: trimmed } : item)),
   };
+}
+
+/** Правка пользовательского оформления проекта.
+ *
+ * `undefined` в поле означает «снять оформление»: так кнопка сброса очищает все
+ * поля сразу. Заданное описание очищается от внешних пробелов, пустая строка
+ * трактуется как «не задано». Неизвестные иконка и цвет отбрасываются.
+ */
+export function applyProjectAppearance(
+  registry: ProjectRegistry,
+  id: string,
+  patch: ProjectAppearancePatch,
+): ProjectRegistry {
+  if (!registry.projects.some((item) => item.id === id)) {
+    return registry;
+  }
+  const apply = (item: ProjectRecord): ProjectRecord => {
+    if (item.id !== id) {
+      return item;
+    }
+    const next: ProjectRecord = { ...item };
+    if ('description' in patch) {
+      const description = optionalProjectText(patch.description);
+      if (description === undefined) {
+        delete next.description;
+      } else {
+        next.description = description;
+      }
+    }
+    if ('icon' in patch) {
+      const icon = normalizeProjectIcon(patch.icon);
+      if (icon === undefined) {
+        delete next.icon;
+      } else {
+        next.icon = icon;
+      }
+    }
+    if ('color' in patch) {
+      const color = normalizeProjectColor(patch.color);
+      if (color === undefined) {
+        delete next.color;
+      } else {
+        next.color = color;
+      }
+    }
+    return next;
+  };
+  return { ...registry, projects: registry.projects.map(apply) };
 }
 
 /** Удаление проекта вместе с его вкладками.
@@ -294,6 +384,9 @@ export function serializeRegistry(registry: ProjectRegistry): Record<string, unk
       name: project.name,
       created_at_millis: project.createdAtMillis,
       opened_at_millis: project.openedAtMillis,
+      ...(project.description !== undefined ? { description: project.description } : {}),
+      ...(project.icon !== undefined ? { icon: project.icon } : {}),
+      ...(project.color !== undefined ? { color: project.color } : {}),
       ...serializeProject({ tabs: project.tabs, activeTabId: project.activeTabId }),
     })),
     active_project_id: registry.currentProjectId,

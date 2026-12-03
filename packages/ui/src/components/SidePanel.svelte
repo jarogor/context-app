@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
-  import Icon from './Icon.svelte';
+  import Icon, { type IconName } from './Icon.svelte';
   import { cn } from '../utils';
 
   /**
@@ -19,6 +19,16 @@
   interface Props {
     /** Заголовок панели. */
     title: string;
+    /** Значок перед заголовком: иконка оформления выбранной сущности. */
+    icon?: IconName;
+    /**
+     * Собственная шапка панели вместо стандартной.
+     *
+     * Нужна там, где шапка несёт не только подпись: название, описание, меню и
+     * нажатие на всю область входа (панель библиотеки). Стандартная шапка тогда
+     * не рисуется, а заголовок остаётся доступным именем панели.
+     */
+    header?: Snippet;
     /** Значок рядом с заголовком (например, счётчик). */
     badge?: Snippet;
     /** Действия в шапке панели. */
@@ -43,12 +53,26 @@
      * это: её панели подчиняются ширине области, а не окна.
      */
     responsive?: boolean;
+    /**
+     * Панель на всю высоту раздела, без собственной рамки и фона карточки.
+     *
+     * Нужна там, где панель — отдельная колонка страницы, а не карточка рядом с
+     * содержимым: шапка, поиск и список остаются слева, а панель занимает правый
+     * край на всю доступную высоту. Заливка шапки задаётся потребителем.
+     */
+    flush?: boolean;
     /** Дополнительные классы (ширина панели задаётся здесь). */
     class?: string;
+    /** Фрагмент inline-стиля шапки: цвет оформления выбранной сущности. */
+    headerStyle?: string;
+    /** Фрагмент inline-стиля самой панели: цвет оформления выбранной сущности. */
+    style?: string;
   }
 
   let {
     title,
+    icon,
+    header,
     badge,
     headerActions,
     search,
@@ -59,7 +83,10 @@
     testId,
     side = 'right',
     responsive = true,
+    flush = false,
     class: className = '',
+    headerStyle = '',
+    style = '',
   }: Props = $props();
 
   /** Классы границы: панель справа отделена слева, панель слева — справа. */
@@ -85,54 +112,98 @@
   );
 
 
+  /** Готовые классы панели: фон обычной панели или отдельной колонки раздела. */
+  const panelClass = $derived(
+    cn(
+      'flex h-full min-w-0 flex-none flex-col',
+      // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
+      // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
+      flush ? 'bg-[var(--app-bar-surface)] text-[var(--foreground)]' : 'bg-[var(--panel)]',
+      positionClass,
+      borderClass,
+      className,
+    ),
+  );
+
   /** Показывать ли крестик: он есть там, где панель можно закрыть. */
   const showClose = $derived(Boolean(onClose));
 </script>
 
 <aside
-  class={cn(
-    'flex h-full min-w-0 flex-none flex-col bg-[var(--panel)]',
-    positionClass,
-    borderClass,
-    className,
-  )}
+  class={panelClass}
   data-side={side}
   data-testid={testId}
-  style="padding-left: var(--safe-left); padding-right: var(--safe-right);"
+  data-flush={flush ? 'true' : undefined}
+  style="padding-left: var(--safe-left); padding-right: var(--safe-right); {style}"
 >
   <!--
     Шапка одной высоты у всех панелей: панели с кнопками и панели с одной
     подписью стоят на одной линии, и переход между вкладками, заметками,
     свойствами и поиском не поднимает и не опускает содержимое.
   -->
-  <div
-    class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-3"
-    data-testid="side-panel-header"
-  >
-    {#if onClose && showClose}
-      <span class="flex large-tablet:hidden">
-        <button
-          type="button"
-          class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
-          title={t('app.sidePanel.close')}
-          aria-label={t('app.sidePanel.close')}
-          data-testid="side-panel-close"
-          onclick={onClose}
-        >
-          <Icon name="close" />
-        </button>
-      </span>
-    {/if}
-    <span class="role-heading min-w-0 truncate text-[var(--foreground)]">{title}</span>
-    {#if badge}
-      {@render badge()}
-    {/if}
-    {#if headerActions}
-      <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-2">
-        {@render headerActions()}
-      </div>
-    {/if}
-  </div>
+  {#if header}
+    <div
+      class="flex min-h-[var(--panel-header-height)] flex-none items-stretch {headerStyle
+        ? 'bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]'
+        : ''}"
+      style={headerStyle || undefined}
+      aria-label={title}
+      data-testid="side-panel-header"
+    >
+      {#if onClose && showClose}
+        <span class="flex shrink-0 pl-3 large-tablet:hidden">
+          <button
+            type="button"
+            class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            title={t('app.sidePanel.close')}
+            aria-label={t('app.sidePanel.close')}
+            data-testid="side-panel-close"
+            onclick={onClose}
+          >
+            <Icon name="close" />
+          </button>
+        </span>
+      {/if}
+      <div class="flex min-w-0 flex-1 flex-col">{@render header()}</div>
+    </div>
+  {:else}
+    <div
+      class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-3 {headerStyle
+        ? 'bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]'
+        : ''}"
+      style={headerStyle || undefined}
+      data-testid="side-panel-header"
+    >
+      {#if onClose && showClose}
+        <span class="flex large-tablet:hidden">
+          <button
+            type="button"
+            class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            title={t('app.sidePanel.close')}
+            aria-label={t('app.sidePanel.close')}
+            data-testid="side-panel-close"
+            onclick={onClose}
+          >
+            <Icon name="close" />
+          </button>
+        </span>
+      {/if}
+      {#if icon}
+        <!-- Значок стоит перед названием, как в строках списка: оформление
+             опознаётся одним местом во всех разделах. -->
+        <Icon name={icon} class="h-4 w-4 shrink-0 text-current opacity-80" />
+      {/if}
+      <span class="role-heading min-w-0 truncate text-[var(--foreground)]">{title}</span>
+      {#if badge}
+        {@render badge()}
+      {/if}
+      {#if headerActions}
+        <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-2">
+          {@render headerActions()}
+        </div>
+      {/if}
+    </div>
+  {/if}
   <!--
     Поиск стоит **над** вкладками: он общий для них, и так видно, что он ищет
     по всем разделам панели, а не по одному. Полосы обеих постоянной высоты:

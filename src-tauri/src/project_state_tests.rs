@@ -25,6 +25,9 @@ fn project(id: &str, name: &str) -> ProjectRecord {
         name: name.to_string(),
         created_at_millis: 1_700_000_000_000,
         opened_at_millis: 1_700_000_001_000,
+        description: None,
+        icon: None,
+        color: None,
         tabs: vec![tab("t1", "book-1", 120, 42.5)],
         active_tab_id: Some("t1".to_string()),
     }
@@ -254,5 +257,42 @@ fn registry_without_marker_is_read_and_marked_on_save() {
             .expect("JSON");
     assert_eq!(stored["format"], "context.projects");
     assert_eq!(stored["version"], 1);
+    test_util::cleanup(&root);
+}
+
+#[test]
+fn saves_and_loads_project_appearance() {
+    let root = test_util::test_root("projects-project-appearance");
+    let mut decorated = project("ws-1", "Исследование");
+    decorated.description = Some("Сравнение глав".to_string());
+    decorated.icon = Some("star".to_string());
+    decorated.color = Some("blue".to_string());
+    let file = ProjectsFile {
+        projects: vec![decorated.clone()],
+        ..Default::default()
+    };
+
+    save(&root, &file).expect("сохранение");
+    let loaded = load(&root).expect("загрузка");
+
+    assert_eq!(loaded.projects[0], decorated);
+    test_util::cleanup(&root);
+}
+
+#[test]
+fn defaults_missing_project_appearance() {
+    let root = test_util::test_root("projects-project-defaults");
+    std::fs::create_dir_all(&root).expect("каталог");
+    std::fs::write(
+        root.join("projects.json"),
+        r#"{"projects":[{"id":"ws-1","name":"Первое"}]}"#,
+    )
+    .expect("файл");
+
+    let file = load(&root).expect("загрузка");
+
+    assert_eq!(file.projects[0].description, None);
+    assert_eq!(file.projects[0].icon, None);
+    assert_eq!(file.projects[0].color, None);
     test_util::cleanup(&root);
 }
