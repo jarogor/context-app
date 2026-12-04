@@ -69,6 +69,18 @@
     onOpenInProject: (book: { path: string; title: string; format: string }) => void;
     /** Открыта ли книга внутри библиотеки: шапка показывает и её название. */
     onBookChange?: (title: string | null) => void;
+    /**
+     * Проект, в который добавляются книги из каталога; `null` — добавления нет.
+     *
+     * Пока цель задана, над списком стоит полоса с именем проекта и возвратом,
+     * а у книги — быстрое добавление: книги выбираются подряд, не выходя из
+     * каталога.
+     */
+    addTargetName?: string | null;
+    /** Сколько книг добавлено в проект за этот заход. */
+    addedCount?: number;
+    /** Возврат в проект, куда добавляли книги. */
+    onReturnToProject?: () => void;
   }
 
   let {
@@ -77,7 +89,13 @@
     targetProjectName = null,
     onOpenInProject,
     onBookChange,
+    addTargetName = null,
+    addedCount = 0,
+    onReturnToProject,
   }: Props = $props();
+
+  /** Идёт ли добавление книги в проект из каталога. */
+  const addingToProject = $derived(addTargetName !== null);
 
   /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
@@ -654,6 +672,7 @@
     {openingFormat}
     {openError}
     {targetProjectName}
+    {addingToProject}
     userEntry={properties[bookPath(openedBook)] ?? {}}
     onOpenFolder={() => void openBookFolder(bookPath(openedBook as BookWithCover))}
     onSaveProperties={(entry) => void saveProperties(entry)}
@@ -677,6 +696,37 @@
         Поля по вертикали сняты: промежутки до шапки и до списка задаёт общий шаг
         каркаса, иначе элементы прижимались к заголовку.
       -->
+      {#if addingToProject}
+        <!--
+          Полоса добавления: видно, в какой проект идут книги, сколько уже
+          добавлено, и есть возврат. Каталог при этом не закрывается — так
+          выбирают несколько книг подряд.
+        -->
+        <div
+          class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-[var(--primary)] px-4 py-2 text-[var(--primary-foreground)] tablet:px-6"
+          data-testid="library-add-target"
+        >
+          <Icon name="tabs" class="h-4 w-4 shrink-0" />
+          <span class="min-w-0 role-body">
+            {t('app.library.addTo.banner', { name: addTargetName ?? '' })}
+          </span>
+          {#if addedCount > 0}
+            <span class="role-caption opacity-85" data-testid="library-add-count">
+              {t('app.library.addTo.added', { count: addedCount })}
+            </span>
+          {/if}
+          <div class="grow"></div>
+          <Button
+            variant="panel"
+            size="sm"
+            class="text-[var(--primary-foreground)] hover:bg-[color-mix(in_oklab,var(--primary-foreground)_14%,transparent)]"
+            testId="library-add-return"
+            onclick={() => onReturnToProject?.()}
+          >
+            {t('app.library.addTo.return')}
+          </Button>
+        </div>
+      {/if}
       <div
         class="flex flex-none flex-col gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
@@ -878,9 +928,12 @@
             data-testid="library-grid"
           >
             {#each pageBooksWithCovers as book (book.id)}
-              <li>
+              <!-- Карточка — колонка: обложка, подписи и кнопка добавления
+                   стоят на одной высоте у всех книг, даже если название в
+                   две строки. -->
+              <li class="flex flex-col">
                 <button
-                  class="group flex w-full cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -900,6 +953,22 @@
                     </p>
                   </div>
                 </button>
+                <!--
+                  Добавление вкладкой прямо из сетки: в режиме добавления не
+                  нужно открывать страницу книги ради одной кнопки.
+                -->
+                {#if addingToProject}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    class="w-full"
+                    testId="library-quick-add"
+                    onclick={() => startReading(book)}
+                  >
+                    <Icon name="plus" />
+                    {t('app.library.addTo.addTab')}
+                  </Button>
+                {/if}
               </li>
             {/each}
           </ul>
@@ -929,6 +998,19 @@
                   </span>
                   <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
                 </button>
+                {#if addingToProject}
+                  <div class="px-2 pb-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      testId="library-quick-add"
+                      onclick={() => startReading(book)}
+                    >
+                      <Icon name="plus" />
+                      {t('app.library.addTo.addTab')}
+                    </Button>
+                  </div>
+                {/if}
               </li>
             {/each}
           </ul>

@@ -29,6 +29,8 @@
     openError: string | null;
     /** Имя текущего проекта; null — проект ещё не выбран. */
     targetProjectName?: string | null;
+    /** Идёт добавление в проект из каталога: главное действие — «вкладкой». */
+    addingToProject?: boolean;
     /** Открытие папки с файлом книги. */
     onOpenFolder: () => void;
     /** Сохранение правок свойств книги. */
@@ -53,6 +55,7 @@
     openingFormat,
     openError,
     targetProjectName = null,
+    addingToProject = false,
     onOpenFolder,
     onSaveProperties,
     onResetProperties,
@@ -839,6 +842,11 @@
                   </button>
                   <span class="flex shrink-0 items-center gap-2">
                     {#if entry.readable}
+                      <!--
+                        В режиме добавления главное действие — «вкладкой» в
+                        проект: книга остаётся в каталоге, и выбирать дальше
+                        можно сразу. Вне его — обычное «Читать».
+                      -->
                       <Button
                         variant="primary"
                         title={readHint}
@@ -846,7 +854,9 @@
                         onclick={() => onAdd(entry.format)}
                       >
                         <Icon name="book" />
-                        {t('app.library.book.read')}
+                        {addingToProject
+                          ? t('app.library.addTo.addTab')
+                          : t('app.library.book.read')}
                       </Button>
                     {/if}
                     <Button

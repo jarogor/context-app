@@ -324,6 +324,17 @@
    */
   let searchPanelOpen = $state(false);
 
+  /** Проект, в который добавляется книга из каталога библиотеки.
+   *
+   * Пока цель задана, каталог показывает полосу «добавляете в проект» и не
+   * уводит в проект после каждого добавления: книги выбираются подряд, а
+   * возврат — явной кнопкой.
+   */
+  let addTargetProjectId: string | null = $state(null);
+
+  /** Сколько книг добавлено в проект за текущий заход в библиотеку. */
+  let addedToProjectCount = $state(0);
+
   /** Открыта ли панель быстрого добавления книги.
    *
    * Добавление — действие над составом вкладок, поэтому панель стоит там же,
@@ -578,6 +589,8 @@
     notesLibraryOpen = false;
     librariesOpen = true;
     librarySourcesRequested = activeLibrary === null;
+    // Заход из проекта в раздел библиотек — не «добавление»: цели нет.
+    clearAddTarget();
     libraryPage?.resetBook();
   }
 
@@ -602,6 +615,7 @@
   function toggleNotesLibrary() {
     settingsOpen = false;
     librariesOpen = false;
+    clearAddTarget();
     notesLibraryOpen = true;
     void ensureNotesLibrary();
   }
@@ -655,6 +669,7 @@
     settingsOpen = false;
     librariesOpen = false;
     notesLibraryOpen = false;
+    clearAddTarget();
     if (projectListVisible) {
       // Список уже показан: кнопка обозначает главную страницу и не «отжимается».
       return;
@@ -1074,11 +1089,63 @@
    */
   function openLibraryFromAddPanel() {
     addBookPanelOpen = false;
+    // Цель добавления — открытый проект: каталог покажет, куда идёт книга, и
+    // не будет уводить в проект после каждого добавления.
+    addTargetProjectId = registry.currentProjectId;
+    addedToProjectCount = 0;
     projectOpen = false;
     settingsOpen = false;
     notesLibraryOpen = false;
     librariesOpen = true;
     librarySourcesRequested = false;
+  }
+
+  /** Имя проекта, в который добавляется книга из каталога. */
+  const addTargetProjectName = $derived(
+    registry.projects.find((item) => item.id === addTargetProjectId)?.name ?? null,
+  );
+
+  /** Добавление книги в целевой проект без ухода из каталога.
+   *
+   * Возвращает `true`, когда книга легла вкладкой в проект: тогда каталог
+   * остаётся на месте и показывает счётчик добавленного.
+   */
+  function addBookToProjectFromLibrary(book: {
+    path: string;
+    title: string;
+    format: string;
+  }): boolean {
+    const projectId = addTargetProjectId;
+    if (!projectId) {
+      return false;
+    }
+    const before = registry.projects.find((item) => item.id === projectId)?.tabs.length ?? 0;
+    registry = updateProjectTabs(registry, projectId, (state) =>
+      openBook(state, book, openTabsLimit),
+    );
+    const after = registry.projects.find((item) => item.id === projectId)?.tabs.length ?? 0;
+    if (after === before) {
+      return true;
+    }
+    addedToProjectCount += 1;
+    return true;
+  }
+
+  /** Возврат из каталога в проект, куда добавляли книги. */
+  function returnToAddTarget() {
+    const projectId = addTargetProjectId;
+    addTargetProjectId = null;
+    if (!projectId) {
+      return;
+    }
+    registry = selectProject(registry, projectId);
+    showProjectArea();
+  }
+
+  /** Завершение захода в каталог без возврата (переход в другой раздел). */
+  function clearAddTarget() {
+    addTargetProjectId = null;
+    addedToProjectCount = 0;
   }
 
   /** Переуказание файла недоступной книги вкладки.
@@ -1185,6 +1252,11 @@
       title: value.title || fileName(value.path),
       format: value.format || formatFromPath(value.path),
     };
+    // Заход в каталог с целью: книга идёт в тот проект, из которого пришли, и
+    // каталог не закрывается — иначе несколько книг подряд не выбрать.
+    if (addBookToProjectFromLibrary(book)) {
+      return;
+    }
     if (placeBook(book)) {
       showProjectArea();
     }
@@ -1766,6 +1838,9 @@
             targetProjectName={project?.name ?? null}
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
+            addTargetName={addTargetProjectName}
+            addedCount={addedToProjectCount}
+            onReturnToProject={returnToAddTarget}
           />
         </div>
         <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librarySourcesOpen}>
