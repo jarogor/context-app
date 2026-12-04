@@ -1,0 +1,22 @@
+{
+  "format": "context.collections",
+  "version": 1,
+  "collections": [
+    {
+      "id": "collection-1700000000000-0",
+      "name": "Наука логики · 3 тома",
+      "created_at_millis": 1700000000000,
+      "books": [
+        "/lib/Гегель/Наука логики. Том 1.pdf",
+        "/lib/Гегель/Наука логики. Том 2.pdf",
+        "/lib/Гегель/Наука логики. Том 3.pdf"
+      ]
+    },
+    {
+      "id": "collection-1700000000001-1",
+      "name": "Немецкий идеализм",
+      "created_at_millis": 1700000000001,
+      "books": []
+    }
+  ]
+}

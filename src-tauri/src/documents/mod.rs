@@ -184,7 +184,18 @@ fn upgrade_book_properties_1(_value: &mut serde_json::Value) -> Result<(), Strin
     Ok(())
 }
 
-pub static ALL: [&DocumentKind; 13] = [
+/// Подборки книг.
+pub static COLLECTIONS: DocumentKind = DocumentKind {
+    format: "context.collections",
+    schema_name: "collections",
+    owner: Owner::Core,
+    versions: &[DocumentVersion::only(
+        1,
+        include_str!("../../../schemas/v1/collections.schema.json"),
+    )],
+};
+
+pub static ALL: [&DocumentKind; 14] = [
     &PROJECTS,
     &LIBRARY_HISTORY,
     &COVER_CACHE,
@@ -198,6 +209,7 @@ pub static ALL: [&DocumentKind; 13] = [
     &PLUGIN_STORE_STATE,
     &NOTES_SET,
     &BOOK_PROPERTIES,
+    &COLLECTIONS,
 ];
 
 #[cfg(test)]

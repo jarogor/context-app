@@ -8,6 +8,8 @@
   import StorePage from '../features/store/StorePage.svelte';
   import LibraryPage from '../features/library/LibraryPage.svelte';
   import LibrariesPage from '../features/library/LibrariesPage.svelte';
+  import CollectionsPage from '../features/library/CollectionsPage.svelte';
+  import type { Collection } from '../features/library/collections';
   import NotesLibraryPage from '../features/notes-library/NotesLibraryPage.svelte';
   import UpdateDialog from '../features/update/UpdateDialog.svelte';
   import {
@@ -160,6 +162,12 @@
 
   /** Открыта ли страница «Библиотеки»; состояние принадлежит оболочке. */
   let librariesOpen = $state(false);
+
+  /** Открыт ли список подборок внутри раздела библиотек. */
+  let collectionsOpen = $state(false);
+
+  /** Подборка, открытая в каталоге; `null` — показывается вся библиотека. */
+  let openCollection: Collection | null = $state(null);
 
   /** Показан ли внутри раздела «Библиотека» вид выбора источников.
    *
@@ -591,6 +599,8 @@
     librarySourcesRequested = activeLibrary === null;
     // Заход из проекта в раздел библиотек — не «добавление»: цели нет.
     clearAddTarget();
+    collectionsOpen = false;
+    openCollection = null;
     libraryPage?.resetBook();
   }
 
@@ -601,6 +611,32 @@
    */
   function openLibrariesList() {
     librarySourcesRequested = true;
+    collectionsOpen = false;
+    openCollection = null;
+    libraryPage?.resetBook();
+  }
+
+  /** Открытие списка подборок внутри раздела библиотек. */
+  function toggleCollections() {
+    collectionsOpen = !collectionsOpen;
+    if (collectionsOpen) {
+      librarySourcesRequested = false;
+      openCollection = null;
+      libraryPage?.resetBook();
+    }
+  }
+
+  /** Открытие книг подборки в каталоге. */
+  function openCollectionInCatalog(collection: Collection) {
+    collectionsOpen = false;
+    librarySourcesRequested = false;
+    openCollection = collection;
+    libraryPage?.resetBook();
+  }
+
+  /** Выход из подборки к полному каталогу библиотеки. */
+  function exitCollection() {
+    openCollection = null;
     libraryPage?.resetBook();
   }
 
@@ -1744,6 +1780,27 @@
           </Button>
         {/if}
       {/snippet}
+      {#snippet trailing()}
+        <!--
+          Переключение «Библиотеки / Подборки»: обе части хранилища книг, но
+          разные сущности. Кнопка стоит в шапке раздела, поэтому видна и в
+          списке библиотек, и в книгах.
+        -->
+        {#if librariesVisible}
+          <Button
+            variant={collectionsOpen ? 'primary' : 'ghost'}
+            size="sm"
+            ariaPressed={collectionsOpen}
+            title={t('app.library.collections.title')}
+            ariaLabel={t('app.library.collections.title')}
+            testId="nav-collections"
+            onclick={toggleCollections}
+          >
+            <Icon name="layers" />
+            <span class="max-tablet:hidden">{t('app.library.collections.title')}</span>
+          </Button>
+        {/if}
+      {/snippet}
     </AppBar>
   {/if}
 
@@ -1842,11 +1899,23 @@
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={librarySourcesOpen}>
+        <div
+          class="flex min-h-0 min-w-0 flex-1 flex-col"
+          class:hidden={!collectionsOpen}
+        >
+          <CollectionsPage
+            visible={librariesVisible && collectionsOpen}
+            onOpenCollection={openCollectionInCatalog}
+          />
+        </div>
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={librarySourcesOpen || collectionsOpen}>
           <LibraryPage
             bind:this={libraryPage}
             initialActiveLibrary={activeLibrary}
-            visible={librariesVisible && !librarySourcesOpen}
+            visible={librariesVisible && !librarySourcesOpen && !collectionsOpen}
+            collectionBooks={openCollection?.books ?? null}
+            collectionName={openCollection?.name ?? null}
+            onExitCollection={exitCollection}
             targetProjectName={project?.name ?? null}
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
@@ -1855,7 +1924,7 @@
             onReturnToProject={returnToAddTarget}
           />
         </div>
-        <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librarySourcesOpen}>
+        <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librarySourcesOpen || collectionsOpen}>
           <LibrariesPage
             onOpened={() => {
               // Библиотека открыта: показываем список книг и читаем сведения о ней.

@@ -39,6 +39,14 @@
     onResetProperties: () => void;
     /** Открытие файла заданного формата вкладкой проекта. */
     onAdd: (format: string) => void;
+    /** Подборки, в которые входит книга. */
+    collections?: { id: string; name: string }[];
+    /** Подборки, в которые книгу можно добавить. */
+    availableCollections?: { id: string; name: string }[];
+    /** Добавление книги в подборку. */
+    onAddToCollection?: (collectionId: string) => void;
+    /** Удаление книги из подборки. */
+    onRemoveFromCollection?: (collectionId: string) => void;
     /** Открытие файла заданного формата. */
     onOpen: (format: string) => void;
     /** Переход к списку книг с фильтром по свойству. */
@@ -62,6 +70,10 @@
     onAdd,
     onOpen,
     onFilterBy,
+    collections = [],
+    availableCollections = [],
+    onAddToCollection,
+    onRemoveFromCollection,
   }: Props = $props();
 
   /** Авторы книги списком. */
@@ -794,6 +806,48 @@
             </p>
           {/if}
         </div>
+
+        <!--
+          Подборки книги: в каких наборах она уже есть и куда её можно
+          добавить. Подборка — пользовательская, поэтому она живёт здесь, а не
+          в свойствах источника.
+        -->
+        {#if collections.length > 0 || availableCollections.length > 0}
+          <section class="flex min-w-0 flex-wrap items-center gap-2" data-testid="book-collections">
+            <span class="role-caption text-[var(--muted-foreground)]">
+              {t('app.library.book.collections')}
+            </span>
+            {#each collections as collection (collection.id)}
+              <button
+                type="button"
+                class="{tagClass} inline-flex items-center gap-1"
+                title={t('app.library.book.removeFromCollection', { name: collection.name })}
+                data-testid="book-collection"
+                onclick={() => onRemoveFromCollection?.(collection.id)}
+              >
+                <Icon name="layers" class="h-3.5 w-3.5" />
+                {collection.name}
+              </button>
+            {/each}
+            <!--
+              Куда ещё можно добавить: каждая подборка — своя кнопка. Список
+              подборок короткий, поэтому меню не нужно, а нажатие сразу
+              показывает, куда книга попадёт.
+            -->
+            {#each availableCollections as collection (collection.id)}
+              <button
+                type="button"
+                class="{tagClass} inline-flex items-center gap-1"
+                title={t('app.library.book.addToCollectionNamed', { name: collection.name })}
+                data-testid="book-collection-add"
+                onclick={() => onAddToCollection?.(collection.id)}
+              >
+                <Icon name="plus" class="h-3.5 w-3.5" />
+                {collection.name}
+              </button>
+            {/each}
+          </section>
+        {/if}
 
         <!-- Действия: все файлы книги равноправны, без «основного» формата. -->
         <div class="flex min-w-0 flex-col gap-3 [grid-area:actions]">

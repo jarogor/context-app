@@ -30,6 +30,8 @@
     mobile: boolean;
     /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
     leading?: Snippet;
+    /** Действия раздела справа: переключение вида, режимы. */
+    trailing?: Snippet;
   }
 
   let {
@@ -39,6 +41,7 @@
     sectionIsContext = true,
     mobile,
     leading,
+    trailing,
   }: Props = $props();
 
   /** Подсказка навигационного текста: полный путь к выбранному объекту. */
@@ -106,6 +109,16 @@
       {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}{#if detail}{t('app.context.separator')}{detail}{/if}
     {/if}
   </span>
+
+  <!--
+    Действия раздела — справа: переключение вида библиотек и подборок. Они
+    относятся ко всему разделу, поэтому стоят в шапке, а не в полосе списка.
+  -->
+  {#if trailing}
+    <div class="ml-auto flex shrink-0 items-center gap-1">
+      {@render trailing()}
+    </div>
+  {/if}
 
 
 </header>

@@ -3,6 +3,7 @@ pub mod test_util;
 
 pub mod atomic_file;
 pub mod book_properties;
+pub mod collections;
 pub mod commands;
 pub mod constants;
 pub mod documents;
@@ -162,6 +163,12 @@ pub fn run() {
             commands::active_library,
             commands::book_properties_get,
             commands::book_properties_set,
+            commands::collections_list,
+            commands::collections_create,
+            commands::collections_rename,
+            commands::collections_remove,
+            commands::collections_add_book,
+            commands::collections_remove_book,
             commands::library_history_list,
             commands::library_history_appearance,
             commands::library_history_forget,

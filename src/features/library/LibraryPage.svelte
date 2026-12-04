@@ -22,6 +22,12 @@
     type LibraryHistoryEntry,
   } from './library-history';
   import {
+    addBookToCollection,
+    listCollections,
+    removeBookFromCollection,
+    type Collection,
+  } from './collections';
+  import {
     applyBookProperties,
     loadBookProperties,
     saveBookProperties,
@@ -87,6 +93,12 @@
     addedCount?: number;
     /** Возврат в проект, куда добавляли книги. */
     onReturnToProject?: () => void;
+    /** Книги подборки, показанной каталогом; `null` — показывается всё. */
+    collectionBooks?: string[] | null;
+    /** Название открытой подборки для полосы над списком. */
+    collectionName?: string | null;
+    /** Выход из подборки к полному каталогу. */
+    onExitCollection?: () => void;
   }
 
   let {
@@ -98,10 +110,72 @@
     addTargetName = null,
     addedCount = 0,
     onReturnToProject,
+    collectionBooks = null,
+    collectionName = null,
+    onExitCollection,
   }: Props = $props();
 
   /** Идёт ли добавление книги в проект из каталога. */
   const addingToProject = $derived(addTargetName !== null);
+
+  /** Подборки книг: все и те, что относятся к открытой книге. */
+  let collections: Collection[] = $state([]);
+
+  /** Загружаются ли подборки. */
+  let collectionsLoading = $state(false);
+
+  /** Подборки, в которые входит открытая книга. */
+  const bookCollections = $derived.by(() => {
+    const path = openedBook ? bookPath(openedBook) : '';
+    if (!path) {
+      return [];
+    }
+    return collections
+      .filter((collection) => collection.books.includes(path))
+      .map((collection) => ({ id: collection.id, name: collection.name }));
+  });
+
+  /** Подборки, куда книгу можно добавить: все остальные. */
+  const bookCollectionsAvailable = $derived.by(() => {
+    const path = openedBook ? bookPath(openedBook) : '';
+    if (!path) {
+      return [];
+    }
+    return collections
+      .filter((collection) => !collection.books.includes(path))
+      .map((collection) => ({ id: collection.id, name: collection.name }));
+  });
+
+  /** Загрузка подборок: их читают при показе страницы книги. */
+  async function loadCollections() {
+    collectionsLoading = true;
+    try {
+      collections = await listCollections();
+    } catch {
+      // Подборки недоступны — страница книги работает без них.
+      collections = [];
+    } finally {
+      collectionsLoading = false;
+    }
+  }
+
+  /** Добавление открытой книги в подборку. */
+  async function addOpenBookToCollection(collectionId: string) {
+    if (!openedBook) {
+      return;
+    }
+    await addBookToCollection(collectionId, bookPath(openedBook));
+    await loadCollections();
+  }
+
+  /** Удаление открытой книги из подборки. */
+  async function removeOpenBookFromCollection(collectionId: string) {
+    if (!openedBook) {
+      return;
+    }
+    await removeBookFromCollection(collectionId, bookPath(openedBook));
+    await loadCollections();
+  }
 
   /** Список библиотек: открыт ли он и что в нём. */
   let switcherOpen = $state(false);
@@ -224,14 +298,29 @@
   /** Каталог с наложенными правками: правка перекрывает источник. */
   const mergedBooks = $derived(applyBookProperties(books, properties, bookPath));
 
+  /** Каталог, ограниченный подборкой: пути книг задаёт подборка.
+   *
+   * Фильтр подборки применяется раньше фасетов, поэтому счётчики фасетов в
+   * подборке считаются по её книгам, а не по всей библиотеке.
+   */
+  const scopedBooks = $derived.by(() => {
+    if (!collectionBooks) {
+      return mergedBooks;
+    }
+    // Подборка хранит абсолютные пути, а каталог — относительные: сверяем через
+    // тот же корень, из которого строится путь книги.
+    const allowed = new Set(collectionBooks);
+    return mergedBooks.filter((book) => allowed.has(bookPath(book)));
+  });
+
   /** Значения фасетов фильтра по всему каталогу. */
-  const facets = $derived(bookFacets(mergedBooks, currentLocale()));
+  const facets = $derived(bookFacets(scopedBooks, currentLocale()));
 
   /** Число активных фасетов для счётчика на кнопке фильтров. */
   const filterCount = $derived(activeFilterCount(filters));
 
   /** Книги с учётом фильтров и выбранного порядка. */
-  const viewBooks = $derived(sortBooks(filterBooks(mergedBooks, filters), sortField, sortDirection, currentLocale()));
+  const viewBooks = $derived(sortBooks(filterBooks(scopedBooks, filters), sortField, sortDirection, currentLocale()));
 
   /** Число страниц списка (не меньше одной). */
   const totalPages = $derived(Math.max(1, Math.ceil(viewBooks.length / LIBRARY_PAGE_SIZE)));
@@ -593,6 +682,11 @@
   /** Открытие страницы книги по клику на карточку. */
   function openBook(book: BookWithCover) {
     void ensureFormats();
+    // Подборки читаются при открытии книги, а не на бутстрапе: они нужны
+    // только этой странице.
+    if (collections.length === 0 && !collectionsLoading) {
+      void loadCollections();
+    }
     openedBook = book;
   }
 
@@ -754,6 +848,10 @@
     onFilterBy={filterBy}
     onAdd={(format) => startReading(openedBook as BookWithCover, format)}
     onOpen={(format) => openFormatFile(openedBook as BookWithCover, format)}
+    collections={bookCollections}
+    availableCollections={bookCollectionsAvailable}
+    onAddToCollection={(id) => void addOpenBookToCollection(id)}
+    onRemoveFromCollection={(id) => void removeOpenBookFromCollection(id)}
   />
 {:else}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">
@@ -770,6 +868,25 @@
         Поля по вертикали сняты: промежутки до шапки и до списка задаёт общий шаг
         каркаса, иначе элементы прижимались к заголовку.
       -->
+      {#if collectionName}
+        <!--
+          Каталог показывает книги подборки: видно, что это не вся библиотека,
+          и есть выход к полному списку.
+        -->
+        <div
+          class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-[var(--surface-selected)] px-4 py-2 tablet:px-6"
+          data-testid="library-collection-scope"
+        >
+          <Icon name="layers" class="h-4 w-4 shrink-0" />
+          <span class="min-w-0 role-body">
+            {t('app.library.collections.scope', { name: collectionName })}
+          </span>
+          <div class="grow"></div>
+          <Button variant="panel" size="sm" testId="collection-scope-exit" onclick={() => onExitCollection?.()}>
+            {t('app.library.collections.exit')}
+          </Button>
+        </div>
+      {/if}
       {#if addingToProject}
         <!--
           Полоса добавления: видно, в какой проект идут книги, сколько уже
@@ -848,7 +965,7 @@
               placeholder={t('app.search.books.placeholder')}
               ariaLabel={t('app.search.books.placeholder')}
               shown={viewBooks.length}
-              total={books.length}
+              total={scopedBooks.length}
               counterTestId="library-counter"
               clearable
               class="min-w-0 flex-1 tablet:max-w-[24rem]"
@@ -1019,11 +1136,19 @@
             testId="library-empty"
           />
         {:else if viewBooks.length === 0}
+          <!--
+            Пустая подборка — не «фильтр ничего не нашёл»: у неё ещё нет книг,
+            и подсказка ведёт туда, где их добавляют.
+          -->
           <EmptyState
-            icon="book"
-            title={t('app.library.empty.filtered.title')}
-            description={t('app.library.empty.filtered.description')}
-            testId="library-filtered-empty"
+            icon="layers"
+            title={collectionName
+              ? t('app.library.collections.emptyBooks.title')
+              : t('app.library.empty.filtered.title')}
+            description={collectionName
+              ? t('app.library.collections.emptyBooks.description')
+              : t('app.library.empty.filtered.description')}
+            testId={collectionName ? 'collection-empty' : 'library-filtered-empty'}
           />
         {:else if viewMode === 'grid'}
           <ul
