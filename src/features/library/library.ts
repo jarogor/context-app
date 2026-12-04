@@ -269,12 +269,37 @@ export interface BookChoice {
   name: string;
   /** Отображаемое название книги. */
   title: string;
+  /** Авторы одной строкой; пустая строка — авторов нет. */
+  authors?: string;
+  /** Формат файла содержимого в нижнем регистре. */
+  format?: string;
+}
+
+/** Результат выбора книг: найденное и общее число книг библиотеки. */
+export interface BookChoices {
+  /** Найденные книги в порядке каталога. */
+  choices: BookChoice[];
+  /** Сколько книг всего в активной библиотеке. */
+  total: number;
 }
 
 /** Книги активной библиотеки для выбора. */
 export async function bookChoices(): Promise<BookChoice[]> {
-  const [root, books] = await Promise.all([activeLibraryPath(), listBooks('')]);
-  return books.flatMap((book) => {
+  return (await searchBookChoices()).choices;
+}
+
+/** Книги активной библиотеки по запросу с ограничением выдачи.
+ *
+ * Поиск выполняет источник (`search`), поэтому по запросу не нужно тянуть весь
+ * каталог: на тысячах книг это заметно. `limit` ограничивает выдачу — панель
+ * быстрого добавления показывает первые совпадения, а не весь список.
+ */
+export async function searchBookChoices(
+  options: { query?: string; limit?: number } = {},
+): Promise<BookChoices> {
+  const query = options.query?.trim() ?? '';
+  const [root, books] = await Promise.all([activeLibraryPath(), listBooks(query)]);
+  const all = books.flatMap((book) => {
     const file = book.files.find((entry) => entry.kind === 'book');
     if (!file) {
       return [];
@@ -283,6 +308,22 @@ export async function bookChoices(): Promise<BookChoice[]> {
     if (!key) {
       return [];
     }
-    return [{ key, name: lastSegment(file.path, { stripExt: false }), title: book.title }];
+    const authors = book.authors
+      .map((author) => author.name.trim())
+      .filter(Boolean)
+      .join(', ');
+    return [
+      {
+        key,
+        name: lastSegment(file.path, { stripExt: false }),
+        title: book.title || lastSegment(file.path, { stripExt: true }),
+        authors,
+        format: file.format.toLowerCase(),
+      },
+    ];
   });
+  return {
+    choices: options.limit === undefined ? all : all.slice(0, options.limit),
+    total: all.length,
+  };
 }

@@ -240,7 +240,7 @@ export const ru = {
 
   'app.project.area.empty.title': 'Проект пуст',
   'app.project.area.empty.description':
-    'Воспользуйтесь кнопкой «Добавить книгу» в полосе вкладок выше: книга появится здесь и встретится с заметками.',
+    'Нажмите «Добавить книгу» в шапке проекта: книга откроется вкладкой, и здесь появится её чтение.',
   'app.project.area.tabs': 'Вкладки',
   'app.project.area.notes': 'Заметки',
   'app.project.area.properties': 'Книга',
@@ -252,6 +252,15 @@ export const ru = {
   'app.project.area.toProjects': 'К списку проектов',
   'app.project.area.addBook': 'Добавить книгу',
   'app.project.area.addFile': 'Открыть файл с диска',
+  'app.project.area.addPanel.search': 'Название или автор',
+  'app.project.area.addPanel.openLibrary': 'Открыть библиотеку и выбрать…',
+  'app.project.area.addPanel.openLibraryHint':
+    'Поиск по всем библиотекам, фильтры, сортировка и подборки — если не знаешь, что ищешь.',
+  'app.project.area.addPanel.addAsTab': 'Вкладкой',
+  'app.project.area.addPanel.alreadyOpen': 'уже открыта вкладкой {number}',
+  'app.project.area.addPanel.empty': 'Книги не найдены.',
+  'app.project.area.addPanel.noLibrary': 'Библиотека ещё не загружена.',
+  'app.project.area.addPanel.loadError': 'Не удалось прочитать каталог библиотеки.',
   'app.project.area.addBookTarget': 'Добавить в «{name}»',
   'app.project.area.addBookNoTarget': 'Добавить в проект',
   'app.project.area.panelActions': 'Панели и книги',

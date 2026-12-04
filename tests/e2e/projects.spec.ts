@@ -1,4 +1,4 @@
-import { clickAddBook } from './project-area';
+import { addBookToProject } from './project-area';
 import { expect, test } from '@playwright/test';
 
 /** Ответ активной библиотеки для сценариев реестра проектов. */
@@ -41,14 +41,6 @@ async function createProject(page: import('@playwright/test').Page, name: string
 async function backToList(page: import('@playwright/test').Page) {
   await page.getByTestId('nav-project').click();
   await expect(page.getByTestId('projects-page')).toBeVisible();
-}
-
-/** Выбор проекта в диалоге, если он появился при открытии книги. */
-async function pickProjectIfAsked(page: import('@playwright/test').Page) {
-  const list = page.getByTestId('project-picker-list');
-  if (await list.isVisible().catch(() => false)) {
-    await page.getByTestId('project-picker-item').first().click();
-  }
 }
 
 test('до готовности реестра показывается загрузка, а не пустой список', async ({ page }) => {
@@ -151,11 +143,7 @@ test('список проектов показывает обложки книг
   await createProject(page, 'Первое');
 
   // Добавляем книгу: обложка извлекается из самого файла.
-  await clickAddBook(page);
-  const library = page.locator('main');
-  await library.getByRole('button', { name: /Демо-книга/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
-  await pickProjectIfAsked(page);
+  await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await backToList(page);
@@ -174,12 +162,10 @@ test('список проектов показывает обложки книг
 
 test('числа книг и вкладок совпадают, когда книга открыта одной вкладкой', async ({ page }) => {
   await page.goto('/');
+  // Книга добавляется в открытый проект: без него панель добавления некуда
+  // класть вкладку.
   await createProject(page, 'Первое');
-  await clickAddBook(page);
-  const library = page.locator('main');
-  await library.getByRole('button', { name: /Демо-книга/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
-  await pickProjectIfAsked(page);
+  await addBookToProject(page, 'Демо-книга');
 
   // Дублируем вкладку: книга та же, вкладок стало две.
   await page.getByTestId('open-books-panel').getByLabel('Оформление вкладки').click();
@@ -216,11 +202,7 @@ test('переключение между проектами сохраняет 
   await page.goto('/');
   await createProject(page, 'Первое');
 
-  await clickAddBook(page);
-  const library = page.locator('main');
-  await library.getByRole('button', { name: /Демо-книга/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
-  await pickProjectIfAsked(page);
+  await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await backToList(page);

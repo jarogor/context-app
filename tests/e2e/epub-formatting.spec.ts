@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickAddBook, openProjectArea } from './project-area';
+import { addBookToProject, openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
 /** Глава с оформлением в классах — как у книги после конвертации в calibre. */
@@ -31,14 +31,7 @@ async function openBook(page: import('@playwright/test').Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await clickAddBook(page);
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: /Демо-книга/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
+  await addBookToProject(page, 'Демо-книга');
   const picker = page.getByTestId('project-picker-item');
   if (await picker.count()) {
     await picker.first().click();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProjectArea } from './project-area';
+import { addBookToProject, openProjectArea } from './project-area';
 
 /** Ответ активной библиотеки для сценариев заметок. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -51,30 +51,9 @@ async function openProject(page: import('@playwright/test').Page) {
   }
 }
 
-/** Добавление книги вкладкой в проект. */
+/** Добавление книги вкладкой в проект: панель добавления, поиск, «Вкладкой». */
 async function addBook(page: import('@playwright/test').Page, title: string) {
-  await openProject(page);
-  // Добавление живёт в панели вкладок: на узком окне она закрыта по умолчанию.
-  if (
-    !(await page
-      .getByTestId('open-books-panel')
-      .isVisible()
-      .catch(() => false))
-  ) {
-    await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
-  }
-  await page
-    .getByRole('button', { name: /Добавить книгу/ })
-    .first()
-    .click();
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: new RegExp(title) }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
-  await expect(page.getByTestId('project-area')).toBeVisible();
+  await addBookToProject(page, title);
 }
 
 /** Открытие панели проекта (заметки, вкладки, свойства).

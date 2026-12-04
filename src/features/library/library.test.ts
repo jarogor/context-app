@@ -60,7 +60,13 @@ describe('книги для выбора', () => {
     });
 
     await expect(bookChoices()).resolves.toEqual([
-      { key: '/lib/Автор/Демо.epub', name: 'Демо.epub', title: 'Демо-книга' },
+      {
+        key: '/lib/Автор/Демо.epub',
+        name: 'Демо.epub',
+        title: 'Демо-книга',
+        authors: '',
+        format: 'epub',
+      },
     ]);
   });
 
@@ -83,7 +89,7 @@ describe('книги для выбора', () => {
     });
 
     await expect(bookChoices()).resolves.toEqual([
-      { key: '/tmp/a.epub', name: 'a.epub', title: 'Книга' },
+      { key: '/tmp/a.epub', name: 'a.epub', title: 'Книга', authors: '', format: 'epub' },
     ]);
   });
 });

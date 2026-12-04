@@ -262,7 +262,7 @@ export const en: Dictionary = {
 
   'app.project.area.empty.title': 'The project is empty',
   'app.project.area.empty.description':
-    'Use the «Add book» button in the tabs bar above: the book will appear here and meet your notes.',
+    'Press «Add book» in the project header: the book opens as a tab and its reading appears here.',
   'app.project.area.tabs': 'Tabs',
   'app.project.area.notes': 'Notes',
   'app.project.area.properties': 'Book',
@@ -274,6 +274,15 @@ export const en: Dictionary = {
   'app.project.area.toProjects': 'Back to projects',
   'app.project.area.addBook': 'Add book',
   'app.project.area.addFile': 'Open a file from disk',
+  'app.project.area.addPanel.search': 'Title or author',
+  'app.project.area.addPanel.openLibrary': 'Open library and choose…',
+  'app.project.area.addPanel.openLibraryHint':
+    'Search across all libraries, filters, sorting and collections — when you do not know what you are looking for.',
+  'app.project.area.addPanel.addAsTab': 'As tab',
+  'app.project.area.addPanel.alreadyOpen': 'already open in tab {number}',
+  'app.project.area.addPanel.empty': 'No books found.',
+  'app.project.area.addPanel.noLibrary': 'No library is loaded yet.',
+  'app.project.area.addPanel.loadError': 'Failed to read the library catalog.',
   'app.project.area.addBookTarget': 'Add to «{name}»',
   'app.project.area.addBookNoTarget': 'Add to project',
   'app.project.area.panelActions': 'Panels and books',

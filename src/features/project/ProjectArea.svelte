@@ -3,6 +3,7 @@
   import ProjectTabPage, { type TabReader } from './ProjectTabPage.svelte';
   import ActiveTabBar from './ActiveTabBar.svelte';
   import OpenBooksPanel from './OpenBooksPanel.svelte';
+  import AddBookPanel from './AddBookPanel.svelte';
   import NotesPanel from '../notes/NotesPanel.svelte';
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
@@ -57,6 +58,14 @@
     propertiesOpen?: boolean;
     /** Открыта ли панель поиска по книге. */
     searchOpen?: boolean;
+    /** Открыта ли панель быстрого добавления книги. */
+    addBookOpen?: boolean;
+    /** Добавление книги вкладкой из панели быстрого добавления. */
+    onAddFromPanel?: (book: { path: string; title: string; format: string }) => void;
+    /** Открытие полного каталога библиотеки из панели добавления. */
+    onOpenLibrary?: () => void;
+    /** Закрытие панели быстрого добавления. */
+    onCloseAddBook?: () => void;
     /** Открытие панели поиска по книге. */
     onOpenSearchPanel?: () => void;
     /** Закрытие панели поиска по книге. */
@@ -186,6 +195,10 @@
     notesOpen,
     propertiesOpen = false,
     searchOpen = false,
+    addBookOpen = false,
+    onAddFromPanel,
+    onOpenLibrary,
+    onCloseAddBook,
     onOpenSearchPanel,
     onCloseSearch,
     propertiesTab = null,
@@ -256,6 +269,21 @@
 
   /** Элементы списка заметок книги активной вкладки. */
   const tabItems = $derived(tab ? notes : []);
+
+  /** Открытые вкладки по пути книги: путь → номер вкладки.
+   *
+   * Панель добавления показывает, что книга уже открыта, но повторное
+   * добавление не запрещает: одна книга может быть в нескольких вкладках.
+   */
+  const openTabNumbers = $derived.by(() => {
+    const map: Record<string, number> = {};
+    (project?.tabs ?? []).forEach((item, index) => {
+      if (!(item.path in map)) {
+        map[item.path] = index + 1;
+      }
+    });
+    return map;
+  });
 
   /**
    * Вкладки, которые уже открывали: их читалки смонтированы.
@@ -755,7 +783,18 @@
           выход из него.
         -->
         {#if !focusMode}
-        {#if booksOpen}
+        {#if addBookOpen}
+          <AddBookPanel
+            open={addBookOpen}
+            openPaths={openTabNumbers}
+            tabCount={project.tabs.length}
+            {openTabsLimit}
+            onAdd={(book) => onAddFromPanel?.(book)}
+            onOpenLibrary={() => onOpenLibrary?.()}
+            {onAddFile}
+            onClose={() => onCloseAddBook?.()}
+          />
+        {:else if booksOpen}
           <OpenBooksPanel
             tabs={project.tabs}
             activeTabId={project.activeTabId}

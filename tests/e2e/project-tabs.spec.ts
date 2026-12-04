@@ -159,12 +159,14 @@ test('в приложении нет горизонтальной полосы �
   await expect(page.getByTestId('project-tab-item')).toHaveCount(0);
 });
 
-test('список вкладок открыт по умолчанию: это единственное место со всем составом', async ({
+test('список вкладок — единственное место со всем составом и открывается кнопкой', async ({
   page,
 }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
+  // Панель закрыта по умолчанию и открыта после добавления книги: чтению
+  // отдаётся всё место, а состав проекта показывается по кнопке.
   await expect(booksPanel(page)).toBeVisible();
   await expect(booksPanel(page).getByTestId('open-books-item')).toHaveCount(1);
 

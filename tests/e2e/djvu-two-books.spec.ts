@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToProject, clickAddBook } from './project-area';
+import { addBookToProject } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -126,15 +126,8 @@ test('вторая книга DjVu открывается в том же про�
   ).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('reader-page-count')).toContainText('/ 1');
 
-  // Вторая книга: кнопка добавления книги в шапке проекта.
-  await clickAddBook(page);
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: /Вторая книга/ }).click();
-  await library.getByTestId('book-read-djvu').click();
+  // Вторая книга: панель добавления, поиск и «Вкладкой».
+  await addBookToProject(page, 'Вторая книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Вторая книга');
 
   // Регрессия: открытие второй книги не должно оставлять пустые страницы.

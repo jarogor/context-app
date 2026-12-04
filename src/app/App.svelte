@@ -324,6 +324,14 @@
    */
   let searchPanelOpen = $state(false);
 
+  /** Открыта ли панель быстрого добавления книги.
+   *
+   * Добавление — действие над составом вкладок, поэтому панель стоит там же,
+   * где список вкладок, и не уводит из проекта. Полный каталог библиотеки
+   * открывается из неё отдельной кнопкой.
+   */
+  let addBookPanelOpen = $state(false);
+
   /** Выбранная вкладка панели свойств файла; `null` — первая доступная. */
   let propertiesTab: PropertiesTabId | null = $state(null);
 
@@ -783,6 +791,7 @@
   function toggleBooksPanel() {
     booksPanelOpen = !booksPanelOpen;
     if (booksPanelOpen) {
+      addBookPanelOpen = false;
       notesPanelOpen = false;
       if (searchPanelOpen) {
         searchPanelOpen = false;
@@ -809,6 +818,7 @@
     }
     searchPanelOpen = true;
     booksPanelOpen = false;
+    addBookPanelOpen = false;
     notesPanelOpen = false;
     if (propertiesPanelOpen) {
       propertiesPanelOpen = false;
@@ -841,6 +851,7 @@
   function showNotesPanel() {
     notesPanelOpen = true;
     booksPanelOpen = false;
+    addBookPanelOpen = false;
     if (searchPanelOpen) {
       searchPanelOpen = false;
       reader?.closeBookSearch?.();
@@ -868,6 +879,7 @@
     propertiesPanelOpen = !propertiesPanelOpen;
     if (propertiesPanelOpen) {
       booksPanelOpen = false;
+      addBookPanelOpen = false;
       notesPanelOpen = false;
       if (searchPanelOpen) {
         searchPanelOpen = false;
@@ -915,6 +927,7 @@
     reader?.selectAnnotation?.(annotationId);
     propertiesPanelOpen = true;
     booksPanelOpen = false;
+    addBookPanelOpen = false;
     notesPanelOpen = false;
     if (searchPanelOpen) {
       searchPanelOpen = false;
@@ -1008,6 +1021,59 @@
 
   /** Переход к библиотеке для добавления книги в текущий проект. */
   function requestAddBook() {
+    // Панель добавления занимает место панели вкладок и не уводит из проекта:
+    // простой сценарий — найти книгу по имени и добавить её вкладкой.
+    showAddBookPanel();
+  }
+
+  /**
+   * Показ панели быстрого добавления книги.
+   *
+   * Панели занимают одно место, поэтому левые панели закрываются. Заметки
+   * справа не трогаются: добавление не относится к заметкам.
+   */
+  function showAddBookPanel() {
+    addBookPanelOpen = true;
+    booksPanelOpen = false;
+    if (searchPanelOpen) {
+      searchPanelOpen = false;
+      reader?.closeBookSearch?.();
+    }
+    if (propertiesPanelOpen) {
+      propertiesPanelOpen = false;
+      propertiesTab = null;
+    }
+  }
+
+  /**
+   * Добавление книги вкладкой из панели.
+   *
+   * Панель остаётся открытой: книга видна справа, а под рукой — поиск для
+   * следующей. Добавление нескольких книг подряд — обычный случай.
+   */
+  function addBookFromPanel(book: { path: string; title: string; format: string }) {
+    if (!project) {
+      pendingBook = book;
+      pickerOpen = true;
+      return;
+    }
+    registry = updateCurrentProjectTabs(registry, (state) =>
+      openBook(state, book, openTabsLimit),
+    );
+  }
+
+  /** Закрытие панели быстрого добавления. */
+  function closeAddBookPanel() {
+    addBookPanelOpen = false;
+  }
+
+  /** Переход из панели добавления в полный каталог библиотеки.
+   *
+   * Проект не теряется: панель закрывается, каталог открывается на месте
+   * раздела, а вернуться можно кнопкой в шапке проекта.
+   */
+  function openLibraryFromAddPanel() {
+    addBookPanelOpen = false;
     projectOpen = false;
     settingsOpen = false;
     notesLibraryOpen = false;
@@ -1656,6 +1722,10 @@
           onEditTabAppearance={editTabAppearance}
           onAddBook={requestAddBook}
           onAddFile={chooseBookFile}
+          addBookOpen={addBookPanelOpen}
+          onAddFromPanel={addBookFromPanel}
+          onOpenLibrary={openLibraryFromAddPanel}
+          onCloseAddBook={closeAddBookPanel}
           onToggleBooks={toggleBooksPanel}
           onToggleNotes={toggleNotesPanel}
           onToggleProperties={togglePropertiesPanel}

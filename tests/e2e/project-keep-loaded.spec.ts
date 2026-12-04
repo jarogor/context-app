@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickAddBook } from './project-area';
+import { addBookToProject } from './project-area';
 
 /** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
@@ -113,14 +113,7 @@ async function openCurrentProject(page: import('@playwright/test').Page) {
 /** Добавление книги вкладкой в текущий проект. */
 async function addBook(page: import('@playwright/test').Page) {
   await openCurrentProject(page);
-  await clickAddBook(page);
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: /Демо-планшет/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
+  await addBookToProject(page, 'Демо-планшет');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-планшет');
   // Книга действительно прочитана: одна порция содержимого.
   await expect.poll(() => page.evaluate(() => window.__BOOK_CHUNKS__ ?? 0)).toBe(1);

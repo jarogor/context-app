@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickAddBook, openProjectArea } from './project-area';
+import { addBookToProject, openProjectArea } from './project-area';
 
 /** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
@@ -71,14 +71,7 @@ async function openProject(page: import('@playwright/test').Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await clickAddBook(page);
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: /Демо-планшет/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
+  await addBookToProject(page, 'Демо-планшет');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-планшет');
 }
 

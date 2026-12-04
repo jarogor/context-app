@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickAddBook, openProjectArea } from './project-area';
+import { addBookToProject, openProjectArea } from './project-area';
 
 /** Ответ активной библиотеки для сценария. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -41,14 +41,7 @@ async function openBook(page: import('@playwright/test').Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await clickAddBook(page);
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
-  }
-  await library.getByRole('button', { name: /Демо-книга/ }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
+  await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-area')).toBeVisible();
 }
 

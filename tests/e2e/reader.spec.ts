@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickAddBook, projectButton, showLibraryBookList } from './project-area';
+import { projectButton, showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -278,9 +278,12 @@ test('поиск по книге: своя панель, короткий зап
 test('возврат к библиотеке сохраняет состояние', async ({ page }) => {
   await openProject(page);
 
-  // Возврат к списку книг: кнопка «Добавить книгу» в панели вкладок — штатный
-  // вход в список книг.
-  await clickAddBook(page);
+  // Сложный сценарий ведёт в каталог библиотеки: кнопка внизу панели
+  // добавления, а не отдельный раздел меню.
+  await page.getByTestId('project-books-toggle').click();
+  await page.getByLabel('Добавить книгу').click();
+  await expect(page.getByTestId('add-book-panel')).toBeVisible();
+  await page.getByText('Открыть библиотеку и выбрать…').click();
 
   const library = page.locator('main');
   await expect(library.getByTestId('book-title')).toHaveText('Демо-книга');

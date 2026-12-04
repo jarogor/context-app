@@ -70,24 +70,6 @@ export async function showLibraryBookList(page: Page) {
   await expect(books).toBeVisible();
 }
 
-/**
- * Нажатие «Добавить книгу» в панели вкладок.
- *
- * Панели проекта закрыты по умолчанию: книга занимает всё место. Добавление
- * живёт в панели вкладок, поэтому сначала открываем её, если она скрыта.
- */
-export async function clickAddBook(page: Page) {
-  if (
-    !(await page
-      .getByTestId('open-books-panel')
-      .isVisible()
-      .catch(() => false))
-  ) {
-    await page.getByTestId('project-books-toggle').click();
-  }
-  await page.getByRole('button', { name: /Добавить книгу/ }).first().click();
-}
-
 /** Панель списка открытых вкладок. */
 export function booksPanel(page: Page) {
   return page.getByTestId('open-books-panel');
@@ -122,39 +104,69 @@ export async function hideBooksPanel(page: Page) {
   await expect(booksPanel(page)).toHaveCount(0);
 }
 
-/** Добавление книги вкладкой в текущий проект.
- *
- * Открывает раздел проекта, затем список книг кнопкой «Добавить книгу»
- * (это и есть штатный вход в список книг), выбирает книгу по названию и
- * добавляет её вкладкой.
- */
-export async function addBookToProject(page: Page, title: string | RegExp) {
+/** Открытие панели быстрого добавления книги в текущем проекте. */
+async function openAddBookPanel(page: Page) {
   await openProjectArea(page);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
+  // Список проектов грузится асинхронно: ждём, пока раздел определится —
+  // списком проектов или уже открытыми вкладками.
+  await Promise.race([
+    page
+      .getByTestId('projects-page')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+    page
+      .getByTestId('project-tabs')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+  ]);
+  const list = page.getByTestId('projects-page');
+  if (await list.isVisible().catch(() => false)) {
+    const open = page.getByTestId('project-open').first();
+    await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+    if (await open.isVisible().catch(() => false)) {
+      await open.click();
+      await page.getByTestId('project-panel-open').click();
+    }
   }
-  // Добавление книги живёт в панели вкладок. На узком окне панель закрыта по
-  // умолчанию — сначала открываем её.
+  // Панель добавления уже открыта — повторное добавление не требует кнопок.
+  if (await page.getByTestId('add-book-panel').isVisible().catch(() => false)) {
+    return;
+  }
+  // Добавление книги живёт в панели вкладок: панели закрыты по умолчанию.
   if (
     !(await page
       .getByTestId('open-books-panel')
       .isVisible()
       .catch(() => false))
   ) {
-    await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
+    await page.getByTestId('project-books-toggle').click();
   }
   await page
     .getByRole('button', { name: /Добавить книгу/ })
     .first()
     .click();
-  const library = page.locator('main');
-  const back = page.getByTestId('library-book-back');
-  if ((await back.count()) > 0) {
-    await back.click();
+  await expect(page.getByTestId('add-book-panel')).toBeVisible();
+}
+
+/** Добавление книги вкладкой в текущий проект.
+ *
+ * Простой путь: панель добавления, поиск по названию и «Вкладкой». Так же
+ * добавляет книгу пользователь, когда знает, что ищет.
+ */
+export async function addBookToProject(page: Page, title: string | RegExp) {
+  await openAddBookPanel(page);
+  const panel = page.getByTestId('add-book-panel');
+  // Строковое название — ещё и запрос поиска: список показывает первые
+  // совпадения, и нужная книга не теряется среди десятков.
+  if (typeof title === 'string') {
+    await panel.getByRole('textbox').fill(title);
   }
-  await library.getByRole('button', { name: title }).click();
-  await library.getByRole('button', { name: /Читать/ }).click();
+  const item = panel.getByTestId('add-book-item').filter({ hasText: title });
+  await item.first().getByTestId('add-book-add').click();
   await expect(page.getByTestId('project-area')).toBeVisible();
+  // Панель добавления уступает место списку вкладок: тесты работают с составом
+  // проекта, и открытый список — их исходное состояние. Кнопка панелей
+  // переключает левый слот, крестик на десктопе скрыт.
+  await page.getByTestId('project-books-toggle').click();
+  await expect(booksPanel(page)).toBeVisible();
 }
