@@ -692,7 +692,7 @@ test('клик по заметке ведёт к выделению в книг�
   await expect(bookDocument(page).locator('mark').first()).toHaveText('Второй абзац книги.');
 });
 
-test('строка книги — под панелями во всю ширину, панель открывается слева', async ({ page }) => {
+test('строка книги — под панелями во всю ширину, заметки открываются справа', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -712,12 +712,12 @@ test('строка книги — под панелями во всю ширин
   // Строка книги идёт во всю ширину проекта под панелью и книгой,
   // поэтому открытие панели не сдвигает её кнопки.
   expect(Math.abs(bar!.width - area!.width)).toBeLessThanOrEqual(1);
-  // Она стоит под областью чтения, а панель заметок — слева от неё и во всю
-  // высоту области чтения.
+  // Она стоит под областью чтения, а панель заметок — справа от него и во всю
+  // высоту области чтения: заметки относятся к книге, а не к составу проекта.
   expect(bar!.y).toBeGreaterThanOrEqual(reading!.y + reading!.height - 1);
   expect(Math.abs(notes!.y - reading!.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(notes!.height - reading!.height)).toBeLessThanOrEqual(1);
-  expect(notes!.x + notes!.width).toBeLessThanOrEqual(reading!.x + 1);
+  expect(reading!.x + reading!.width).toBeLessThanOrEqual(notes!.x + 1);
   // Полоса вкладок остаётся над областью чтения во всю ширину проекта.
   expect(Math.abs(tabs!.width - area!.width)).toBeLessThanOrEqual(1);
   expect(tabs!.y + tabs!.height).toBeLessThanOrEqual(reading!.y + 1);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList, projectButton } from './project-area';
+import { clickAddBook, projectButton, showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -131,9 +131,8 @@ test('открытие панели заметок не сбивает чита�
   await body.evaluate((element) => {
     element.ownerDocument.scrollingElement?.scrollTo(0, 900);
   });
-  // Панели занимают одно место: пока открыт список вкладок, заметки его
-  // заменяют и ширина текста не меняется. Поэтому сначала закрываем список.
-  await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
+  // Панели закрыты по умолчанию: книге отдано всё место, и сравнение ширины
+  // начинается с чистого чтения.
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
 
   const before = await body.evaluate(snapshot);
@@ -141,7 +140,7 @@ test('открытие панели заметок не сбивает чита�
 
   await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
-  // Панель занимает место слева и сужает текст — ждём перестройки.
+  // Панель занимает место справа и сужает текст — ждём перестройки.
   await expect
     .poll(async () => frame.evaluate((element) => element.clientWidth))
     .toBeLessThan(widthBefore);
@@ -281,7 +280,7 @@ test('возврат к библиотеке сохраняет состояни
 
   // Возврат к списку книг: кнопка «Добавить книгу» в панели вкладок — штатный
   // вход в список книг.
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
 
   const library = page.locator('main');
   await expect(library.getByTestId('book-title')).toHaveText('Демо-книга');

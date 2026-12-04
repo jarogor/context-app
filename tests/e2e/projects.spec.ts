@@ -1,3 +1,4 @@
+import { clickAddBook } from './project-area';
 import { expect, test } from '@playwright/test';
 
 /** Ответ активной библиотеки для сценариев реестра проектов. */
@@ -150,7 +151,7 @@ test('список проектов показывает обложки книг
   await createProject(page, 'Первое');
 
   // Добавляем книгу: обложка извлекается из самого файла.
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
@@ -174,7 +175,7 @@ test('список проектов показывает обложки книг
 test('числа книг и вкладок совпадают, когда книга открыта одной вкладкой', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Первое');
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
@@ -215,7 +216,7 @@ test('переключение между проектами сохраняет 
   await page.goto('/');
   await createProject(page, 'Первое');
 
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();

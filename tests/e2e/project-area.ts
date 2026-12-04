@@ -70,6 +70,24 @@ export async function showLibraryBookList(page: Page) {
   await expect(books).toBeVisible();
 }
 
+/**
+ * Нажатие «Добавить книгу» в панели вкладок.
+ *
+ * Панели проекта закрыты по умолчанию: книга занимает всё место. Добавление
+ * живёт в панели вкладок, поэтому сначала открываем её, если она скрыта.
+ */
+export async function clickAddBook(page: Page) {
+  if (
+    !(await page
+      .getByTestId('open-books-panel')
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-books-toggle').click();
+  }
+  await page.getByRole('button', { name: /Добавить книгу/ }).first().click();
+}
+
 /** Панель списка открытых вкладок. */
 export function booksPanel(page: Page) {
   return page.getByTestId('open-books-panel');

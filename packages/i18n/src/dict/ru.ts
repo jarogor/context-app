@@ -248,6 +248,8 @@ export const ru = {
   'app.project.area.openBooks': 'Открытые вкладки',
   'app.project.area.focus': 'Сосредоточенное чтение',
   'app.project.area.focusExit': 'Выйти из сосредоточенного чтения',
+  'app.project.area.focusExitShort': 'Выйти из чтения',
+  'app.project.area.toProjects': 'К списку проектов',
   'app.project.area.addBook': 'Добавить книгу',
   'app.project.area.addFile': 'Открыть файл с диска',
   'app.project.area.addBookTarget': 'Добавить в «{name}»',

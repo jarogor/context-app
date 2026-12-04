@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openProjectArea } from './project-area';
+import { clickAddBook, openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
 /** Главы книги для панели содержания. */
@@ -27,7 +27,7 @@ async function openBook(page: Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {

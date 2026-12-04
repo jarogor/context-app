@@ -270,6 +270,8 @@ export const en: Dictionary = {
   'app.project.area.openBooks': 'Open tabs',
   'app.project.area.focus': 'Focused reading',
   'app.project.area.focusExit': 'Exit focused reading',
+  'app.project.area.focusExitShort': 'Exit reading',
+  'app.project.area.toProjects': 'Back to projects',
   'app.project.area.addBook': 'Add book',
   'app.project.area.addFile': 'Open a file from disk',
   'app.project.area.addBookTarget': 'Add to «{name}»',

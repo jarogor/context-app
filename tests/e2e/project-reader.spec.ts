@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProjectArea } from './project-area';
+import { clickAddBook, openProjectArea } from './project-area';
 
 /** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
@@ -71,7 +71,7 @@ async function openProject(page: import('@playwright/test').Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
@@ -119,35 +119,21 @@ test('сосредоточенное чтение скрывает хром и �
 
   await page.getByRole('button', { name: 'Сосредоточенное чтение' }).click();
 
-  // Хром скрыт: меню разделов; панель вкладок остаётся минимальной полосой с
-  // кнопкой выхода из режима.
+  // Хром скрыт целиком: меню разделов, шапка проекта и строка книги уходят,
+  // поверх книги остаётся только выход из режима.
   await expect(page.getByTestId('section-nav')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Выйти из сосредоточенного чтения' }),
-  ).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toHaveCount(0);
+  await expect(page.getByTestId('book-bar')).toHaveCount(0);
+  await expect(page.getByTestId('project-focus-exit')).toBeVisible();
   // Книга остаётся открытой: содержимое на месте.
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').getByText('Получено'),
   ).toBeVisible();
 
-  // Панели вкладок и заметок продолжают работать в режиме: их кнопки
-  // остаются на полосе, и нажатие показывает саму панель, а не только
-  // отмечает кнопку нажатой.
-  await expect(page.getByTestId('project-tabs')).toBeVisible();
-  // Список вкладок открыт по умолчанию: кнопка его закрывает и открывает снова.
-  await expect(page.getByTestId('open-books-panel')).toBeVisible();
-  await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
-  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
-  await expect(page.getByTestId('open-books-panel')).toBeVisible();
-  await page.getByTestId('project-notes-toggle').click();
-  await expect(page.getByTestId('notes-panel')).toBeVisible();
-  await page.getByTestId('project-notes-toggle').click();
-  await expect(page.getByTestId('notes-panel')).toHaveCount(0);
-
   // Выход возвращает раскладку, а состояние чтения не изменяется.
-  await page.getByRole('button', { name: 'Выйти из сосредоточенного чтения' }).click();
+  await page.getByTestId('project-focus-exit').click();
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('book-bar')).toBeVisible();
   await expect(page.getByTestId('reader-progress')).toHaveText('42%');
 });

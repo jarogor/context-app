@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToProject } from './project-area';
+import { addBookToProject, clickAddBook } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -127,7 +127,7 @@ test('вторая книга DjVu открывается в том же про�
   await expect(page.getByTestId('reader-page-count')).toContainText('/ 1');
 
   // Вторая книга: кнопка добавления книги в шапке проекта.
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {

@@ -7,7 +7,7 @@
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectsPage from './ProjectsPage.svelte';
-  import { EmptyState } from '@context/ui';
+  import { Button, EmptyState, Icon } from '@context/ui';
   import { activeTab } from './project';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
@@ -173,6 +173,8 @@
     onRemoveProject: (id: string) => void;
     /** Правка пользовательского оформления проекта. */
     onEditProjectAppearance: (id: string, patch: ProjectAppearancePatch) => void;
+    /** Возврат к списку проектов из шапки открытого проекта. */
+    onBackToProjects?: () => void;
   }
 
   let {
@@ -242,6 +244,7 @@
     onRenameProject,
     onRemoveProject,
     onEditProjectAppearance,
+    onBackToProjects,
   }: Props = $props();
 
   /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
@@ -716,28 +719,42 @@
       data-testid="project-tabs-layer"
       data-shown={listMode ? 'false' : 'true'}
     >
-    <ActiveTabBar
-      tabs={project.tabs}
-      activeTabId={project.activeTabId}
-      {focusMode}
-      {booksOpen}
-      {notesOpen}
-      {propertiesOpen}
-      {previewOrder}
-      onToggleFocus={onToggleFocus}
-      onToggleBooks={onToggleBooks}
-      onToggleNotes={onToggleNotes}
-      onToggleProperties={() => onToggleProperties?.()}
-      searchOpen={searchOpen}
-      onToggleSearch={toggleSearchInDock}
-    />
+    <!--
+      В сосредоточенном чтении шапка уходит вместе с остальным хромом: режим
+      оставляет книгу и один выход из него.
+    -->
+    {#if !focusMode}
+      <ActiveTabBar
+        projectName={project.name}
+        onBackToProjects={() => onBackToProjects?.()}
+        tabs={project.tabs}
+        activeTabId={project.activeTabId}
+        {focusMode}
+        {booksOpen}
+        {notesOpen}
+        {propertiesOpen}
+        {previewOrder}
+        onToggleFocus={onToggleFocus}
+        onToggleBooks={onToggleBooks}
+        onToggleNotes={onToggleNotes}
+        onToggleProperties={() => onToggleProperties?.()}
+        searchOpen={searchOpen}
+        onToggleSearch={toggleSearchInDock}
+      />
+    {/if}
     <div class="relative flex min-h-0 flex-1 flex-col">
       <!--
-        Рабочая часть: панель слева и книга справа. Панель одна — вкладки,
-        содержание книги или заметки; они занимают одно место и открываются
-        взаимоисключающе, потому что две панели подряд перекрывали бы книгу.
+        Рабочая часть: панель слева (вкладки, поиск или книга), книга и панель
+        заметок справа. Открыта всегда одна панель: две сразу отнимали бы у
+        книги половину ширины, а панель — это подсказка к чтению, а не второе
+        окно рядом с ним.
       -->
       <div class="relative flex min-h-0 flex-1">
+        <!--
+          В сосредоточенном чтении панелей нет совсем: режим оставляет книгу и
+          выход из него.
+        -->
+        {#if !focusMode}
         {#if booksOpen}
           <OpenBooksPanel
             tabs={project.tabs}
@@ -752,24 +769,6 @@
             onPreviewOrder={(order) => (previewOrder = order)}
             onEditAppearance={onEditTabAppearance}
             onClosePanel={onToggleBooks}
-          />
-        {:else if notesOpen}
-          <NotesPanel
-            items={tabItems}
-            sets={noteSets}
-            activeSetId={activeSetId}
-            loading={notesLoading}
-            {hasBook}
-            selectedId={selectedNoteId}
-            onGoToNote={selectNoteInPanel}
-            onDeleteNote={onDeleteNote}
-            onChangeColor={onChangeNoteColor}
-            onEditNote={onEditNote}
-            onSelectSet={onSelectSet}
-            onCreateSet={onCreateSet}
-            onRenameSet={onRenameSet}
-            onRemoveSet={onRemoveSet}
-            onClose={onCloseNotes}
           />
         {:else if searchOpen}
           <SearchPanel
@@ -809,6 +808,7 @@
               onClose={onToggleProperties}
             />
           {/key}
+        {/if}
         {/if}
         <div
           class="relative flex min-h-0 min-w-0 flex-1 flex-col"
@@ -906,14 +906,41 @@
           {/each}
         {/if}
         </div>
+        <!--
+          Панель заметок стоит справа от книги: заметки относятся к книге, а
+          состав вкладок — к проекту, поэтому и место у них своё. Открыта
+          по-прежнему одна панель — заметки закрывают левую при открытии.
+        -->
+        {#if notesOpen && !focusMode}
+          <NotesPanel
+            items={tabItems}
+            sets={noteSets}
+            activeSetId={activeSetId}
+            loading={notesLoading}
+            {hasBook}
+            selectedId={selectedNoteId}
+            onGoToNote={selectNoteInPanel}
+            onDeleteNote={onDeleteNote}
+            onChangeColor={onChangeNoteColor}
+            onEditNote={onEditNote}
+            onSelectSet={onSelectSet}
+            onCreateSet={onCreateSet}
+            onRenameSet={onRenameSet}
+            onRemoveSet={onRemoveSet}
+            onClose={onCloseNotes}
+          />
+        {/if}
       </div>
       <!--
         Строка книги стоит под панелью и книгой во всю ширину проекта,
         поэтому открытие и закрытие панели не переставляет её кнопки: основание
         того, на что нажимают, не сдвигается. Слева — где я в книге, справа —
         навигация, масштаб и остальное управление чтением.
+
+        В сосредоточенном чтении строка уходит вместе с остальным хромом: режим
+        оставляет книгу и один выход из него.
       -->
-      {#if project.tabs.length > 0}
+      {#if project.tabs.length > 0 && !focusMode}
         <BookBar
           path={tab?.path ?? ''}
           format={tab?.format ?? ''}
@@ -932,6 +959,26 @@
           onGoToPage={goToPage}
           onStepZoom={changeZoom}
         />
+      {/if}
+      <!--
+        Выход из сосредоточенного чтения — единственный элемент поверх книги.
+        Кнопка плавающая и стоит у нижнего края: она не занимает строку и не
+        спорит с инструментами заметок в верхнем углу.
+      -->
+      {#if focusMode && onToggleFocus}
+        <div class="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
+          <Button
+            variant="primary"
+            class="pointer-events-auto shadow-overlay"
+            title={t('app.project.area.focusExit')}
+            ariaLabel={t('app.project.area.focusExit')}
+            testId="project-focus-exit"
+            onclick={onToggleFocus}
+          >
+            <Icon name="focus" />
+            {t('app.project.area.focusExitShort')}
+          </Button>
+        </div>
       {/if}
     </div>
   </div>

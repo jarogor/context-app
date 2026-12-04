@@ -5,8 +5,23 @@
   import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
   import { hotkeyHint } from '../hotkeys/registry';
 
+  /**
+   * Шапка открытого проекта.
+   *
+   * Единственная строка контекста: возврат к списку, раздел и имя проекта,
+   * активная вкладка и кнопки панелей. Панели принадлежат проекту, поэтому их
+   * переключатели стоят здесь, а не в отдельной полосе над книгой.
+   *
+   * Активная вкладка остаётся в шапке: при нескольких панелях чтения нужно
+   * видеть, какая книга сейчас главная, и её номер — тот же, что в списке
+   * вкладок.
+   */
   interface Props {
-    /** Вкладки проекта: по ним считается доступность добавления. */
+    /** Имя открытого проекта. */
+    projectName: string;
+    /** Кнопка возврата к списку проектов. */
+    onBackToProjects?: () => void;
+    /** Вкладки проекта: по ним считается номер активной. */
     tabs: ProjectTab[];
     /** Активная вкладка; `null` — открытых книг нет. */
     activeTabId: string | null;
@@ -16,6 +31,8 @@
     notesOpen: boolean;
     /** Открыта ли панель свойств книги. */
     propertiesOpen: boolean;
+    /** Открыта ли панель поиска по книге. */
+    searchOpen?: boolean;
     /** Режим сосредоточенного чтения. */
     focusMode?: boolean;
     /** Переключение панели списка вкладок. */
@@ -24,45 +41,41 @@
     onToggleNotes: () => void;
     /** Переключение панели свойств книги. */
     onToggleProperties: () => void;
-    /** Переключение режима сосредоточенного чтения. */
-    onToggleFocus?: () => void;
-    /** Открыта ли панель поиска по книге. */
-    searchOpen?: boolean;
     /** Переключение поиска по книге. */
     onToggleSearch?: () => void;
+    /** Переключение режима сосредоточенного чтения. */
+    onToggleFocus?: () => void;
     /**
      * Порядок вкладок, который получится, если отпустить перенос.
      *
-     * Пока вкладку держат, номер на панели показывает будущее место — то же,
-     * что уже видно в списке. `null` — переноса нет, порядок обычный.
+     * Пока вкладку держат, номер в шапке показывает будущее место — то же, что
+     * уже видно в списке. `null` — переноса нет, порядок обычный.
      */
     previewOrder?: readonly string[] | null;
   }
 
   let {
+    projectName,
+    onBackToProjects,
     tabs,
     activeTabId,
     booksOpen,
     notesOpen,
     propertiesOpen,
+    searchOpen = false,
     focusMode = false,
     onToggleBooks,
     onToggleNotes,
     onToggleProperties,
-    onToggleFocus,
-    searchOpen = false,
     onToggleSearch,
+    onToggleFocus,
     previewOrder = null,
   }: Props = $props();
 
-  /** Активная вкладка — единственная, о которой говорит панель. */
+  /** Активная вкладка — единственная, о которой говорит шапка. */
   const tab = $derived(tabs.find((item) => item.id === activeTabId) ?? null);
 
-  /** Номер активной вкладки: её место в составе проекта.
-   *
-   * Во время переноса берётся из превью: номер показывает результат, который
-   * получится после отпускания, а не прежнее место.
-   */
+  /** Номер активной вкладки в составе проекта. */
   const tabNumber = $derived.by(() => {
     if (tab === null) {
       return null;
@@ -79,28 +92,47 @@
 </script>
 
 <!--
-  Панель активной вкладки: единственное место, где книга названа целиком.
-
-  Горизонтальных вкладок в приложении нет — весь состав проекта живёт в
-  панели списка слева. Здесь остаётся только активная книга: номер, иконка,
-  название и путь под ним. Места в одной строке достаточно на всю ширину окна,
-  поэтому путь помещается целиком, а не обрезается, как в узкой вкладке.
-
-  Слева — открытие книги: переключатель списка вкладок и добавление новой книги.
-  Это одно действие: вкладку создаёт новая книга. Справа — действия над уже
-  открытой книгой: заметки, свойства и сосредоточенное чтение. Так одна активная
-  вкладка открывает сразу всё пространство работы с книгой.
+  Шапка проекта — одна строка: возврат, раздел с именем проекта, активная
+  вкладка, кнопки панелей и сосредоточенное чтение. Кнопки не меняют соседей:
+  состав ряда постоянен, поэтому нажатие ничего не сдвигает.
 -->
 <div
-  class="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--app-bar-strip)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)]"
+  class="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--app-bar-strip)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:gap-y-0"
   data-testid="project-tabs"
 >
+  <Button
+    variant="panel"
+    size="icon"
+    class="max-large-tablet:col-start-1 max-large-tablet:row-start-1"
+    title={t('app.project.area.toProjects')}
+    ariaLabel={t('app.project.area.toProjects')}
+    testId="project-back-to-list"
+    onclick={() => onBackToProjects?.()}
+  >
+    <Icon name="chevron-left" />
+  </Button>
+
+  <span
+    class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
+    title={projectName}
+  >
+    <span class="role-caption text-[var(--muted-foreground)]">
+      {t('app.section.project')}
+    </span>
+    <span class="role-caption text-[var(--muted-foreground)]" aria-hidden="true">·</span>
+    <span class="min-w-0 max-w-[14rem] truncate role-subtitle" data-testid="project-header-name">
+      {projectName}
+    </span>
+  </span>
+
   <!--
-    Слева — работа с книгой: переключатель списка вкладок, заметки и свойства.
-    Это действия над открытой книгой, поэтому они стоят рядом с её названием.
-    Открытие новой книги живёт в панели вкладок: новую вкладку создаёт книга.
+    Панели проекта: вкладки, заметки, книга и поиск. Порядок постоянен, поэтому
+    нажатие не переставляет соседей.
   -->
-  <div class="flex flex-none items-center gap-0.5 py-2.5" data-testid="project-open-actions">
+  <div
+    class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
+    data-testid="project-open-actions"
+  >
     <Button
       variant={booksOpen ? 'primary' : 'ghost'}
       size="icon"
@@ -117,8 +149,8 @@
       size="icon"
       title={hotkeyHint('project.notes', t('app.project.area.notes'))}
       ariaLabel={t('app.project.area.notes')}
-      testId="project-notes-toggle"
       ariaPressed={notesOpen}
+      testId="project-notes-toggle"
       onclick={onToggleNotes}
     >
       <Icon name="note" />
@@ -128,16 +160,12 @@
       size="icon"
       title={hotkeyHint('project.properties', t('app.project.area.properties'))}
       ariaLabel={t('app.project.area.properties')}
-      testId="project-properties-toggle"
       ariaPressed={propertiesOpen}
+      testId="project-properties-toggle"
       onclick={onToggleProperties}
     >
       <Icon name="book" />
     </Button>
-    <!--
-      Поиск по книге стоит сразу за её панелями: это действие над открытой
-      книгой, поэтому оно в одном ряду с вкладками, заметками и свойствами.
-    -->
     {#if onToggleSearch}
       <Button
         size="icon"
@@ -155,21 +183,16 @@
 
   {#if tab}
     <!--
-      Активная вкладка — не отдельная плашка внутри панели, а её собственная
-      секция: заливка идёт от края до края по высоте панели, поля дают воздух
-      содержимому, а не уменьшают его. Поэтому две строки подписи не растягивают
-      панель: место занимает сама секция, а не её внешние отступы.
-      Цвет вкладки остаётся на номере.
+      Активная вкладка: номер с цветом вкладки, название книги и своё имя.
+      На широком окне заливка идёт от края до края по высоте шапки; на узком
+      вкладка переносится отдельной полосой под кнопками — иначе шапка занимала
+      бы две строки и отнимала у книги место на телефоне.
     -->
     <div
-      class="flex min-w-0 flex-1 items-center gap-2 self-stretch bg-[var(--tab-active-surface)] px-2 text-[var(--tab-active-foreground)] large-tablet:px-3"
+      class="flex min-w-0 flex-1 items-center gap-2 self-stretch bg-[var(--tab-active-surface)] px-2 text-[var(--tab-active-foreground)] large-tablet:px-3 max-large-tablet:col-span-2 max-large-tablet:col-start-2 max-large-tablet:row-start-2 max-large-tablet:min-h-10"
       style={mark ? `--tab-mark-fill: ${mark.fill}; --tab-mark-ink: ${mark.ink};` : ''}
       data-testid="project-active-tab"
     >
-      <!--
-        Номер стоит первым и несёт пользовательский цвет вкладки: он тот же, что
-        в списке слева, поэтому книгу узнают по одному признаку в обоих местах.
-      -->
       <span
         class="flex size-[calc(var(--spacing)*7)] shrink-0 items-center justify-center text-sm font-semibold tabular-nums {tab.color
           ? 'rounded-[calc(var(--radius)*0.5)] bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
@@ -177,10 +200,6 @@
         data-testid="project-tab-number"
         >{tabNumber}</span
       >
-      <!--
-        Иконка, название книги и своё имя стоят в одном столбце: иконка в
-        строке книги, имя ниже — без отступа слева, от того же края.
-      -->
       <span
         class="flex min-w-0 flex-1 flex-col gap-0.5"
         title={tabTooltip(tab)}
@@ -206,13 +225,11 @@
   {/if}
 
   <!--
-    Действия над активной книгой. Панели и сосредоточенное чтение стоят одним
-    рядом справа: состав панели от их состояния не меняется, поэтому нажатие не
-    сдвигает соседние кнопки. Добавление сюда не входит — оно открывает новую
-    книгу, а не действует на текущую.
+    Сосредоточенное чтение — режим над всем проектом, поэтому он стоит в конце
+    ряда и не смешивается с кнопками панелей.
   -->
   <div
-    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0"
+    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
     data-testid="project-tabs-actions"
   >
     {#if onToggleFocus}
@@ -231,6 +248,5 @@
         <Icon name="focus" />
       </Button>
     {/if}
-
   </div>
 </div>

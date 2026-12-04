@@ -132,7 +132,7 @@
 <SidePanel
   title={t('app.notes.panel.title')}
   testId="notes-panel"
-  side="left"
+  side="right"
   showSearch={hasBook}
   class="w-[var(--notes-panel-width)]"
   {onClose}

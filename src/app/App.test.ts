@@ -417,6 +417,9 @@ describe('тема области чтения в оболочке', () => {
     await fireEvent.click(screen.getByTestId('project-open'));
     await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
+    // Кнопка добавления живёт в панели вкладок: панели закрыты по умолчанию,
+    // поэтому сначала открываем её клавишей.
+    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
 
     // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
     expect((screen.getByLabelText('Добавить книгу') as HTMLButtonElement).disabled).toBe(false);
@@ -886,13 +889,14 @@ describe('комбинации клавиш в оболочке', () => {
     await fireEvent.click(screen.getByTestId('project-panel-open'));
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
-    // Список вкладок открыт по умолчанию: это единственное место, где виден
-    // весь состав проекта. Клавиша закрывает его и открывает снова.
-    expect(screen.getByTestId('open-books-panel')).toBeTruthy();
-    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
+    // Панели закрыты по умолчанию: книге отдаётся всё место. Клавиша
+    // открывает список вкладок — единственное место, где виден состав проекта,
+    // — и закрывает его снова.
     expect(screen.queryByTestId('open-books-panel')).toBeNull();
     await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     expect(screen.getByTestId('open-books-panel')).toBeTruthy();
+    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
+    expect(screen.queryByTestId('open-books-panel')).toBeNull();
   });
 
   it('Escape закрывает поиск по книге', async () => {

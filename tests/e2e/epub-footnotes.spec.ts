@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mockFlowingBook } from './plugin-viewer';
-import { openProjectArea } from './project-area';
+import { clickAddBook, openProjectArea } from './project-area';
 
 /** Главы EPUB со сноской: разметка `epub:type` и ссылка в файл сносок. */
 const CHAPTERS = [
@@ -45,7 +45,7 @@ async function openBook(page: Page) {
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
@@ -125,7 +125,7 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
       await page.getByTestId('project-panel-open').click();
     }
   }
-  await page.getByRole('button', { name: /Добавить книгу/ }).click();
+  await clickAddBook(page);
   const library = page.locator('main');
   const back = page.getByTestId('library-book-back');
   if ((await back.count()) > 0) {
