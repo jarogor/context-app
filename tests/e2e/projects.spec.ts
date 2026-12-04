@@ -138,26 +138,37 @@ test('попытка после ошибки загрузки реестра о�
   await expect(page.getByTestId('project-name').first()).toContainText('Проект');
 });
 
-test('список проектов показывает обложки книг с числом остальных', async ({ page }) => {
+test('карточка проекта показывает миниатюры вкладок и мету', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Первое');
 
-  // Добавляем книгу: обложка извлекается из самого файла.
   await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await backToList(page);
 
-  // Обложка видна картинкой, а не пустым квадратом-заглушкой, даже без
-  // открытой библиотеки: она берётся из файла книги.
-  const cover = page.getByTestId('project-covers').locator('img');
-  await expect(cover).toHaveCount(1);
-  await expect.poll(async () => (await cover.getAttribute('src')) ?? '').toContain('data:image');
+  // Вкладки проекта — миниатюрами с номерами, а не пустой полкой.
+  await expect(
+    page.getByTestId('project-covers').getByTestId('project-tab-preview'),
+  ).toHaveCount(1);
 
   // Числа книг и вкладок — в одном блоке метаинформации.
   const meta = page.getByTestId('project-meta');
   await expect(meta.getByTestId('project-book-count')).toContainText('1 книга');
   await expect(meta.getByTestId('project-tab-count')).toContainText('1 вкладка');
+});
+
+test('верхняя карточка «Продолжить» ведёт в открытый проект', async ({ page }) => {
+  await page.goto('/');
+  await createProject(page, 'Первое');
+  await addBookToProject(page, 'Демо-книга');
+  await backToList(page);
+
+  const resume = page.getByTestId('projects-resume');
+  await expect(resume).toBeVisible();
+  await expect(resume).toContainText('Продолжить');
+  await resume.getByTestId('project-resume-open').click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
 
 test('числа книг и вкладок совпадают, когда книга открыта одной вкладкой', async ({ page }) => {
@@ -176,9 +187,10 @@ test('числа книг и вкладок совпадают, когда кн�
   await expect(meta.getByTestId('project-book-count')).toContainText('1 книга');
   // Русское склонение: 2 вкладки (форма 2–4), а не «вкладок».
   await expect(meta.getByTestId('project-tab-count')).toContainText('2 вкладки');
-  // Обложка показана один раз — по книге, а не по вкладке.
-  await expect(page.getByTestId('project-covers').locator('img')).toHaveCount(1);
-  await expect(page.getByTestId('project-covers-more')).toHaveCount(0);
+  // Вкладка — отдельная миниатюра: книга одна, вкладок две.
+  await expect(
+    page.getByTestId('project-covers').getByTestId('project-tab-preview'),
+  ).toHaveCount(2);
 });
 
 test('пустой реестр показывает подсказку создать проект', async ({ page }) => {

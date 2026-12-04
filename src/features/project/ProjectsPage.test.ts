@@ -155,10 +155,10 @@ describe('экран списка проектов', () => {
     });
 
     expect(screen.getByTestId('project-item')).toBeTruthy();
-    // В превью книга показана один раз, а не дважды.
+    // Миниатюры вкладок: одна книга в двух вкладках — две миниатюры.
     expect(
-      screen.getByTestId('project-covers').querySelectorAll('[data-testid="project-cover"]'),
-    ).toHaveLength(1);
+      screen.getByTestId('project-covers').querySelectorAll('[data-testid="project-tab-preview"]'),
+    ).toHaveLength(2);
   });
 
   it('показывает «ничего не найдено» при пустом результате поиска', async () => {

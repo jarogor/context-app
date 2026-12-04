@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     ActionMenu,
+    Badge,
     BookCover,
     Button,
     Dialog,
@@ -210,7 +211,7 @@
   });
 
   /** Все пути превью книг проектов. */
-  function allPreviewPaths(items: ProjectItem[]): string[] {
+  function allBookPaths(items: ProjectItem[]): string[] {
     const paths: string[] = [];
     for (const item of items) {
       for (const path of previewPaths(item)) {
@@ -228,22 +229,13 @@
   /** Обложки книг по абсолютному пути файла (data URI); `null` — обложки нет.
    *
    * Источник — кэш обложек (`covers.ts`), заполненный на бутстрапе: к первому
-   * рендеру обложки уже известны, поэтому `loadedCovers` пуст, а список не
-   * пустует. Догруженные обложки сливаются поверх.
+   * рендеру обложки уже известны, поэтому `loadedCovers` пуст, а панель
+   * проекта не пустует. Догруженные обложки сливаются поверх.
    */
   const covers = $derived<CoverMap>({
-    ...cachedCovers(allPreviewPaths(projects)),
+    ...cachedCovers(allBookPaths(projects)),
     ...loadedCovers,
   });
-
-  /** Число превью обложек в одном проекте; остальные — счётчиком.
-   *
-   * Ограничение подобрано под наименьшую ширину карточки (`17rem`): четыре
-   * плитки по `3.4rem` с промежутками помещаются целиком. Когда книг больше,
-   * один слот занимает счётчик «ещё N», поэтому весь ряд виден и ничего не
-   * обрезается.
-   */
-  const COVER_PREVIEW_LIMIT = 4;
 
   /** Поле порядка проектов. */
   type ProjectSortField = 'opened' | 'created' | 'name';
@@ -369,22 +361,40 @@
     return paths.length > 0 ? paths.length : (item.bookCount ?? 0);
   }
 
-  /** План полки обложек: показанные пути, число скрытых, всего книг.
-   *
-   * Когда книг больше лимита, один слот занимает счётчик «ещё N», поэтому
-   * показанных обложек на одну меньше лимита: весь ряд помещается в карточку и
-   * не обрезается.
-   */
-  function coverPlan(item: ProjectItem): { paths: string[]; hidden: number } {
-    const all = bookPaths(item);
-    const total = all.length > 0 ? all.length : (item.bookCount ?? 0);
-    const shown = total > COVER_PREVIEW_LIMIT ? COVER_PREVIEW_LIMIT - 1 : total;
-    return { paths: all.slice(0, shown), hidden: total - shown };
+  /** Открыт ли проект сейчас: по нему шапка показывает «Продолжить». */
+  function isOpen(item: ProjectItem): boolean {
+    return item.id === currentId;
   }
 
-  /** Обложки для показа: не больше лимита (счётчик занимает слот). */
+  /**
+   * Проект верхней карточки «Продолжить»: открытый, а без него — последний
+   * открывавшийся. Показывается и при поиске, если он попал в выдачу.
+   */
+  const resumeItem = $derived.by(() => {
+    const withTabs = visible.filter((item) => tabCount(item) > 0);
+    if (withTabs.length === 0) {
+      return null;
+    }
+    return withTabs.find(isOpen) ?? withTabs[0];
+  });
+
+  /** Миниатюры вкладок карточки: номер и путь книги.
+   *
+   * Считаются по вкладкам, а не по различным книгам: одна книга в двух
+   * вкладках — это две миниатюры.
+   */
+  function tabPreview(item: ProjectItem, limit: number): { number: number; path: string }[] {
+    const paths = (item.bookPaths ?? []).filter((path) => path).slice(0, limit);
+    return paths.map((path, index) => ({ number: index + 1, path }));
+  }
+
+  /** План полки обложек: показанные пути, число скрытых, всего книг.
+   *
+   * Полка стоит в панели проекта, поэтому показываются все книги; число
+   * скрытых считается на месте, если список обрезают.
+   */
   function previewPaths(item: ProjectItem): string[] {
-    return coverPlan(item).paths;
+    return bookPaths(item);
   }
 
   /**
@@ -410,11 +420,6 @@
       testId: 'project-tab-count',
     });
     return items;
-  }
-
-  /** Сколько книг сверх показанных обложек. */
-  function hiddenCount(item: ProjectItem): number {
-    return coverPlan(item).hidden;
   }
 
   /** Все различные пути книг проекта. */
@@ -486,6 +491,17 @@
   /** Закрытие панели на узком окне; список остаётся на месте. */
   function closePanel() {
     panelOpen = false;
+  }
+
+  /** Текст меты карточки: «N вкладок · M книг». */
+  function cardMeta(item: ProjectItem): string {
+    return `${tabCountLabel(tabCount(item))} · ${bookCountLabel(bookCount(item))}`;
+  }
+
+  /** Недавнее открытие проекта словами: «открыт …». */
+  function openedLabel(item: ProjectItem): string {
+    const stamp = formatDateTime(item.openedAtMillis ?? 0);
+    return stamp ? t('app.project.openedAt', { when: stamp }) : '';
   }
 
   /** Пункты меню проекта: открытие, оформление и удаление — как у библиотеки. */
@@ -614,6 +630,33 @@
   }
 </script>
 
+{#snippet tabMiniatures(item: ProjectItem, limit: number, testId: string)}
+  <span class="flex min-w-0 flex-1 gap-1.5" data-testid={testId}>
+    {#each tabPreview(item, limit) as preview (preview.number)}
+      <span
+        class="flex min-w-0 flex-1 flex-col gap-1 rounded-[calc(var(--radius)*0.6)] bg-[var(--surface-inset)] p-1.5"
+        data-testid="project-tab-preview"
+      >
+        <span
+          class="flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-[var(--warning)] text-[10px] font-semibold leading-none text-[var(--primary-foreground)]"
+          >{preview.number}</span
+        >
+        <span class="flex flex-col gap-1 pt-0.5" aria-hidden="true">
+          <span class="h-[2px] w-full rounded-full bg-[color-mix(in_oklab,var(--foreground)_16%,transparent)]"></span>
+          <span class="h-[2px] w-3/4 rounded-full bg-[color-mix(in_oklab,var(--foreground)_16%,transparent)]"></span>
+          <span class="h-[2px] w-1/2 rounded-full bg-[color-mix(in_oklab,var(--foreground)_10%,transparent)]"></span>
+        </span>
+      </span>
+    {/each}
+    {#if tabCount(item) > limit}
+      <span
+        class="flex shrink-0 items-center justify-center rounded-[calc(var(--radius)*0.6)] bg-[var(--surface-inset)] px-2 role-caption text-[var(--muted-foreground)]"
+        >+{tabCount(item) - limit}</span
+      >
+    {/if}
+  </span>
+{/snippet}
+
 <PageShell
   testId="projects-page"
   width="full"
@@ -741,7 +784,42 @@
       description={t('app.search.changeQuery')}
       testId="projects-not-found"
     />
-  {:else if effectiveViewMode === 'list'}
+  {:else}
+    {#if resumeItem && !query.trim() && effectiveViewMode === 'grid'}
+      <!--
+        Верхняя карточка «Продолжить»: возврат к тому, что читали. Миниатюры
+        вкладок показывают, что внутри, и не дают открыть проект вслепую.
+      -->
+      <section
+        class="mb-4 flex flex-col gap-3 rounded-[var(--radius)] bg-[var(--panel)] p-3 tablet:flex-row tablet:items-center tablet:gap-4 tablet:p-4"
+        data-testid="projects-resume"
+      >
+        <span class="flex h-[calc(var(--spacing)*14)] w-full min-w-0 max-w-[14rem] shrink-0 gap-1.5">
+          {@render tabMiniatures(resumeItem, 2, 'resume-tabs')}
+        </span>
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="role-eyebrow text-[var(--muted-foreground)]">
+            {t('app.project.resume')}
+          </span>
+          <span class="min-w-0 truncate role-heading">{resumeItem.name}</span>
+          <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
+            {cardMeta(resumeItem)}{#if openedLabel(resumeItem)}
+              · {openedLabel(resumeItem)}{/if}
+          </span>
+        </span>
+        <div class="grow"></div>
+        <Button
+          variant="primary"
+          testId="project-resume-open"
+          onclick={() => openProject(resumeItem.id)}
+        >
+          <Icon name="project" />
+          {t('app.project.returnToTabs')}
+        </Button>
+      </section>
+    {/if}
+
+    {#if effectiveViewMode === 'list'}
     <EntityList
       items={visible}
       key={(item) => item.id}
@@ -801,77 +879,60 @@
             ></button>
 
             <!--
-              Обложки открытых книг — обложкой проекта: по ней проект
-              узнаётся быстрее, чем по имени. Пустая полка подсказывает, что
-              проект ещё не заполнен. Счётчик скрытых книг — такой же слот в
-              ряду (см. `previewPaths`): число превью уменьшается на один,
-              поэтому весь ряд помещается в карточку и не обрезается.
+              Миниатюры вкладок вместо обложек: проект — это вкладки, и по ним
+              он узнаётся. Номер вкладки — тот же, что в шапке и списке вкладок.
             -->
             <div
-              class="pointer-events-none flex h-[calc(var(--spacing)*26)] items-center gap-2 overflow-hidden bg-[var(--card)] px-3"
+              class="pointer-events-none flex h-[calc(var(--spacing)*20)] items-stretch gap-1.5 overflow-hidden bg-[var(--card)] px-3 py-2"
             >
-              {#if previewPaths(item).length > 0}
-                <span class="flex items-center gap-2" data-testid="project-covers">
-                  {#each previewPaths(item) as path (path)}
-                    <BookCover
-                      src={covers[path]}
-                      class="h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 rounded-sm"
-                      testId="project-cover"
-                    />
-                  {/each}
-                  {#if hiddenCount(item) > 0}
-                    <span
-                      class="flex h-[calc(var(--spacing)*20)] w-[calc(var(--spacing)*13.6)] shrink-0 items-center justify-center rounded-sm bg-[var(--muted)] role-caption text-[var(--muted-foreground)]"
-                      data-testid="project-covers-more"
-                      title={t('app.project.moreBooks', { count: hiddenCount(item) })}
-                    >
-                      +{hiddenCount(item)}
-                    </span>
-                  {/if}
-                </span>
+              {#if tabCount(item) > 0}
+                {@render tabMiniatures(item, 3, 'project-covers')}
               {:else}
-                <span class="flex flex-col items-center gap-1 text-[var(--muted-foreground)]">
+                <span
+                  class="flex flex-1 flex-col items-center justify-center gap-1 text-[var(--muted-foreground)]"
+                >
                   <Icon name="project" class="size-6" />
                   <span class="role-caption">{t('app.project.emptyShelf')}</span>
                 </span>
               {/if}
             </div>
 
-            <div class="pointer-events-none flex min-w-0 flex-1 items-start gap-2 p-3 text-left">
-              <span class="flex min-w-0 flex-1 flex-col gap-2">
-                <span class="flex min-w-0 items-center gap-2">
-                  {#if item.icon}
-                    <Icon name={item.icon} class="h-4 w-4 shrink-0" />
-                  {/if}
-                  <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
-                    {item.name}
-                  </span>
+            <div class="pointer-events-none flex min-w-0 flex-1 flex-col gap-2 px-3 pt-3">
+              <span class="flex min-w-0 items-center gap-2">
+                {#if item.icon}
+                  <Icon name={item.icon} class="h-4 w-4 shrink-0" />
+                {/if}
+                <span class="min-w-0 flex-1 truncate role-heading" data-testid="project-name">
+                  {item.name}
                 </span>
-                <span
-                  class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
-                  data-testid="project-meta"
-                >
-                  {#if formatDateTime(item.createdAtMillis ?? 0)}
-                    <span class="inline-flex items-center gap-1">
-                      <Icon name="calendar" class="h-3.5 w-3.5" />
-                      {formatDateTime(item.createdAtMillis ?? 0)}
-                    </span>
-                  {/if}
-                  <span class="inline-flex items-center gap-1" data-testid="project-book-count">
-                    <Icon name="book" class="h-3.5 w-3.5" />
-                    {bookCountLabel(bookCount(item))}
+                {#if isOpen(item)}
+                  <Badge variant="default" testId="project-open-state">
+                    {t('app.project.openState')}
+                  </Badge>
+                {/if}
+              </span>
+              <span
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--muted-foreground)]"
+                data-testid="project-meta"
+              >
+                {#if formatDateTime(item.createdAtMillis ?? 0)}
+                  <span class="inline-flex items-center gap-1">
+                    <Icon name="calendar" class="h-3.5 w-3.5" />
+                    {formatDateTime(item.createdAtMillis ?? 0)}
                   </span>
-                  <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
-                    <Icon name="tabs" class="h-3.5 w-3.5" />
-                    {tabCountLabel(tabCount(item))}
-                  </span>
+                {/if}
+                <span class="inline-flex items-center gap-1" data-testid="project-book-count">
+                  <Icon name="book" class="h-3.5 w-3.5" />
+                  {bookCountLabel(bookCount(item))}
+                </span>
+                <span class="inline-flex items-center gap-1" data-testid="project-tab-count">
+                  <Icon name="tabs" class="h-3.5 w-3.5" />
+                  {tabCountLabel(tabCount(item))}
                 </span>
               </span>
-              <!--
-                Меню действий — тот же общий компонент и то же место в строке,
-                что в списках библиотек и наборов заметок: меню стоит справа
-                вровень с названием, а не отдельной строкой под ним.
-              -->
+            </div>
+
+            <div class="pointer-events-none flex items-center gap-2 p-3 pt-2">
               <span class="pointer-events-auto relative z-[2] flex shrink-0">
                 <ActionMenu
                   ariaLabel={t('app.project.actionsLabel')}
@@ -889,11 +950,23 @@
                   onselect={(action) => runProjectAction(item, action)}
                 />
               </span>
+              <div class="grow"></div>
+              <span class="pointer-events-auto relative z-[2]">
+                <Button
+                  variant={isOpen(item) ? 'primary' : 'secondary'}
+                  size="sm"
+                  testId="project-card-open"
+                  onclick={() => openProject(item.id)}
+                >
+                  {isOpen(item) ? t('app.project.resume') : t('app.project.openShort')}
+                </Button>
+              </span>
             </div>
           </article>
         </li>
       {/each}
     </ul>
+  {/if}
   {/if}
 
   {#snippet side()}
