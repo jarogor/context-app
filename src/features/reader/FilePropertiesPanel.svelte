@@ -483,7 +483,7 @@
 <SidePanel
   title={t('app.bookDock.title')}
   testId="properties-panel"
-  side="left"
+  side="right"
   showSearch={activeTab === 'contents' || activeTab === 'bookmarks' || activeTab === 'annotations'}
   class="w-[var(--properties-panel-width)]"
   tabs={tabs.length > 0 ? tabsSnippet : undefined}

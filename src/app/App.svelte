@@ -833,48 +833,39 @@
     );
   }
 
-  /** Переключение панели списка открытых книг.
+  /**
+   * Переключение панели списка открытых книг.
    *
-   * У проекта одно место под панель: открытие одной закрывает другую. Заметки
-   * стоят справа от книги, остальные панели — слева, но открыта всегда одна:
-   * две сразу отнимали бы у книги половину ширины.
+   * У проекта два независимых места под панели: слева — состав проекта
+   * (вкладки или добавление книги), справа — всё про книгу (заметки, свойства,
+   * поиск). Поэтому вкладки и заметки видны одновременно, как в макете: одно
+   * не вытесняет другое. Внутри каждой стороны панели сменяют друг друга.
    */
   function toggleBooksPanel() {
     booksPanelOpen = !booksPanelOpen;
     if (booksPanelOpen) {
       addBookPanelOpen = false;
-      notesPanelOpen = false;
-      if (searchPanelOpen) {
-        searchPanelOpen = false;
-        reader?.closeBookSearch?.();
-      }
-      if (propertiesPanelOpen) {
-        propertiesPanelOpen = false;
-        reader?.closeBookSearch?.();
-      }
-      propertiesTab = null;
     }
   }
 
   /**
    * Открытие панели поиска по книге.
    *
-   * Поиск занимает единственное место панели и закрывает остальные. Функция
-   * только открывает: её зовут и кнопка, и эффект читалки, поэтому повторный
-   * вызов не должен закрывать уже открытую панель.
+   * Поиск живёт справа и занимает место панели книги: свойства и заметки
+   * закрываются, состав проекта слева остаётся. Функция только открывает: её
+   * зовут и кнопка, и эффект читалки, поэтому повторный вызов не должен
+   * закрывать уже открытую панель.
    */
   function openSearchPanel() {
     if (searchPanelOpen) {
       return;
     }
     searchPanelOpen = true;
-    booksPanelOpen = false;
-    addBookPanelOpen = false;
-    notesPanelOpen = false;
     if (propertiesPanelOpen) {
       propertiesPanelOpen = false;
       propertiesTab = null;
     }
+    notesPanelOpen = false;
   }
 
   /** Закрытие панели поиска вместе с подсветкой найденного. */
@@ -895,14 +886,11 @@
   /**
    * Показ панели заметок.
    *
-   * Панель одна: заметки закрывают вкладки, поиск и свойства. Заметки книги
-   * здесь не перечитываются — это делает `openNotesPanel` там, где книга уже
-   * активна.
+   * Заметки стоят справа. Свойства файла и поиск делят с ними это место и
+   * закрываются, а состав проекта слева остаётся открытым.
    */
   function showNotesPanel() {
     notesPanelOpen = true;
-    booksPanelOpen = false;
-    addBookPanelOpen = false;
     if (searchPanelOpen) {
       searchPanelOpen = false;
       reader?.closeBookSearch?.();
@@ -917,20 +905,23 @@
   /**
    * Открытие панели заметок.
    *
-   * Панель занимает место панели проекта: открытие заметок закрывает вкладки и
-   * свойства книги, иначе осталась бы открытой чужая панель.
+   * Панель справа: открытие заметок не закрывает состав вкладок слева — это
+   * разные вопросы (что открыто в проекте и что отмечено в книге).
    */
   function openNotesPanel() {
     showNotesPanel();
     void notesController.load();
   }
 
-  /** Переключение панели книги (содержание, поиск, закладки, страницы, пометки). */
+  /**
+   * Переключение панели книги (содержание, поиск, закладки, страницы, пометки).
+   *
+   * Панель стоит справа и делит место с заметками и поиском: они закрываются.
+   * Состав проекта слева остаётся открытым — это разные вопросы.
+   */
   function togglePropertiesPanel() {
     propertiesPanelOpen = !propertiesPanelOpen;
     if (propertiesPanelOpen) {
-      booksPanelOpen = false;
-      addBookPanelOpen = false;
       notesPanelOpen = false;
       if (searchPanelOpen) {
         searchPanelOpen = false;

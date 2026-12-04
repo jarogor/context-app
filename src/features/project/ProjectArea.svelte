@@ -776,10 +776,10 @@
     {/if}
     <div class="relative flex min-h-0 flex-1 flex-col">
       <!--
-        Рабочая часть: панель слева (вкладки, поиск или книга), книга и панель
-        заметок справа. Открыта всегда одна панель: две сразу отнимали бы у
-        книги половину ширины, а панель — это подсказка к чтению, а не второе
-        окно рядом с ним.
+        Рабочая часть: слева — состав проекта (вкладки или добавление книги),
+        справа — всё про книгу (заметки, свойства файла, поиск по тексту).
+        Открыта одна панель с каждой стороны, но открываются они по очереди:
+        две сразу отнимали бы у книги половину ширины.
       -->
       <div class="relative flex min-h-0 flex-1">
         <!--
@@ -813,44 +813,6 @@
             onEditAppearance={onEditTabAppearance}
             onClosePanel={onToggleBooks}
           />
-        {:else if searchOpen}
-          <SearchPanel
-            query={activeFooter?.searchQuery ?? ''}
-            state={activeFooter?.searchState ?? EMPTY_SEARCH_STATE}
-            busy={activeFooter?.searchBusy ?? false}
-            error={activeFooter?.searchError ?? null}
-            onQuery={setSearchQuery}
-            onStep={stepSearch}
-            onClose={() => (onCloseSearch ? onCloseSearch() : closeBookSearch())}
-          />
-        {:else if propertiesOpen}
-          <!--
-            Панель открывается и до того, как пришли свойства вкладки: иначе
-            нажатие кнопки «Книга» не давало бы видимого отклика, пока читалка
-            грузится. До снимка панель показывает, что показывать нечего.
-
-            Пересоздаётся при смене активной вкладки: показ пометки и запрос
-            разбора относятся к конкретной книге и не должны переезжать на
-            соседнюю.
-          -->
-          {#key tab?.id}
-            <FilePropertiesPanel
-              snapshot={activeProperties ?? emptyProperties(formatFromPath(tab?.path ?? ''))}
-              tab={propertiesTab}
-              {revealAnnotationId}
-              currentPage={activeFooter?.page ?? null}
-              onGoToChapter={goToChapter}
-              onGoToBookmark={goToBookmark}
-              onGoToPage={goToFilePage}
-              onSelectTab={(next) => onSelectPropertiesTab?.(next)}
-              onRequestThumbs={requestThumbs}
-              onAnalyzeAnnotations={analyzeAnnotations}
-              onStopAnnotations={stopAnnotations}
-              onToggleAnnotation={toggleAnnotation}
-              onRegenerateThumbs={regenerateThumbs}
-              onClose={onToggleProperties}
-            />
-          {/key}
         {/if}
         {/if}
         <div
@@ -950,11 +912,50 @@
         {/if}
         </div>
         <!--
-          Панель заметок стоит справа от книги: заметки относятся к книге, а
-          состав вкладок — к проекту, поэтому и место у них своё. Открыта
-          по-прежнему одна панель — заметки закрывают левую при открытии.
+          Справа от книги — всё, что относится к книге: заметки, свойства файла
+          и поиск по тексту. Состав проекта (вкладки) живёт слева, и одно не
+          путается с другим. Открыта одна панель: это подсказка к чтению, а не
+          второе окно рядом с книгой.
         -->
-        {#if notesOpen && !focusMode}
+        {#if !focusMode && searchOpen}
+          <SearchPanel
+            query={activeFooter?.searchQuery ?? ''}
+            state={activeFooter?.searchState ?? EMPTY_SEARCH_STATE}
+            busy={activeFooter?.searchBusy ?? false}
+            error={activeFooter?.searchError ?? null}
+            onQuery={setSearchQuery}
+            onStep={stepSearch}
+            onClose={() => (onCloseSearch ? onCloseSearch() : closeBookSearch())}
+          />
+        {:else if !focusMode && propertiesOpen}
+          <!--
+            Панель открывается и до того, как пришли свойства вкладки: иначе
+            нажатие кнопки «Книга» не давало бы видимого отклика, пока читалка
+            грузится. До снимка панель показывает, что показывать нечего.
+
+            Пересоздаётся при смене активной вкладки: показ пометки и запрос
+            разбора относятся к конкретной книге и не должны переезжать на
+            соседнюю.
+          -->
+          {#key tab?.id}
+            <FilePropertiesPanel
+              snapshot={activeProperties ?? emptyProperties(formatFromPath(tab?.path ?? ''))}
+              tab={propertiesTab}
+              {revealAnnotationId}
+              currentPage={activeFooter?.page ?? null}
+              onGoToChapter={goToChapter}
+              onGoToBookmark={goToBookmark}
+              onGoToPage={goToFilePage}
+              onSelectTab={(next) => onSelectPropertiesTab?.(next)}
+              onRequestThumbs={requestThumbs}
+              onAnalyzeAnnotations={analyzeAnnotations}
+              onStopAnnotations={stopAnnotations}
+              onToggleAnnotation={toggleAnnotation}
+              onRegenerateThumbs={regenerateThumbs}
+              onClose={onToggleProperties}
+            />
+          {/key}
+        {:else if !focusMode && notesOpen}
           <NotesPanel
             items={tabItems}
             sets={noteSets}

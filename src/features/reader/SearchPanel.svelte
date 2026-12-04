@@ -43,7 +43,7 @@
 <SidePanel
   title={t('app.reader.searchShort')}
   testId="search-panel"
-  side="left"
+  side="right"
   showSearch={false}
   responsive={false}
   class="w-[var(--properties-panel-width)]"
