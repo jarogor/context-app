@@ -13,9 +13,12 @@
 import { t } from '@context/i18n';
 import {
   type BookRef,
+  type ProjectLayout,
   type ProjectState,
   type ProjectTab,
+  DEFAULT_PROJECT_LAYOUT,
   normalizeProject,
+  normalizeProjectLayout,
   serializeProject,
 } from './project';
 import {
@@ -40,6 +43,8 @@ export interface ProjectRecord {
   tabs: ProjectTab[];
   /** Идентификатор активной вкладки. */
   activeTabId: string | null;
+  /** Раскладка областей чтения; отсутствует — одна область. */
+  layout?: ProjectLayout;
   /** Пользовательское описание проекта; отсутствует, если не задано. */
   description?: string;
   /** Иконка оформления проекта; отсутствует, если не задана. */
@@ -146,6 +151,12 @@ export function normalizeRegistry(value: unknown): ProjectRegistry {
         tabs: tabs.tabs,
         activeTabId: tabs.activeTabId,
       };
+      // Раскладка необязательна: обычная не хранится, неизвестная читается как
+      // одна область.
+      const layout = normalizeProjectLayout(entry.layout);
+      if (layout !== DEFAULT_PROJECT_LAYOUT) {
+        project.layout = layout;
+      }
       // Оформление необязательно: неизвестные иконка и цвет отбрасываются, а
       // пустые строки читаются как «не задано».
       const description = optionalProjectText(entry.description);
@@ -202,6 +213,35 @@ export function addProject(
     projects: [...registry.projects, project],
     currentProjectId: project.id,
     noteSetProjects: registry.noteSetProjects,
+  };
+}
+
+/** Смена раскладки областей чтения проекта.
+ *
+ * Обычная раскладка («одна область») стирает поле: файл не хранит значение по
+ * умолчанию. Неизвестное значение ничего не меняет.
+ */
+export function setProjectLayout(
+  registry: ProjectRegistry,
+  id: string,
+  layout: ProjectLayout,
+): ProjectRegistry {
+  const next = normalizeProjectLayout(layout);
+  if (!registry.projects.some((item) => item.id === id)) {
+    return registry;
+  }
+  return {
+    ...registry,
+    projects: registry.projects.map((item) => {
+      if (item.id !== id) {
+        return item;
+      }
+      if (next === DEFAULT_PROJECT_LAYOUT) {
+        const { layout: _removed, ...rest } = item;
+        return rest;
+      }
+      return { ...item, layout: next };
+    }),
   };
 }
 
@@ -387,6 +427,7 @@ export function serializeRegistry(registry: ProjectRegistry): Record<string, unk
       ...(project.description !== undefined ? { description: project.description } : {}),
       ...(project.icon !== undefined ? { icon: project.icon } : {}),
       ...(project.color !== undefined ? { color: project.color } : {}),
+      ...(project.layout !== undefined ? { layout: project.layout } : {}),
       ...serializeProject({ tabs: project.tabs, activeTabId: project.activeTabId }),
     })),
     active_project_id: registry.currentProjectId,

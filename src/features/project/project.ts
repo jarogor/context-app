@@ -78,6 +78,28 @@ export interface TabAppearancePatch {
   color?: TabColor;
 }
 
+/** Раскладка областей чтения проекта. */
+export type ProjectLayout = 'single' | 'columns' | 'rows' | 'grid';
+
+/** Допустимые раскладки проекта. */
+export const PROJECT_LAYOUTS: readonly ProjectLayout[] = [
+  'single',
+  'columns',
+  'rows',
+  'grid',
+] as const;
+
+/** Раскладка по умолчанию — одна область чтения. */
+export const DEFAULT_PROJECT_LAYOUT: ProjectLayout = 'single';
+
+/** Приведение раскладки к допустимой; неизвестная даёт одну область. */
+export function normalizeProjectLayout(value: unknown): ProjectLayout {
+  const candidate = String(value ?? '').trim();
+  return (PROJECT_LAYOUTS as readonly string[]).includes(candidate)
+    ? (candidate as ProjectLayout)
+    : DEFAULT_PROJECT_LAYOUT;
+}
+
 /** Состояние проекта. */
 export interface ProjectState {
   /** Вкладки в порядке отображения. */

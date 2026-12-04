@@ -28,6 +28,7 @@ fn project(id: &str, name: &str) -> ProjectRecord {
         description: None,
         icon: None,
         color: None,
+        layout: DEFAULT_LAYOUT.to_string(),
         tabs: vec![tab("t1", "book-1", 120, 42.5)],
         active_tab_id: Some("t1".to_string()),
     }
@@ -294,5 +295,50 @@ fn defaults_missing_project_appearance() {
     assert_eq!(file.projects[0].description, None);
     assert_eq!(file.projects[0].icon, None);
     assert_eq!(file.projects[0].color, None);
+    test_util::cleanup(&root);
+}
+
+#[test]
+fn unknown_layout_reads_as_single() {
+    // Испорченное или прежнее значение не ломает проект: читается обычное
+    // чтение одной областью.
+    let file: ProjectsFile = serde_json::from_str(
+        r#"{"projects":[{"id":"p1","name":"Проект","layout":"spiral","tabs":[],"active_tab_id":null}],"active_project_id":null}"#,
+    )
+    .expect("разбор");
+
+    assert_eq!(file.projects[0].layout, "single");
+}
+
+#[test]
+fn default_layout_is_not_written() {
+    // Обычная раскладка не шумит в файле: поле появляется только при выборе
+    // нескольких областей.
+    let file = ProjectsFile {
+        projects: vec![project("p1", "Проект")],
+        active_project_id: Some("p1".to_string()),
+        note_set_projects: std::collections::BTreeMap::new(),
+    };
+
+    let text = serde_json::to_string(&file).expect("сериализация");
+
+    assert!(!text.contains("layout"));
+}
+
+#[test]
+fn layout_survives_saving_and_loading() {
+    let root = test_util::test_root("projects-layout");
+    let mut with_layout = project("p1", "Проект");
+    with_layout.layout = "columns".to_string();
+    let file = ProjectsFile {
+        projects: vec![with_layout],
+        active_project_id: Some("p1".to_string()),
+        note_set_projects: std::collections::BTreeMap::new(),
+    };
+
+    save(&root, &file).expect("сохранение");
+    let loaded = load(&root).expect("загрузка");
+
+    assert_eq!(loaded.projects[0].layout, "columns");
     test_util::cleanup(&root);
 }

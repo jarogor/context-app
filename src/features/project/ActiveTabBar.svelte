@@ -1,7 +1,8 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { Button, Icon } from '@context/ui';
-  import type { ProjectTab } from './project';
+  import { Button, Icon, type IconName } from '@context/ui';
+  import type { MessageKey } from '@context/i18n';
+  import type { ProjectLayout, ProjectTab } from './project';
   import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
   import { hotkeyHint } from '../hotkeys/registry';
 
@@ -33,6 +34,10 @@
     propertiesOpen: boolean;
     /** Открыта ли панель поиска по книге. */
     searchOpen?: boolean;
+    /** Раскладка областей чтения проекта. */
+    layout?: ProjectLayout;
+    /** Смена раскладки областей чтения. */
+    onChangeLayout?: (layout: ProjectLayout) => void;
     /** Режим сосредоточенного чтения. */
     focusMode?: boolean;
     /** Переключение панели списка вкладок. */
@@ -63,6 +68,8 @@
     notesOpen,
     propertiesOpen,
     searchOpen = false,
+    layout = 'single',
+    onChangeLayout,
     focusMode = false,
     onToggleBooks,
     onToggleNotes,
@@ -89,6 +96,14 @@
 
   /** Пользовательский цвет вкладки — на номере, как в списке вкладок. */
   const mark = $derived(tab ? tabColorMark(tab.color, { active: true }) : undefined);
+
+  /** Кнопки раскладки: порядок и подписи постоянны. */
+  const LAYOUT_BUTTONS: { layout: ProjectLayout; icon: IconName; label: MessageKey }[] = [
+    { layout: 'single', icon: 'pane', label: 'app.project.layout.single' },
+    { layout: 'columns', icon: 'columns', label: 'app.project.layout.columns' },
+    { layout: 'rows', icon: 'rows', label: 'app.project.layout.rows' },
+    { layout: 'grid', icon: 'grid', label: 'app.project.layout.grid' },
+  ];
 </script>
 
 <!--
@@ -180,6 +195,31 @@
       </Button>
     {/if}
   </div>
+
+  <!--
+    Раскладка областей чтения: одна, рядом, друг под другом, сетка 2×2. Кнопки
+    стоят постоянным рядом, поэтому основание под ними не сдвигается.
+  -->
+  {#if onChangeLayout}
+    <div
+      class="flex flex-none items-center gap-0.5 py-2.5"
+      data-testid="project-layout"
+    >
+      {#each LAYOUT_BUTTONS as item (item.layout)}
+        <Button
+          variant={layout === item.layout ? 'primary' : 'ghost'}
+          size="icon"
+          title={t(item.label)}
+          ariaLabel={t(item.label)}
+          ariaPressed={layout === item.layout}
+          testId="project-layout-{item.layout}"
+          onclick={() => onChangeLayout(item.layout)}
+        >
+          <Icon name={item.icon} />
+        </Button>
+      {/each}
+    </div>
+  {/if}
 
   {#if tab}
     <!--

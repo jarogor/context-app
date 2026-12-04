@@ -835,28 +835,35 @@ test('шапка одной высоты у всех панелей проект
   }
 });
 
-test('панели заметок и открытых книг взаимоисключающие', async ({ page }) => {
+test('вкладки слева и заметки справа видны одновременно', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Открытие панели заметок закрывает список вкладок и наоборот.
+  // Две стороны — два независимых места: состав проекта слева, заметки справа.
   await expect(booksPanel(page)).toBeVisible();
 
   await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
-  await expect(booksPanel(page)).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Вкладки', exact: true }).click();
   await expect(booksPanel(page)).toBeVisible();
-  await expect(page.getByTestId('notes-panel')).toHaveCount(0);
 
-  // Панели одной ширины: тот же токен, что у панели заметок.
   const books = await booksPanel(page).boundingBox();
-  await page.getByTestId('project-notes-toggle').click();
   const notes = await page.getByTestId('notes-panel').boundingBox();
+  const reading = await page.getByTestId('project-reading').boundingBox();
   expect(books).not.toBeNull();
   expect(notes).not.toBeNull();
+  expect(reading).not.toBeNull();
+  // Вкладки левее книги, заметки правее книги.
+  expect(books!.x + books!.width).toBeLessThanOrEqual(reading!.x);
+  expect(notes!.x).toBeGreaterThanOrEqual(reading!.x + reading!.width);
+
+  // Панели одной ширины: тот же токен у обеих сторон.
   expect(Math.abs(books!.width - notes!.width)).toBeLessThanOrEqual(1);
+
+  // Внутри правой стороны заметки и книга делят одно место.
+  await page.getByTestId('project-properties-toggle').click();
+  await expect(page.getByTestId('properties-panel')).toBeVisible();
+  await expect(page.getByTestId('notes-panel')).toHaveCount(0);
+  await expect(booksPanel(page)).toBeVisible();
 });
 
 // В списке вкладок у строки была иконка каталога перед путём к файлу: по ней

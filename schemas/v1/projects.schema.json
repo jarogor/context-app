@@ -82,6 +82,16 @@
           "type": "integer",
           "minimum": 0
         },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "single",
+            "columns",
+            "rows",
+            "grid"
+          ],
+          "description": "Раскладка областей чтения: одна, рядом, друг под другом, сетка 2×2. Отсутствие поля — одна область."
+        },
         "tabs": {
           "type": "array",
           "items": {

@@ -54,6 +54,7 @@
     updateProjectTabs,
     rememberSetProject,
     applyProjectAppearance,
+    setProjectLayout,
     type ProjectRegistry,
     type ProjectAppearancePatch,
   } from '../features/project/project-registry';
@@ -73,7 +74,7 @@
   import { createNotesController } from '../features/notes/notes-controller.svelte';
   import type { PropertiesTabId } from '../features/reader/file-properties';
   import { formatFromPath } from '../features/reader/reader';
-  import { normalizeOpenTabsLimit } from '../features/project/project';
+  import { normalizeOpenTabsLimit, type ProjectLayout } from '../features/project/project';
   import { openTabsLimitFromSettingsEvent } from '../features/project/open-tabs-limit';
   import { invokeCommand, listenEvent, openDialog } from '../shared/app-bridge';
   import { hotkeys } from '../features/hotkeys';
@@ -815,6 +816,15 @@
   /** Перемещение вкладки на новую позицию: меняет порядок и нумерацию. */
   function reorderTab(id: string, toIndex: number) {
     registry = updateCurrentProjectTabs(registry, (state) => moveTab(state, id, toIndex));
+  }
+
+  /** Смена раскладки областей чтения проекта. */
+  function changeProjectLayout(layout: ProjectLayout) {
+    const id = registry.currentProjectId;
+    if (!id) {
+      return;
+    }
+    registry = setProjectLayout(registry, id, layout);
   }
 
   /** Изменение состояния чтения вкладки. */
@@ -1859,6 +1869,7 @@
           onCloseAddBook={closeAddBookPanel}
           onOpenNotesRegistry={openNotesRegistryFromProject}
           onToggleBooks={toggleBooksPanel}
+          onChangeLayout={changeProjectLayout}
           onToggleNotes={toggleNotesPanel}
           onToggleProperties={togglePropertiesPanel}
           onSelectPropertiesTab={(tab) => (propertiesTab = tab)}

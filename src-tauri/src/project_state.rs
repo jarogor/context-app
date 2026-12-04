@@ -65,6 +65,37 @@ pub struct ProjectTab {
     pub color: Option<String>,
 }
 
+/// Раскладка областей чтения проекта.
+///
+/// Одна область — обычное чтение; несколько показывают вкладки одновременно.
+/// Сетка ограничена 2×2: больше областей не оставляют книге читаемой ширины.
+pub const LAYOUTS: [&str; 4] = ["single", "columns", "rows", "grid"];
+
+/// Раскладка по умолчанию — одна область чтения.
+pub const DEFAULT_LAYOUT: &str = "single";
+
+/// Приведение раскладки к допустимой при чтении.
+///
+/// Неизвестное значение читается как одна область: старый или испорченный файл
+/// не должен ломать проект.
+fn normalize_layout(layout: &str) -> String {
+    if LAYOUTS.contains(&layout) {
+        layout.to_string()
+    } else {
+        DEFAULT_LAYOUT.to_string()
+    }
+}
+
+/// Чтение раскладки с нормализацией: пустое и неизвестное значение — обычное
+/// чтение одной областью.
+fn deserialize_layout<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<String>::deserialize(deserializer)?;
+    Ok(normalize_layout(value.as_deref().unwrap_or_default()))
+}
+
 /// Проект: именованная композиция вкладок.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProjectRecord {
@@ -87,6 +118,13 @@ pub struct ProjectRecord {
     /// Цвет оформления проекта; отсутствует, если не задан.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Раскладка областей чтения; отсутствует — одна область.
+    #[serde(
+        default = "default_layout",
+        deserialize_with = "deserialize_layout",
+        skip_serializing_if = "is_default_layout"
+    )]
+    pub layout: String,
     /// Вкладки проекта в порядке отображения.
     #[serde(default)]
     pub tabs: Vec<ProjectTab>,
@@ -118,6 +156,16 @@ struct LegacyProjectState {
     /// Идентификатор активной вкладки прежнего проекта.
     #[serde(default)]
     active_tab_id: Option<String>,
+}
+
+/// Значение раскладки по умолчанию для десериализации.
+fn default_layout() -> String {
+    DEFAULT_LAYOUT.to_string()
+}
+
+/// Раскладка не записывается, когда она обычная: файл не шумит полем.
+fn is_default_layout(layout: &str) -> bool {
+    layout == DEFAULT_LAYOUT
 }
 
 /// Значение масштаба по умолчанию.
@@ -207,6 +255,7 @@ fn migrate_legacy(root: &Path) -> ProjectsFile {
             description: None,
             icon: None,
             color: None,
+            layout: DEFAULT_LAYOUT.to_string(),
             tabs: legacy.tabs,
             active_tab_id: legacy.active_tab_id,
         }],

@@ -9,7 +9,7 @@
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectsPage from './ProjectsPage.svelte';
   import { Button, EmptyState, Icon } from '@context/ui';
-  import { activeTab } from './project';
+  import { activeTab, type ProjectLayout } from './project';
   import { tabBookTitle } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
@@ -113,6 +113,8 @@
     onAddFile: () => void;
     /** Переключение панели открытых книг. */
     onToggleBooks: () => void;
+    /** Смена раскладки областей чтения проекта. */
+    onChangeLayout?: (layout: ProjectLayout) => void;
     /** Переключение панели заметок. */
     onToggleNotes: () => void;
     /** Закрытие панели заметок (автозакрытие при переходе к заметке). */
@@ -225,6 +227,7 @@
     onAddBook,
     onAddFile,
     onToggleBooks,
+    onChangeLayout,
     onToggleNotes,
     onCloseNotes,
     onQuote,
@@ -342,6 +345,48 @@
       const item = byId.get(id);
       return item ? [item] : [];
     });
+  });
+
+  /** Раскладка областей чтения проекта (одна, если не задана). */
+  const layout = $derived<ProjectLayout>(project?.layout ?? 'single');
+
+  /**
+   * Сколько вкладок видно одновременно.
+   *
+   * Раскладка показывает порядок пользователя, а не сортирует: берутся первые
+   * вкладки проекта. Одна область — активная вкладка.
+   */
+  const visibleTabCount = $derived.by(() => {
+    switch (layout) {
+      case 'columns':
+      case 'rows':
+        return 2;
+      case 'grid':
+        return 4;
+      default:
+        return 1;
+    }
+  });
+
+  /**
+   * Вкладки, показанные областями.
+   *
+   * Порядок — порядок вкладок проекта: раскладка не сортирует состав. Если
+   * активная вкладка не попала в первые области, последняя область показывает
+   * её — активная книга не должна пропадать из раскладки.
+   */
+  const paneTabs = $derived.by(() => {
+    const all = project?.tabs ?? [];
+    const activeId = project?.activeTabId ?? null;
+    if (layout === 'single') {
+      return all.filter((item) => item.id === activeId);
+    }
+    const shown = all.slice(0, visibleTabCount);
+    const active = all.find((item) => item.id === activeId);
+    if (!active || shown.some((item) => item.id === active.id)) {
+      return shown;
+    }
+    return [...shown.slice(0, visibleTabCount - 1), active];
   });
 
   /** Заметки каждой открытой книги проекта по идентификатору вкладки. */
@@ -766,6 +811,8 @@
         {notesOpen}
         {propertiesOpen}
         {previewOrder}
+        layout={layout}
+        onChangeLayout={onChangeLayout}
         onToggleFocus={onToggleFocus}
         onToggleBooks={onToggleBooks}
         onToggleNotes={onToggleNotes}
@@ -829,12 +876,18 @@
           {#if flowingBook}
             {#if onChangeReaderFont}
               <ReaderFontToggle
+                multiPane={paneTabs.length > 1}
                 {readerFont}
                 onToggle={() => onChangeReaderFont?.(readerFont === 'serif' ? 'sans' : 'serif')}
               />
             {/if}
           {:else if noteTypesChoosable}
-            <NoteToolMenu {tool} allowedTypes={allowedNoteTypes} onToolChange={onToolChange} />
+            <NoteToolMenu
+              {tool}
+              allowedTypes={allowedNoteTypes}
+              multiPane={paneTabs.length > 1}
+              onToolChange={onToolChange}
+            />
           {/if}
         {/if}
         {#if project.tabs.length === 0}
@@ -847,68 +900,111 @@
           </div>
         {:else}
           <!--
-            Вкладки остаются смонтированными, но книга открывается не в каждой:
-            читалка монтируется только для вкладки, которую уже открывали (или
-            для активной). Иначе открытие проекта с десятком вкладок
-            одновременно читало все книги, и интерфейс ждал их вместо того,
-            чтобы сразу откликаться на клики.
+            Рабочая часть раскладывается по выбранной раскладке: одна область,
+            две рядом, две друг под другом или сетка 2×2. Порядок областей —
+            порядок вкладок проекта, а не порядок открытия вкладок: раскладка
+            показывает состав проекта так, как его выстроил пользователь.
 
-            Открытая вкладка не пересоздаётся при переключении: её документ книги
-            уже прочитан и просто становится видимым.
+            Контейнеры стоят в постоянном порядке DOM: перемещение `<iframe>`
+            читалки перезагружало бы книгу, поэтому перестановка вкладок меняет
+            только видимость контейнеров, а не их место в разметке.
           -->
-          {#each pageTabs as item (item.id)}
-            {@const mounted =
-              item.id === project.activeTabId || openedTabIds.includes(item.id)}
-            <div
-              class="min-h-0 min-w-0 flex-1 flex-col"
-              class:flex={item.id === project.activeTabId}
-              class:hidden={item.id !== project.activeTabId}
-              data-testid="project-tab-page"
-              data-active={item.id === project.activeTabId ? 'true' : 'false'}
-            >
-              {#if mounted}
-                {#key `${item.id}:${item.path}`}
-                  <ProjectTabPage
-                    tabId={item.id}
-                    path={item.path}
-                    title={item.title}
-                    zoom={item.zoom}
-                    position={item.position}
-                    notes={notesByTab[item.id] ?? []}
-                    {tool}
-                    {readerTheme}
-                    {readerFont}
-                    {palette}
-                    active={item.id === project.activeTabId}
-                    visible={visible && item.id === project.activeTabId && !listMode}
-                    panel={
-                      notesOpen
-                        ? 'notes'
-                        : searchOpen
-                          ? 'search'
-                          : propertiesOpen
-                            ? 'properties'
-                            : booksOpen
-                              ? 'books'
-                              : null
-                    }
-                    onReader={registerReader}
-                    onStateChange={(state) => onTabState(item.id, state)}
-                    onFooter={(snapshot) => handleFooter(item.id, snapshot)}
-                    onQuote={onQuote}
-                    onTextNote={onTextNote}
-                    onEditNoteText={onEditNoteText}
-                    onShape={onShape}
-                    onNoteClick={onSelectNote}
-                    onAnnotationClick={onSelectAnnotation}
-                    onPlaceNote={onPlaceNote}
-                    onRepoint={() => onRepointTab(item.id)}
-                    onProperties={(snapshot) => handleProperties(item.id, snapshot)}
-                  />
-                {/key}
-              {/if}
-            </div>
-          {/each}
+          <div
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 p-1.5"
+            class:flex-col={layout === 'rows'}
+            class:grid={layout === 'grid'}
+            class:grid-cols-2={layout === 'grid'}
+            data-testid="project-panes"
+            data-layout={layout}
+          >
+            {#each pageTabs as item (item.id)}
+              {@const mounted =
+                item.id === project.activeTabId || openedTabIds.includes(item.id)}
+              {@const shown = paneTabs.some((pane) => pane.id === item.id)}
+              <div
+                class="min-h-0 min-w-0 overflow-hidden rounded-[var(--radius)]"
+                class:flex-1={shown}
+                class:flex={shown}
+                class:flex-col={shown}
+                class:hidden={!shown}
+                data-testid="project-pane"
+                data-tab-id={item.id}
+                data-active={item.id === project.activeTabId ? 'true' : 'false'}
+                role="presentation">
+                {#if shown && layout !== 'single'}
+                  <!--
+                    Полоса области: номер и название вкладки, чтобы при
+                    нескольких книгах было видно, где какая. Нажатие делает
+                    вкладку активной, но не переставляет области.
+                  -->
+                  <button
+                    type="button"
+                    class="flex flex-none cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left [font-family:inherit] {item.id ===
+                    project.activeTabId
+                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]'}"
+                    title={tabBookTitle(item)}
+                    data-testid="project-pane-head"
+                    onclick={() => onSelectTab(item.id)}>
+                    <span
+                      class="flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-semibold tabular-nums {item.color
+                        ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
+                        : 'opacity-70'}">
+                      {project.tabs.findIndex((tab) => tab.id === item.id) + 1}
+                    </span>
+                    <span class="min-w-0 truncate role-caption">{tabBookTitle(item)}</span>
+                  </button>
+                {/if}
+                <div
+                  class="min-h-0 min-w-0 flex-1 flex-col flex"
+                  class:hidden={!shown}
+                  data-testid="project-tab-page"
+                  data-active={item.id === project.activeTabId ? 'true' : 'false'}>
+                  {#if mounted}
+                    {#key `${item.id}:${item.path}`}
+                      <ProjectTabPage
+                        tabId={item.id}
+                        path={item.path}
+                        title={item.title}
+                        zoom={item.zoom}
+                        position={item.position}
+                        notes={notesByTab[item.id] ?? []}
+                        {tool}
+                        {readerTheme}
+                        {readerFont}
+                        {palette}
+                        active={item.id === project.activeTabId}
+                        visible={visible && shown && !listMode}
+                        panel={
+                          notesOpen
+                            ? 'notes'
+                            : searchOpen
+                              ? 'search'
+                              : propertiesOpen
+                                ? 'properties'
+                                : booksOpen
+                                  ? 'books'
+                                  : null
+                        }
+                        onReader={registerReader}
+                        onStateChange={(state) => onTabState(item.id, state)}
+                        onFooter={(snapshot) => handleFooter(item.id, snapshot)}
+                        onQuote={onQuote}
+                        onTextNote={onTextNote}
+                        onEditNoteText={onEditNoteText}
+                        onShape={onShape}
+                        onNoteClick={onSelectNote}
+                        onAnnotationClick={onSelectAnnotation}
+                        onPlaceNote={onPlaceNote}
+                        onRepoint={() => onRepointTab(item.id)}
+                        onProperties={(snapshot) => handleProperties(item.id, snapshot)}
+                      />
+                    {/key}
+                  {/if}
+                </div>
+              </div>
+            {/each}
+          </div>
         {/if}
         </div>
         <!--

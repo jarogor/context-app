@@ -9,6 +9,7 @@ import {
   removeProject,
   renameProject,
   applyProjectAppearance,
+  setProjectLayout,
   selectProject,
   serializeRegistry,
   updateCurrentProjectTabs,
@@ -284,5 +285,49 @@ describe('реестр проектов', () => {
       icon: 'star',
       color: 'blue',
     });
+  });
+});
+
+describe('раскладка областей чтения', () => {
+  it('хранит выбранную раскладку и стирает обычную', () => {
+    const registry = addProject(emptyRegistry(), 'Проект', 'p1', 1);
+
+    const columns = setProjectLayout(registry, 'p1', 'columns');
+    expect(columns.projects[0].layout).toBe('columns');
+
+    const serialized = serializeRegistry(columns) as {
+      projects: Array<Record<string, unknown>>;
+    };
+    expect(serialized.projects[0].layout).toBe('columns');
+    expect(normalizeRegistry(serialized).projects[0].layout).toBe('columns');
+
+    const single = setProjectLayout(columns, 'p1', 'single');
+    expect(single.projects[0].layout).toBeUndefined();
+    expect(
+      (serializeRegistry(single) as { projects: Array<Record<string, unknown>> }).projects[0]
+        .layout,
+    ).toBeUndefined();
+  });
+
+  it('неизвестная раскладка читается как одна область', () => {
+    const registry = normalizeRegistry({
+      projects: [{ id: 'p1', name: 'Проект', layout: 'spiral', tabs: [] }],
+    });
+
+    expect(registry.projects[0].layout).toBeUndefined();
+  });
+
+  it('не меняет чужой проект', () => {
+    const registry = addProject(
+      addProject(emptyRegistry(), 'Первый', 'p1', 1),
+      'Второй',
+      'p2',
+      2,
+    );
+
+    const next = setProjectLayout(registry, 'p2', 'grid');
+
+    expect(next.projects.find((item) => item.id === 'p1')?.layout).toBeUndefined();
+    expect(next.projects.find((item) => item.id === 'p2')?.layout).toBe('grid');
   });
 });

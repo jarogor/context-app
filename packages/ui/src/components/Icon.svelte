@@ -52,6 +52,9 @@
     | 'list'
     | 'tabs'
     | 'grid'
+    | 'pane'
+    | 'columns'
+    | 'rows'
     | 'focus'
     | 'trash'
     | 'duplicate'
@@ -231,7 +234,16 @@
     <rect x="13" y="4" width="7" height="7" rx="1" />
     <rect x="4" y="13" width="7" height="7" rx="1" />
     <rect x="13" y="13" width="7" height="7" rx="1" />
-  {:else if name === 'focus'}
+  
+  {:else if name === 'pane'}
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+  {:else if name === 'columns'}
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M12 4v16" />
+  {:else if name === 'rows'}
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M4 12h16" />
+{:else if name === 'focus'}
     <path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" />
   {:else if name === 'trash'}
     <path d="M5 7h14M10 7V5h4v2M6 7l1 13h10l1-13" />
