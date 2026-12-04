@@ -9,10 +9,10 @@
   import { LIBRARY_COLOR_SWATCHES } from './library-appearance';
 
   /**
-   * Рейка библиотек внутри каталога книг.
+   * Список библиотек внутри каталога книг.
    *
    * Один список на все библиотеки: переключение между папками не уводит в
-   * раздел библиотек. Рейка показывает имя, число книг и состояние, а выбор
+   * раздел библиотек. Список показывает имя, число книг и состояние, а выбор
    * строки открывает библиотеку тем же действием, что и раздел.
    */
   interface Props {
@@ -58,10 +58,10 @@
 
 <aside
   class="flex w-[var(--notes-panel-width)] flex-none flex-col bg-[var(--panel)] max-large-tablet:absolute max-large-tablet:inset-y-0 max-large-tablet:left-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-full"
-  data-testid="library-rail"
+  data-testid="library-switcher"
 >
   <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
-    <span class="role-title">{t('app.library.rail.title')}</span>
+    <span class="role-title">{t('app.library.switcher.title')}</span>
     <span class="role-caption text-[var(--muted-foreground)]">{entries.length}</span>
     <div class="grow"></div>
     <Button
@@ -69,7 +69,7 @@
       size="icon"
       title={t('app.library.libraries.add')}
       ariaLabel={t('app.library.libraries.add')}
-      testId="library-rail-add"
+      testId="library-switcher-add"
       onclick={onAdd}
     >
       <Icon name="plus" />
@@ -79,14 +79,14 @@
   <div class="flex-none px-3 pb-2">
     <Input
       bind:value={query}
-      placeholder={t('app.library.rail.search')}
-      ariaLabel={t('app.library.rail.search')}
+      placeholder={t('app.library.switcher.search')}
+      ariaLabel={t('app.library.switcher.search')}
       icon="search"
       clearable
     />
   </div>
 
-  <ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2 pb-2" data-testid="library-rail-list">
+  <ul class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2 pb-2" data-testid="library-switcher-list">
     {#each visible as entry (entry.path)}
       {@const active = entry.path === activePath}
       {@const opening = entry.path === openingPath}
@@ -100,7 +100,7 @@
             : 'opacity-60'}"
           aria-pressed={active}
           title={entry.path}
-          data-testid="library-rail-item"
+          data-testid="library-switcher-item"
           data-active={active ? 'true' : undefined}
           onclick={() => onOpen(entry.path)}
         >
@@ -131,15 +131,15 @@
       </li>
     {:else}
       <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">
-        {loading ? t('app.loading') : t('app.library.rail.notFound')}
+        {loading ? t('app.loading') : t('app.library.switcher.notFound')}
       </li>
     {/each}
   </ul>
 
   <div class="flex-none p-2">
-    <Button variant="secondary" class="w-full justify-start" testId="library-rail-open-list" onclick={onAdd}>
+    <Button variant="secondary" class="w-full justify-start" testId="library-switcher-open-list" onclick={onAdd}>
       <Icon name="folder" />
-      {t('app.library.rail.add')}
+      {t('app.library.switcher.add')}
     </Button>
   </div>
 </aside>

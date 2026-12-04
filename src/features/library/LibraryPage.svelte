@@ -16,7 +16,7 @@
     Skeleton,
   } from '@context/ui';
   import BookPage from './BookPage.svelte';
-  import LibraryRail from './LibraryRail.svelte';
+  import LibrarySwitcher from './LibrarySwitcher.svelte';
   import {
     loadLibraryHistory,
     type LibraryHistoryEntry,
@@ -103,14 +103,14 @@
   /** Идёт ли добавление книги в проект из каталога. */
   const addingToProject = $derived(addTargetName !== null);
 
-  /** Рейка библиотек: открыта ли она и что в ней. */
-  let railOpen = $state(false);
+  /** Список библиотек: открыт ли он и что в нём. */
+  let switcherOpen = $state(false);
 
-  /** Записи истории открытых библиотек для рейки. */
-  let railEntries: LibraryHistoryEntry[] = $state([]);
+  /** Записи истории открытых библиотек для списка. */
+  let switcherEntries: LibraryHistoryEntry[] = $state([]);
 
-  /** Загружается ли история для рейки. */
-  let railLoading = $state(false);
+  /** Загружается ли история для списка. */
+  let switcherLoading = $state(false);
 
   /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
@@ -531,39 +531,39 @@
     await load();
   }
 
-  /** Загрузка истории библиотек для рейки. */
+  /** Загрузка истории библиотек для списка. */
   async function loadRail() {
-    railLoading = true;
+    switcherLoading = true;
     try {
-      railEntries = await loadLibraryHistory();
+      switcherEntries = await loadLibraryHistory();
     } catch {
-      // История недоступна — рейка показывает пустой список, а не ошибку
+      // История недоступна — список показывает пустоту, а не ошибку
       // страницы: каталог уже открыт и продолжает работать.
-      railEntries = [];
+      switcherEntries = [];
     } finally {
-      railLoading = false;
+      switcherLoading = false;
     }
   }
 
-  /** Показ и скрытие рейки библиотек.
+  /** Показ и скрытие списка библиотек.
    *
-   * Открытие рейки перечитывает историю: библиотеку могли добавить или убрать
+   * Открытие списка перечитывает историю: библиотеку могли добавить или убрать
    * в разделе, пока каталог был открыт.
    */
   function toggleRail() {
-    railOpen = !railOpen;
-    if (railOpen) {
-      // Рейка и фильтры стоят на одном месте слева: два списка рядом отнимали
+    switcherOpen = !switcherOpen;
+    if (switcherOpen) {
+      // Список библиотек и фильтры стоят на одном месте слева: два списка рядом отнимали
       // бы у книг половину ширины.
       filtersOpen = false;
       void loadRail();
     }
   }
 
-  /** Открытие библиотеки из рейки: тот же путь, что у раздела библиотек. */
+  /** Открытие библиотеки из списка: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
     if (path === libraryRootUsed) {
-      railOpen = false;
+      switcherOpen = false;
       return;
     }
     try {
@@ -571,14 +571,14 @@
         path,
         storageRoot: appConfig.state_dir,
       });
-      railOpen = false;
+      switcherOpen = false;
       await loadRail();
     } catch (cause) {
       error = String(cause);
     }
   }
 
-  /** Выбор новой папки из рейки: добавление библиотеки без ухода в раздел. */
+  /** Выбор новой папки из списка: добавление библиотеки без ухода в раздел. */
   async function openRailAdd() {
     try {
       const selected = await openDialog({ directory: true, multiple: false });
@@ -807,15 +807,15 @@
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
           <!--
-            Рейка библиотек: сменить папку, не уходя из каталога. На широком
+            Список библиотек: сменить папку, не уходя из каталога. На широком
             окне она стоит рядом с книгами, на узком — накладная.
           -->
           <Button
-            variant={railOpen ? 'primary' : 'secondary'}
-            title={t('app.library.rail.title')}
-            ariaLabel={t('app.library.rail.title')}
-            ariaPressed={railOpen}
-            testId="library-rail-open"
+            variant={switcherOpen ? 'primary' : 'secondary'}
+            title={t('app.library.switcher.title')}
+            ariaLabel={t('app.library.switcher.title')}
+            ariaPressed={switcherOpen}
+            testId="library-switcher-open"
             onclick={toggleRail}
           >
             <Icon name="library" />
@@ -829,7 +829,7 @@
             onclick={() => {
               filtersOpen = !filtersOpen;
               if (filtersOpen) {
-                railOpen = false;
+                switcherOpen = false;
               }
             }}
           >
@@ -886,12 +886,12 @@
 
 
     <div class="relative flex min-h-0 min-w-0 flex-1">
-      {#if railOpen}
-        <LibraryRail
-          entries={railEntries}
+      {#if switcherOpen}
+        <LibrarySwitcher
+          entries={switcherEntries}
           activePath={libraryRootUsed || libraryRoot || null}
           openingPath={null}
-          loading={railLoading}
+          loading={switcherLoading}
           onOpen={(path) => void openFromRail(path)}
           onAdd={() => void openRailAdd()}
         />
