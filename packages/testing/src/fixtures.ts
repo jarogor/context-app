@@ -1032,6 +1032,7 @@ export function defaultMockConfig(): MockBridgeConfig {
             provider_name: 'books-source',
             added_at_millis: 1_700_000_000_000,
             available: true,
+            book_count: 3,
           },
         ],
       }),

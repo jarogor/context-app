@@ -16,6 +16,11 @@
     Skeleton,
   } from '@context/ui';
   import BookPage from './BookPage.svelte';
+  import LibraryRail from './LibraryRail.svelte';
+  import {
+    loadLibraryHistory,
+    type LibraryHistoryEntry,
+  } from './library-history';
   import {
     applyBookProperties,
     loadBookProperties,
@@ -24,7 +29,7 @@
     type BookPropertyMap,
   } from './book-properties';
   import { currentLocale, t } from '@context/i18n';
-  import { listenEvent } from '../../shared/app-bridge';
+  import { invokeCommand, listenEvent, openDialog } from '../../shared/app-bridge';
   import {
     activeFilterCount,
     bookFacets,
@@ -57,6 +62,7 @@
     type BookWithCover,
   } from './library';
     import type { ActiveLibrary } from '../lifecycle/bootstrap';
+  import appConfig from './app-config.json';
 
   interface Props {
     /** Активная библиотека, загруженная до первого рендера. */
@@ -96,6 +102,15 @@
 
   /** Идёт ли добавление книги в проект из каталога. */
   const addingToProject = $derived(addTargetName !== null);
+
+  /** Рейка библиотек: открыта ли она и что в ней. */
+  let railOpen = $state(false);
+
+  /** Записи истории открытых библиотек для рейки. */
+  let railEntries: LibraryHistoryEntry[] = $state([]);
+
+  /** Загружается ли история для рейки. */
+  let railLoading = $state(false);
 
   /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
@@ -516,6 +531,65 @@
     await load();
   }
 
+  /** Загрузка истории библиотек для рейки. */
+  async function loadRail() {
+    railLoading = true;
+    try {
+      railEntries = await loadLibraryHistory();
+    } catch {
+      // История недоступна — рейка показывает пустой список, а не ошибку
+      // страницы: каталог уже открыт и продолжает работать.
+      railEntries = [];
+    } finally {
+      railLoading = false;
+    }
+  }
+
+  /** Показ и скрытие рейки библиотек.
+   *
+   * Открытие рейки перечитывает историю: библиотеку могли добавить или убрать
+   * в разделе, пока каталог был открыт.
+   */
+  function toggleRail() {
+    railOpen = !railOpen;
+    if (railOpen) {
+      // Рейка и фильтры стоят на одном месте слева: два списка рядом отнимали
+      // бы у книг половину ширины.
+      filtersOpen = false;
+      void loadRail();
+    }
+  }
+
+  /** Открытие библиотеки из рейки: тот же путь, что у раздела библиотек. */
+  async function openFromRail(path: string) {
+    if (path === libraryRootUsed) {
+      railOpen = false;
+      return;
+    }
+    try {
+      await invokeCommand('select_source_library', {
+        path,
+        storageRoot: appConfig.state_dir,
+      });
+      railOpen = false;
+      await loadRail();
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
+  /** Выбор новой папки из рейки: добавление библиотеки без ухода в раздел. */
+  async function openRailAdd() {
+    try {
+      const selected = await openDialog({ directory: true, multiple: false });
+      if (typeof selected === 'string') {
+        await openFromRail(selected);
+      }
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
   /** Открытие страницы книги по клику на карточку. */
   function openBook(book: BookWithCover) {
     void ensureFormats();
@@ -732,13 +806,32 @@
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
+          <!--
+            Рейка библиотек: сменить папку, не уходя из каталога. На широком
+            окне она стоит рядом с книгами, на узком — накладная.
+          -->
+          <Button
+            variant={railOpen ? 'primary' : 'secondary'}
+            title={t('app.library.rail.title')}
+            ariaLabel={t('app.library.rail.title')}
+            ariaPressed={railOpen}
+            testId="library-rail-open"
+            onclick={toggleRail}
+          >
+            <Icon name="library" />
+          </Button>
           <Button
             variant={filtersOpen ? 'primary' : 'secondary'}
             testId="library-filters-open"
             title={t('app.library.filters.open')}
             ariaLabel={t('app.library.filters.open')}
             ariaPressed={filtersOpen}
-            onclick={() => (filtersOpen = !filtersOpen)}
+            onclick={() => {
+              filtersOpen = !filtersOpen;
+              if (filtersOpen) {
+                railOpen = false;
+              }
+            }}
           >
             <Icon name="layers" />
             <span class="max-tablet:hidden">{t('app.library.filters.open')}</span>
@@ -793,6 +886,16 @@
 
 
     <div class="relative flex min-h-0 min-w-0 flex-1">
+      {#if railOpen}
+        <LibraryRail
+          entries={railEntries}
+          activePath={libraryRootUsed || libraryRoot || null}
+          openingPath={null}
+          loading={railLoading}
+          onOpen={(path) => void openFromRail(path)}
+          onAdd={() => void openRailAdd()}
+        />
+      {/if}
       {#if filtersOpen}
         <SidePanel
           title={t('app.library.filters.title')}

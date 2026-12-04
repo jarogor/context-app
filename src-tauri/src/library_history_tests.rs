@@ -212,3 +212,64 @@ fn appearance_of_unknown_library_is_not_created() {
     assert!(entries.is_empty(), "запись не появилась в истории");
     test_util::cleanup(&root);
 }
+
+#[test]
+fn counts_books_from_index_without_opening_library() {
+    let root = test_util::test_root("history-count");
+    let storage = root.join("storage");
+    let library = root.join("lib");
+    std::fs::create_dir_all(&library).expect("библиотека");
+
+    // Индекс лежит там, где его ищет плагин: <корень>/<провайдер>/<ключ>/index.sqlite.
+    let key = crate::library_identity::identify(&library).key();
+    let database = storage.join(PROVIDER).join(&key);
+    std::fs::create_dir_all(&database).expect("каталог индекса");
+    let connection = rusqlite::Connection::open(database.join("index.sqlite")).expect("индекс");
+    connection
+        .execute_batch("CREATE TABLE books (id TEXT PRIMARY KEY); INSERT INTO books VALUES ('a'), ('b'), ('c');")
+        .expect("книги");
+
+    let count = index_book_count(&storage, PROVIDER, library.to_str().unwrap());
+    assert_eq!(count, Some(3), "число книг читается из индекса");
+
+    // Другой библиотеки в индексе нет — это «неизвестно», а не ошибка.
+    let other = root.join("other");
+    std::fs::create_dir_all(&other).expect("другая библиотека");
+    assert_eq!(
+        index_book_count(&storage, PROVIDER, other.to_str().unwrap()),
+        None
+    );
+    test_util::cleanup(&root);
+}
+
+#[test]
+fn missing_index_is_not_an_error() {
+    let root = test_util::test_root("history-count-missing");
+    let library = root.join("lib");
+    std::fs::create_dir_all(&library).expect("библиотека");
+    assert_eq!(
+        index_book_count(&root, PROVIDER, library.to_str().unwrap()),
+        None
+    );
+    test_util::cleanup(&root);
+}
+
+#[test]
+fn lists_book_count_for_known_index() {
+    let root = test_util::test_root("history-count-list");
+    let library = root.join("lib");
+    std::fs::create_dir_all(&library).expect("библиотека");
+    remember(&root, library.to_str().unwrap(), PROVIDER).expect("запись");
+
+    let key = crate::library_identity::identify(&library).key();
+    let database = root.join(PROVIDER).join(&key);
+    std::fs::create_dir_all(&database).expect("каталог индекса");
+    let connection = rusqlite::Connection::open(database.join("index.sqlite")).expect("индекс");
+    connection
+        .execute_batch("CREATE TABLE books (id TEXT PRIMARY KEY); INSERT INTO books VALUES ('a');")
+        .expect("книга");
+
+    let entries = list(&root, &[provider()], &[]).expect("список");
+    assert_eq!(entries[0].book_count, Some(1));
+    test_util::cleanup(&root);
+}

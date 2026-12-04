@@ -26,7 +26,6 @@
   import { t } from '@context/i18n';
   import { formatDateTime } from '../../shared/format';
   import { currentLocale } from '@context/i18n';
-  import { lastSegment } from '../../shared/path';
   import { activeLibrary } from '../../shared/base-plugin';
   import { NARROW_MAX_WIDTH, PHONE_MAX_WIDTH } from '../../shared/breakpoints';
   import { noteColorLabel } from '../notes/model';
@@ -38,13 +37,18 @@
     normalizeLibraryColor,
     normalizeLibraryIcon,
     optionalLibraryText,
-    type LibraryColor,
-    type LibraryIcon,
   } from './library-appearance';
   import {
     entityPanelStyle,
   } from '../../shared/entity-appearance';
   import appConfig from './app-config.json';
+  import {
+    libraryLabel,
+    libraryName,
+    loadLibraryHistory,
+    providerLabel,
+    type LibraryHistoryEntry,
+  } from './library-history';
   interface Props {
     /** Вызывается после успешного открытия библиотеки. */
     onOpened: () => void;
@@ -52,60 +56,7 @@
 
   let { onOpened }: Props = $props();
 
-  /** Запись истории открытых библиотек. */
-  interface HistoryEntry {
-    /** Путь библиотеки. */
-    path: string;
-    /** Идентификатор провайдера. */
-    provider: string;
-    /** Человекочитаемое имя провайдера. */
-    providerName: string;
-    /** Время открытия записи (Unix, мс). */
-    addedAtMillis: number;
-    /** Доступна ли библиотека на диске. */
-    available: boolean;
-    /** Пользовательское название библиотеки; отсутствует, если не задано. */
-    name?: string;
-    /** Пользовательское описание библиотеки; отсутствует, если не задано. */
-    description?: string;
-    /** Иконка оформления библиотеки; отсутствует, если не задана. */
-    icon?: LibraryIcon;
-    /** Цвет оформления библиотеки; отсутствует, если не задан. */
-    color?: LibraryColor;
-  }
-
-  /** Нормализация записи истории из ответа команды (snake_case → camelCase). */
-  function normalizeHistoryEntry(value: unknown): HistoryEntry {
-    const record = (value ?? {}) as Record<string, unknown>;
-    const entry: HistoryEntry = {
-      path: String(record.path ?? ''),
-      provider: String(record.provider ?? ''),
-      providerName: String(record.provider_name ?? ''),
-      addedAtMillis: Number(record.added_at_millis ?? 0),
-      available: Boolean(record.available),
-    };
-    // Оформление необязательно: неизвестные иконка и цвет отбрасываются, а
-    // пустые строки читаются как «не задано».
-    const name = optionalLibraryText(record.name);
-    const description = optionalLibraryText(record.description);
-    const icon = normalizeLibraryIcon(record.icon);
-    const color = normalizeLibraryColor(record.color);
-    if (name !== undefined) {
-      entry.name = name;
-    }
-    if (description !== undefined) {
-      entry.description = description;
-    }
-    if (icon !== undefined) {
-      entry.icon = icon;
-    }
-    if (color !== undefined) {
-      entry.color = color;
-    }
-    return entry;
-  }
-
-  let entries: HistoryEntry[] = $state([]);
+  let entries: LibraryHistoryEntry[] = $state([]);
   let loading: boolean = $state(false);
   let openingPath: string | null = $state(null);
   /** Номер последнего запроса открытия: ответы устаревших запросов отбрасываются. */
@@ -211,7 +162,7 @@
    * раньше: без резерва карточка на мгновение показывала «не выбрана», хотя
    * библиотека уже открыта.
    */
-  let openedEntryFallback = $state<HistoryEntry | null>(null);
+  let openedEntryFallback = $state<LibraryHistoryEntry | null>(null);
 
   /** Запись, показанная панелью: выбранная, а без выбора — открытая. */
   const selectedEntry = $derived(
@@ -260,58 +211,32 @@
     });
   });
 
-  /** Имя библиотеки по последнему сегменту пути. */
-  function libraryName(path: string): string {
-    return lastSegment(path);
-  }
-
-  /**
-   * Подпись библиотеки: пользовательское название или имя папки.
-   *
-   * Оформление дополняет вид, а не заменяет его: без названия остаётся имя
-   * директории, по которому библиотеку и узнают.
-   */
-  function libraryLabel(entry: HistoryEntry): string {
-    return entry.name?.trim() || libraryName(entry.path);
-  }
-
-  /**
-   * Имя провайдера для показа.
-   *
-   * Идентификаторы плагинов — служебные (`books-source`, `books-source-calibre`);
-   * пользователь видит источник по короткому имени: `context` для общего
-   * источника книг и `calibre` для библиотеки Calibre. Неизвестный провайдер
-   * показывается как есть — выдумывать ему имя нельзя.
-   */
-  function providerLabel(provider: string): string {
-    const id = provider.trim().toLowerCase();
-    if (id === 'books-source') {
-      return 'context';
-    }
-    if (id === 'books-source-calibre') {
-      return 'calibre';
-    }
-    return provider;
-  }
-
-  /**
+    /**
    * Метаинформация записи истории: дата открытия.
    *
    * Описание принадлежит карточке библиотеки, а путь и состояние — тоже её
    * сведениям: в строке списка остаются название, тип и дата.
    */
-  function metaItems(entry: HistoryEntry): MetaItem[] {
-    const opened = formatDateTime(entry.addedAtMillis);
-    if (!opened) {
-      return [];
+  function metaItems(entry: LibraryHistoryEntry): MetaItem[] {
+    const items: MetaItem[] = [];
+    // Число книг — главный признак размера библиотеки: именно по нему выбирают,
+    // какую из папок открыть.
+    if (entry.bookCount !== undefined) {
+      items.push({
+        icon: 'book',
+        value: t('app.library.libraries.booksCount', { count: entry.bookCount }),
+        title: t('app.library.libraries.booksCount', { count: entry.bookCount }),
+      });
     }
-    return [
-      {
+    const opened = formatDateTime(entry.addedAtMillis);
+    if (opened) {
+      items.push({
         icon: 'clock',
         value: opened,
         title: t('app.library.libraries.opened', { date: opened }),
-      },
-    ];
+      });
+    }
+    return items;
   }
 
   /**
@@ -322,7 +247,7 @@
    * чего клик не умеет. Оформление (название, описание, сброс) стоит отдельной
    * группой — оно меняет вид записи, а не работу с библиотекой.
    */
-  function entryActions(entry: HistoryEntry): MenuAction[] {
+  function entryActions(entry: LibraryHistoryEntry): MenuAction[] {
     const hasName = Boolean(entry.name?.trim());
     const hasDescription = Boolean(entry.description?.trim());
     const appearance: MenuAction[] = [
@@ -368,7 +293,7 @@
   }
 
   /** Образцы выбора цвета библиотеки: общая палитра, текущий цвет отмечен. */
-  function colorOptions(entry: HistoryEntry): MenuColor[] {
+  function colorOptions(entry: LibraryHistoryEntry): MenuColor[] {
     return LIBRARY_COLORS.map((color) => ({
       id: color,
       label: noteColorLabel(color),
@@ -378,7 +303,7 @@
   }
 
   /** Образцы выбора иконки библиотеки: текущая иконка отмечена. */
-  function iconOptions(entry: HistoryEntry): MenuIcon[] {
+  function iconOptions(entry: LibraryHistoryEntry): MenuIcon[] {
     return LIBRARY_ICONS.map((icon) => ({
       id: icon,
       label: icon,
@@ -387,7 +312,7 @@
   }
 
   /** Стиль шапки панели: заливка цветом записи и пара чернил на ней. */
-  function cardStyle(entry: HistoryEntry | null): string {
+  function cardStyle(entry: LibraryHistoryEntry | null): string {
     return entityPanelStyle(entry?.color);
   }
 
@@ -395,7 +320,7 @@
   const cardActions = $derived(selectedEntry ? entryActions(selectedEntry) : []);
 
   /** Библиотека, оформление которой правится диалогом; `null` — диалог закрыт. */
-  let editingEntry = $state<HistoryEntry | null>(null);
+  let editingEntry = $state<LibraryHistoryEntry | null>(null);
 
   /** Поле оформления, которое правится диалогом. */
   let editingField = $state<'name' | 'description' | null>(null);
@@ -424,7 +349,7 @@
   );
 
   /** Запись пользовательского оформления библиотеки. */
-  async function saveAppearance(path: string, patch: Partial<HistoryEntry>) {
+  async function saveAppearance(path: string, patch: Partial<LibraryHistoryEntry>) {
     // Снимок записи с новым оформлением: список показывает изменение сразу, не
     // дожидаясь ответа истории.
     const updated = entries.map((entry) =>
@@ -465,7 +390,7 @@
   }
 
   /** Начало правки текстового оформления библиотеки. */
-  function startEditing(entry: HistoryEntry, field: 'name' | 'description') {
+  function startEditing(entry: LibraryHistoryEntry, field: 'name' | 'description') {
     editingEntry = entry;
     editingField = field;
   }
@@ -492,10 +417,7 @@
   async function loadHistory() {
     loading = true;
     try {
-      const response = (await invokeCommand('library_history_list', {})) as {
-        entries?: unknown[];
-      };
-      entries = (response.entries ?? []).map(normalizeHistoryEntry);
+      entries = await loadLibraryHistory();
       error = null;
     } catch (e) {
       error = String(e);
@@ -550,12 +472,13 @@
       // Оформление уже известной записи не сбрасывается: ядро сохраняет его при
       // повторном открытии, и локальная запись должна показать то же.
       const previous = entries.find((entry) => entry.path === path);
-      const opened: HistoryEntry = {
+      const opened: LibraryHistoryEntry = {
         path,
         provider,
         providerName: String(response?.provider_name ?? provider),
         addedAtMillis: Date.now(),
         available: true,
+        ...(previous?.bookCount !== undefined ? { bookCount: previous.bookCount } : {}),
         ...(previous?.name !== undefined ? { name: previous.name } : {}),
         ...(previous?.description !== undefined ? { description: previous.description } : {}),
         ...(previous?.icon !== undefined ? { icon: previous.icon } : {}),
@@ -590,7 +513,7 @@
    * путь и понять, что запись ведёт в никуда. Открытие книг для неё закрыто
    * отдельно — в панели.
    */
-  function pickEntry(entry: HistoryEntry) {
+  function pickEntry(entry: LibraryHistoryEntry) {
     panelOpen = true;
     if (!entry.available) {
       // Загружать нечего: показываются сведения записи без обращения к диску.
@@ -646,7 +569,7 @@
   }
 
   /** Выбор действия записи истории из меню. */
-  function runEntryAction(entry: HistoryEntry, action: string) {
+  function runEntryAction(entry: LibraryHistoryEntry, action: string) {
     if (action === 'open-folder') {
       void openFolder(entry.path);
     }
@@ -899,6 +822,12 @@
                 <Badge variant="outline" class="bg-[var(--card)]">
                   {providerLabel(entry.providerName)}
                 </Badge>
+                {#if entry.bookCount !== undefined}
+                  <span class="flex items-center gap-1.5 role-caption text-[var(--muted-foreground)]">
+                    <Icon name="book" class="h-3.5 w-3.5 shrink-0" />
+                    {t('app.library.libraries.booksCount', { count: entry.bookCount })}
+                  </span>
+                {/if}
                 {#if formatDateTime(entry.addedAtMillis)}
                   <span class="flex items-center gap-1.5 role-caption text-[var(--muted-foreground)]">
                     <Icon name="clock" class="h-3.5 w-3.5 shrink-0" />
@@ -947,6 +876,9 @@
         {#snippet trailing(entry)}
           <!-- Лейбл стоит на фоне карточки, как меню действий: цвет строки
                сквозь него не просвечивает и подпись не меняет цвет. -->
+          {#if !entry.available}
+            <Badge variant="warning">{t('app.library.libraries.missingFolder')}</Badge>
+          {/if}
           <Badge variant="outline" class="bg-[var(--card)]">
             {providerLabel(entry.providerName)}
           </Badge>
@@ -1085,6 +1017,16 @@
               <Badge variant="outline">{providerLabel(selectedEntry.providerName)}</Badge>
             </span>
             <dl class="m-0 flex flex-col gap-2">
+              {#if selectedEntry.bookCount !== undefined}
+                <div class="flex flex-col gap-0.5">
+                  <dt class="role-caption text-[var(--muted-foreground)]">
+                    {t('app.library.libraries.booksTitle')}
+                  </dt>
+                  <dd class="m-0 role-body" data-testid="library-card-books">
+                    {selectedEntry.bookCount}
+                  </dd>
+                </div>
+              {/if}
               {#if selectedEntry.addedAtMillis}
                 <div class="flex flex-col gap-0.5">
                   <dt class="role-caption text-[var(--muted-foreground)]">

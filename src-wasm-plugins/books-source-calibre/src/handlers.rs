@@ -96,20 +96,10 @@ pub(crate) fn search(request: &Request) -> Result<String, String> {
         .payload
         .get("query")
         .and_then(|value| value.as_str())
-        .unwrap_or_default()
-        .to_lowercase();
-    let books = catalog
-        .books
-        .iter()
-        .filter(|book| {
-            book.title.to_lowercase().contains(&query)
-                || book
-                    .authors
-                    .iter()
-                    .any(|author| author.to_lowercase().contains(&query))
-        })
-        .cloned()
-        .collect::<Vec<_>>();
+        .unwrap_or_default();
+    // Правило поиска одно на все источники: название, авторы, ISBN, издатель и
+    // теги.
+    let books = source_protocol::search::filter_books(&catalog.books, query);
     serde_json::to_string(&json!({ "books": books })).map_err(|error| error.to_string())
 }
 

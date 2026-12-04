@@ -73,6 +73,14 @@
         "added_at_millis": {
           "type": "integer",
           "minimum": 0
+        },
+        "book_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Число книг в индексе библиотеки; отсутствует, если индекса ещё нет."
         }
       },
       "additionalProperties": false

@@ -102,9 +102,42 @@ pub struct HistoryEntry {
     pub added_at_millis: u64,
     /// Существует ли директория библиотеки.
     pub available: bool,
+    /// Число книг в индексе библиотеки; `None` — индекса ещё нет.
+    ///
+    /// Считается из индекса, а не из открытой библиотеки: список показывает
+    /// размер всех библиотек сразу, не загружая их по одной.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub book_count: Option<u64>,
     /// Пользовательское оформление записи в форме самой записи.
     #[serde(flatten)]
     pub appearance: LibraryAppearance,
+}
+
+/// Число книг в индексе библиотеки.
+///
+/// Индекс лежит в служебном хранилище по пути
+/// `<корень состояния>/<плагин>/<идентификатор библиотеки>/index.sqlite`.
+/// База открывается только на чтение: подсчёт размера не должен создавать
+/// индекс для библиотеки, которую ещё ни разу не открывали. Отсутствующий или
+/// битый файл — это «неизвестно», а не ошибка страницы.
+pub fn index_book_count(root: &Path, provider: &str, library_path: &str) -> Option<u64> {
+    let identity = crate::library_identity::identify(Path::new(library_path));
+    let database = root
+        .join(provider)
+        .join(identity.key())
+        .join("index.sqlite");
+    if !database.is_file() {
+        return None;
+    }
+    let connection = rusqlite::Connection::open_with_flags(
+        &database,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .ok()?;
+    let count: i64 = connection
+        .query_row("SELECT COUNT(*) FROM books", [], |row| row.get(0))
+        .ok()?;
+    u64::try_from(count).ok()
 }
 
 /// Список истории, отфильтрованный по доступным и включённым провайдерам.
@@ -126,12 +159,14 @@ pub fn list(
             if disabled.iter().any(|id| id == &record.provider) {
                 return None;
             }
+            let book_count = index_book_count(root, &record.provider, &record.path);
             Some(HistoryEntry {
                 available: Path::new(&record.path).is_dir(),
                 path: record.path,
                 provider: record.provider,
                 provider_name: provider.name.clone(),
                 added_at_millis: record.added_at_millis,
+                book_count,
                 appearance: record.appearance,
             })
         })
