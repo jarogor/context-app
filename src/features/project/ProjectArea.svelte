@@ -10,6 +10,7 @@
   import ProjectsPage from './ProjectsPage.svelte';
   import { Button, EmptyState, Icon } from '@context/ui';
   import { activeTab } from './project';
+  import { tabBookTitle } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
   import { emptyProperties } from '../reader/file-properties';
@@ -66,6 +67,8 @@
     onOpenLibrary?: () => void;
     /** Закрытие панели быстрого добавления. */
     onCloseAddBook?: () => void;
+    /** Переход из панели заметок в реестр всех наборов. */
+    onOpenNotesRegistry?: () => void;
     /** Открытие панели поиска по книге. */
     onOpenSearchPanel?: () => void;
     /** Закрытие панели поиска по книге. */
@@ -199,6 +202,7 @@
     onAddFromPanel,
     onOpenLibrary,
     onCloseAddBook,
+    onOpenNotesRegistry,
     onOpenSearchPanel,
     onCloseSearch,
     propertiesTab = null,
@@ -967,6 +971,8 @@
             onRenameSet={onRenameSet}
             onRemoveSet={onRemoveSet}
             onClose={onCloseNotes}
+            bookTitle={tab ? tabBookTitle(tab) : ''}
+            onOpenRegistry={onOpenNotesRegistry}
           />
         {/if}
       </div>

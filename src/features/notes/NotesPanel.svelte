@@ -1,6 +1,16 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { ActionMenu, EmptyState, Input, SidePanel, Skeleton, type MenuAction, type MenuColor } from '@context/ui';
+  import {
+    ActionMenu,
+    Button,
+    EmptyState,
+    Icon,
+    Input,
+    SidePanel,
+    Skeleton,
+    type MenuAction,
+    type MenuColor,
+  } from '@context/ui';
   import { NOTE_COLORS, noteColorLabel, NOTE_COLOR_SWATCHES, type Note, type NoteColor, type NoteListItem, type NoteSetSummary } from './notes';
   import NoteEntry from './NoteEntry.svelte';
   import NoteSetsControl from './NoteSetsControl.svelte';
@@ -37,7 +47,10 @@
     onRemoveSet?: (setId: string) => void;
     /** Закрытие панели (на узком окне панель перекрывает содержимое). */
     onClose?: () => void;
-    /** Панель накрывает книгу, а не стоит рядом с ней. */
+    /** Название книги набора: подпись «заметки книги, общие для вкладок». */
+    bookTitle?: string;
+    /** Переход в реестр заметок: все наборы всех книг. */
+    onOpenRegistry?: () => void;
   }
 
   let {
@@ -56,6 +69,8 @@
     onRenameSet,
     onRemoveSet,
     onClose,
+    bookTitle = '',
+    onOpenRegistry,
   }: Props = $props();
 
   /** Запрос поиска по цитатам. */
@@ -137,6 +152,25 @@
   class="w-[var(--notes-panel-width)]"
   {onClose}
 >
+  {#snippet headerActions()}
+    <!--
+      Реестр — отдельный раздел: здесь только заметки открытой книги. Кнопка
+      ведёт туда, где все наборы всех книг, с импортом и экспортом.
+    -->
+    {#if onOpenRegistry}
+      <Button
+        variant="ghost"
+        size="icon"
+        title={t('app.notes.panel.registry')}
+        ariaLabel={t('app.notes.panel.registry')}
+        testId="notes-open-registry"
+        onclick={onOpenRegistry}
+      >
+        <Icon name="layers" />
+      </Button>
+    {/if}
+  {/snippet}
+
   {#snippet search()}
     <Input
         bind:value={query}
@@ -146,6 +180,21 @@
         clearable
       />
   {/snippet}
+
+  {#if hasBook && bookTitle}
+    <!--
+      Заметки принадлежат книге, а не вкладке: подпись объясняет, почему у
+      двух вкладок одной книги один и тот же список.
+    -->
+    <p
+      class="m-0 flex items-center gap-1.5 px-3 pb-1 role-caption text-[var(--muted-foreground)]"
+      title={t('app.notes.panel.sharedHint')}
+      data-testid="notes-panel-shared"
+    >
+      <Icon name="book" class="h-3.5 w-3.5 shrink-0" />
+      <span class="min-w-0 truncate">{t('app.notes.panel.shared', { book: bookTitle })}</span>
+    </p>
+  {/if}
 
   {#if !hasBook}
     <div class="p-4" data-testid="notes-panel-empty">

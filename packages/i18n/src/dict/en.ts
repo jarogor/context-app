@@ -498,6 +498,10 @@ export const en: Dictionary = {
   'app.notes.panel.edit': 'Edit',
   'app.notes.panel.delete': 'Delete',
   'app.notes.panel.colorLabel': 'Note color',
+  'app.notes.panel.registry': 'All note sets',
+  'app.notes.panel.shared': 'Notes of «{book}»',
+  'app.notes.panel.sharedHint':
+    'A set belongs to the book, so it is shared by all its tabs and projects.',
   'app.notes.sets.label': 'Note set',
   'app.note.menu.copy': 'Copy text',
   'app.note.menu.resize': 'Change selection',

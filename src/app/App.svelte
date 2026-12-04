@@ -1082,6 +1082,17 @@
     addBookPanelOpen = false;
   }
 
+  /** Переход из панели заметок в реестр всех наборов.
+   *
+   * Проект остаётся смонтированным: возврат к вкладкам не перечитывает книги.
+   */
+  function openNotesRegistryFromProject() {
+    notesLibraryOpen = true;
+    librariesOpen = false;
+    settingsOpen = false;
+    void ensureNotesLibrary();
+  }
+
   /** Переход из панели добавления в полный каталог библиотеки.
    *
    * Проект не теряется: панель закрывается, каталог открывается на месте
@@ -1798,6 +1809,7 @@
           onAddFromPanel={addBookFromPanel}
           onOpenLibrary={openLibraryFromAddPanel}
           onCloseAddBook={closeAddBookPanel}
+          onOpenNotesRegistry={openNotesRegistryFromProject}
           onToggleBooks={toggleBooksPanel}
           onToggleNotes={toggleNotesPanel}
           onToggleProperties={togglePropertiesPanel}
