@@ -410,6 +410,18 @@ export const ru = {
   'app.library.book.opening': 'Открытие…',
   'app.library.book.tags': 'Теги',
   'app.library.book.collections': 'Подборки:',
+  'app.library.book.notes': {
+    one: '{count} заметка',
+    few: '{count} заметки',
+    many: '{count} заметок',
+    other: '{count} заметки',
+  },
+  'app.library.book.noteSets': {
+    one: '{count} набор',
+    few: '{count} набора',
+    many: '{count} наборов',
+    other: '{count} набора',
+  },
   'app.library.book.addToCollection': 'В подборку',
   'app.library.book.addToCollectionNamed': 'Добавить в «{name}»',
   'app.library.book.removeFromCollection': 'Убрать из «{name}»',

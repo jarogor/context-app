@@ -432,6 +432,18 @@ export const en: Dictionary = {
   'app.library.book.opening': 'Opening…',
   'app.library.book.tags': 'Tags',
   'app.library.book.collections': 'Collections:',
+  'app.library.book.notes': {
+    one: '{count} note',
+    few: '{count} notes',
+    many: '{count} notes',
+    other: '{count} notes',
+  },
+  'app.library.book.noteSets': {
+    one: '{count} set',
+    few: '{count} sets',
+    many: '{count} sets',
+    other: '{count} sets',
+  },
   'app.library.book.addToCollection': 'To collection',
   'app.library.book.addToCollectionNamed': 'Add to «{name}»',
   'app.library.book.removeFromCollection': 'Remove from «{name}»',

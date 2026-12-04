@@ -39,6 +39,10 @@
     onResetProperties: () => void;
     /** Открытие файла заданного формата вкладкой проекта. */
     onAdd: (format: string) => void;
+    /** Сколько заметок у книги во всех наборах. */
+    noteCount?: number;
+    /** Сколько наборов заметок у книги. */
+    noteSetCount?: number;
     /** Подборки, в которые входит книга. */
     collections?: { id: string; name: string }[];
     /** Подборки, в которые книгу можно добавить. */
@@ -70,6 +74,8 @@
     onAdd,
     onOpen,
     onFilterBy,
+    noteCount = 0,
+    noteSetCount = 0,
     collections = [],
     availableCollections = [],
     onAddToCollection,
@@ -806,6 +812,25 @@
             </p>
           {/if}
         </div>
+
+        <!--
+          Заметки книги: подпись, что они уже есть. Сами заметки живут в
+          проекте, здесь — только их число: страница книги показывает, что
+          книга размечена, но не открывает редактор.
+        -->
+        {#if noteCount > 0}
+          <p
+            class="m-0 flex flex-wrap items-center gap-2 role-caption text-[var(--muted-foreground)]"
+            data-testid="book-notes"
+          >
+            <Icon name="note" class="h-3.5 w-3.5 shrink-0" />
+            {t('app.library.book.notes', { count: noteCount })}
+            {#if noteSetCount > 1}
+              <span>·</span>
+              <span>{t('app.library.book.noteSets', { count: noteSetCount })}</span>
+            {/if}
+          </p>
+        {/if}
 
         <!--
           Подборки книги: в каких наборах она уже есть и куда её можно

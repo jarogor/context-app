@@ -27,6 +27,8 @@
     removeBookFromCollection,
     type Collection,
   } from './collections';
+  import { listAllSets } from '../notes/client';
+  import { bookKey, type NoteSet } from '../notes/notes';
   import {
     applyBookProperties,
     loadBookProperties,
@@ -117,6 +119,42 @@
 
   /** Идёт ли добавление книги в проект из каталога. */
   const addingToProject = $derived(addTargetName !== null);
+
+  /** Наборы заметок всех книг: нужны подпись о заметках на странице книги. */
+  let noteSets: NoteSet[] = $state([]);
+
+  /** Загружались ли наборы заметок хотя бы раз. */
+  let noteSetsLoaded = $state(false);
+
+  /** Заметки открытой книги: число заметок во всех её наборах.
+   *
+   * Наборы принадлежат книге, поэтому у двух вкладок одной книги число одно.
+   */
+  const openBookNotes = $derived.by(() => {
+    const path = openedBook ? bookPath(openedBook) : '';
+    if (!path) {
+      return { count: 0, sets: 0 };
+    }
+    const key = bookKey(path);
+    const sets = noteSets.filter((set) => set.bookKey === key);
+    return {
+      count: sets.reduce((total, set) => total + set.notes.length, 0),
+      sets: sets.length,
+    };
+  });
+
+  /** Загрузка наборов заметок для подписи на странице книги. */
+  async function loadNoteSets() {
+    if (noteSetsLoaded) {
+      return;
+    }
+    try {
+      noteSets = await listAllSets();
+      noteSetsLoaded = true;
+    } catch {
+      // Заметки недоступны — страница книги работает без подписи.
+    }
+  }
 
   /** Подборки книг: все и те, что относятся к открытой книге. */
   let collections: Collection[] = $state([]);
@@ -687,6 +725,7 @@
     if (collections.length === 0 && !collectionsLoading) {
       void loadCollections();
     }
+    void loadNoteSets();
     openedBook = book;
   }
 
@@ -848,6 +887,8 @@
     onFilterBy={filterBy}
     onAdd={(format) => startReading(openedBook as BookWithCover, format)}
     onOpen={(format) => openFormatFile(openedBook as BookWithCover, format)}
+    noteCount={openBookNotes.count}
+    noteSetCount={openBookNotes.sets}
     collections={bookCollections}
     availableCollections={bookCollectionsAvailable}
     onAddToCollection={(id) => void addOpenBookToCollection(id)}

@@ -1899,15 +1899,19 @@
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>
-        <div
-          class="flex min-h-0 min-w-0 flex-1 flex-col"
-          class:hidden={!collectionsOpen}
-        >
-          <CollectionsPage
-            visible={librariesVisible && collectionsOpen}
-            onOpenCollection={openCollectionInCatalog}
-          />
-        </div>
+        <!--
+          Страница подборок монтируется только открытой: скрытая оставалась бы
+          в разметке со своими полями и мешала поискам по подписям страницы
+          книги.
+        -->
+        {#if collectionsOpen}
+          <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+            <CollectionsPage
+              visible={librariesVisible && collectionsOpen}
+              onOpenCollection={openCollectionInCatalog}
+            />
+          </div>
+        {/if}
         <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={librarySourcesOpen || collectionsOpen}>
           <LibraryPage
             bind:this={libraryPage}
