@@ -68,13 +68,13 @@ describe('страница книги', () => {
     expect(screen.getByTestId('book-description').textContent).toContain('Описание книги');
   });
 
-  it('держит файл кнопкой с подписью, а не иконкой без смысла', () => {
+  it('держит сведения о файле сведениями, а папку — подписанной кнопкой', () => {
     render(BookPage, { props: pageProps() });
 
-    const file = screen.getByTestId('book-file');
-    expect(file.textContent).toContain('/lib/a.epub');
-    expect(file.textContent).toContain('2 КБ');
-    expect(file.textContent).toContain('2024');
+    // Путь и дата добавления — в блоке сведений, размер — в строке формата.
+    expect(screen.getByTestId('book-property-path').textContent).toContain('/lib/a.epub');
+    expect(screen.getByTestId('book-property-added').textContent).toContain('2024');
+    expect(screen.getByTestId('book-property-size').textContent).toContain('2 КБ');
 
     // Действие папки подписано: иконка «папка» сама по себе не читается кнопкой.
     const folder = screen.getByTestId('book-open-folder');

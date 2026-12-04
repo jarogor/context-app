@@ -441,6 +441,10 @@ export const en: Dictionary = {
   'app.library.book.opening': 'Opening…',
   'app.library.book.tags': 'Tags',
   'app.library.book.collections': 'Collections:',
+  'app.library.book.files': 'Book files',
+  'app.library.book.collectionsTitle': 'Collections',
+  'app.library.book.addedTitle': 'Added',
+  'app.library.book.openInProject': 'Open in project',
   'app.library.book.notes': {
     one: '{count} note',
     few: '{count} notes',

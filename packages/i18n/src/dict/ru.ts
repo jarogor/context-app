@@ -419,6 +419,10 @@ export const ru = {
   'app.library.book.opening': 'Открытие…',
   'app.library.book.tags': 'Теги',
   'app.library.book.collections': 'Подборки:',
+  'app.library.book.files': 'Файлы книги',
+  'app.library.book.collectionsTitle': 'Подборки',
+  'app.library.book.addedTitle': 'Добавлена',
+  'app.library.book.openInProject': 'Открыть в проекте',
   'app.library.book.notes': {
     one: '{count} заметка',
     few: '{count} заметки',
