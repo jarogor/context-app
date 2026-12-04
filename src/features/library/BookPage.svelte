@@ -159,9 +159,6 @@
   /** Компактная кнопка правки поля: одна и та же на всей странице. */
   const fieldButtonClass = 'h-7 shrink-0 px-1.5';
 
-  /** Тег книги: та же ссылка-переход, что автор и формат, — один стиль на странице. */
-  const tagClass = linkClass;
-
   /** Подпись поля правки: «Изменить: <поле>». */
   function editLabel(field: string): string {
     return t('app.library.book.editField', { field });
