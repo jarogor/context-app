@@ -3,6 +3,7 @@
   import {
     BookCover,
     Button,
+    FormatBadge,
     Checkbox,
     FilterList,
     EmptyState,
@@ -842,6 +843,9 @@
         await load();
       }
     })();
+    // Постоянный список библиотек слева нужен сразу, а не только после
+    // нажатия кнопки: без него каталог не даёт сменить папку.
+    void loadRail();
     void refreshProperties();
     return () => {
       clearTimeout(searchTimer);
@@ -1044,8 +1048,14 @@
 
 
     <div class="relative flex min-h-0 min-w-0 flex-1">
-      {#if switcherOpen}
+      <!--
+        Слева от книг — постоянный список библиотек: каталог без него не даёт
+        сменить папку, не уходя в раздел. На узком окне он накладной и
+        открывается кнопкой в полосе управления.
+      -->
+      {#if switcherEntries.length > 0}
         <LibrarySwitcher
+          docked
           entries={switcherEntries}
           activePath={libraryRootUsed || libraryRoot || null}
           openingPath={null}
@@ -1054,11 +1064,163 @@
           onAdd={() => void openRailAdd()}
         />
       {/if}
+      {#if switcherOpen}
+        <div class="large-tablet:hidden">
+          <LibrarySwitcher
+            entries={switcherEntries}
+            activePath={libraryRootUsed || libraryRoot || null}
+            openingPath={null}
+            loading={switcherLoading}
+            onOpen={(path) => void openFromRail(path)}
+            onAdd={() => void openRailAdd()}
+          />
+        </div>
+      {/if}
+
+      <ScrollArea testId="library-page" class="px-4 tablet:px-6">
+        <div bind:this={listTop} aria-hidden="true"></div>
+        {#if !librarySelected}
+          <EmptyState
+            icon="library"
+            title={t('app.library.empty.noLibrary.title')}
+            description={t('app.library.empty.noLibrary.description')}
+            testId="library-not-selected"
+          />
+        {:else if loading && books.length === 0}
+          <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" />
+        {:else if error}
+          <ErrorState message={error} testId="library-error" />
+        {:else if books.length === 0}
+          <EmptyState
+            icon="book"
+            title={t('app.library.empty.noBooks.title')}
+            description={t('app.library.empty.noBooks.description')}
+            testId="library-empty"
+          />
+        {:else if viewBooks.length === 0}
+          <!--
+            Пустая подборка — не «фильтр ничего не нашёл»: у неё ещё нет книг,
+            и подсказка ведёт туда, где их добавляют.
+          -->
+          <EmptyState
+            icon="layers"
+            title={collectionName
+              ? t('app.library.collections.emptyBooks.title')
+              : t('app.library.empty.filtered.title')}
+            description={collectionName
+              ? t('app.library.collections.emptyBooks.description')
+              : t('app.library.empty.filtered.description')}
+            testId={collectionName ? 'collection-empty' : 'library-filtered-empty'}
+          />
+        {:else if viewMode === 'grid'}
+          <ul
+            class="grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))] tablet:gap-6 tablet:[grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))] desktop:[grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))] large-desktop:[grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]"
+            data-testid="library-grid"
+          >
+            {#each pageBooksWithCovers as book (book.id)}
+              <!-- Карточка — колонка: обложка, подписи и кнопка добавления
+                   стоят на одной высоте у всех книг, даже если название в
+                   две строки. -->
+              <li class="flex flex-col">
+                <button
+                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+                  type="button"
+                  title={book.title}
+                  onclick={() => openBook(book)}
+                >
+                  <!--
+                    Обложка с меткой формата: в сетке формат иначе не виден, а
+                    он определяет, откроется ли книга чтением.
+                  -->
+                  <span class="relative block overflow-hidden rounded-[var(--radius)]">
+                    <BookCover
+                      src={book.coverUri ?? null}
+                      imgClass="transition-transform duration-200 group-hover:scale-[1.02]"
+                    />
+                    <span class="absolute bottom-1.5 left-1.5">
+                      <FormatBadge
+                        label={bookFormat(book).toUpperCase()}
+                        testId="library-book-format"
+                        class="bg-[color-mix(in_oklab,var(--foreground)_72%,transparent)] text-[var(--card)]"
+                      />
+                    </span>
+                  </span>
+                  <div class="min-w-0">
+                    <h2 class="line-clamp-2 role-subtitle" title={book.title}>{book.title}</h2>
+                    <p class="mt-1 truncate role-caption text-[var(--muted-foreground)]">
+                      {authorNames(book)}
+                    </p>
+                  </div>
+                </button>
+                <!--
+                  Добавление вкладкой прямо из сетки: в режиме добавления не
+                  нужно открывать страницу книги ради одной кнопки.
+                -->
+                {#if addingToProject}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    class="w-full"
+                    testId="library-quick-add"
+                    onclick={() => startReading(book)}
+                  >
+                    <Icon name="plus" />
+                    {t('app.library.addTo.addTab')}
+                  </Button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <ul
+            class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)] p-0"
+            data-testid="library-list"
+          >
+            {#each pageBooksWithCovers as book (book.id)}
+              <li
+                class="even:bg-[var(--surface-inset)]"
+              >
+                <button
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+                  type="button"
+                  title={book.title}
+                  onclick={() => openBook(book)}
+                >
+                  <span class="block h-[calc(var(--spacing)*18)] w-[calc(var(--spacing)*12)] shrink-0">
+                    <BookCover src={book.coverUri ?? null} class="h-full w-[calc(var(--spacing)*12)] rounded-sm" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate role-title">{book.title}</span>
+                    <span class="mt-0.5 block truncate role-caption text-[var(--muted-foreground)]">
+                      {authorNames(book)}
+                    </span>
+                  </span>
+                  <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+                </button>
+                {#if addingToProject}
+                  <div class="px-2 pb-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      testId="library-quick-add"
+                      onclick={() => startReading(book)}
+                    >
+                      <Icon name="plus" />
+                      {t('app.library.addTo.addTab')}
+                    </Button>
+                  </div>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </ScrollArea>
+
       {#if filtersOpen}
         <SidePanel
           title={t('app.library.filters.title')}
           testId="library-filters"
-          side="left"
+          side="right"
           class="w-full large-tablet:w-[19rem]"
           onClose={() => (filtersOpen = false)}
         >
@@ -1155,136 +1317,6 @@
           </div>
         </SidePanel>
       {/if}
-
-      <ScrollArea testId="library-page" class="px-4 tablet:px-6">
-        <div bind:this={listTop} aria-hidden="true"></div>
-        {#if !librarySelected}
-          <EmptyState
-            icon="library"
-            title={t('app.library.empty.noLibrary.title')}
-            description={t('app.library.empty.noLibrary.description')}
-            testId="library-not-selected"
-          />
-        {:else if loading && books.length === 0}
-          <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" />
-        {:else if error}
-          <ErrorState message={error} testId="library-error" />
-        {:else if books.length === 0}
-          <EmptyState
-            icon="book"
-            title={t('app.library.empty.noBooks.title')}
-            description={t('app.library.empty.noBooks.description')}
-            testId="library-empty"
-          />
-        {:else if viewBooks.length === 0}
-          <!--
-            Пустая подборка — не «фильтр ничего не нашёл»: у неё ещё нет книг,
-            и подсказка ведёт туда, где их добавляют.
-          -->
-          <EmptyState
-            icon="layers"
-            title={collectionName
-              ? t('app.library.collections.emptyBooks.title')
-              : t('app.library.empty.filtered.title')}
-            description={collectionName
-              ? t('app.library.collections.emptyBooks.description')
-              : t('app.library.empty.filtered.description')}
-            testId={collectionName ? 'collection-empty' : 'library-filtered-empty'}
-          />
-        {:else if viewMode === 'grid'}
-          <ul
-            class="grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))] tablet:gap-6 tablet:[grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))] desktop:[grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))] large-desktop:[grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]"
-            data-testid="library-grid"
-          >
-            {#each pageBooksWithCovers as book (book.id)}
-              <!-- Карточка — колонка: обложка, подписи и кнопка добавления
-                   стоят на одной высоте у всех книг, даже если название в
-                   две строки. -->
-              <li class="flex flex-col">
-                <button
-                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
-                  type="button"
-                  title={book.title}
-                  onclick={() => openBook(book)}
-                >
-                  <span
-                    class="block overflow-hidden rounded-[var(--radius)]"
-                  >
-                    <BookCover
-                      src={book.coverUri ?? null}
-                      imgClass="transition-transform duration-200 group-hover:scale-[1.02]"
-                    />
-                  </span>
-                  <div class="min-w-0">
-                    <h2 class="line-clamp-2 role-subtitle" title={book.title}>{book.title}</h2>
-                    <p class="mt-1 truncate role-caption text-[var(--muted-foreground)]">
-                      {authorNames(book)}
-                    </p>
-                  </div>
-                </button>
-                <!--
-                  Добавление вкладкой прямо из сетки: в режиме добавления не
-                  нужно открывать страницу книги ради одной кнопки.
-                -->
-                {#if addingToProject}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    class="w-full"
-                    testId="library-quick-add"
-                    onclick={() => startReading(book)}
-                  >
-                    <Icon name="plus" />
-                    {t('app.library.addTo.addTab')}
-                  </Button>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        {:else}
-          <ul
-            class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)] p-0"
-            data-testid="library-list"
-          >
-            {#each pageBooksWithCovers as book (book.id)}
-              <li
-                class="even:bg-[var(--surface-inset)]"
-              >
-                <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
-                  type="button"
-                  title={book.title}
-                  onclick={() => openBook(book)}
-                >
-                  <span class="block h-[calc(var(--spacing)*18)] w-[calc(var(--spacing)*12)] shrink-0">
-                    <BookCover src={book.coverUri ?? null} class="h-full w-[calc(var(--spacing)*12)] rounded-sm" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate role-title">{book.title}</span>
-                    <span class="mt-0.5 block truncate role-caption text-[var(--muted-foreground)]">
-                      {authorNames(book)}
-                    </span>
-                  </span>
-                  <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
-                </button>
-                {#if addingToProject}
-                  <div class="px-2 pb-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      testId="library-quick-add"
-                      onclick={() => startReading(book)}
-                    >
-                      <Icon name="plus" />
-                      {t('app.library.addTo.addTab')}
-                    </Button>
-                  </div>
-                {/if}
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </ScrollArea>
 
     </div>
 

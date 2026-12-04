@@ -28,6 +28,11 @@
     onOpen: (path: string) => void;
     /** Добавление новой библиотеки. */
     onAdd: () => void;
+    /**
+     * Постоянная колонка каталога, а не накладная панель: на десктопе список
+     * стоит рядом с книгами и не закрывается крестиком.
+     */
+    docked?: boolean;
   }
 
   let {
@@ -37,6 +42,7 @@
     loading = false,
     onOpen,
     onAdd,
+    docked = false,
   }: Props = $props();
 
   /** Строка поиска по библиотекам. */
@@ -57,8 +63,11 @@
 </script>
 
 <aside
-  class="flex w-[var(--notes-panel-width)] flex-none flex-col bg-[var(--panel)] max-large-tablet:absolute max-large-tablet:inset-y-0 max-large-tablet:left-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-full"
+  class="flex w-[var(--notes-panel-width)] flex-none flex-col bg-[var(--panel)] {docked
+    ? 'max-large-tablet:hidden'
+    : 'max-large-tablet:absolute max-large-tablet:inset-y-0 max-large-tablet:left-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-full'}"
   data-testid="library-switcher"
+  data-docked={docked ? 'true' : undefined}
 >
   <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
     <span class="role-title">{t('app.library.switcher.title')}</span>
