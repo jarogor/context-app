@@ -2,14 +2,6 @@ import type { MockBridgeConfig } from './mock-bridge';
 import { emitMockEvent } from './mock-bridge';
 
 /** Идентификатор тестового generic-провайдера. */
-/** Подборки книг в моке: живут до конца прогона страницы. */
-const MOCK_COLLECTIONS: Array<{
-  id: string;
-  name: string;
-  created_at_millis: number;
-  books: string[];
-}> = [{ id: 'collection-mock-1', name: 'Избранное', created_at_millis: 1_700_000_000_000, books: [] }];
-
 const LIBRARY_ID = 'a692624f-1fa0-49a2-9015-9cb7361f9d47';
 /** Идентификатор тестового Calibre-провайдера. */
 const CALIBRE_ID = 'f7c8b139-887f-4a2f-84e8-fdcc89635a79';
@@ -864,52 +856,6 @@ export function defaultMockConfig(): MockBridgeConfig {
       reader_open_external: () => ({ opened: true }),
       // Обложки книг приходят одним вызовом: путь → данные. Обложка есть
       // только у первой демо-книги — остальные показываются заглушкой.
-      // Подборки: мок держит их в памяти прогона, чтобы сценарий страницы
-      // книги проверял добавление и удаление книги, а не только показ.
-      collections_list: () => ({ collections: MOCK_COLLECTIONS }),
-      collections_create: (payload: unknown) => {
-        const name = (payload as { name?: string } | null)?.name ?? '';
-        const collection = {
-          id: `collection-mock-${MOCK_COLLECTIONS.length + 1}`,
-          name,
-          created_at_millis: 1_700_000_000_000,
-          books: [],
-        };
-        MOCK_COLLECTIONS.push(collection);
-        return { collection };
-      },
-      collections_rename: (payload: unknown) => {
-        const value = (payload ?? {}) as { id?: string; name?: string };
-        const collection = MOCK_COLLECTIONS.find((item) => item.id === value.id);
-        if (collection) {
-          collection.name = value.name ?? collection.name;
-        }
-        return { ok: true };
-      },
-      collections_remove: (payload: unknown) => {
-        const id = (payload as { id?: string } | null)?.id;
-        const index = MOCK_COLLECTIONS.findIndex((item) => item.id === id);
-        if (index >= 0) {
-          MOCK_COLLECTIONS.splice(index, 1);
-        }
-        return { ok: true };
-      },
-      collections_add_book: (payload: unknown) => {
-        const value = (payload ?? {}) as { id?: string; path?: string };
-        const collection = MOCK_COLLECTIONS.find((item) => item.id === value.id);
-        if (collection && value.path && !collection.books.includes(value.path)) {
-          collection.books.push(value.path);
-        }
-        return { ok: true };
-      },
-      collections_remove_book: (payload: unknown) => {
-        const value = (payload ?? {}) as { id?: string; path?: string };
-        const collection = MOCK_COLLECTIONS.find((item) => item.id === value.id);
-        if (collection) {
-          collection.books = collection.books.filter((item) => item !== value.path);
-        }
-        return { ok: true };
-      },
       project_covers: (payload: unknown) => {
         const paths = ((payload as { paths?: unknown } | null)?.paths ?? []) as string[];
         const covers: Record<string, unknown> = {};

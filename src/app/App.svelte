@@ -7,8 +7,6 @@
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import StorePage from '../features/store/StorePage.svelte';
   import LibraryPage from '../features/library/LibraryPage.svelte';
-  import CollectionsPage from '../features/library/CollectionsPage.svelte';
-  import type { Collection } from '../features/library/collections';
   import NotesLibraryPage from '../features/notes-library/NotesLibraryPage.svelte';
   import UpdateDialog from '../features/update/UpdateDialog.svelte';
   import {
@@ -162,12 +160,6 @@
 
   /** Открыта ли страница «Библиотеки»; состояние принадлежит оболочке. */
   let librariesOpen = $state(false);
-
-  /** Открыт ли список подборок внутри раздела библиотек. */
-  let collectionsOpen = $state(false);
-
-  /** Подборка, открытая в каталоге; `null` — показывается вся библиотека. */
-  let openCollection: Collection | null = $state(null);
 
   /** Открыт ли раздел «Заметки»; состояние принадлежит оболочке. */
   let notesLibraryOpen = $state(false);
@@ -570,30 +562,6 @@
     librariesOpen = true;
     // Заход из проекта в раздел библиотек — не «добавление»: цели нет.
     clearAddTarget();
-    collectionsOpen = false;
-    openCollection = null;
-    libraryPage?.resetBook();
-  }
-
-  /** Открытие списка подборок внутри раздела библиотек. */
-  function toggleCollections() {
-    collectionsOpen = !collectionsOpen;
-    if (collectionsOpen) {
-      openCollection = null;
-      libraryPage?.resetBook();
-    }
-  }
-
-  /** Открытие книг подборки в каталоге. */
-  function openCollectionInCatalog(collection: Collection) {
-    collectionsOpen = false;
-    openCollection = collection;
-    libraryPage?.resetBook();
-  }
-
-  /** Выход из подборки к полному каталогу библиотеки. */
-  function exitCollection() {
-    openCollection = null;
     libraryPage?.resetBook();
   }
 
@@ -1743,27 +1711,6 @@
           </Button>
         {/if}
       {/snippet}
-      {#snippet trailing()}
-        <!--
-          Переключение «Библиотеки / Подборки»: обе части хранилища книг, но
-          разные сущности. Кнопка стоит в шапке раздела, поэтому видна и в
-          списке библиотек, и в книгах.
-        -->
-        {#if librariesVisible}
-          <Button
-            variant={collectionsOpen ? 'primary' : 'ghost'}
-            size="sm"
-            ariaPressed={collectionsOpen}
-            title={t('app.library.collections.title')}
-            ariaLabel={t('app.library.collections.title')}
-            testId="nav-collections"
-            onclick={toggleCollections}
-          >
-            <Icon name="layers" />
-            <span class="max-tablet:hidden">{t('app.library.collections.title')}</span>
-          </Button>
-        {/if}
-      {/snippet}
     </AppBar>
   {/if}
 
@@ -1863,27 +1810,11 @@
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>
-        <!--
-          Страница подборок монтируется только открытой: скрытая оставалась бы
-          в разметке со своими полями и мешала поискам по подписям страницы
-          книги.
-        -->
-        {#if collectionsOpen}
-          <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-            <CollectionsPage
-              visible={librariesVisible && collectionsOpen}
-              onOpenCollection={openCollectionInCatalog}
-            />
-          </div>
-        {/if}
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={collectionsOpen}>
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
           <LibraryPage
             bind:this={libraryPage}
             initialActiveLibrary={activeLibrary}
-            visible={librariesVisible && !collectionsOpen}
-            collectionBooks={openCollection?.books ?? null}
-            collectionName={openCollection?.name ?? null}
-            onExitCollection={exitCollection}
+            visible={librariesVisible}
             targetProjectName={project?.name ?? null}
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
