@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { Button, Icon, Input, PageShell } from '@context/ui';
+  import { BookCover, Button, Icon, Input, PageShell } from '@context/ui';
+  import { cachedCovers, loadCovers, type CoverMap } from './covers';
   import {
     createCollection,
     listCollections,
@@ -116,6 +117,44 @@
   function bookName(path: string): string {
     return libraryName(path);
   }
+
+  /** Обложки книг подборок — по пути файла. */
+  let coverUris: CoverMap = $state({});
+
+  /** Обложки, которых ещё нет в кэше. */
+  const covers = $derived<CoverMap>({
+    ...cachedCovers(collections.flatMap((collection) => collection.books)),
+    ...coverUris,
+  });
+
+  /** Первые обложки подборки: по ним она узнаётся быстрее, чем по имени. */
+  function previewCovers(collection: Collection): string[] {
+    return collection.books.slice(0, 4);
+  }
+
+  /** Число книг подборки словами. */
+  function booksLabel(count: number): string {
+    return t('app.library.collections.books', { count });
+  }
+
+  // Обложки догружаются по видимым книгам: картинки на весь каталог — лишние
+  // мегабайты, а подборок видно немного.
+  $effect(() => {
+    const missing = collections
+      .flatMap((collection) => previewCovers(collection))
+      .filter((path) => !(path in covers));
+    if (missing.length === 0) {
+      return;
+    }
+    void loadCovers(missing).then(() => {
+      coverCovers(missing);
+    });
+  });
+
+  /** Запоминание загруженных обложек. */
+  function coverCovers(paths: string[]) {
+    coverUris = { ...coverUris, ...cachedCovers(paths) };
+  }
 </script>
 
 <PageShell
@@ -131,8 +170,8 @@
   emptyText={t('app.library.collections.empty.description')}
   emptyTestId="collections-empty"
 >
-  {#snippet actions()}
-    <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
+  {#snippet controls()}
+    <div class="flex w-full min-w-0 flex-wrap items-center gap-2" data-testid="collections-controls">
       <Input
         bind:value={newName}
         placeholder={t('app.library.collections.newName')}
@@ -157,76 +196,108 @@
   {/snippet}
 
   <ul
-    class="m-0 flex list-none flex-col gap-2 p-0"
+    class="m-0 grid list-none gap-3 p-0 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]"
     data-testid="collections-list"
   >
     {#each collections as collection (collection.id)}
       <li
-        class="flex items-center gap-3 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2.5"
+        class="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] bg-[var(--card)] p-3"
         data-testid="collection-item"
       >
-        <Icon name="layers" class="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
-        {#if renamingId === collection.id}
-          <Input
-            bind:value={renameValue}
-            ariaLabel={t('app.library.collections.rename')}
-            class="min-w-0 flex-1"
-            onkeydown={(event) => {
-              if (event.key === 'Enter') {
-                void commitRename();
-              }
-            }}
-          />
-          <Button size="sm" variant="primary" onclick={() => void commitRename()}>
-            {t('app.action.save')}
-          </Button>
-          <Button size="sm" variant="ghost" onclick={() => (renamingId = null)}>
-            {t('app.action.undo')}
-          </Button>
-        {:else}
-          <button
-            type="button"
-            class="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 text-left [font-family:inherit]"
-            title={t('app.library.collections.open', { name: collection.name })}
-            data-testid="collection-open"
-            onclick={() => onOpenCollection(collection)}
-          >
-            <span class="min-w-0 truncate role-subtitle">{collection.name}</span>
-            <span class="role-caption text-[var(--muted-foreground)]">
-              {collection.books.length > 0
-                ? collection.books
-                    .slice(0, 3)
-                    .map(bookName)
-                    .join(' · ')
-                : t('app.library.collections.noBooks')}
-            </span>
-          </button>
-          <span
-            class="shrink-0 role-caption text-[var(--muted-foreground)] tabular-nums"
-            data-testid="collection-count"
-          >
-            {t('app.library.collections.books', { count: collection.books.length })}
+        <!--
+          Обложки первых книг — лицо подборки, как обложка у книги. Пустая
+          подборка показывает, что в неё ещё ничего не добавлено.
+        -->
+        <button
+          type="button"
+          class="flex w-full cursor-pointer items-center gap-2 text-left [font-family:inherit]"
+          title={t('app.library.collections.open', { name: collection.name })}
+          data-testid="collection-open"
+          onclick={() => onOpenCollection(collection)}
+        >
+          <span class="flex h-[calc(var(--spacing)*14)] w-[calc(var(--spacing)*22)] shrink-0 items-center overflow-hidden">
+            {#if collection.books.length > 0}
+              {#each previewCovers(collection) as path, index (path)}
+                <span
+                  class="h-full {index === 0 ? 'w-1/2' : 'w-1/6'} shrink-0 overflow-hidden rounded-sm bg-[var(--surface-inset)]"
+                >
+                  <BookCover
+                    src={covers[path] ?? null}
+                    class="h-full w-full rounded-sm"
+                    testId="collection-cover"
+                  />
+                </span>
+              {/each}
+            {:else}
+              <span
+                class="flex h-full w-full items-center justify-center rounded-sm bg-[var(--surface-inset)] text-[var(--muted-foreground)]"
+              >
+                <Icon name="layers" class="h-5 w-5" />
+              </span>
+            {/if}
           </span>
-          <Button
-            size="icon"
-            variant="ghost"
-            title={t('app.library.collections.rename')}
-            ariaLabel={t('app.library.collections.rename')}
-            testId="collection-rename"
-            onclick={() => startRename(collection)}
-          >
-            <Icon name="pencil" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost-danger"
-            title={t('app.library.collections.remove')}
-            ariaLabel={t('app.library.collections.remove')}
-            testId="collection-remove"
-            onclick={() => void remove(collection)}
-          >
-            <Icon name="trash" />
-          </Button>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="min-w-0 truncate role-subtitle">{collection.name}</span>
+            <span class="role-caption text-[var(--muted-foreground)]" data-testid="collection-count">
+              {booksLabel(collection.books.length)}
+            </span>
+            {#if collection.books.length > 0}
+              <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
+                {collection.books
+                  .slice(0, 2)
+                  .map(bookName)
+                  .join(' · ')}
+              </span>
+            {:else}
+              <span class="role-caption text-[var(--muted-foreground)]">
+                {t('app.library.collections.noBooks')}
+              </span>
+            {/if}
+          </span>
+        </button>
+
+        {#if renamingId === collection.id}
+          <div class="flex items-center gap-1.5">
+            <Input
+              bind:value={renameValue}
+              ariaLabel={t('app.library.collections.rename')}
+              class="min-w-0 flex-1"
+              onkeydown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter') {
+                  void commitRename();
+                }
+              }}
+            />
+            <Button size="sm" variant="primary" onclick={() => void commitRename()}>
+              {t('app.action.save')}
+            </Button>
+            <Button size="sm" variant="ghost" onclick={() => (renamingId = null)}>
+              {t('app.action.undo')}
+            </Button>
+          </div>
+        {:else}
+          <div class="flex items-center gap-1">
+            <Button
+              size="icon"
+              variant="ghost"
+              title={t('app.library.collections.rename')}
+              ariaLabel={t('app.library.collections.rename')}
+              testId="collection-rename"
+              onclick={() => startRename(collection)}
+            >
+              <Icon name="pencil" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost-danger"
+              title={t('app.library.collections.remove')}
+              ariaLabel={t('app.library.collections.remove')}
+              testId="collection-remove"
+              onclick={() => void remove(collection)}
+            >
+              <Icon name="trash" />
+            </Button>
+          </div>
         {/if}
       </li>
     {/each}
