@@ -494,6 +494,18 @@ export const ru = {
   'app.library.mode.tiles': 'Плитка',
   'app.library.mode.list': 'Список',
   'app.library.page.label': 'Страницы списка книг',
+  'app.library.booksCount': {
+    one: '{count} книга',
+    few: '{count} книги',
+    many: '{count} книг',
+    other: '{count} книги',
+  },
+  'app.library.addedCount': {
+    one: '{count} в проекте',
+    few: '{count} в проекте',
+    many: '{count} в проекте',
+    other: '{count} в проекте',
+  },
   'app.library.page.status': 'Страница {page} из {total}',
   'app.library.page.first': 'Первая страница',
   'app.library.page.last': 'Последняя страница',

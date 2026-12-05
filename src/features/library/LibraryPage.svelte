@@ -1004,6 +1004,18 @@
             {/if}
           </Button>
 
+          <!--
+            Строка состояния каталога: сколько книг в библиотеке и сколько уже
+            добавлено в проект. Второе число есть только в режиме добавления.
+          -->
+          <span class="hidden shrink-0 role-caption text-[var(--muted-foreground)] large-tablet:inline" data-testid="library-status">
+            {t('app.library.booksCount', { count: scopedBooks.length })}
+            {#if addingToProject && addedCount > 0}
+              <span aria-hidden="true"> · </span>
+              {t('app.library.addedCount', { count: addedCount })}
+            {/if}
+          </span>
+
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <SearchField
               bind:value={searchQuery}
