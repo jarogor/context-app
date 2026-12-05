@@ -179,7 +179,20 @@
   const searching = $derived(query.trim().length > 0);
 
   /** Общее число заметок в реестре. */
-  const totalNotes = $derived(sets.reduce((sum, set) => sum + set.notes.length, 0));
+  const totalNotes = $derived(
+    view.reduce((sum, set) => sum + set.noteItems.length, 0),
+  );
+
+  /** Сводка реестра: наборы, заметки и книги. */
+  const summary = $derived(
+    [
+      t('app.notes.library.summarySets', { count: sets.length }),
+      t('app.notes.library.summaryNotes', { count: totalNotes }),
+      t('app.notes.library.summaryBooks', {
+        count: new Set(view.filter((set) => set.hasBook).map((set) => set.bookKey)).size,
+      }),
+    ].join(' · '),
+  );
 
   /** Текущие имена проектов реестра. */
   const projectNames = $derived(new Map(projects.map((item) => [item.id, item.name])));
@@ -270,6 +283,25 @@
     otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
+  }
+
+  /**
+   * Открытие набора в проекте прямо из строки.
+   *
+   * Если набор открывали раньше, он идёт туда же (история свежая первой) —
+   * это самый частый случай. Без истории открывается панель выбора проекта.
+   */
+  function openSet(set: (typeof view)[number]) {
+    const target = sets.find((item) => item.id === set.id);
+    if (!target) {
+      return;
+    }
+    const place = projectHistory[set.id]?.[0];
+    if (place) {
+      onOpenSet?.(target, place);
+      return;
+    }
+    selectSet(set.id);
   }
 
   /** Выбор заметки: панель выбора проекта открывается для её набора. */
@@ -482,6 +514,8 @@
 
   <PageShell
     testId="notes-library"
+    title={t('app.notes.library.title')}
+    subtitle={summary}
     panel
     panelOpen={showPanel}
     {loading}
@@ -491,6 +525,12 @@
     emptyTitle={query ? t('app.notes.library.notFound.title') : t('app.notes.library.empty.title')}
     emptyTestId="notes-library-empty"
   >
+    {#snippet actions()}
+      <p class="m-0 max-w-[46ch] role-caption text-[var(--muted-foreground)]">
+        {t('app.notes.library.hint')}
+      </p>
+    {/snippet}
+
     {#snippet loadingContent()}
       <div class="p-4" data-testid="notes-library-loading">
         <Skeleton rows={5} />
@@ -607,8 +647,31 @@
       {/snippet}
 
       {#snippet trailing(set)}
-        <span class="role-caption text-[var(--muted-foreground)]" data-testid="notes-library-count">
-          {noteCountLabel(set.noteItems.length)}
+        <span class="flex shrink-0 items-center gap-2">
+          <span class="role-caption text-[var(--muted-foreground)]" data-testid="notes-library-count">
+            {noteCountLabel(set.noteItems.length)}
+          </span>
+          {#if set.hasBook}
+            <Button
+              variant="secondary"
+              size="sm"
+              testId="notes-library-open"
+              onclick={() => openSet(set)}
+            >
+              <Icon name="project" />
+              {t('app.notes.library.openInProject')}
+            </Button>
+          {:else}
+            <Button
+              variant="secondary"
+              size="sm"
+              testId="notes-library-bind"
+              onclick={() => openBind(set)}
+            >
+              <Icon name="book" />
+              {t('app.notes.library.bindBook')}
+            </Button>
+          {/if}
         </span>
       {/snippet}
 

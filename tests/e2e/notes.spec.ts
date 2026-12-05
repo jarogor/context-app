@@ -178,12 +178,11 @@ test('меню создания заметки закрывается клико
   await expect(page.getByTestId('quote-menu')).toHaveCount(0);
 });
 
-test('кнопка поиска гаснет, когда панель поиска уступает место другой', async ({ page }) => {
+test('кнопка поиска гаснет, когда его место справа занимает книга', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Поиск открывает свою панель и зажигает свою кнопку; кнопка книги при этом
-  // не нажата — это разные панели.
+  // Поиск открывает свою панель справа и зажигает свою кнопку.
   await page.getByTestId('reader-search-toggle').click();
   await expect(page.getByTestId('search-panel')).toBeVisible();
   await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'true');
@@ -192,19 +191,27 @@ test('кнопка поиска гаснет, когда панель поиск
     'false',
   );
 
-  // Переход к вкладкам закрывает панель поиска: кнопка поиска больше не нажата.
-  await page.getByTestId('project-books-toggle').click();
+  // Вкладки стоят слева и правую панель не трогают: поиск остаётся открытым.
+  // Панель вкладок уже могла быть открыта добавлением книги — тогда нажатие
+  // её закрыло бы, поэтому открытие проверяется по состоянию.
+  if (!(await page.getByTestId('open-books-panel').isVisible().catch(() => false))) {
+    await page.getByTestId('project-books-toggle').click();
+  }
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
-  await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('search-panel')).toBeVisible();
+  await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'true');
 
-  // И у заметок то же: панель одна, кнопки отражают её состояние.
+  // Заметки и книга делят правое место: поиск уступает его.
   await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
-  await expect(page.getByTestId('project-books-toggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('search-panel')).toHaveCount(0);
+  await expect(page.getByTestId('reader-search-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',
   );
+  // Вкладки слева при этом остались.
+  await expect(page.getByTestId('open-books-panel')).toBeVisible();
 });
 
 test('выделение показывает меню создания одной палитрой', async ({ page }) => {
@@ -612,19 +619,18 @@ test('клик по подсветке закрывает открытую чу�
   await openNotes(page);
   await highlightParagraph(page, 'Первый абзац книги.');
 
-  // Открываем чужую панель — вкладки. Заметки при этом закрываются.
-  await page.getByTestId('project-books-toggle').click();
-  await expect(page.getByTestId('open-books-panel')).toBeVisible();
+  // Открываем книгу справа: заметки уступают ей правое место.
+  await page.getByTestId('project-properties-toggle').click();
+  await expect(page.getByTestId('properties-panel')).toBeVisible();
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
 
   await bookDocument(page).locator('mark').first().click();
 
-  // Клик по подсветке заменяет панель: заметки открываются, вкладки уходят,
-  // и кнопки показывают ровно одну открытую панель.
+  // Клик по подсветке возвращает заметки справа, книга уходит; вкладки слева
+  // остаются, потому что это другая сторона.
   await expect(page.getByTestId('notes-panel')).toBeVisible();
-  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
+  await expect(page.getByTestId('properties-panel')).toHaveCount(0);
   await expect(page.getByTestId('project-notes-toggle')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('project-books-toggle')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByTestId('project-properties-toggle')).toHaveAttribute(
     'aria-pressed',
     'false',

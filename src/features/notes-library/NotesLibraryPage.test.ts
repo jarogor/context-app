@@ -188,7 +188,7 @@ describe('библиотека заметок', () => {
     });
 
     await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Указать книгу'));
+    await fireEvent.click((await screen.findAllByText('Указать книгу'))[0]);
 
     const book = await screen.findByTestId('bind-book-item');
     await fireEvent.click(book);
@@ -208,7 +208,7 @@ describe('библиотека заметок', () => {
     });
 
     await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Указать книгу'));
+    await fireEvent.click((await screen.findAllByText('Указать книгу'))[0]);
     await fireEvent.click(await screen.findByRole('button', { name: /Указать файл книги/ }));
 
     expect(bindBook.mock.calls[0][1]).toEqual({ key: '/моя/книга.epub', title: '' });

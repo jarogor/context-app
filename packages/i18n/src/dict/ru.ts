@@ -570,6 +570,27 @@ export const ru = {
   'app.notes.library.openBook': 'Открыть книгу',
   'app.notes.library.loadFailed': 'Не удалось загрузить заметки: {error}',
   'app.notes.library.empty.title': 'Заметок пока нет',
+  'app.notes.library.summarySets': {
+    one: '{count} набор',
+    few: '{count} набора',
+    many: '{count} наборов',
+    other: '{count} набора',
+  },
+  'app.notes.library.summaryNotes': {
+    one: '{count} заметка',
+    few: '{count} заметки',
+    many: '{count} заметок',
+    other: '{count} заметки',
+  },
+  'app.notes.library.summaryBooks': {
+    one: '{count} книга',
+    few: '{count} книги',
+    many: '{count} книг',
+    other: '{count} книги',
+  },
+  'app.notes.library.hint':
+    'Один реестр поверх всех книг и форматов: набор принадлежит книге, а не файлу и не вкладке.',
+  'app.notes.library.openInProject': 'Открыть в проекте',
   'app.notes.library.empty.description': 'Выделите фрагмент текста в книге, чтобы создать заметку.',
   'app.notes.library.notFound.title': 'По запросу ничего не найдено',
   'app.notes.library.sets': 'Наборов',

@@ -591,6 +591,27 @@ export const en: Dictionary = {
   'app.notes.library.openBook': 'Open book',
   'app.notes.library.loadFailed': 'Could not load notes: {error}',
   'app.notes.library.empty.title': 'No notes yet',
+  'app.notes.library.summarySets': {
+    one: '{count} set',
+    few: '{count} sets',
+    many: '{count} sets',
+    other: '{count} sets',
+  },
+  'app.notes.library.summaryNotes': {
+    one: '{count} note',
+    few: '{count} notes',
+    many: '{count} notes',
+    other: '{count} notes',
+  },
+  'app.notes.library.summaryBooks': {
+    one: '{count} book',
+    few: '{count} books',
+    many: '{count} books',
+    other: '{count} books',
+  },
+  'app.notes.library.hint':
+    'One registry across every book and format: a set belongs to the book, not to the file or the tab.',
+  'app.notes.library.openInProject': 'Open in project',
   'app.notes.library.empty.description': 'Select a text fragment in the book to create a note.',
   'app.notes.library.notFound.title': 'Nothing found for the query',
   'app.notes.library.sets': 'Sets',
