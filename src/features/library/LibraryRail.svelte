@@ -346,65 +346,44 @@
 >
   {#if selected}
     <!--
-      Свойства библиотеки открываются на месте списка: вверху возврат к
-      списку, ниже — та же карточка, что раньше стояла отдельной панелью.
+      Свойства библиотеки открываются на месте списка. Кнопка возврата
+      принадлежит панели и стоит отдельной полосой над карточкой, а не внутри
+      неё: иначе она сдвигала бы название и описание карточки.
     -->
     <div
-      class="flex min-h-[var(--panel-header-height)] flex-none items-stretch bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]"
-      style={cardStyle(selected)}
-      data-testid="library-card"
+      class="flex min-h-[var(--panel-header-height)] flex-none items-center gap-2 px-2"
+      data-testid="library-details-header"
     >
-      <span class="flex shrink-0 pl-1">
+      <Button
+        variant="panel"
+        size="icon"
+        title={t('app.library.libraries.backToList')}
+        ariaLabel={t('app.library.libraries.backToList')}
+        testId="library-details-back"
+        onclick={backToList}
+      >
+        <Icon name="chevron-left" />
+      </Button>
+      <span class="min-w-0 flex-1 truncate role-heading" data-testid="library-details-title">
+        {t('app.library.libraries.properties')}
+      </span>
+      {#if onClose}
         <Button
           variant="panel"
           size="icon"
-          title={t('app.library.libraries.backToList')}
-          ariaLabel={t('app.library.libraries.backToList')}
-          testId="library-details-back"
-          onclick={backToList}
+          title={t('app.sidePanel.close')}
+          ariaLabel={t('app.sidePanel.close')}
+          testId="library-details-close"
+          onclick={onClose}
         >
-          <Icon name="chevron-left" />
+          <Icon name="close" />
         </Button>
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-2 pr-1">
-        <span class="flex min-w-0 items-center gap-2">
-          {#if selected.icon}
-            <Icon name={selected.icon} class="h-4 w-4 shrink-0" />
-          {/if}
-          <span class="min-w-0 truncate role-heading">{libraryLabel(selected)}</span>
-        </span>
-        {#if selected.description}
-          <span
-            class="block max-h-8 overflow-hidden break-words role-caption opacity-85"
-            data-testid="library-card-description"
-          >
-            {selected.description}
-          </span>
-        {/if}
-      </div>
-      <span class="flex shrink-0 items-start pt-3 pr-3">
-        <ActionMenu
-          ariaLabel={t('app.library.libraries.actionsLabel')}
-          title={t('app.library.libraries.actionsLabel')}
-          mark={libraryColorMark(selected.color)}
-          items={entryActions(selected)}
-          icons={iconOptions(selected)}
-          iconsLabel={t('app.library.libraries.iconLabel')}
-          oniconselect={(icon) =>
-            void saveAppearance(selected!.path, { icon: normalizeLibraryIcon(icon) })}
-          colors={colorOptions(selected)}
-          colorsLabel={t('app.library.libraries.colorLabel')}
-          oncolorselect={(color) =>
-            void saveAppearance(selected!.path, { color: normalizeLibraryColor(color) })}
-          onselect={(action) => runEntryAction(selected!, action)}
-        />
-      </span>
+      {/if}
     </div>
 
     {#if opening && openingPath === selected.path}
-      <!-- Прогресс индексации — под шапкой свойств: шапка одной высоты у всех
-           состояний панели, полоса прогресса её не меняет. -->
-      <div class="flex flex-col gap-2 px-3 py-2" data-testid="library-card-progress-bar">
+      <!-- Прогресс индексации — над карточкой: полоса не сдвигает её заголовок. -->
+      <div class="flex flex-none flex-col gap-2 px-3 pb-2" data-testid="library-card-progress-bar">
         <Progress value={progress?.percent ?? 0} />
         {#if progress}
           <span class="role-caption text-[var(--muted-foreground)]">
@@ -417,60 +396,112 @@
       </div>
     {/if}
 
-    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-      <span class="flex flex-wrap items-center gap-1.5">
-        {#if selected.available}
-          <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
-        {:else}
-          <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
-        {/if}
-        <Badge variant="outline">{providerLabel(selected.providerName)}</Badge>
-      </span>
-      <dl class="m-0 flex flex-col gap-2">
-        {#if selected.bookCount !== undefined}
-          <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-[var(--muted-foreground)]">
-              {t('app.library.libraries.booksTitle')}
-            </dt>
-            <dd class="m-0 role-body" data-testid="library-card-books">
-              {selected.bookCount}
-            </dd>
-          </div>
-        {/if}
-        {#if selected.addedAtMillis}
-          <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-[var(--muted-foreground)]">
-              {t('app.library.libraries.openedLabel')}
-            </dt>
-            <dd class="m-0 role-body">
-              {formatDateTime(selected.addedAtMillis)}
-            </dd>
-          </div>
-        {/if}
-        <div class="flex flex-col gap-0.5">
-          <dd class="m-0">
-            <PathField
-              value={selected.path}
-              label={t('app.library.libraries.locationShort')}
-              tone={selected.available ? undefined : 'danger'}
-              note={selected.available ? '' : t('app.library.libraries.missing')}
-              testId="library-card-path"
-            />
-          </dd>
-        </div>
-      </dl>
-
-      <Button
-        variant="secondary"
-        size="sm"
-        class="self-start"
-        disabled={!selected.available}
-        testId="library-card-folder"
-        onclick={() => void openFolder(selected.path)}
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3">
+      <!--
+        Карточка библиотеки — отдельный блок панели: шапка с названием и
+        описанием заливается цветом оформления, сведения идут ниже.
+      -->
+      <article
+        class="flex flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)]"
+        style={cardStyle(selected)}
+        data-testid="library-card"
       >
-        <Icon name="folder" />
-        {t('app.library.libraries.openShort')}
-      </Button>
+        <div
+          class="flex min-w-0 items-start gap-2 bg-[var(--row-fill-selected,transparent)] py-3 pr-3 pl-3 text-[var(--row-ink-selected,inherit)]"
+        >
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="flex min-w-0 items-center gap-2">
+              {#if selected.icon}
+                <Icon name={selected.icon} class="h-4 w-4 shrink-0" />
+              {/if}
+              <span class="min-w-0 flex-1 truncate role-heading" data-testid="library-card-name">
+                {libraryLabel(selected)}
+              </span>
+            </span>
+            {#if selected.description}
+              <span
+                class="block whitespace-pre-wrap break-words role-caption opacity-85"
+                data-testid="library-card-description"
+              >
+                {selected.description}
+              </span>
+            {/if}
+          </span>
+          <span class="flex shrink-0">
+            <ActionMenu
+              ariaLabel={t('app.library.libraries.actionsLabel')}
+              title={t('app.library.libraries.actionsLabel')}
+              mark={libraryColorMark(selected.color)}
+              items={entryActions(selected)}
+              icons={iconOptions(selected)}
+              iconsLabel={t('app.library.libraries.iconLabel')}
+              oniconselect={(icon) =>
+                void saveAppearance(selected!.path, { icon: normalizeLibraryIcon(icon) })}
+              colors={colorOptions(selected)}
+              colorsLabel={t('app.library.libraries.colorLabel')}
+              oncolorselect={(color) =>
+                void saveAppearance(selected!.path, { color: normalizeLibraryColor(color) })}
+              onselect={(action) => runEntryAction(selected!, action)}
+            />
+          </span>
+        </div>
+
+        <div class="flex min-w-0 flex-col gap-3 p-3">
+          <span class="flex flex-wrap items-center gap-1.5">
+            {#if selected.available}
+              <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
+            {:else}
+              <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
+            {/if}
+            <Badge variant="outline">{providerLabel(selected.providerName)}</Badge>
+          </span>
+          <dl class="m-0 flex flex-col gap-2">
+            {#if selected.bookCount !== undefined}
+              <div class="flex flex-col gap-0.5">
+                <dt class="role-caption text-[var(--muted-foreground)]">
+                  {t('app.library.libraries.booksTitle')}
+                </dt>
+                <dd class="m-0 role-body" data-testid="library-card-books">
+                  {selected.bookCount}
+                </dd>
+              </div>
+            {/if}
+            {#if selected.addedAtMillis}
+              <div class="flex flex-col gap-0.5">
+                <dt class="role-caption text-[var(--muted-foreground)]">
+                  {t('app.library.libraries.openedLabel')}
+                </dt>
+                <dd class="m-0 role-body">
+                  {formatDateTime(selected.addedAtMillis)}
+                </dd>
+              </div>
+            {/if}
+            <div class="flex flex-col gap-0.5">
+              <dd class="m-0">
+                <PathField
+                  value={selected.path}
+                  label={t('app.library.libraries.locationShort')}
+                  tone={selected.available ? undefined : 'danger'}
+                  note={selected.available ? '' : t('app.library.libraries.missing')}
+                  testId="library-card-path"
+                />
+              </dd>
+            </div>
+          </dl>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            class="self-start"
+            disabled={!selected.available}
+            testId="library-card-folder"
+            onclick={() => void openFolder(selected.path)}
+          >
+            <Icon name="folder" />
+            {t('app.library.libraries.openShort')}
+          </Button>
+        </div>
+      </article>
     </div>
   {:else}
     <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
