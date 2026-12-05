@@ -165,6 +165,26 @@
     });
   }
 
+  /**
+   * Частые запросы: слова из найденных книг, повторяющиеся чаще других.
+   *
+   * Считаются по уже загруженной выдаче, поэтому подсказки не стоят отдельного
+   * запроса к источнику и всегда соответствуют библиотеке.
+   */
+  const recentQueries = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const choice of choices) {
+      const word = choice.authors?.trim() || choice.title.trim().split(/\s+/)[0] || '';
+      if (word && word.length > 2) {
+        counts.set(word, (counts.get(word) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .slice(0, 3)
+      .map(([word]) => word);
+  });
+
   /** Подпись второй строки: авторы, а без них — имя файла. */
   function subtitle(choice: BookChoice): string {
     return choice.authors?.trim() || choice.name;
@@ -197,6 +217,25 @@
       <p class="m-0 px-1 role-caption text-[var(--warning)]" data-testid="add-book-limit">
         {blockedTitle}
       </p>
+    {/if}
+    <!--
+      Частые запросы — быстрый повтор: нажатие подставляет слово в поиск, а не
+      делает что-то ещё. Подсказки не занимают места, когда поиск пуст.
+    -->
+    {#if query.trim() === '' && recentQueries.length > 0}
+      <div class="flex flex-wrap items-center gap-1 px-1" data-testid="add-book-suggestions">
+        {#each recentQueries as suggestion (suggestion)}
+          <button
+            type="button"
+            class="cursor-pointer rounded-full bg-[var(--muted)] px-2 py-0.5 role-caption text-[var(--foreground)] transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+            data-testid="add-book-suggestion"
+            onclick={() => {
+              query = suggestion;
+              schedule();
+            }}>{suggestion}</button
+          >
+        {/each}
+      </div>
     {/if}
   </div>
 

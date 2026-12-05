@@ -876,8 +876,8 @@
         <button
           type="button"
           class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] [font-family:inherit]"
-          title={t('app.project.area.addBook')}
-          aria-label={t('app.project.area.addBook')}
+          title={t('app.project.area.mobileAdd')}
+          aria-label={t('app.project.area.mobileAdd')}
           data-testid="mobile-tab-add"
           onclick={onAddBook}
         >

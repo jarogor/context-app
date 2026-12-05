@@ -36,6 +36,8 @@
     path?: string;
     /** Формат книги: его короткая метка стоит перед путём. */
     format?: string;
+    /** Сколько вкладок видно одновременно: больше одной — подпись «N панели». */
+    paneCount?: number;
     /** Текущая тема области чтения. */
     readerTheme?: 'light' | 'dark';
     /** Переключение темы области чтения. */
@@ -59,6 +61,7 @@
     showZoom = true,
     path = '',
     format = '',
+    paneCount = 1,
     readerTheme = 'light',
     onToggleTheme,
     onStepPage,
@@ -158,6 +161,12 @@
   {#if format}
     <span class="shrink-0" data-testid="book-bar-format">
       <FormatBadge label={format.toUpperCase()} />
+    </span>
+  {/if}
+  {#if paneCount > 1}
+    <!-- Несколько областей чтения: подпись говорит, сколько их видно. -->
+    <span class="shrink-0 role-caption text-[var(--muted-foreground)]" data-testid="book-bar-panes">
+      {t('app.bookBar.panes', { count: paneCount })}
     </span>
   {/if}
   <PathField

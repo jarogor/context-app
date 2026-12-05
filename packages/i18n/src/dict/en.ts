@@ -238,6 +238,7 @@ export const en: Dictionary = {
   'app.project.openProject': 'Open project',
   'app.project.resume': 'Continue',
   'app.project.returnToTabs': 'Back to tabs',
+  'app.project.area.mobileAdd': 'New tab',
   'app.project.layout.single': 'One pane',
   'app.project.layout.columns': 'Tabs side by side',
   'app.project.layout.rows': 'Tabs stacked',
@@ -609,6 +610,8 @@ export const en: Dictionary = {
     many: '{count} books',
     other: '{count} books',
   },
+  'app.notes.library.formatsHint':
+    'The same set for EPUB, FB2, PDF and DjVu: quote, text, shape. An imported set is bound to a book in the library.',
   'app.notes.library.hint':
     'One registry across every book and format: a set belongs to the book, not to the file or the tab.',
   'app.notes.library.openInProject': 'Open in project',
@@ -714,6 +717,12 @@ export const en: Dictionary = {
   'app.reader.zoomIn': 'Zoom in',
   'app.reader.searchShort': 'Search in the book',
 
+  'app.bookBar.panes': {
+    one: '{count} pane',
+    few: '{count} panes',
+    many: '{count} panes',
+    other: '{count} panes',
+  },
   'app.bookBar.label': 'Reading controls',
   'app.bookBar.more': 'More actions',
   'app.bookBar.view': 'Book appearance',

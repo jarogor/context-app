@@ -206,6 +206,7 @@ export const ru = {
   'app.project.openProject': 'Открыть проект',
   'app.project.resume': 'Продолжить',
   'app.project.returnToTabs': 'Вернуться к вкладкам',
+  'app.project.area.mobileAdd': 'Новая вкладка',
   'app.project.layout.single': 'Одна область',
   'app.project.layout.columns': 'Вкладки рядом',
   'app.project.layout.rows': 'Вкладки друг под другом',
@@ -588,6 +589,8 @@ export const ru = {
     many: '{count} книг',
     other: '{count} книги',
   },
+  'app.notes.library.formatsHint':
+    'Набор одинаков для EPUB, FB2, PDF и DjVu: цитата, текст, фигура. Импортированный набор привязывается к книге хранилища.',
   'app.notes.library.hint':
     'Один реестр поверх всех книг и форматов: набор принадлежит книге, а не файлу и не вкладке.',
   'app.notes.library.openInProject': 'Открыть в проекте',
@@ -699,6 +702,12 @@ export const ru = {
   'app.reader.zoomIn': 'Увеличить масштаб',
   'app.reader.searchShort': 'Поиск по книге',
 
+  'app.bookBar.panes': {
+    one: '{count} панель',
+    few: '{count} панели',
+    many: '{count} панелей',
+    other: '{count} панели',
+  },
   'app.bookBar.label': 'Управление чтением',
   'app.bookBar.more': 'Ещё действия',
   'app.bookBar.view': 'Вид книги',

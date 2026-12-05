@@ -700,6 +700,19 @@
         {/if}
       {/snippet}
     </EntityList>
+
+    <!--
+      Подсказка внизу реестра: набор одинаков для любого формата, потому что
+      принадлежит книге, а не файлу. Импортированный набор привязывается к
+      книге хранилища.
+    -->
+    <p
+      class="m-0 px-1 role-caption text-[var(--muted-foreground)]"
+      data-testid="notes-library-hint"
+    >
+      {t('app.notes.library.formatsHint')}
+    </p>
+
     {#snippet side()}
     {#if selectedSet && showPanel}
         <!--
@@ -867,6 +880,7 @@
         </SidePanel>
       {/if}
   {/snippet}
+
 </PageShell>
 
 <SetBookDialog
