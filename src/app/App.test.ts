@@ -422,7 +422,15 @@ describe('тема области чтения в оболочке', () => {
     await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
 
     // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
-    expect((screen.getByLabelText('Добавить книгу') as HTMLButtonElement).disabled).toBe(false);
+    // Подпись встречается и в полосе вкладок телефона, поэтому берётся кнопка
+    // панели вкладок — именно у неё есть подсказка о лимите.
+    // Подпись «Добавить книгу» есть и в полосе вкладок телефона, поэтому кнопка
+    // берётся внутри панели списка вкладок.
+    const addButton = () =>
+      within(screen.getByTestId('open-books-panel')).getByLabelText(
+        'Добавить книгу',
+      ) as HTMLButtonElement;
+    expect(addButton().disabled).toBe(false);
 
     // Лимит уменьшен ниже уже открытого числа вкладок: превышение.
     settingsChanged?.({
@@ -430,13 +438,9 @@ describe('тема области чтения в оболочке', () => {
       values: { 'window.open_tabs_limit': 0 },
     });
 
-    await waitFor(() =>
-      expect((screen.getByLabelText('Добавить книгу') as HTMLButtonElement).disabled).toBe(true),
-    );
+    await waitFor(() => expect(addButton().disabled).toBe(true));
     expect(
-      (screen.getByLabelText('Добавить книгу').closest('[title]') as HTMLElement).getAttribute(
-        'title',
-      ),
+      (addButton().closest('[title]') as HTMLElement).getAttribute('title'),
     ).toBe('Превышен лимит открытых вкладок');
   });
 });

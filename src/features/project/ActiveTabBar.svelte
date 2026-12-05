@@ -202,7 +202,7 @@
   -->
   {#if onChangeLayout}
     <div
-      class="flex flex-none items-center gap-0.5 py-2.5"
+      class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:hidden"
       data-testid="project-layout"
     >
       {#each LAYOUT_BUTTONS as item (item.layout)}

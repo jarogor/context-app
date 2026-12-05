@@ -137,13 +137,15 @@ test('панели проекта переключаются клавишами'
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
 
   await page.keyboard.press('Control+j');
-  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
+  // Заметки стоят справа, вкладки — слева: одно не закрывает другое.
   await expect(page.getByTestId('notes-panel')).toBeVisible();
+  await expect(page.getByTestId('open-books-panel')).toBeVisible();
 
-  // Свойства файла — третья панель того же места: открытие закрывает заметки.
+  // Свойства файла делят правое место с заметками: открытие закрывает их.
   await page.keyboard.press('Control+Shift+I');
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
   await expect(page.getByTestId('properties-panel')).toBeVisible();
+  await expect(page.getByTestId('open-books-panel')).toBeVisible();
 });
 
 test('вкладки переключаются клавишами по кругу', async ({ page }) => {

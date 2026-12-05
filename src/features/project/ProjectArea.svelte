@@ -347,8 +347,31 @@
     });
   });
 
-  /** Раскладка областей чтения проекта (одна, если не задана). */
-  const layout = $derived<ProjectLayout>(project?.layout ?? 'single');
+  /** Узкое окно: одна область, даже если проект хранит раскладку. */
+  let narrowWindow = $state(false);
+
+  $effect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const query = window.matchMedia(NARROW_MAX_WIDTH);
+    const sync = () => {
+      narrowWindow = query.matches;
+    };
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  });
+
+  /**
+   * Раскладка областей чтения проекта (одна, если не задана).
+   *
+   * На узком окне рядом с книгой места нет вовсе, поэтому раскладка
+   * выключается: одна область и полоса вкладок над ней.
+   */
+  const layout = $derived<ProjectLayout>(
+    narrowWindow ? 'single' : (project?.layout ?? 'single'),
+  );
 
   /**
    * Сколько вкладок видно одновременно.
@@ -820,6 +843,47 @@
         searchOpen={searchOpen}
         onToggleSearch={toggleSearchInDock}
       />
+      <!--
+        На телефоне и планшете вкладки идут полосой под шапкой: список вкладок
+        на узком окне не помещается рядом с книгой, а переключаться между ними
+        нужно. Полоса показывает номер и название, «+» открывает добавление.
+      -->
+      <div
+        class="flex flex-none items-center gap-1 overflow-x-auto bg-[var(--app-bar-strip)] px-2 py-1 large-tablet:hidden"
+        data-testid="mobile-tab-strip"
+      >
+        {#each project.tabs as item, index (item.id)}
+          <button
+            type="button"
+            class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
+            project.activeTabId
+              ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
+              : 'text-[var(--muted-foreground)]'}"
+            title={tabBookTitle(item)}
+            data-testid="mobile-tab"
+            data-active={item.id === project.activeTabId ? 'true' : 'false'}
+            onclick={() => onSelectTab(item.id)}
+          >
+            <span
+              class="flex size-4 shrink-0 items-center justify-center rounded-[3px] text-[10px] font-semibold {item.color
+                ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
+                : 'bg-[var(--surface-inset)]'}"
+              >{index + 1}</span
+            >
+            <span class="max-w-[9rem] truncate role-caption">{tabBookTitle(item)}</span>
+          </button>
+        {/each}
+        <button
+          type="button"
+          class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] [font-family:inherit]"
+          title={t('app.project.area.addBook')}
+          aria-label={t('app.project.area.addBook')}
+          data-testid="mobile-tab-add"
+          onclick={onAddBook}
+        >
+          <Icon name="plus" />
+        </button>
+      </div>
     {/if}
     <div class="relative flex min-h-0 flex-1 flex-col">
       <!--
