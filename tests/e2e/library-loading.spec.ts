@@ -4,14 +4,32 @@ import { expect, test } from '@playwright/test';
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 /**
- * Выбор библиотеки: пока ядро не ответило, карточка показывает прогресс, а не
- * «Загружена» с заблокированной кнопкой перехода к книгам.
+ * Переключение библиотеки: пока ядро не ответило, панель показывает прогресс,
+ * а не притворяется, что книги уже загружены.
  */
-test('выбор библиотеки показывает прогресс, а не заблокированные сведения', async ({ page }) => {
+test('выбор библиотеки показывает прогресс в панели', async ({ page }) => {
   await page.addInitScript((active) => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
         active_library: () => active,
+        library_history_list: () => ({
+          entries: [
+            {
+              path: '/other-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1,
+              available: true,
+            },
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 2,
+              available: true,
+            },
+          ],
+        }),
         // Выбор библиотеки не завершается: интерфейс должен показать прогресс.
         select_source_library: () => new Promise(() => {}),
       },
@@ -20,22 +38,20 @@ test('выбор библиотеки показывает прогресс, а 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByTestId('nav-library').click();
+  await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Переход к списку библиотек из полосы книг.
-  await page.getByTestId('library-choose').click();
-  const page_ = page.getByTestId('libraries-page');
-  await expect(page_).toBeVisible();
+  const rail = page.getByTestId('library-switcher');
+  const item = rail.getByTestId('library-switcher-item').filter({ hasText: 'other-library' });
+  await item.getByTestId('library-open').click();
 
-  // Выбор записи в списке.
-  const item = page_.getByTestId('library-item').filter({ hasText: 'demo-library' }).first();
-  const open = item.getByRole('button').first();
-  await open.click();
-
-  // Пока загрузка идёт, карточка показывает прогресс; сведений и перехода нет.
-  await expect(page_.getByTestId('library-card-progress')).toBeVisible();
-  await expect(page_.getByTestId('library-card-open')).toHaveCount(0);
+  // Пока загрузка идёт, панель показывает прогресс, а каталог не пустеет.
+  await expect(rail.getByTestId('library-index-progress')).toBeVisible();
+  await expect(page.getByTestId('library-page')).toBeVisible();
+  await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
 
   // Список не заблокирован: курсор обычный, а не «запрещено».
-  const cursor = await open.evaluate((element) => getComputedStyle(element).cursor);
+  const cursor = await item
+    .getByTestId('library-open')
+    .evaluate((element) => getComputedStyle(element).cursor);
   expect(cursor).not.toBe('not-allowed');
 });

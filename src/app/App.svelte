@@ -7,7 +7,6 @@
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import StorePage from '../features/store/StorePage.svelte';
   import LibraryPage from '../features/library/LibraryPage.svelte';
-  import LibrariesPage from '../features/library/LibrariesPage.svelte';
   import CollectionsPage from '../features/library/CollectionsPage.svelte';
   import type { Collection } from '../features/library/collections';
   import NotesLibraryPage from '../features/notes-library/NotesLibraryPage.svelte';
@@ -170,14 +169,6 @@
   /** Подборка, открытая в каталоге; `null` — показывается вся библиотека. */
   let openCollection: Collection | null = $state(null);
 
-  /** Показан ли внутри раздела «Библиотека» вид выбора источников.
-   *
-   * Вид выбора источников показывается, когда библиотека ещё не открыта или
-   * пользователь запросил его явно. После открытия библиотеки раздел сам
-   * возвращается к списку книг.
-   */
-  let librarySourcesRequested = $state(false);
-
   /** Открыт ли раздел «Заметки»; состояние принадлежит оболочке. */
   let notesLibraryOpen = $state(false);
 
@@ -273,19 +264,6 @@
 
   /** Название книги, открытой на странице книги внутри библиотеки. */
   let libraryBookTitle: string | null = $state(null);
-
-  /** Виден ли вид выбора источников внутри раздела «Библиотека».
-   *
-   * Показывается, когда библиотека ещё не открыта или пользователь запросил его
-   * явно; после открытия библиотеки раздел сам возвращается к списку книг.
-   * Отдельный признак «библиотека открыта в этой сессии» нужен потому, что
-   * сведения об активной библиотеке приходят асинхронно.
-   */
-  let libraryOpened = $state(false);
-
-  const librarySourcesOpen = $derived(
-    librarySourcesRequested || (activeLibrary === null && !libraryOpened),
-  );
 
   /** Открыта ли область проекта; принадлежит оболочке. */
   let projectOpen = $state(true);
@@ -479,7 +457,9 @@
   let repointTabId: string | null = $state(null);
 
   /** Ссылка на страницу библиотеки: уход в другой раздел сбрасывает открытую книгу. */
-  let libraryPage: { resetBook: () => void; closeBook: () => void } | undefined = $state();
+  let libraryPage:
+    | { resetBook: () => void; closeBook: () => void; showDetails: () => void }
+    | undefined = $state();
 
   /** Видна ли область проекта (с учётом модальных разделов). */
   const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
@@ -521,18 +501,9 @@
    */
   const appContext = $derived.by(() => {
     if (librariesVisible) {
-      // Список библиотек называется разделом. Страница книг и страница книги
-      // называются именем библиотеки: раздел там уже показан выше.
-      if (librarySourcesOpen) {
-        // Список библиотек — раздел; активная библиотека рядом с ним, чтобы
-        // было видно, какая из списка загружена.
-        return {
-          section: sectionTitle,
-          selection: activeLibrary?.path ? lastSegment(activeLibrary.path) : null,
-          detail: null,
-          sectionIsContext: true,
-        };
-      }
+      // Раздел называется именем открытой библиотеки, страница книги — ещё и
+      // названием книги. Без библиотеки остаётся название раздела: панель слева
+      // предлагает выбрать или добавить библиотеку.
       return {
         section: activeLibrary?.path ? lastSegment(activeLibrary.path) : sectionTitle,
         selection: libraryBookTitle,
@@ -597,21 +568,8 @@
     settingsOpen = false;
     notesLibraryOpen = false;
     librariesOpen = true;
-    librarySourcesRequested = activeLibrary === null;
     // Заход из проекта в раздел библиотек — не «добавление»: цели нет.
     clearAddTarget();
-    collectionsOpen = false;
-    openCollection = null;
-    libraryPage?.resetBook();
-  }
-
-  /** Переход к списку библиотек для выбора другой.
-   *
-   * Нужен кнопке «К списку библиотек» в полосе библиотеки: без неё из книг
-   * активной библиотеки нельзя было бы выбрать другую.
-   */
-  function openLibrariesList() {
-    librarySourcesRequested = true;
     collectionsOpen = false;
     openCollection = null;
     libraryPage?.resetBook();
@@ -621,7 +579,6 @@
   function toggleCollections() {
     collectionsOpen = !collectionsOpen;
     if (collectionsOpen) {
-      librarySourcesRequested = false;
       openCollection = null;
       libraryPage?.resetBook();
     }
@@ -630,7 +587,6 @@
   /** Открытие книг подборки в каталоге. */
   function openCollectionInCatalog(collection: Collection) {
     collectionsOpen = false;
-    librarySourcesRequested = false;
     openCollection = collection;
     libraryPage?.resetBook();
   }
@@ -1148,7 +1104,6 @@
     settingsOpen = false;
     notesLibraryOpen = false;
     librariesOpen = true;
-    librarySourcesRequested = false;
   }
 
   /** Имя проекта, в который добавляется книга из каталога. */
@@ -1548,11 +1503,9 @@
         if (payload?.path) {
           activeLibrary = payload;
         } else {
-          // Библиотеку выгрузили (например, удалили из списка): раздел должен
-          // вернуться к списку библиотек, а не показывать пустой каталог.
+          // Библиотеку выгрузили (например, удалили из списка): раздел
+          // показывает пустой каталог, а панель слева — остальные библиотеки.
           activeLibrary = null;
-          libraryOpened = false;
-          librarySourcesRequested = true;
           void refreshActiveLibrary();
         }
       });
@@ -1771,16 +1724,22 @@
           >
             <Icon name="chevron-left" />
           </Button>
-        {:else if librariesVisible && activeLibrary?.path && !librarySourcesOpen}
+        {:else if librariesVisible}
+          <!--
+            Свойства библиотеки открываются кнопкой рядом с её названием:
+            возврата к отдельной странице списка больше нет, список стоит
+            панелью слева постоянно.
+          -->
           <Button
             variant="panel"
             class="h-auto self-stretch px-3 tablet:px-6"
-            title={t('app.library.libraries.toList')}
-            ariaLabel={t('app.library.libraries.toList')}
-            testId="library-choose"
-            onclick={openLibrariesList}
+            title={t('app.library.libraries.properties')}
+            ariaLabel={t('app.library.libraries.properties')}
+            testId="library-properties"
+            disabled={!activeLibrary?.path}
+            onclick={() => libraryPage?.showDetails()}
           >
-            <Icon name="chevron-left" />
+            <Icon name="info" />
           </Button>
         {/if}
       {/snippet}
@@ -1917,11 +1876,11 @@
             />
           </div>
         {/if}
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={librarySourcesOpen || collectionsOpen}>
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={collectionsOpen}>
           <LibraryPage
             bind:this={libraryPage}
             initialActiveLibrary={activeLibrary}
-            visible={librariesVisible && !librarySourcesOpen && !collectionsOpen}
+            visible={librariesVisible && !collectionsOpen}
             collectionBooks={openCollection?.books ?? null}
             collectionName={openCollection?.name ?? null}
             onExitCollection={exitCollection}
@@ -1931,16 +1890,6 @@
             addTargetName={addTargetProjectName}
             addedCount={addedToProjectCount}
             onReturnToProject={returnToAddTarget}
-          />
-        </div>
-        <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librarySourcesOpen || collectionsOpen}>
-          <LibrariesPage
-            onOpened={() => {
-              // Библиотека открыта: показываем список книг и читаем сведения о ней.
-              librarySourcesRequested = false;
-              libraryOpened = true;
-              void refreshActiveLibrary();
-            }}
           />
         </div>
       </div>

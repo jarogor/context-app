@@ -66,7 +66,8 @@
     | 'refresh'
     | 'show'
     | 'hide'
-    | 'external-link';
+    | 'external-link'
+    | 'info';
 
   /** Иконки, предлагаемые для оформления вкладки проекта.
    *
@@ -270,5 +271,8 @@
   {:else if name === 'external-link'}
     <path d="M18 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5.5" />
     <path d="M14 3h7v7M21 3l-9 9" />
+  {:else if name === 'info'}
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v6M12 7.5v.5" />
   {/if}
 </svg>

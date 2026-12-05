@@ -41,33 +41,47 @@ export async function openProjectArea(page: Page) {
 
 /** Показ списка книг библиотеки.
  *
- * Раздел «Библиотека» открывает книги активной библиотеки, а список библиотек —
- * только когда библиотека ещё не выбрана (или после кнопки «Библиотеки» в полосе
- * управления). Выбор библиотеки в списке только загружает её и показывает
- * сведения в панели; книги открываются нажатием на название в панели.
+ * Раздел «Библиотека» сразу открывает каталог: панель библиотек стоит слева
+ * постоянно, а книги — справа. Если библиотека ещё не загружена, её выбирают
+ * строкой панели.
  */
 export async function showLibraryBookList(page: Page) {
   await page.getByTestId('nav-library').click();
-  const sources = page.getByTestId('libraries-page');
   const books = page.getByTestId('library-page');
-  // Раздел показывает список библиотек; открытие библиотеки сменяет его списком
-  // книг. Ждём, пока раздел определится, и выбираем библиотеку, если виден список.
-  await Promise.race([
-    books.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined),
-    sources.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined),
-  ]);
-  if (await sources.isVisible().catch(() => false)) {
-    // Строка списка — кнопка внутри пункта; название в панели тоже кнопка с тем
-    // же именем, поэтому выбор идёт по пункту списка.
-    await page
-      .getByTestId('library-item')
-      .filter({ hasText: 'demo-library' })
-      .getByRole('button')
-      .first()
-      .click();
-    await page.getByTestId('library-card-open').click();
-  }
   await expect(books).toBeVisible();
+  // Библиотека не загружена: каталог пуст, и её выбирают в панели слева.
+  // Иначе ждём, пока каталог появится после загрузки активной библиотеки.
+  await Promise.race([
+    page
+      .getByTestId('library-not-selected')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+    page
+      .getByTestId('library-grid')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+    page
+      .getByTestId('library-list')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+    page
+      .getByTestId('library-empty')
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined),
+  ]);
+  if (
+    await page
+      .getByTestId('library-not-selected')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await page
+      .getByTestId('library-switcher-item')
+      .filter({ hasText: 'demo-library' })
+      .getByTestId('library-open')
+      .click();
+  }
+  await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
 }
 
 /** Панель списка открытых вкладок. */
@@ -129,7 +143,12 @@ async function openAddBookPanel(page: Page) {
     }
   }
   // Панель добавления уже открыта — повторное добавление не требует кнопок.
-  if (await page.getByTestId('add-book-panel').isVisible().catch(() => false)) {
+  if (
+    await page
+      .getByTestId('add-book-panel')
+      .isVisible()
+      .catch(() => false)
+  ) {
     return;
   }
   // Добавление книги живёт в панели вкладок: панели закрыты по умолчанию.

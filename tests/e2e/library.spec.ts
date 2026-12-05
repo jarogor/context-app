@@ -66,29 +66,27 @@ test('шапка называет активную библиотеку на е�
   await expect(page.getByTestId('app-context')).toHaveText('demo-library');
 });
 
-test('возврат раздела стоит в шапке: к списку библиотек и к списку книг', async ({ page }) => {
-  // Возврат — действие над разделом, поэтому он стоит в шапке рядом с её
-  // названием: сверху всегда есть выход на уровень выше, а полосы содержимого
-  // остаются для содержимого.
+test('шапка раздела: свойства библиотеки рядом с названием и возврат с книги', async ({ page }) => {
+  // Свойства библиотеки открываются кнопкой в шапке рядом с её названием:
+  // отдельной страницы списка библиотек больше нет.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
-    const toLibraries = page.getByTestId('library-choose');
-    await expect(toLibraries).toBeVisible();
-    // У клавиши только стрелка: название — в подсказке, чтобы не занимать
-    // полосу шапки повторением названия библиотеки.
-    await expect(toLibraries).toHaveText('');
-    await expect(toLibraries).toHaveAttribute('title', 'Библиотеки');
-    await expect(toLibraries).toHaveAttribute('aria-label', 'Библиотеки');
+    const properties = page.getByTestId('library-properties');
+    await expect(properties).toBeVisible();
+    // У клавиши только значок: название — в подсказке.
+    await expect(properties).toHaveText('');
+    await expect(properties).toHaveAttribute('title', 'Свойства библиотеки');
+    await expect(properties).toHaveAttribute('aria-label', 'Свойства библиотеки');
     // Клавиша принадлежит шапке и стоит её участком.
-    expect(await page.getByTestId('app-bar').getByTestId('library-choose').count()).toBe(1);
+    expect(await page.getByTestId('app-bar').getByTestId('library-properties').count()).toBe(1);
 
-    // В полосе постраничности возврата нет: там только листание.
-    await expect(page.getByTestId('library-pagination').getByTestId('library-choose')).toHaveCount(
-      0,
-    );
+    // В полосе постраничности свойств нет: там только листание.
+    await expect(
+      page.getByTestId('library-pagination').getByTestId('library-properties'),
+    ).toHaveCount(0);
 
     // Страница книги: возврат ведёт к книгам библиотеки, название в шапке
     // называет и библиотеку, и книгу.
@@ -114,59 +112,8 @@ test('возврат раздела стоит в шапке: к списку б
   }
 });
 
-test('панель раздела стоит справа отдельной колонкой на всю высоту', async ({ page }) => {
-  // Панель выбранной библиотеки — не карточка внутри списка, а отдельная
-  // колонка справа: полоса управления остаётся слева от неё, а сама панель
-  // занимает высоту раздела от края до края.
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await page.goto('/');
-  await showLibraryBookList(page);
-  await page.getByTestId('library-choose').click();
-  await page.getByTestId('library-card').waitFor();
-  await expect(
-    page.getByTestId('libraries-grid').or(page.getByTestId('libraries-view')),
-  ).toBeVisible();
-
-  const geometry = await page.evaluate(() => {
-    const page_ = document.querySelector('[data-testid="libraries-page"]') as HTMLElement;
-    const content = document.querySelector('[data-testid="page-content"]') as HTMLElement;
-    const controls = document.querySelector('[data-testid="page-controls"]') as HTMLElement;
-    const panel = document.querySelector('[data-testid="library-card"]') as HTMLElement;
-    if (!page_ || !content || !controls || !panel) {
-      return null;
-    }
-    const pageBox = page_.getBoundingClientRect();
-    const contentBox = content.getBoundingClientRect();
-    const controlsBox = controls.getBoundingClientRect();
-    const panelBox = panel.getBoundingClientRect();
-    return {
-      panelRight: Math.round(pageBox.right - panelBox.right),
-      panelWidth: Math.round(panelBox.width),
-      pageWidth: Math.round(pageBox.width),
-      panelTop: Math.round(panelBox.top - pageBox.top),
-      contentRight: Math.round(contentBox.right),
-      panelLeft: Math.round(panelBox.left),
-      controlsRight: Math.round(controlsBox.right),
-      contentLeft: Math.round(contentBox.left),
-      controlsLeft: Math.round(controlsBox.left),
-    };
-  });
-
-  expect(geometry).not.toBeNull();
-  // Панель прижата к правому краю раздела и начинается от его верха.
-  expect(geometry!.panelRight).toBeLessThanOrEqual(1);
-  expect(geometry!.panelTop).toBeLessThanOrEqual(1);
-  // Ширина панели — около трети раздела, но не больше трети и не уже пятой.
-  expect(geometry!.panelWidth / geometry!.pageWidth).toBeGreaterThan(0.2);
-  expect(geometry!.panelWidth / geometry!.pageWidth).toBeLessThan(0.4);
-  // Полоса управления и список остались слева от панели, а не над ней.
-  expect(geometry!.controlsRight).toBeLessThanOrEqual(geometry!.panelLeft + 1);
-  expect(geometry!.contentRight).toBeLessThanOrEqual(geometry!.panelLeft + 1);
-  expect(geometry!.contentLeft).toBe(geometry!.controlsLeft);
-});
-
-test('клавиша возврата в шапке стоит вплотную к своему месту', async ({ page }) => {
-  // Клавиша занимает слот возврата целиком и во всю высоту шапки: она читается
+test('клавиша свойств в шапке стоит вплотную к своему месту', async ({ page }) => {
+  // Клавиша свойств занимает слот целиком и во всю высоту шапки: она читается
   // участком панели, а не плашкой внутри неё. Ширины взяты по режимам: на узком
   // окне в шапке есть знак приложения, и клавиша стоит за ним; на широком —
   // у самого края шапки.
@@ -176,7 +123,7 @@ test('клавиша возврата в шапке стоит вплотную 
     await showLibraryBookList(page);
 
     const result = await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="library-choose"]') as HTMLElement;
+      const el = document.querySelector('[data-testid="library-properties"]') as HTMLElement;
       const slot = document.querySelector('[data-testid="app-bar-leading"]') as HTMLElement;
       const bar = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
       const box = el.getBoundingClientRect();
@@ -190,7 +137,7 @@ test('клавиша возврата в шапке стоит вплотную 
       };
     });
 
-    expect(result.slotIndent, `окно ${width}: клавиша занимает слот возврата`).toBe(0);
+    expect(result.slotIndent, `окно ${width}: клавиша занимает слот шапки`).toBe(0);
     expect(result.height, `окно ${width}: клавиша во всю высоту шапки`).toBe(result.barHeight);
     if (width >= 1024) {
       expect(result.barIndent, `окно ${width}: клавиша у края шапки`).toBe(0);

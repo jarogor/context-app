@@ -439,9 +439,9 @@ describe('тема области чтения в оболочке', () => {
     });
 
     await waitFor(() => expect(addButton().disabled).toBe(true));
-    expect(
-      (addButton().closest('[title]') as HTMLElement).getAttribute('title'),
-    ).toBe('Превышен лимит открытых вкладок');
+    expect((addButton().closest('[title]') as HTMLElement).getAttribute('title')).toBe(
+      'Превышен лимит открытых вкладок',
+    );
   });
 });
 
@@ -569,9 +569,9 @@ describe('активность кнопки проекта', () => {
 
     // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
     await fireEvent.click(screen.getByTestId('nav-library'));
-    expect(screen.getByTestId('libraries-page')).toBeTruthy();
+    expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-library'));
-    expect(screen.getByTestId('libraries-page').closest('.hidden')).toBeNull();
+    expect(screen.getByTestId('library-page').closest('.hidden')).toBeNull();
 
     // Раздел «Заметки»: то же поведение.
     await fireEvent.click(screen.getByTestId('nav-notes'));
@@ -678,7 +678,7 @@ describe('текущий проект остаётся загруженным п
     // Уходим в «Библиотеки» и возвращаемся кнопкой проекта: раздел
     // остаётся открытым, поэтому возврат — кнопкой проекта.
     await fireEvent.click(screen.getByTestId('nav-library'));
-    expect(screen.getByTestId('libraries-page')).toBeTruthy();
+    expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-project'));
     expect(screen.getByTestId('projects-page')).toBeTruthy();
 
@@ -849,7 +849,7 @@ describe('комбинации клавиш в оболочке', () => {
     render(App, { props: appProps() });
 
     await fireEvent.keyDown(window, { key: '2', code: 'Digit2', ctrlKey: true });
-    expect(screen.getByTestId('libraries-page')).toBeTruthy();
+    expect(screen.getByTestId('library-page')).toBeTruthy();
 
     await fireEvent.keyDown(window, { key: '3', code: 'Digit3', ctrlKey: true });
     expect(screen.getByTestId('notes-library')).toBeTruthy();

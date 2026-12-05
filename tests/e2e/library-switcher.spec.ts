@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Список библиотек в каталоге книг.
+ * Панель библиотек в разделе.
  *
- * Переключение между папками — внутри книг, без ухода в раздел: список стоит
- * постоянной колонкой слева, а фильтры — панелью справа.
+ * Список библиотек — постоянная колонка слева на всю высоту раздела; книги,
+ * фильтры и постраничность стоят справа от неё.
  */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -23,7 +23,7 @@ async function openCatalog(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('library-page')).toBeVisible();
 }
 
-test('список библиотек стоит колонкой и показывает число книг', async ({ page }) => {
+test('список библиотек стоит колонкой и тянется на всю высоту раздела', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
 
@@ -31,6 +31,14 @@ test('список библиотек стоит колонкой и показ�
   await expect(rail).toBeVisible();
   await expect(rail).toHaveAttribute('data-docked', 'true');
   await expect(rail.getByTestId('library-switcher-item').first()).toContainText('3 книги');
+
+  // Панель занимает высоту раздела от верхней полосы до нижнего края.
+  const railBox = await rail.boundingBox();
+  const pageBox = await page.getByTestId('library-page').boundingBox();
+  expect(railBox).not.toBeNull();
+  expect(pageBox).not.toBeNull();
+  expect(railBox!.y).toBeLessThanOrEqual(pageBox!.y + 1);
+  expect(railBox!.y + railBox!.height).toBeGreaterThanOrEqual(pageBox!.y + pageBox!.height - 1);
 });
 
 test('список стоит слева от книг, а не поверх них', async ({ page }) => {
@@ -45,22 +53,21 @@ test('список стоит слева от книг, а не поверх н�
   expect(rail!.x + rail!.width).toBeLessThanOrEqual(grid!.x + 1);
 });
 
-test('фильтры открываются справа и не закрывают список библиотек', async ({ page }) => {
+test('фильтры и постраничность стоят справа от панели, а не под ней', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
 
-  await page.getByTestId('library-filters-open').click();
+  const rail = await page.getByTestId('library-switcher').boundingBox();
+  const controls = await page.getByTestId('library-controls').boundingBox();
+  expect(rail).not.toBeNull();
+  expect(controls).not.toBeNull();
+  expect(controls!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width - 1);
 
+  await page.getByTestId('library-filters-open').click();
   const filters = page.getByTestId('library-filters');
   await expect(filters).toBeVisible();
-  await expect(page.getByTestId('library-switcher')).toBeVisible();
-
-  const grid = await page.getByTestId('library-grid').boundingBox();
   const panel = await filters.boundingBox();
-  expect(grid).not.toBeNull();
-  expect(panel).not.toBeNull();
-  // Панель справа от каталога, а книги остаются на месте.
-  expect(panel!.x).toBeGreaterThanOrEqual(grid!.x + grid!.width - 1);
+  expect(panel!.x).toBeGreaterThanOrEqual(controls!.x);
 });
 
 test('поиск в списке библиотек сужает список библиотек', async ({ page }) => {
@@ -72,9 +79,10 @@ test('поиск в списке библиотек сужает список б
   await expect(page.getByTestId('library-switcher-item')).toHaveCount(0);
 });
 
-test('обложка книги подписана форматом файла', async ({ page }) => {
+test('карточка книги не подписана одним форматом', async ({ page }) => {
   await openCatalog(page);
 
-  const format = page.getByTestId('library-book-format').first();
-  await expect(format).toHaveText(/EPUB|FB2|PDF|DJVU/);
+  // У книги бывает несколько форматов, поэтому метки одного формата на
+  // обложке нет: она была бы ложной.
+  await expect(page.getByTestId('library-book-format')).toHaveCount(0);
 });

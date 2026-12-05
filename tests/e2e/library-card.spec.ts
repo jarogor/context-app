@@ -24,52 +24,87 @@ test.beforeEach(async ({ page }) => {
   }, DECORATED_LIBRARY);
 });
 
-/** Открытие страницы библиотек с выбранной записью. */
+/** Открытие свойств библиотеки в панели слева. */
 async function showLibraryCard(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
   await page.getByTestId('nav-library').click();
-  await page.getByTestId('library-item').first().getByRole('button').first().click();
-  await expect(page.getByTestId('library-card-open')).toBeVisible();
+  await page
+    .getByTestId('library-switcher-item')
+    .first()
+    .getByTestId('library-properties-open')
+    .click();
+  await expect(page.getByTestId('library-card')).toBeVisible();
 }
 
-test('шапка карточки ловит нажатие в любое место, а не только по тексту', async ({ page }) => {
+test('свойства библиотеки открываются в панели поверх списка, а не отдельной страницей', async ({
+  page,
+}) => {
   await showLibraryCard(page);
 
-  const head = await page.getByTestId('library-card-open').boundingBox();
-  expect(head).not.toBeNull();
-  // Угол шапки далеко от названия и описания: целиться в текст не нужно.
-  await page.mouse.click(head!.x + head!.width - 30, head!.y + head!.height - 16);
+  // Свойства стоят внутри той же панели: список заменён, каталог справа остаётся.
+  const rail = page.getByTestId('library-switcher');
+  await expect(rail.getByTestId('library-card')).toBeVisible();
+  await expect(rail.getByTestId('library-switcher-list')).toHaveCount(0);
+  await expect(page.getByTestId('library-page')).toBeVisible();
 
-  await expect(page.getByTestId('libraries-page')).toBeHidden();
-  await expect(page.locator('main')).toBeVisible();
+  // Название и описание видны в свойствах.
+  await expect(rail.getByTestId('library-card')).toContainText('Домашняя');
+  await expect(rail.getByTestId('library-card-description')).toContainText('вечером');
+
+  // Возврат к списку — кнопкой вверху панели.
+  await rail.getByTestId('library-details-back').click();
+  await expect(rail.getByTestId('library-switcher-list')).toBeVisible();
+  await expect(rail.getByTestId('library-card')).toHaveCount(0);
 });
 
-test('меню карточки стоит в верхнем правом углу шапки', async ({ page }) => {
+test('кнопка свойств в шапке открывает свойства активной библиотеки', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
+      },
+    };
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await page.getByTestId('nav-library').click();
+  await expect(page.getByTestId('library-page')).toBeVisible();
+
+  // Кнопка стоит в шапке рядом с названием библиотеки, на месте прежнего
+  // возврата к списку библиотек.
+  const button = page.getByTestId('app-bar').getByTestId('library-properties');
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute('title', 'Свойства библиотеки');
+  await button.click();
+
+  await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
+});
+
+test('меню свойств стоит в верхнем правом углу шапки панели', async ({ page }) => {
   await showLibraryCard(page);
 
   const gaps = await page.evaluate(() => {
-    const head = document.querySelector('[data-testid="library-card-open"]')?.parentElement;
+    const card = document.querySelector('[data-testid="library-card"]');
     const menu = document.querySelector(
       '[data-testid="library-card"] button[aria-label="Действия с библиотекой"]',
     );
-    if (!head || !menu) {
+    if (!card || !menu) {
       return null;
     }
-    const headBox = head.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
     const menuBox = menu.getBoundingClientRect();
     return {
-      top: Math.round(menuBox.top - headBox.top),
-      right: Math.round(headBox.right - menuBox.right),
-      height: Math.round(headBox.height),
+      top: Math.round(menuBox.top - cardBox.top),
+      right: Math.round(cardBox.right - menuBox.right),
+      height: Math.round(cardBox.height),
     };
   });
 
   expect(gaps).not.toBeNull();
-  // Меню — у верхнего правого края, а не по центру текста: отступы сверху и
-  // справа равны, и меню не сдвигается к описанию, каким бы длинным оно ни было.
+  // Меню — у верхнего правого края, а не по центру текста.
   expect(Math.abs(gaps!.top - gaps!.right)).toBeLessThanOrEqual(2);
   expect(gaps!.top).toBeLessThanOrEqual(20);
-  // Шапка — удобная цель нажатия даже с одним названием.
-  expect(gaps!.height).toBeGreaterThanOrEqual(60);
+  // Шапка держит общую высоту панелей, даже с одним названием.
+  expect(gaps!.height).toBeGreaterThanOrEqual(56);
 });

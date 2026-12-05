@@ -52,6 +52,7 @@ describe('Icon', () => {
       'duplicate',
       'more',
       'monitor',
+      'info',
     ] as const;
 
     for (const name of names) {

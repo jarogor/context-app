@@ -158,10 +158,8 @@ test('кнопка проекта открывает список из разд�
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
-  // Выбор библиотеки загружает её, книги открываются из панели.
-  await page.getByTestId('library-item').first().getByRole('button').first().click();
-  await page.getByTestId('library-card-open').click();
-  await expect(page.locator('main')).toBeVisible();
+  // Раздел сразу показывает каталог: панель библиотек стоит слева.
+  await expect(page.getByTestId('library-page')).toBeVisible();
 
   await page.getByLabel('Проекты', { exact: true }).click();
   await expect(page.getByTestId('projects-page')).toBeVisible();
@@ -188,28 +186,36 @@ test('кнопка проекта активна только в списке и
   await expect(project).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('страница библиотек показывает историю с временем', async ({ page }) => {
+test('панель библиотек показывает историю с временем', async ({ page }) => {
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
 
-  // Навигационный текст в шапке показывает текущий раздел.
+  // Навигационный текст в шапке называет раздел, пока библиотека не выбрана.
   await expect(page.getByTestId('app-context')).toContainText('Библиотеки');
-  const entry = page.getByTestId('library-item').filter({ hasText: 'demo-library' }).first();
+  const entry = page
+    .getByTestId('library-switcher-item')
+    .filter({ hasText: 'demo-library' })
+    .first();
   await expect(entry).toBeVisible();
-  await expect(page.getByText('context', { exact: true }).first()).toBeVisible();
-  await expect(entry).toContainText('2023');
+  await expect(entry).toContainText('3 книги');
 });
 
-test('после открытия библиотеки страница выбора закрывается', async ({ page }) => {
+test('без активной библиотеки каталог пуст, а панель предлагает выбор', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: { active_library: () => null },
+    };
+  });
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
-  await page.getByTestId('library-item').first().getByRole('button').first().click();
-  await page.getByTestId('library-card-open').click();
 
-  await expect(page.getByTestId('libraries-page')).toBeHidden();
-  await expect(page.locator('main')).toBeVisible();
+  // Отдельной страницы списка нет: открывается каталог, а библиотеку выбирают
+  // или добавляют в панели слева.
+  await expect(page.getByTestId('library-page')).toBeVisible();
+  await expect(page.getByTestId('library-not-selected')).toBeVisible();
+  await expect(page.getByTestId('library-switcher-item').first()).toBeVisible();
 });
 
 test('список книг открывается через раздел «Библиотеки»', async ({ page }) => {
@@ -245,9 +251,9 @@ test('раздел остаётся открытым при повторном �
 
   // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
   await libraries.click();
-  await expect(page.getByTestId('libraries-page')).toBeVisible();
+  await expect(page.getByTestId('library-page')).toBeVisible();
   await libraries.click();
-  await expect(page.getByTestId('libraries-page')).toBeVisible();
+  await expect(page.getByTestId('library-page')).toBeVisible();
 
   // Раздел «Заметки»: то же поведение.
   await notes.click();
@@ -260,14 +266,23 @@ test('раздел остаётся открытым при повторном �
   await expect(page.getByTestId('projects-page')).toBeVisible();
 });
 
-test('список библиотек адаптивен к ширине окна', async ({ page }) => {
-  // Узкое окно: страница не даёт горизонтальной прокрутки и показывает поиск.
+test('панель библиотек на узком окне накладная, на широком — колонка слева', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
+      },
+    };
+  });
+  // Узкое окно: панель открывается кнопкой и не даёт горизонтальной прокрутки.
   await page.setViewportSize({ width: 600, height: 700 });
   await page.goto('/');
   await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('libraries-page')).toBeVisible();
+  await expect(page.getByTestId('library-page')).toBeVisible();
+  await page.getByTestId('library-switcher-open').click();
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
   await expect(
-    page.getByTestId('libraries-page').getByPlaceholder('Поиск библиотеки'),
+    page.getByTestId('library-switcher').getByPlaceholder('Поиск библиотеки'),
   ).toBeVisible();
 
   const noHorizontalScroll = await page.evaluate(
@@ -275,16 +290,16 @@ test('список библиотек адаптивен к ширине окн�
   );
   expect(noHorizontalScroll).toBe(true);
 
-  // Широкое окно: список остаётся вертикальным, действие выстроено в полосе
-  // управления над списком, а не колонкой сбоку.
+  // Широкое окно: панель стоит колонкой слева от книг, а не над списком.
   await page.setViewportSize({ width: 1400, height: 800 });
-  const libraries = page.getByTestId('libraries-page');
-  const list = libraries.locator('ul', { has: page.getByTestId('library-item') });
-  const listBox = await list.boundingBox();
-  const controlsBox = await libraries.getByTestId('page-controls').boundingBox();
-  expect(listBox).not.toBeNull();
-  expect(controlsBox).not.toBeNull();
-  expect(controlsBox!.y).toBeLessThan(listBox!.y);
+  const rail = await page.getByTestId('library-switcher').boundingBox();
+  const grid = await page.getByTestId('library-grid').boundingBox();
+  const controls = await page.getByTestId('library-controls').boundingBox();
+  expect(rail).not.toBeNull();
+  expect(grid).not.toBeNull();
+  expect(controls).not.toBeNull();
+  expect(rail!.x + rail!.width).toBeLessThanOrEqual(grid!.x + 1);
+  expect(controls!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width - 1);
 });
 
 test('реестр заметок и библиотеки используют общую полосу управления', async ({ page }) => {
@@ -292,7 +307,7 @@ test('реестр заметок и библиотеки используют �
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('libraries-page').getByTestId('page-controls')).toBeVisible();
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
 
   await page.getByTestId('nav-notes').click();
   await expect(page.getByTestId('notes-library').getByTestId('page-controls')).toBeVisible();

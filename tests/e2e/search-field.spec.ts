@@ -32,13 +32,9 @@ test('счётчик поиска стоит внутри поля в каждо
   await page.getByTestId('projects-page').waitFor();
   await expectInsideField('projects-counter', 'input[placeholder="Поиск проекта"]');
 
-  // Библиотеки.
+  // Библиотеки: поиск стоит в панели списка библиотек.
   await page.getByTestId('nav-library').click();
-  await page
-    .getByTestId('library-choose')
-    .click()
-    .catch(() => undefined);
-  await page.getByTestId('libraries-page').waitFor();
+  await page.getByTestId('library-switcher').waitFor();
   await expectInsideField('libraries-filter-counter', 'input[placeholder="Поиск библиотеки"]');
 
   // Книги.

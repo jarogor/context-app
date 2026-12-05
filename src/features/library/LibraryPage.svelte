@@ -3,7 +3,6 @@
   import {
     BookCover,
     Button,
-    FormatBadge,
     Checkbox,
     FilterList,
     EmptyState,
@@ -17,7 +16,7 @@
     Skeleton,
   } from '@context/ui';
   import BookPage from './BookPage.svelte';
-  import LibrarySwitcher from './LibrarySwitcher.svelte';
+  import LibraryRail from './LibraryRail.svelte';
   import {
     loadLibraryHistory,
     type LibraryHistoryEntry,
@@ -39,6 +38,7 @@
   } from './book-properties';
   import { currentLocale, t } from '@context/i18n';
   import { invokeCommand, listenEvent, openDialog } from '../../shared/app-bridge';
+  import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import {
     activeFilterCount,
     bookFacets,
@@ -216,17 +216,36 @@
     await loadCollections();
   }
 
-  /** Список библиотек: открыт ли он и что в нём. */
-  let switcherOpen = $state(false);
+  /** Панель библиотек: открыта ли она на узком окне. */
+  let railOpen = $state(false);
 
-  /** Записи истории открытых библиотек для списка. */
-  let switcherEntries: LibraryHistoryEntry[] = $state([]);
+  /** Узкая компоновка: панель библиотек накладная. */
+  let narrowWindow = $state(false);
 
-  /** Загружается ли история для списка. */
-  let switcherLoading = $state(false);
+  /** Записи истории открытых библиотек для панели. */
+  let railEntries: LibraryHistoryEntry[] = $state([]);
+
+  /** Загружается ли история для панели. */
+  let railLoading = $state(false);
+
+  /** Путь библиотеки, свойства которой открыты в панели; `null` — список. */
+  let detailsPath: string | null = $state(null);
+
+  /** Показывать ли панель: на широком окне всегда, на узком — по кнопке. */
+  const showRail = $derived(railOpen || !narrowWindow);
+
+  /** Путь библиотеки, которую сейчас открывает панель (`null` — нет такой). */
+  let railOpening = $state<string | null>(null);
 
   /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
+
+  /** Идёт ли загрузка каталога, начатая выбором библиотеки в панели.
+   *
+   * Колонка каталога показывает прогресс на месте книг: пустой каталог без
+   * пояснения читался бы как «книг нет», хотя библиотека ещё индексируется.
+   */
+  const railOpeningCatalog = $derived(railOpening !== null && !librarySelected);
 
   /** Книги библиотеки с обложками. */
   let books: BookWithCover[] = $state([]);
@@ -555,7 +574,11 @@
     }, SEARCH_DEBOUNCE_MS);
   }
 
-  /** Загрузка каталога активной библиотеки. */
+  /** Загрузка каталога активной библиотеки.
+   *
+   * Без активной библиотеки каталог пуст, но панель библиотек остаётся: из неё
+   * выбирают или добавляют библиотеку.
+   */
   async function load() {
     if (!librarySelected) {
       loading = false;
@@ -659,54 +682,68 @@
     await load();
   }
 
-  /** Загрузка истории библиотек для списка. */
+  /** Загрузка истории библиотек для панели. */
   async function loadRail() {
-    switcherLoading = true;
+    railLoading = true;
     try {
-      switcherEntries = await loadLibraryHistory();
+      railEntries = await loadLibraryHistory();
     } catch {
-      // История недоступна — список показывает пустоту, а не ошибку
-      // страницы: каталог уже открыт и продолжает работать.
-      switcherEntries = [];
+      // История недоступна — панель показывает пустоту, а не ошибку
+      // страницы: каталог продолжает работать.
+      railEntries = [];
     } finally {
-      switcherLoading = false;
+      railLoading = false;
     }
   }
 
-  /** Показ и скрытие списка библиотек.
+  /** Показ и скрытие панели библиотек на узком окне.
    *
-   * Открытие списка перечитывает историю: библиотеку могли добавить или убрать
-   * в разделе, пока каталог был открыт.
+   * Открытие перечитывает историю: библиотеку могли добавить или убрать,
+   * пока каталог был открыт.
    */
   function toggleRail() {
-    switcherOpen = !switcherOpen;
-    if (switcherOpen) {
-      // Список библиотек и фильтры стоят на одном месте слева: два списка рядом отнимали
+    railOpen = !railOpen;
+    if (railOpen) {
+      // Панель библиотек и фильтры стоят слева: два списка рядом отнимали
       // бы у книг половину ширины.
       filtersOpen = false;
       void loadRail();
     }
   }
 
-  /** Открытие библиотеки из списка: тот же путь, что у раздела библиотек. */
+  /** Открытие библиотеки из панели: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
     if (path === libraryRootUsed) {
-      switcherOpen = false;
+      railOpen = false;
       return;
     }
+    railOpening = path;
+    // Свойства прежней библиотеки закрываются: панель показывает список.
+    detailsPath = null;
     try {
-      await invokeCommand('select_source_library', {
+      const response = (await invokeCommand('select_source_library', {
         path,
         storageRoot: appConfig.state_dir,
-      });
-      switcherOpen = false;
+      })) as { provider?: string; provider_name?: string } | null;
+      railOpen = false;
+      // Открытие библиотеки приходит событием; если событие уже прошло, корень
+      // и каталог обновляются здесь же по ответу ядра.
+      if (libraryRootUsed !== path) {
+        await onCatalogChanged({
+          path,
+          provider: String(response?.provider ?? ''),
+          provider_name: String(response?.provider_name ?? ''),
+        });
+      }
       await loadRail();
     } catch (cause) {
       error = String(cause);
+    } finally {
+      railOpening = null;
     }
   }
 
-  /** Выбор новой папки из списка: добавление библиотеки без ухода в раздел. */
+  /** Выбор новой папки из панели: добавление библиотеки без ухода в раздел. */
   async function openRailAdd() {
     try {
       const selected = await openDialog({ directory: true, multiple: false });
@@ -738,6 +775,18 @@
   /** Сброс открытой книги при уходе из раздела библиотеки. */
   export function resetBook() {
     openedBook = null;
+  }
+
+  /** Показ свойств активной библиотеки в панели списка. */
+  export function showDetails() {
+    const path = libraryRootUsed || libraryRoot;
+    if (!path) {
+      return;
+    }
+    openedBook = null;
+    detailsPath = path;
+    // На узком окне панель накладная: свойства показываются сразу.
+    railOpen = true;
   }
 
   /** Сообщение наружу об открытой книге: шапка называется ею. */
@@ -820,6 +869,17 @@
   }
 
   onMount(() => {
+    // Узкое окно: панель библиотек накладная и открывается кнопкой.
+    const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
+    narrowWindow = narrowQuery.matches;
+    railOpen = !narrowQuery.matches;
+    const onNarrowChange = (event: MediaQueryListEvent) => {
+      narrowWindow = event.matches;
+      if (event.matches) {
+        railOpen = false;
+      }
+    };
+    narrowQuery.addEventListener('change', onNarrowChange);
     try {
       const stored = localStorage.getItem('library-view-mode');
       if (stored === 'grid' || stored === 'list') {
@@ -833,22 +893,30 @@
       unlisten = await listenEvent('source-catalog-changed', (value) => {
         void onCatalogChanged(value);
       });
+      // Корень берётся при монтировании: библиотека могла быть открыта в
+      // панели, и без корня каталог не собрал бы пути книг.
       try {
         libraryRoot = await activeLibraryPath();
       } catch {
         libraryRoot = '';
       }
-      if (librarySelected) {
+      // Библиотека уже загружена — панель показывает её активной; каталог
+      // читается, только если она есть.
+      if (libraryRoot) {
+        librarySelected = true;
+        libraryRootUsed = libraryRoot;
+        railOpening = null;
         void ensureFormats();
         await load();
       }
     })();
-    // Постоянный список библиотек слева нужен сразу, а не только после
-    // нажатия кнопки: без него каталог не даёт сменить папку.
+    // Панель библиотек нужна сразу: без неё каталог без активной библиотеки
+    // не даёт ни выбрать, ни добавить её.
     void loadRail();
     void refreshProperties();
     return () => {
       clearTimeout(searchTimer);
+      narrowQuery.removeEventListener('change', onNarrowChange);
       unlisten?.();
     };
   });
@@ -899,7 +967,30 @@
     onRemoveFromCollection={(id) => void removeOpenBookFromCollection(id)}
   />
 {:else}
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">
+  <!--
+    Панель библиотек стоит колонкой на всю высоту раздела: верхняя полоса с
+    названием библиотеки принадлежит оболочке и остаётся над обеими колонками,
+    а содержимое каталога — полоса управления, список и постраничность —
+    занимает место справа от панели.
+  -->
+  <div class="relative flex min-h-0 min-w-0 flex-1">
+    {#if showRail}
+      <LibraryRail
+        bind:detailsPath
+        entries={railEntries}
+        activePath={libraryRootUsed || libraryRoot || null}
+        openingPath={railOpening}
+        loading={railLoading}
+        overlay={narrowWindow}
+        onClose={narrowWindow ? () => (railOpen = false) : undefined}
+        onOpen={(path) => void openFromRail(path)}
+        onAdd={() => void openRailAdd()}
+        onChanged={() => void loadRail()}
+        onReleased={() => void onCatalogChanged(null)}
+      />
+    {/if}
+
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">
     {#if librarySelected}
       <!--
         Полоса управления каталогом.
@@ -969,19 +1060,21 @@
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
           <!--
-            Список библиотек: сменить папку, не уходя из каталога. На широком
-            окне она стоит рядом с книгами, на узком — накладная.
+            Список библиотек на узком окне — накладная панель: на широком она
+            стоит постоянной колонкой слева, и кнопки у неё нет.
           -->
-          <Button
-            variant={switcherOpen ? 'primary' : 'secondary'}
-            title={t('app.library.switcher.title')}
-            ariaLabel={t('app.library.switcher.title')}
-            ariaPressed={switcherOpen}
-            testId="library-switcher-open"
-            onclick={toggleRail}
-          >
-            <Icon name="library" />
-          </Button>
+          {#if !showRail || narrowWindow}
+            <Button
+              variant={railOpen ? 'primary' : 'secondary'}
+              title={t('app.library.switcher.title')}
+              ariaLabel={t('app.library.switcher.title')}
+              ariaPressed={railOpen}
+              testId="library-switcher-open"
+              onclick={toggleRail}
+            >
+              <Icon name="library" />
+            </Button>
+          {/if}
           <Button
             variant={filtersOpen ? 'primary' : 'secondary'}
             testId="library-filters-open"
@@ -991,7 +1084,7 @@
             onclick={() => {
               filtersOpen = !filtersOpen;
               if (filtersOpen) {
-                switcherOpen = false;
+                railOpen = false;
               }
             }}
           >
@@ -1060,38 +1153,29 @@
 
 
     <div class="relative flex min-h-0 min-w-0 flex-1">
-      <!--
-        Слева от книг — постоянный список библиотек: каталог без него не даёт
-        сменить папку, не уходя в раздел. На узком окне он накладной и
-        открывается кнопкой в полосе управления.
-      -->
-      {#if switcherEntries.length > 0}
-        <LibrarySwitcher
-          docked
-          entries={switcherEntries}
-          activePath={libraryRootUsed || libraryRoot || null}
-          openingPath={null}
-          loading={switcherLoading}
-          onOpen={(path) => void openFromRail(path)}
-          onAdd={() => void openRailAdd()}
-        />
-      {/if}
-      {#if switcherOpen}
-        <div class="large-tablet:hidden">
-          <LibrarySwitcher
-            entries={switcherEntries}
-            activePath={libraryRootUsed || libraryRoot || null}
-            openingPath={null}
-            loading={switcherLoading}
-            onOpen={(path) => void openFromRail(path)}
-            onAdd={() => void openRailAdd()}
-          />
-        </div>
-      {/if}
-
       <ScrollArea testId="library-page" class="px-4 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
-        {#if !librarySelected}
+        {#if !librarySelected && narrowWindow}
+          <!--
+            Без библиотеки полосы управления нет, а на узком окне панель
+            скрыта: кнопка в пустом состоянии открывает список библиотек.
+          -->
+          <div class="flex pb-3">
+            <Button
+              variant="secondary"
+              title={t('app.library.switcher.title')}
+              ariaLabel={t('app.library.switcher.title')}
+              testId="library-switcher-open"
+              onclick={toggleRail}
+            >
+              <Icon name="library" />
+              {t('app.library.switcher.title')}
+            </Button>
+          </div>
+        {/if}
+        {#if railOpeningCatalog}
+          <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" testId="library-loading" />
+        {:else if !librarySelected}
           <EmptyState
             icon="library"
             title={t('app.library.empty.noLibrary.title')}
@@ -1141,21 +1225,14 @@
                   onclick={() => openBook(book)}
                 >
                   <!--
-                    Обложка с меткой формата: в сетке формат иначе не виден, а
-                    он определяет, откроется ли книга чтением.
+                    Обложка без метки формата: у книги бывает несколько
+                    форматов, и подпись одним из них была бы ложной.
                   -->
                   <span class="relative block overflow-hidden rounded-[var(--radius)]">
                     <BookCover
                       src={book.coverUri ?? null}
                       imgClass="transition-transform duration-200 group-hover:scale-[1.02]"
                     />
-                    <span class="absolute bottom-1.5 left-1.5">
-                      <FormatBadge
-                        label={bookFormat(book).toUpperCase()}
-                        testId="library-book-format"
-                        class="bg-[color-mix(in_oklab,var(--foreground)_72%,transparent)] text-[var(--card)]"
-                      />
-                    </span>
                   </span>
                   <div class="min-w-0">
                     <h2 class="line-clamp-2 role-subtitle" title={book.title}>{book.title}</h2>
@@ -1416,5 +1493,6 @@
         </nav>
       {/if}
     {/if}
+    </div>
   </div>
 {/if}

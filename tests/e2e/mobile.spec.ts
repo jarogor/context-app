@@ -103,7 +103,7 @@ test('на телефоне разделы открываются из нижн�
 
   await nav.getByTestId('nav-library').click();
   await expect(nav.getByTestId('nav-library')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('libraries-page')).toBeVisible();
+  await expect(page.getByTestId('library-page')).toBeVisible();
 
   await nav.getByTestId('nav-notes').click();
   await expect(nav.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');

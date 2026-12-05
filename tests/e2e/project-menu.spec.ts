@@ -48,10 +48,9 @@ test('меню проекта как меню библиотеки', async ({ pa
   const projectMenu = await measure('Действия с проектом');
 
   await page.getByTestId('nav-library').click();
-  // Раздел открывает книги активной библиотеки: к списку библиотек ведёт
-  // кнопка «Библиотеки» в полосе управления.
-  await page.getByTestId('library-choose').click();
-  await expect(page.getByTestId('library-item').first()).toBeVisible();
+  // Меню действий живёт на шапке свойств библиотеки в панели слева.
+  await page.getByTestId('library-properties').click();
+  await expect(page.getByTestId('library-card')).toBeVisible();
   const libraryMenu = await measure('Действия с библиотекой');
   console.log('БИБЛИОТЕКА:', JSON.stringify(libraryMenu));
 
