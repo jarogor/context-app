@@ -834,18 +834,7 @@
           выход из него.
         -->
         {#if !focusMode}
-        {#if addBookOpen}
-          <AddBookPanel
-            open={addBookOpen}
-            openPaths={openTabNumbers}
-            tabCount={project.tabs.length}
-            {openTabsLimit}
-            onAdd={(book) => onAddFromPanel?.(book)}
-            onOpenLibrary={() => onOpenLibrary?.()}
-            {onAddFile}
-            onClose={() => onCloseAddBook?.()}
-          />
-        {:else if booksOpen}
+        {#if booksOpen}
           <OpenBooksPanel
             tabs={project.tabs}
             activeTabId={project.activeTabId}
@@ -866,6 +855,24 @@
           class="relative flex min-h-0 min-w-0 flex-1 flex-col"
           data-testid="project-reading"
         >
+        {#if addBookOpen}
+          <!--
+            Быстрое добавление — поверх книги: каталог за панелью не сдвигается
+            и не сужается, а книга остаётся на своём месте.
+          -->
+          <div class="absolute inset-y-0 left-0 z-[var(--layer-panel)] w-[min(100%,var(--notes-panel-width))]">
+            <AddBookPanel
+              open={addBookOpen}
+              openPaths={openTabNumbers}
+              tabCount={project.tabs.length}
+              {openTabsLimit}
+              onAdd={(book) => onAddFromPanel?.(book)}
+              onOpenLibrary={() => onOpenLibrary?.()}
+              {onAddFile}
+              onClose={() => onCloseAddBook?.()}
+            />
+          </div>
+        {/if}
         <!--
           Инструмент заметок «висит» в правом верхнем углу области чтения с
           одинаковым отступом от обоих краёв. У страничной книги это меню выбора

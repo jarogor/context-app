@@ -175,6 +175,7 @@
   title={t('app.project.area.addBook')}
   testId="add-book-panel"
   side="left"
+  overlay
   showSearch={false}
   class="w-[var(--notes-panel-width)]"
   onClose={close}

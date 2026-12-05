@@ -164,9 +164,16 @@ export async function addBookToProject(page: Page, title: string | RegExp) {
   const item = panel.getByTestId('add-book-item').filter({ hasText: title });
   await item.first().getByTestId('add-book-add').click();
   await expect(page.getByTestId('project-area')).toBeVisible();
-  // Панель добавления уступает место списку вкладок: тесты работают с составом
-  // проекта, и открытый список — их исходное состояние. Кнопка панелей
-  // переключает левый слот, крестик на десктопе скрыт.
-  await page.getByTestId('project-books-toggle').click();
+  // Панель добавления лежит поверх книги и закрывается клавишей: тесты
+  // работают с составом проекта, и открытый список вкладок — их исходное
+  // состояние.
+  await page.keyboard.press('Escape');
+  if (
+    !(await booksPanel(page)
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-books-toggle').click();
+  }
   await expect(booksPanel(page)).toBeVisible();
 }

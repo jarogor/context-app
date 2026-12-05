@@ -43,6 +43,13 @@
     children?: Snippet;
     /** Закрытие панели; задаётся там, где панель перекрывает содержимое. */
     onClose?: () => void;
+    /**
+     * Панель лежит поверх содержимого и на широком окне.
+     *
+     * Так устроено быстрое добавление книги в проекте: каталог не сужается и
+     * не сдвигается, а панель со своим поиском появляется над книгой.
+     */
+    overlay?: boolean;
     /** Метка для тестов. */
     testId?: string;
     /** Сторона панели относительно содержимого: справа (по умолчанию) или слева. */
@@ -83,6 +90,7 @@
     testId,
     side = 'right',
     responsive = true,
+    overlay = false,
     flush = false,
     class: className = '',
     headerStyle = '',
@@ -106,9 +114,11 @@
    * от ширины. Тесноту на десктопе не даёт создать минимальный размер окна.
    */
   const positionClass = $derived(
-    responsive
-      ? 'max-large-tablet:absolute max-large-tablet:inset-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-auto'
-      : '',
+    overlay
+      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] shadow-overlay'
+      : responsive
+        ? 'max-large-tablet:absolute max-large-tablet:inset-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-auto'
+        : '',
   );
 
 
@@ -151,7 +161,7 @@
       data-testid="side-panel-header"
     >
       {#if onClose && showClose}
-        <span class="flex shrink-0 pl-3 large-tablet:hidden">
+        <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
             class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
@@ -175,7 +185,7 @@
       data-testid="side-panel-header"
     >
       {#if onClose && showClose}
-        <span class="flex large-tablet:hidden">
+        <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
             class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
