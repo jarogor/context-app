@@ -415,48 +415,46 @@
   </div>
 {/snippet}
 
-<div class="@container flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-3 tablet:gap-5 tablet:pt-4" data-testid="book-page">
+<div
+  class="@container relative flex min-h-0 min-w-0 flex-1 flex-col pt-3 tablet:pt-4"
+  data-testid="book-page"
+>
   <!--
-    Шапка страницы книги: возврат к списку стоит в верхней панели приложения,
-    здесь остаются сброс правок и переключатель режима правки. Правка идёт по
-    месту и по одному полю, поэтому здесь только режим, а не форма: страница
-    остаётся той же, меняются лишь значения.
+    Правка сведений — кнопка в правом верхнем углу страницы, без отдельной
+    полосы: она относится к сведениям книги, а не к шапке, и не занимает
+    строку над содержимым. Сброс и отмена появляются рядом, пока идёт правка.
   -->
-  <header
-    class="flex flex-none flex-wrap items-center gap-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
-  >
-    <div class="ml-auto flex flex-wrap items-center gap-2">
-      {#if editing && hasOverrides}
-        <Button variant="ghost" size="sm" testId="book-edit-reset" onclick={resetToFile}>
-          <Icon name="refresh" />
-          {t('app.library.book.reset')}
-        </Button>
-      {/if}
-      {#if editing}
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t('app.action.undo')}
-          ariaLabel={t('app.action.undo')}
-          testId="book-edit-cancel"
-          onclick={cancelEditing}
-        >
-          <Icon name="close" />
-        </Button>
-      {/if}
-      <Button
-        variant={editing ? 'primary' : 'secondary'}
-        size="icon"
-        ariaPressed={editing}
-        title={editing ? t('app.library.book.editDone') : t('app.library.book.edit')}
-        ariaLabel={editing ? t('app.library.book.editDone') : t('app.library.book.edit')}
-        testId="book-edit-toggle"
-        onclick={() => (editing ? cancelEditing() : (editing = true))}
-      >
-        <Icon name={editing ? 'check' : 'pencil'} />
+  <div class="absolute top-3 right-4 z-[1] flex flex-wrap items-center justify-end gap-2 tablet:right-6">
+    {#if editing && hasOverrides}
+      <Button variant="ghost" size="sm" testId="book-edit-reset" onclick={resetToFile}>
+        <Icon name="refresh" />
+        {t('app.library.book.reset')}
       </Button>
-    </div>
-  </header>
+    {/if}
+    {#if editing}
+      <Button
+        variant="ghost"
+        size="icon"
+        title={t('app.action.undo')}
+        ariaLabel={t('app.action.undo')}
+        testId="book-edit-cancel"
+        onclick={cancelEditing}
+      >
+        <Icon name="close" />
+      </Button>
+    {/if}
+    <Button
+      variant={editing ? 'primary' : 'secondary'}
+      size="icon"
+      ariaPressed={editing}
+      title={editing ? t('app.library.book.editDone') : t('app.library.book.edit')}
+      ariaLabel={editing ? t('app.library.book.editDone') : t('app.library.book.edit')}
+      testId="book-edit-toggle"
+      onclick={() => (editing ? cancelEditing() : (editing = true))}
+    >
+      <Icon name={editing ? 'check' : 'pencil'} />
+    </Button>
+  </div>
 
   <div class="min-h-0 flex-1 overflow-y-auto">
     <!--
