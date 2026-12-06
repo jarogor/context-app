@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { addBookToProject } from './project-area';
+import { addBookToProject, enableOpenLastProject } from './project-area';
 import { viewerBundle } from './plugin-viewer';
 
 /** Ответ активной библиотеки для сценариев сохранения проекта. */
@@ -38,6 +38,7 @@ test('состав и активная вкладка восстанавлива
     };
   }, ACTIVE_LIBRARY);
 
+  await enableOpenLastProject(page);
   await page.goto('/');
   await addBookToProject(page, /Демо-книга/);
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
@@ -88,6 +89,7 @@ test('прежнее одиночное состояние переноситс�
     };
   }, ACTIVE_LIBRARY);
 
+  await enableOpenLastProject(page);
   await page.goto('/');
 
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
@@ -160,6 +162,7 @@ test('недоступную книгу можно переуказать на �
     };
   }, bundle);
 
+  await enableOpenLastProject(page);
   await page.goto('/');
 
   // Книга не читается — вкладка предлагает указать файл, не падает.
@@ -206,6 +209,7 @@ test('проект читает книгу без открытой библио�
     };
   });
 
+  await enableOpenLastProject(page);
   await page.goto('/');
 
   // Никакого состояния «библиотека не открыта»: книга просто читается.

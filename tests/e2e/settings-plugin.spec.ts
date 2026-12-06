@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { bottomReachable } from './scroll';
+import { openCurrentProject } from './project-area';
 
 test('в узком окне раздел настроек прокручивается до нижнего края', async ({ page }) => {
   // Малая высота окна: содержимое настроек выше области, нижний край должен
@@ -104,7 +105,7 @@ test('секция рисуется группой с заголовком и о
   expect(Number.parseFloat(padding)).toBeGreaterThan(0);
 });
 
-test('оформление собрано в блоке «Интерфейс», лимит вкладок — отдельно', async ({ page }) => {
+test('оформление собрано в блоке «Интерфейс», общие параметры — отдельно', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
   const settings = page.getByTestId('settings-page');
@@ -125,12 +126,13 @@ test('оформление собрано в блоке «Интерфейс», 
   }
   await expect(interfaceBlock.getByText('Лимит открытых вкладок', { exact: true })).toHaveCount(0);
 
-  // Лимит вкладок — в отдельном блоке «Общие».
+  // Параметры запуска и вкладок — в отдельном блоке «Общие».
   const generalBlock = settings
     .getByTestId('settings-section')
     .filter({ has: page.getByRole('heading', { name: 'Общие' }) });
   await expect(generalBlock).toHaveCount(1);
   await expect(generalBlock.getByText('Лимит открытых вкладок', { exact: true })).toBeVisible();
+  await expect(generalBlock.getByText('Открывать последний проект', { exact: true })).toBeVisible();
 });
 
 test('заголовки блоков «Общие» и «Система» одинаковы по кеглю и отступам', async ({ page }) => {
@@ -284,6 +286,7 @@ test('кнопка закрытия доступна с любой страни�
 
 test('кнопка закрытия и Escape возвращают прежнюю область', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
   await page.getByTestId('nav-settings').click();

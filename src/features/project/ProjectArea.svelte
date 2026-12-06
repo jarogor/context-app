@@ -826,21 +826,31 @@
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}
+    <!--
+      Проект не выбран: шапки вкладок нет, а без списка проект не открыть.
+      Кнопка панели стоит в верхней полосе раздела — там же, где она у
+      открытого проекта, — и не переезжает, пока панель открыта и закрыта.
+    -->
+    <div
+      class="flex flex-none items-center gap-2 bg-[var(--app-bar-strip)] px-2 py-1.5 large-tablet:px-3 [--control-surface:var(--strip-control-surface)]"
+      data-testid="project-empty-bar"
+    >
+      <Button
+        variant={railOpen ? 'primary' : 'ghost'}
+        size="icon"
+        title={t('app.project.area.panel')}
+        ariaLabel={t('app.project.area.panel')}
+        ariaPressed={railOpen}
+        testId="project-rail-toggle"
+        onclick={toggleRail}
+      >
+        <Icon name="project" />
+      </Button>
+      <span class="role-caption text-[var(--muted-foreground)]">
+        {t('app.project.switcher.title')}
+      </span>
+    </div>
     <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 tablet:p-6">
-      {#if !showRail}
-        <div class="flex pb-1">
-          <Button
-            variant="secondary"
-            title={t('app.project.area.panel')}
-            ariaLabel={t('app.project.area.panel')}
-            testId="project-rail-toggle"
-            onclick={toggleRail}
-          >
-            <Icon name="project" />
-            {t('app.project.switcher.title')}
-          </Button>
-        </div>
-      {/if}
       {#if projects.length === 0}
         <EmptyState
           icon="project"

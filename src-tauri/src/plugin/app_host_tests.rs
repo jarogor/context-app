@@ -406,6 +406,69 @@ fn refresh_registry_includes_open_tabs_limit_field() {
     cleanup(&storage);
 }
 
+/// Проверка чтения настройки «открывать последний проект» и её нормализации.
+#[test]
+fn open_last_project_reads_and_normalizes_setting() {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("base-plugins");
+    let storage = test_util::test_root("app-host-open-last-project");
+    let mut host = AppPluginHost::load(std::slice::from_ref(&bundled), storage.join("storage"))
+        .expect("загрузка базовых плагинов");
+    host.refresh_settings_registry(&[]).expect("регистрация");
+    // По умолчанию последний проект не открывается: проект выбирает пользователь.
+    assert!(!host.open_last_project(), "значение по умолчанию");
+
+    host.invoke_capability(
+        CAPABILITY_SETTINGS,
+        "set",
+        serde_json::json!({
+            "section": "app.general",
+            "values": { "window.open_last_project": true }
+        }),
+    )
+    .expect("сохранение настройки");
+    assert!(host.open_last_project(), "настройка прочитана из настроек");
+
+    cleanup(&storage);
+}
+
+/// Проверка, что поле «открывать последний проект» зарегистрировано флажком,
+/// выключенным по умолчанию.
+#[test]
+fn refresh_registry_includes_open_last_project_field() {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("base-plugins");
+    let storage = test_util::test_root("app-host-open-last-project-field");
+    let mut host = AppPluginHost::load(&[bundled], storage.join("storage"))
+        .expect("загрузка базовых плагинов");
+    host.refresh_settings_registry(&[]).expect("регистрация");
+
+    let output = host
+        .invoke_capability(CAPABILITY_SETTINGS, "list", serde_json::json!({}))
+        .expect("список секций");
+    let parsed: serde_json::Value = serde_json::from_str(&output).expect("JSON списка");
+    let app_section = parsed["sections"]
+        .as_array()
+        .expect("массив секций")
+        .iter()
+        .find(|section| section["id"] == "app.general")
+        .expect("секция приложения");
+    let field = app_section["fields"]
+        .as_array()
+        .expect("поля секции")
+        .iter()
+        .find(|field| field["key"] == "window.open_last_project")
+        .expect("поле «открывать последний проект»");
+    assert_eq!(field["type"], "boolean", "тип поля");
+    assert_eq!(
+        app_section["values"]["window.open_last_project"], false,
+        "по умолчанию выключено"
+    );
+    cleanup(&storage);
+}
+
 /// Проверка чтения лимита открытых вкладок и его нормализации.
 #[test]
 fn open_tabs_limit_reads_and_normalizes_setting() {

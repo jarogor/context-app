@@ -116,13 +116,42 @@ describe('область проекта: панель и вкладки', () => 
       },
     });
 
-    // Панель проектов закрыта по умолчанию: её открывает кнопка, как другие
-    // панели. В пустом состоянии кнопка стоит на месте списка.
+    // Панель проектов закрыта по умолчанию: её открывает кнопка в верхней
+    // полосе раздела, которая есть и без открытого проекта.
     expect(screen.queryByTestId('project-switcher')).toBeNull();
     expect(screen.getByTestId('project-rail-toggle')).toBeTruthy();
     // Проект не выбран: справа приглашение, а не вкладки.
     expect(screen.getByTestId('project-not-selected')).toBeTruthy();
     expect(screen.queryByTestId('project-tabs')).toBeNull();
+  });
+
+  it('кнопка в верхней полосе открывает панель, когда проект не выбран', async () => {
+    render(ProjectArea, {
+      props: {
+        project: null,
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            createdAtMillis: 0,
+            openedAtMillis: 0,
+            tabs: [],
+            activeTabId: null,
+          },
+        ],
+        currentProjectId: null,
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+      },
+    });
+
+    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
+
+    // Список открылся: без проекта это единственный путь к его вкладкам.
+    expect(screen.getByTestId('project-switcher')).toBeTruthy();
+    expect(screen.getByTestId('project-item')).toBeTruthy();
   });
 
   it('без проектов показывает подсказку создать проект', () => {

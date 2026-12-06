@@ -121,6 +121,13 @@ const SETTINGS_FIELDS: Record<
   ],
   'app.general': [
     {
+      key: 'window.open_last_project',
+      title: 'app.settings.app.general.open_last_project.label',
+      type: 'boolean',
+      default: false,
+      description: 'app.settings.app.general.open_last_project.description',
+    },
+    {
       key: 'window.open_tabs_limit',
       title: 'app.settings.app.general.open_tabs_limit.label',
       type: 'number',
@@ -150,6 +157,7 @@ const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
     'interface.scale': '100',
   },
   'app.general': {
+    'window.open_last_project': false,
     'window.open_tabs_limit': 50,
   },
 };
@@ -924,6 +932,7 @@ export function defaultMockConfig(): MockBridgeConfig {
       reader_theme: () => SETTINGS_VALUES['app.interface']['reader.theme'],
       reader_font: () => SETTINGS_VALUES['app.interface']['reader.font'],
       window_open_tabs_limit: () => SETTINGS_VALUES['app.general']['window.open_tabs_limit'],
+      window_open_last_project: () => SETTINGS_VALUES['app.general']['window.open_last_project'],
       interface_mode: () => SETTINGS_VALUES['app.interface']['interface.mode'],
       interface_scale: () => SETTINGS_VALUES['app.interface']['interface.scale'],
       show_window: () => null,

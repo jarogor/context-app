@@ -717,6 +717,9 @@ export const ru = {
   'app.settings.app.interface.language.label': 'Язык интерфейса',
   'app.settings.app.interface.language.option.ru': 'Русский',
   'app.settings.app.interface.language.option.en': 'English',
+  'app.settings.app.general.open_last_project.label': 'Открывать последний проект',
+  'app.settings.app.general.open_last_project.description':
+    'При запуске сразу показывать последний открытый проект. Выключено — проект выбирается в панели.',
   'app.settings.app.general.open_tabs_limit.label': 'Лимит открытых вкладок',
   'app.settings.app.general.open_tabs_limit.description':
     'Наибольшее число одновременно открытых вкладок проекта.',

@@ -286,18 +286,10 @@
       <span class="role-title">{title}</span>
       <span class="role-caption text-[var(--muted-foreground)]">{items.length}</span>
       <div class="grow"></div>
-      {#if onClose}
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t('app.sidePanel.close')}
-          ariaLabel={t('app.sidePanel.close')}
-          testId={closeTestId}
-          onclick={closePanel}
-        >
-          <Icon name="close" />
-        </Button>
-      {/if}
+      <!--
+        Порядок постоянен и повторяет другие панели: главное действие раздела
+        (создание) — левее, закрытие — крайним справа, где его и ждут.
+      -->
       {#if onAdd}
         <Button
           variant="ghost"
@@ -313,6 +305,18 @@
           {:else}
             <Icon name="plus" />
           {/if}
+        </Button>
+      {/if}
+      {#if onClose}
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t('app.sidePanel.close')}
+          ariaLabel={t('app.sidePanel.close')}
+          testId={closeTestId}
+          onclick={closePanel}
+        >
+          <Icon name="close" />
         </Button>
       {/if}
     </div>

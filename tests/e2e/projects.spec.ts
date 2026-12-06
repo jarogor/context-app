@@ -1,4 +1,4 @@
-import { addBookToProject, ensureProjectRail } from './project-area';
+import { addBookToProject, enableOpenLastProject, ensureProjectRail } from './project-area';
 import { expect, test } from '@playwright/test';
 
 /** Ответ активной библиотеки для сценариев реестра проектов. */
@@ -77,6 +77,8 @@ test('до готовности реестра показывается загр
       },
     };
   });
+  // Сценарий проверяет восстановление проекта: иначе он бы не открылся.
+  await enableOpenLastProject(page);
 
   await page.goto('/');
 
@@ -134,6 +136,7 @@ test('попытка после ошибки загрузки реестра о�
       },
     };
   });
+  await enableOpenLastProject(page);
 
   await page.goto('/');
   await expect(page.getByTestId('bootstrap-error')).toBeVisible();
@@ -268,6 +271,7 @@ test('удаление последнего проекта показывает 
 });
 
 test('реестр проектов переживает перезагрузку и открывает сохранённый проект', async ({ page }) => {
+  await enableOpenLastProject(page);
   await page.goto('/');
   await createProject(page, 'Исследование');
   await createProject(page, 'Второе');

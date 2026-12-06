@@ -33,6 +33,7 @@ pub mod support_report;
 pub mod theme_palette;
 pub mod theme_preference;
 pub mod update;
+pub mod window_open_last_project;
 pub mod window_open_tabs_limit;
 
 pub use active_library::__cmd__active_library;
@@ -221,6 +222,10 @@ pub use reader_theme::reader_theme;
 pub use show_window::__cmd__show_window;
 pub use show_window::__tauri_command_name_show_window;
 pub use show_window::show_window;
+
+pub use window_open_last_project::__cmd__window_open_last_project;
+pub use window_open_last_project::__tauri_command_name_window_open_last_project;
+pub use window_open_last_project::window_open_last_project;
 
 pub use window_open_tabs_limit::__cmd__window_open_tabs_limit;
 pub use window_open_tabs_limit::__tauri_command_name_window_open_tabs_limit;

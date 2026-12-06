@@ -57,6 +57,7 @@ import {
 } from '../store/plugin-store';
 import { DEFAULT_OPEN_TABS_LIMIT } from '../project/project';
 import { loadOpenTabsLimit } from '../project/open-tabs-limit';
+import { loadOpenLastProject } from '../project/open-last-project';
 import { loadCovers } from '../library/covers';
 import { loadUpdateStatus, type UpdateBootstrap } from '../update/update';
 import { invokeCommand } from '../../shared/app-bridge';
@@ -84,6 +85,8 @@ export interface BootstrapState {
   store: StoreBootstrap;
   /** Лимит числа открытых вкладок проекта (значение по умолчанию при ошибке). */
   openTabsLimit: number;
+  /** Открывать ли последний проект при запуске (по умолчанию — нет). */
+  openLastProject: boolean;
   /** Состояние обновлений, прочитанное до первого рендера. */
   update: UpdateBootstrap;
 }
@@ -139,17 +142,17 @@ export interface StoreBootstrap {
  * кадру. Их загружают области при соответствующем действии пользователя.
  */
 export async function loadBootstrap(): Promise<BootstrapState> {
-  const [registry, library, appearance, settings, store, openTabsLimit, update] = await Promise.all(
-    [
+  const [registry, library, appearance, settings, store, openTabsLimit, openLastProject, update] =
+    await Promise.all([
       invokeCommand('get_projects', {}),
       loadActiveLibrary(),
       applyAppearance(),
       loadSettingsBootstrap(),
       loadStoreBootstrap(),
       loadOpenTabsLimit().catch(() => DEFAULT_OPEN_TABS_LIMIT),
+      loadOpenLastProject(),
       loadUpdateBootstrap(),
-    ],
-  );
+    ]);
   // Обложки книг проектов запрашиваются, но первый кадр их не ждёт: список
   // рисуется сразу с уже известными обложками, а недостающие дорисовываются,
   // когда ядро ответит. Раньше загрузка обложек задерживала монтирование
@@ -162,6 +165,7 @@ export async function loadBootstrap(): Promise<BootstrapState> {
     settings,
     store,
     openTabsLimit,
+    openLastProject,
     update,
   };
 }

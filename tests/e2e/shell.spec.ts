@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ensureLibraryRail, showLibraryBookList } from './project-area';
+import { ensureLibraryRail, openCurrentProject, showLibraryBookList } from './project-area';
 
 /** Показ списка книг библиотеки через раздел «Библиотеки». */
 async function showLibrary(page: import('@playwright/test').Page) {
@@ -121,21 +121,25 @@ test('левое меню запоминает свёрнутость между
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
 });
 
-test('при запуске открыт проект с панелью проектов', async ({ page }) => {
+test('при запуске раздел проектов открыт, но проект не выбран', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
-  // Раздел открывается сразу в сохранённом проекте, как библиотека: вкладки
-  // справа, а панель проектов открывается кнопкой в шапке, как другие панели.
-  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  // Последний проект при запуске не открывается: пользователь выбирает его
+  // сам в панели, которая открывается кнопкой, как другие панели.
+  await expect(page.getByTestId('project-not-selected')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toHaveCount(0);
   await expect(page.getByTestId('project-switcher')).toHaveCount(0);
   await page.getByTestId('project-rail-toggle').click();
   await expect(page.getByTestId('project-switcher')).toBeVisible();
+  await page.getByTestId('project-open').first().click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
 
 test('закрытие настроек возвращает к проекту', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
 
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
@@ -161,6 +165,7 @@ test('настройки закрываются клавишей Escape', async 
 
 test('кнопка проекта возвращает к проекту из раздела библиотеки', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
 
   await page.getByTestId('nav-library').click();
   // Раздел сразу показывает каталог: панель библиотек стоит слева.
@@ -172,6 +177,7 @@ test('кнопка проекта возвращает к проекту из р
 
 test('кнопка проекта нажата, пока раздел открыт', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
 
   const project = page.getByLabel('Проекты', { exact: true });
 
@@ -232,6 +238,7 @@ test('список книг открывается через раздел «Б�
 
 test('кнопка проекта не «отжимается» и не уводит с проекта', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
 
   const project = page.getByLabel('Проекты', { exact: true });
 
@@ -249,6 +256,7 @@ test('кнопка проекта не «отжимается» и не увод
 
 test('раздел остаётся открытым при повторном нажатии по его кнопке', async ({ page }) => {
   await page.goto('/');
+  await openCurrentProject(page);
 
   const libraries = page.getByTestId('nav-library');
   const notes = page.getByTestId('nav-notes');

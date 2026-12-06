@@ -209,6 +209,9 @@ export const en: Dictionary = {
   'app.settings.app.interface.language.option.en': 'English',
   'app.library.addBook': 'Add book',
   'app.search.newName.placeholder': 'New name',
+  'app.settings.app.general.open_last_project.label': 'Open the last project',
+  'app.settings.app.general.open_last_project.description':
+    'Show the last opened project right at startup. Off — the project is chosen in the panel.',
   'app.settings.app.general.open_tabs_limit.label': 'Open tabs limit',
   'app.settings.app.general.open_tabs_limit.description': 'Maximum number of open project tabs.',
   'app.settings.app.interface.mode.label': 'Interface mode',

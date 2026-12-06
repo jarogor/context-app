@@ -41,9 +41,9 @@ export async function openProjectArea(page: Page) {
 
 /** Показ списка книг библиотеки.
  *
- * Раздел «Библиотека» сразу открывает каталог: панель библиотек стоит слева
- * постоянно, а книги — справа. Если библиотека ещё не загружена, её выбирают
- * строкой панели.
+ * Раздел «Библиотека» сразу открывает каталог, а список библиотек стоит
+ * панелью, которую открывает кнопка в шапке. Если библиотека ещё не загружена,
+ * её выбирают строкой панели.
  */
 export async function showLibraryBookList(page: Page) {
   await page.getByTestId('nav-library').click();
@@ -87,7 +87,23 @@ export async function showLibraryBookList(page: Page) {
   await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
 }
 
-/** Показ панели библиотек, если она закрыта. */
+/** Включение настройки «открывать последний проект при запуске».
+ *
+ * По умолчанию проект не открывается: его выбирает пользователь. Сценарии,
+ * которые проверяют восстановление сохранённого проекта, включают настройку.
+ */
+export async function enableOpenLastProject(page: Page) {
+  await page.addInitScript(() => {
+    const globals = window as unknown as {
+      __TEXTURE_MOCK_OVERRIDES__?: { handlers?: Record<string, unknown> };
+    };
+    globals.__TEXTURE_MOCK_OVERRIDES__ ??= {};
+    globals.__TEXTURE_MOCK_OVERRIDES__.handlers ??= {};
+    globals.__TEXTURE_MOCK_OVERRIDES__.handlers.window_open_last_project = () => true;
+  });
+}
+
+/** Показ панели библиотек, если она закрыта: переключатель стоит в шапке. */
 export async function ensureLibraryRail(page: Page) {
   const rail = page.getByTestId('library-switcher');
   if (
@@ -153,9 +169,8 @@ export async function hideBooksPanel(page: Page) {
 /**
  * Открытие текущего проекта.
  *
- * Раздел открывается сразу в сохранённом проекте, как библиотека: панель
- * проектов стоит слева. На узком окне она накладная — сначала открывается
- * кнопкой, затем проект выбирается строкой списка.
+ * При запуске проект не открывается: его выбирают строкой панели, которую
+ * показывает кнопка в шапке. Если проект уже открыт, помощник ничего не делает.
  */
 export async function openCurrentProject(page: Page) {
   await openProjectArea(page);

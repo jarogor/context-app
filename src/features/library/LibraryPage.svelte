@@ -90,6 +90,8 @@
     addedCount?: number;
     /** Возврат в проект, куда добавляли книги. */
     onReturnToProject?: () => void;
+    /** Изменилась открытость панели библиотек (кнопка в шапке раздела). */
+    onRailChange?: (open: boolean) => void;
   }
 
   let {
@@ -101,6 +103,7 @@
     addTargetName = null,
     addedCount = 0,
     onReturnToProject,
+    onRailChange,
   }: Props = $props();
 
   /** Идёт ли добавление книги в проект из каталога. */
@@ -609,8 +612,9 @@
 
   /** Открытие и закрытие панели библиотек.
    *
-   * Открытие перечитывает историю: библиотеку могли добавить или убрать,
-   * пока каталог был открыт.
+   * Кнопка стоит в шапке раздела, поэтому страница сообщает наружу о смене
+   * состояния. Открытие перечитывает историю: библиотеку могли добавить или
+   * убрать, пока каталог был открыт.
    */
   function toggleRail() {
     railOpen = !railOpen;
@@ -621,6 +625,16 @@
       void loadRail();
     }
   }
+
+  /** Переключение панели из шапки раздела. */
+  export function toggleRailFromHeader() {
+    toggleRail();
+  }
+
+  /** Сообщение наружу об открытости панели: кнопка шапки следует за ней. */
+  $effect(() => {
+    onRailChange?.(railOpen);
+  });
 
   /** Открытие библиотеки из панели: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
@@ -691,7 +705,7 @@
     }
     openedBook = null;
     detailsPath = path;
-    // На узком окне панель накладная: свойства показываются сразу.
+    // Свойства живут в панели: она открывается, чтобы их показать.
     railOpen = true;
   }
 
@@ -941,21 +955,6 @@
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
-          <!--
-            Список библиотек открывается и закрывается кнопкой, как остальные
-            панели: открытая панель стоит колонкой слева, на узком окне —
-            накладной поверх содержимого.
-          -->
-          <Button
-            variant={railOpen ? 'primary' : 'secondary'}
-            title={t('app.library.switcher.title')}
-            ariaLabel={t('app.library.switcher.title')}
-            ariaPressed={railOpen}
-            testId="library-switcher-open"
-            onclick={toggleRail}
-          >
-            <Icon name="library" />
-          </Button>
           <Button
             variant={filtersOpen ? 'primary' : 'secondary'}
             testId="library-filters-open"
@@ -1036,24 +1035,6 @@
     <div class="relative flex min-h-0 min-w-0 flex-1">
       <ScrollArea testId="library-page" class="px-4 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
-        {#if !librarySelected}
-          <!--
-            Без библиотеки полосы управления нет, а панель по умолчанию
-            закрыта: кнопка в пустом состоянии открывает список библиотек.
-          -->
-          <div class="flex pb-3">
-            <Button
-              variant="secondary"
-              title={t('app.library.switcher.title')}
-              ariaLabel={t('app.library.switcher.title')}
-              testId="library-switcher-open"
-              onclick={toggleRail}
-            >
-              <Icon name="library" />
-              {t('app.library.switcher.title')}
-            </Button>
-          </div>
-        {/if}
         {#if railOpeningCatalog}
           <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" testId="library-loading" />
         {:else if !librarySelected}

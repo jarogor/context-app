@@ -5,9 +5,9 @@
  * состояние разных мест не смешивалось.
  *
  * Текущий проект — это тот, чьи вкладки сейчас показаны. Он становится текущим
- * только явным действием пользователя (открытие, создание, выбор при открытии
- * книги) и не выбирается автоматически при запуске или удалении: сохранённый в
- * файле указатель не восстанавливается, потому что скрытая «активность» путает.
+ * явным действием пользователя (открытие, создание, выбор при открытии книги) и
+ * при запуске не выбирается, пока в настройках не включено открытие последнего
+ * проекта: иначе пользователь получал бы проект, который не выбирал.
  */
 
 import { t } from '@context/i18n';
@@ -119,13 +119,22 @@ function normalizeNoteSetProjects(value: unknown): Record<string, string[]> {
   return result;
 }
 
+/** Параметры чтения реестра. */
+interface NormalizeRegistryOptions {
+  /** Восстанавливать ли текущий проект из файла (настройка «при запуске»). */
+  openLastProject?: boolean;
+}
+
 /** Приведение загруженного реестра к модели с безопасными значениями.
  *
- * Сохранённый указатель `active_project_id` восстанавливается, если такой проект
- * есть: приложение открывается сразу в проекте, как библиотека — в последней
- * открытой библиотеке. Указатель на удалённый проект отбрасывается.
+ * Сохранённый указатель `active_project_id` восстанавливается только по
+ * настройке `openLastProject`: по умолчанию проект не открывается, и
+ * пользователь выбирает его сам. Указатель на удалённый проект отбрасывается.
  */
-export function normalizeRegistry(value: unknown): ProjectRegistry {
+export function normalizeRegistry(
+  value: unknown,
+  options: NormalizeRegistryOptions = {},
+): ProjectRegistry {
   const record = (value ?? {}) as { projects?: unknown };
   const rawProjects = Array.isArray(record.projects) ? record.projects : [];
   const projects: ProjectRecord[] = rawProjects
@@ -174,9 +183,9 @@ export function normalizeRegistry(value: unknown): ProjectRegistry {
     })
     .filter((item): item is ProjectRecord => item !== null);
 
-  const storedId = String(
-    (value as { active_project_id?: unknown } | null)?.active_project_id ?? '',
-  );
+  const storedId = options.openLastProject
+    ? String((value as { active_project_id?: unknown } | null)?.active_project_id ?? '')
+    : '';
   const current = projects.find((item) => item.id === storedId);
 
   return {

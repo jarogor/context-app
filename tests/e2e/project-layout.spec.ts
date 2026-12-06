@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject, ensureProjectRail } from './project-area';
+import { addBookToProject, enableOpenLastProject, ensureProjectRail } from './project-area';
 
 /**
  * Раскладка областей чтения.
@@ -102,6 +102,9 @@ test('область подписана вкладкой и переключае
 });
 
 test('выбранная раскладка переживает перезагрузку', async ({ page }) => {
+  // Проект восстанавливается при запуске только по настройке: её и включает
+  // сценарий, потому что проверяет сохранение раскладки.
+  await enableOpenLastProject(page);
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-grid').click();

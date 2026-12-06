@@ -46,6 +46,9 @@ describe('загрузка начального состояния', () => {
       if (command === 'window_open_tabs_limit') {
         return 12;
       }
+      if (command === 'window_open_last_project') {
+        return true;
+      }
       return null;
     });
 
@@ -60,6 +63,7 @@ describe('загрузка начального состояния', () => {
     expect(state.store.activationPending).toBe(true);
     expect(state.store.error).toBe('');
     expect(state.openTabsLimit).toBe(12);
+    expect(state.openLastProject).toBe(true);
     // Реестр заметок на стадии начальной загрузки не читается.
     expect(
       invoke.mock.calls.some(

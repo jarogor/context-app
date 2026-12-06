@@ -846,9 +846,9 @@ describe('комбинации клавиш в оболочке', () => {
   });
 
   it('Escape закрывает настройки и из поля ввода: закрытие слоя разрешено в поле', async () => {
-    render(App, { props: appProps() });
+    render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Поле берётся в открытой панели проектов: в самих настройках демо-полей нет.
+    // Поле берётся из панели проектов: она открывается кнопкой в шапке.
     await fireEvent.click(screen.getByTestId('project-rail-toggle'));
     const field = document.querySelector('input');
     expect(field).toBeTruthy();

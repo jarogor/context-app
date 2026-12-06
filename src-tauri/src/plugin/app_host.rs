@@ -89,6 +89,13 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
       "title": "app.settings.app.general.title",
       "fields": [
         {
+          "key": "window.open_last_project",
+          "title": "app.settings.app.general.open_last_project.label",
+          "type": "boolean",
+          "description": "app.settings.app.general.open_last_project.description",
+          "default": false
+        },
+        {
           "key": "window.open_tabs_limit",
           "title": "app.settings.app.general.open_tabs_limit.label",
           "type": "number",
@@ -429,6 +436,17 @@ impl AppPluginHost {
             .filter(|value| value.is_finite())
             .map(|value| u32::try_from((value.trunc() as i64).max(1)).unwrap_or(DEFAULT_LIMIT))
             .unwrap_or(DEFAULT_LIMIT)
+    }
+
+    /// Открывать ли последний проект при запуске.
+    ///
+    /// По умолчанию выключено: при открытии пользователь сам выбирает проект в
+    /// панели, а не получает сразу последний открытый. Отсутствующее или
+    /// некорректное значение трактуется как `false`.
+    pub fn open_last_project(&mut self) -> bool {
+        self.app_setting_value("window.open_last_project")
+            .and_then(|value| value.as_bool())
+            .unwrap_or(false)
     }
 
     /// Выбор режима интерфейса из настроек приложения.

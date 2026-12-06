@@ -447,8 +447,16 @@
 
   /** Ссылка на страницу библиотеки: уход в другой раздел сбрасывает открытую книгу. */
   let libraryPage:
-    | { resetBook: () => void; closeBook: () => void; showDetails: () => void }
+    | {
+        resetBook: () => void;
+        closeBook: () => void;
+        showDetails: () => void;
+        toggleRailFromHeader: () => void;
+      }
     | undefined = $state();
+
+  /** Открыта ли панель библиотек: кнопка в шапке показывает её состояние. */
+  let libraryRailOpen = $state(false);
 
   /** Видна ли область проекта (с учётом модальных разделов). */
   const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
@@ -1676,6 +1684,28 @@
           </Button>
         {/if}
       {/snippet}
+
+      {#snippet trailing()}
+        {#if librariesVisible && !libraryBookTitle}
+          <!--
+            Панель библиотек открывается и закрывается кнопкой в верхней полосе
+            раздела, как другие панели: она относится ко всему разделу, а не к
+            списку книг, поэтому её переключатель стоит в шапке. На странице
+            книги панели нет, и кнопка там не нужна.
+          -->
+          <Button
+            variant={libraryRailOpen ? 'primary' : 'ghost'}
+            size="icon"
+            title={t('app.library.switcher.title')}
+            ariaLabel={t('app.library.switcher.title')}
+            ariaPressed={libraryRailOpen}
+            testId="library-switcher-open"
+            onclick={() => libraryPage?.toggleRailFromHeader()}
+          >
+            <Icon name="library" />
+          </Button>
+        {/if}
+      {/snippet}
     </AppBar>
   {/if}
 
@@ -1781,6 +1811,7 @@
             targetProjectName={project?.name ?? null}
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
+            onRailChange={(open) => (libraryRailOpen = open)}
             addTargetName={addTargetProjectName}
             addedCount={addedToProjectCount}
             onReturnToProject={returnToAddTarget}

@@ -108,7 +108,16 @@ describe('реестр проектов', () => {
     expect(empty.projects).toHaveLength(0);
   });
 
-  it('нормализует реестр из ядра и восстанавливает текущий проект', () => {
+  it('не открывает проект при запуске, пока настройка выключена', () => {
+    const registry = normalizeRegistry({
+      projects: [{ id: 'ws-1', name: 'Первое' }],
+      active_project_id: 'ws-1',
+    });
+
+    expect(registry.currentProjectId).toBeNull();
+  });
+
+  it('восстанавливает текущий проект по настройке «открывать последний»', () => {
     const registry = normalizeRegistry({
       projects: [
         {
@@ -118,12 +127,12 @@ describe('реестр проектов', () => {
         },
       ],
       active_project_id: 'ws-1',
-    });
+    }, { openLastProject: true });
 
     expect(registry.projects).toHaveLength(1);
     expect(registry.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
     expect(registry.projects[0].tabs[0].zoom).toBe(100);
-    // Приложение открывается сразу в сохранённом проекте, как библиотека.
+    // По настройке приложение открывается сразу в сохранённом проекте.
     expect(registry.currentProjectId).toBe('ws-1');
   });
 
@@ -174,11 +183,11 @@ describe('реестр проектов', () => {
       openBook(state, { path: '/lib/book-1.epub', title: 'Книга' }),
     );
 
-    const roundtrip = normalizeRegistry(serializeRegistry(registry));
+    const roundtrip = normalizeRegistry(serializeRegistry(registry), { openLastProject: true });
 
     expect(roundtrip.projects[0].createdAtMillis).toBe(42);
     expect(roundtrip.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
-    // Текущий проект переживает запись и чтение: он и открывается при запуске.
+    // Указатель текущего проекта переживает запись и чтение.
     expect(roundtrip.currentProjectId).toBe('ws-1');
   });
 
