@@ -320,6 +320,8 @@ export const ru = {
   'app.library.libraries.actionsLabel': 'Действия с библиотекой',
   'app.library.libraries.locationShort': 'Расположение',
   'app.library.libraries.openShort': 'Открыть',
+  'app.library.libraries.openFailed':
+    'Не удалось открыть библиотеку. Проверьте, что папка на месте.',
   'app.library.book.back': 'К списку книг',
   'app.library.book.formatUnsupported': 'Формат не поддерживается.',
   'app.library.book.read': 'Читать',
@@ -397,6 +399,7 @@ export const ru = {
     'Добавьте книги в папку библиотеки, и они появятся здесь.',
   'app.library.empty.filtered.title': 'Книг по фильтру нет',
   'app.library.empty.filtered.description': 'Измените фильтр, чтобы увидеть книги.',
+  'app.library.empty.loadFailed': 'Не удалось прочитать каталог библиотеки. Попробуйте ещё раз.',
   'app.library.sort.title': 'По названию',
   'app.library.sort.author': 'По автору',
   'app.library.sort.published': 'По дате выхода книги',
@@ -449,7 +452,7 @@ export const ru = {
   'app.reader.formatUnsupported.description':
     'Формат этой книги пока не поддерживается встроенным чтением.',
   'app.reader.open': 'Открыть',
-  'app.reader.openFailed': 'Не удалось открыть книгу: {error}',
+  'app.reader.openFailed': 'Не удалось открыть книгу файлом. Попробуйте указать файл заново.',
   'app.reader.reading': 'Чтение книги',
   'app.reader.content': 'Содержимое книги',
   'app.reader.unsupportedInline': 'формат не поддерживается встроенным чтением: {format}',

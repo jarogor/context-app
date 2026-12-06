@@ -84,6 +84,58 @@ describe('панель управления списком', () => {
     expect(props.onSelect).toHaveBeenCalledWith(props.items[1]);
   });
 
+  it('делит пункт списка на две клавиши: выбор и свойства', async () => {
+    // Дефект: свойства открывались кнопкой внутри общей кликабельной строки —
+    // нажатие уводило в выбор сущности вплотную к значку сведений. Пункт —
+    // две соседние клавиши, каждая нажимается отдельно.
+    const props = panelProps();
+    render(ManagePanel, { props });
+
+    const item = screen.getAllByTestId('item')[0];
+    const open = within(item).getByTestId('open');
+    const properties = within(item).getByTestId('properties');
+    expect(open).not.toBe(properties);
+    // Клавиши стоят рядом внутри одной плашки.
+    expect(item.contains(open)).toBe(true);
+    expect(item.contains(properties)).toBe(true);
+
+    await fireEvent.click(properties);
+    expect(props.onDetails).toHaveBeenCalledWith(props.items[0]);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('не открывает недоступную сущность, но её свойства доступны', async () => {
+    // Дефект: недоступную библиотеку нельзя было ни открыть, ни посмотреть её
+    // сведения — блок целиком вёл в ошибку. Выбор блокируется, свойства нет.
+    const props = {
+      ...panelProps(),
+      disabled: (item: Item) => item.id === 'b',
+    };
+    render(ManagePanel, { props });
+
+    const item = screen.getAllByTestId('item')[1];
+    expect(within(item).getByTestId('open').hasAttribute('disabled')).toBe(true);
+    expect(within(item).getByTestId('properties').hasAttribute('disabled')).toBe(false);
+
+    await fireEvent.click(within(item).getByTestId('properties'));
+    expect(props.onDetails).toHaveBeenCalledWith(props.items[1]);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('помечает недоступную сущность неактивной в свойствах', async () => {
+    const props = {
+      ...panelProps('b'),
+      disabled: (item: Item) => item.id === 'b',
+    };
+    render(ManagePanel, { props });
+
+    // Блок названия — клавиша, и у недоступной сущности она выключена:
+    // нажатие на неё не открывает сущность.
+    const card = screen.getByTestId('card');
+    expect(card.hasAttribute('disabled')).toBe(true);
+    expect(card.className).toContain('cursor-not-allowed');
+  });
+
   it('открывает сущность нажатием на весь блок названия с описанием', async () => {
     // Дефект: заголовок свойств был подписью, и открыть сущность из свойств
     // можно было только отдельной кнопкой. Блок названия — клавиша открытия.

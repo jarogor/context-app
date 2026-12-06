@@ -9,6 +9,7 @@
     NameDescriptionEditor,
     PathField,
     Progress,
+    ErrorState,
     type MenuAction,
     type MenuColor,
     type MenuIcon,
@@ -59,6 +60,8 @@
     onChanged: () => void;
     /** Активная библиотека выгружена вместе с записью. */
     onReleased: () => void;
+    /** Ошибка открытия библиотеки: показывается в панели под поиском. */
+    error?: string | null;
     /** Панель накладная (узкое окно): её можно закрыть. */
     overlay?: boolean;
     /** Закрытие накладной панели. */
@@ -75,6 +78,7 @@
     onAdd,
     onChanged,
     onReleased,
+    error = null,
     overlay = false,
     onClose,
   }: Props = $props();
@@ -426,6 +430,11 @@
   {/snippet}
 
   {#snippet afterSearch()}
+    {#if error}
+      <div class="flex flex-none flex-col px-3 pb-2">
+        <ErrorState message={error} testId="library-rail-error" />
+      </div>
+    {/if}
     {#if opening}
       <div class="flex flex-none flex-col gap-1 px-3 pb-2" data-testid="library-index-progress">
         <Progress value={progress?.percent ?? 0} />

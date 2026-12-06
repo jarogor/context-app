@@ -166,6 +166,20 @@ export async function hideBooksPanel(page: Page) {
   await expect(booksPanel(page)).toHaveCount(0);
 }
 
+/** Закрытие панели проектов кнопкой в полосе, если она открыта.
+ *
+ * Панель не закрывается сама: после выбора проекта её убирает пользователь.
+ * Сценариям, которым нужен текст книги во всю ширину, приходится сделать это
+ * явно — ровно так же, как человек.
+ */
+export async function closeProjectRail(page: Page) {
+  const toggle = page.getByTestId('project-rail-toggle');
+  if ((await toggle.getAttribute('aria-pressed')) === 'true') {
+    await toggle.click();
+  }
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+}
+
 /**
  * Открытие текущего проекта.
  *
@@ -197,6 +211,7 @@ export async function openCurrentProject(page: Page) {
   await open.waitFor({ state: 'visible', timeout: 5000 });
   await open.click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await closeProjectRail(page);
 }
 
 /** Открытие панели быстрого добавления книги в текущем проекте. */

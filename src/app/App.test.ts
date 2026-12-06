@@ -756,10 +756,9 @@ describe('текущий проект остаётся загруженным п
     await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
     expect(contentReads()).toBe(1);
 
-    // Выбор проекта закрывает панель: для другого проекта её открывают снова.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
-
-    // Открытие другого проекта читает его книгу: вкладки прежнего размонтируются.
+    // Выбор проекта панель не закрывает: список остаётся перед глазами, и
+    // другой проект открывается сразу из него.
+    expect(screen.getByTestId('project-switcher')).toBeTruthy();
     await fireEvent.click(within(item('Другое')).getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(2));
   });

@@ -339,9 +339,12 @@ test('панель проектов на узком окне накладная,
   await page.goto('/');
   await createProject(page, 'Первое');
 
-  // Кнопка панели есть на любой ширине; панель закрывается после выбора проекта.
-  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+  // Кнопка панели есть на любой ширине; выбор проекта панель не закрывает —
+  // её закрывает пользователь.
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
   await expect(page.getByTestId('project-rail-toggle')).toBeVisible();
+  await page.getByTestId('project-rail-toggle').click();
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
   await page.getByTestId('project-rail-toggle').click();
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   const narrow = await page.evaluate(
@@ -389,10 +392,12 @@ test('панель проектов открывается и закрывает
   const rail = page.getByTestId('project-switcher');
   const toggle = page.getByTestId('project-rail-toggle');
 
-  // Создание закрыло панель: место отдано вкладкам проекта.
-  await expect(rail).toHaveCount(0);
+  // Создание оставляет панель открытой: список не исчезает сам.
+  await expect(rail).toBeVisible();
 
-  // Открытие возвращает список проектов рядом с вкладками.
+  // Кнопка закрывает и снова возвращает список проектов рядом с вкладками.
+  await toggle.click();
+  await expect(rail).toHaveCount(0);
   await toggle.click();
   await expect(rail).toBeVisible();
   await expect(rail.getByTestId('project-item')).toHaveCount(1);

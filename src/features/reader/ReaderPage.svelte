@@ -18,6 +18,7 @@
     type ReaderThemeId,
   } from '@context/ui';
   import type { Note, NoteColor, NoteTool, NoteType, ShapeKind } from '../notes/notes';
+  import { logEvent } from '../../shared/app-log';
   import { DEFAULT_NOTE_TOOL } from '../notes/notes';
   import NoteColorMenu from '../notes/NoteColorMenu.svelte';
   import NoteMenu from '../notes/NoteMenu.svelte';
@@ -773,6 +774,13 @@
     } catch (e) {
       unavailable = true;
       error = String(e);
+      // Техническая причина — в журнал: пользователю она не объясняет ничего,
+      // а на экране остаётся предложение открыть файл иначе.
+      void logEvent({
+        message: `Книга не открыта: ${String(e)}`,
+        severity: 'error',
+        source: 'reader',
+      }).catch(() => undefined);
     } finally {
       loading = false;
     }
@@ -839,6 +847,11 @@
       await openBookFile(path);
     } catch (e) {
       error = String(e);
+      void logEvent({
+        message: `Файл книги не открыт программой: ${String(e)}`,
+        severity: 'error',
+        source: 'reader',
+      }).catch(() => undefined);
     }
   }
 
@@ -1256,7 +1269,7 @@
       </div>
     {:else if error}
       <div class="mx-auto max-w-[35rem] p-6 text-center" data-testid="reader-error">
-        <ErrorState message={t('app.reader.openFailed', { error })} />
+        <ErrorState message={t('app.reader.openFailed')} />
       </div>
     {:else if project}
       <div

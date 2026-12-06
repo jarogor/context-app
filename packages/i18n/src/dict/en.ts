@@ -345,6 +345,8 @@ export const en: Dictionary = {
   'app.library.libraries.actionsLabel': 'Library actions',
   'app.library.libraries.locationShort': 'Location',
   'app.library.libraries.openShort': 'Open',
+  'app.library.libraries.openFailed':
+    'Could not open the library. Make sure the folder still exists.',
   'app.library.book.back': 'Back to the book list',
   'app.library.book.formatUnsupported': 'Format is not supported.',
   'app.library.book.read': 'Read',
@@ -422,6 +424,7 @@ export const en: Dictionary = {
     'Add books to the library folder and they will appear here.',
   'app.library.empty.filtered.title': 'No books match the filter',
   'app.library.empty.filtered.description': 'Change the filter to see books.',
+  'app.library.empty.loadFailed': 'Could not read the library catalog. Try again.',
   'app.library.sort.title': 'By title',
   'app.library.sort.author': 'By author',
   'app.library.sort.published': 'By book publication date',
@@ -473,7 +476,7 @@ export const en: Dictionary = {
   'app.reader.formatUnsupported.description':
     'This book format is not yet supported by the built-in reader.',
   'app.reader.open': 'Open',
-  'app.reader.openFailed': 'Could not open the book: {error}',
+  'app.reader.openFailed': 'Could not open the book file. Try choosing the file again.',
   'app.reader.reading': 'Book reading',
   'app.reader.content': 'Book content',
   'app.reader.unsupportedInline': 'format is not supported by the built-in reader: {format}',

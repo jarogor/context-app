@@ -264,11 +264,14 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="flex min-w-0 flex-none cursor-pointer items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] hover:bg-[var(--row-fill-hover,var(--surface-selected))]"
+        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+          ? 'cursor-not-allowed opacity-60'
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
         data-testid={cardTestId}
+        disabled={disabled?.(selected) ?? false}
         onclick={() => onSelect(selected)}
       >
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -418,8 +421,16 @@
         {@const isActive = active?.(item) ?? false}
         {@const isDisabled = disabled?.(item) ?? false}
         {@const itemColor = color?.(item)}
+        <!--
+          Пункт списка — одна плашка из двух клавиш: выбор сущности слева и
+          её свойства справа. Клавиши примыкают друг к другу, но разделены
+          тоном: правая стоит на подложке контрола и не сливается с текстом.
+          У недоступной сущности левая клавиша не нажимается, а свойства
+          открываются всегда — сведения о ней должны читаться и тогда, когда
+          открыть её нельзя.
+        -->
         <li
-          class="flex items-center gap-0.5 rounded-[var(--radius)] transition-colors {isActive
+          class="flex items-stretch rounded-[var(--radius)] transition-colors {isActive
             ? 'bg-[var(--surface-selected)]'
             : 'hover:bg-[var(--surface-hover)]'}"
           data-testid={itemTestId}
@@ -427,12 +438,13 @@
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
-              ? 'opacity-60'
+            class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
+              ? 'cursor-not-allowed opacity-60'
               : ''}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
+            disabled={isDisabled}
             onclick={() => onSelect(item)}
           >
             <span
@@ -450,16 +462,19 @@
               <Icon name="check" class="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
             {/if}
           </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title={propertiesTitle}
-            ariaLabel={propertiesTitle}
-            testId={propertiesTestId}
-            onclick={() => onDetails(item)}
-          >
-            <Icon name="info" />
-          </Button>
+          <span class="flex shrink-0 rounded-r-[var(--radius)] bg-[var(--control-surface)]">
+            <Button
+              variant="ghost"
+              size="icon"
+              title={propertiesTitle}
+              ariaLabel={propertiesTitle}
+              testId={propertiesTestId}
+              class="h-full w-9 rounded-none rounded-r-[var(--radius)]"
+              onclick={() => onDetails(item)}
+            >
+              <Icon name="info" />
+            </Button>
+          </span>
         </li>
       {:else}
         <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">

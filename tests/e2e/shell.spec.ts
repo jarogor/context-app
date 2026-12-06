@@ -136,8 +136,8 @@ test('при запуске раздел проектов открыт, но п�
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-open').first().click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  // Выбор проекта закрывает панель: место отдано вкладкам.
-  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+  // Выбор проекта панель не закрывает: её состояние меняет только пользователь.
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
 });
 
 test('закрытие настроек возвращает к проекту', async ({ page }) => {

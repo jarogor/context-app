@@ -183,3 +183,98 @@ test('метка состояния библиотек: подпись с тре
   // Старой подписи нет ни у одной записи.
   await expect(page.getByText('загружена')).toHaveCount(0);
 });
+
+test('пункт библиотеки: отдельно выбор, отдельно свойства', async ({ page }) => {
+  // Дефект: у недоступной библиотеки не было пути ни открыть её, ни посмотреть
+  // сведения. Пункт — две клавиши: выбор слева не нажимается у недоступной,
+  // свойства справа открываются всегда.
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => null,
+        library_history_list: () => ({
+          entries: [
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: true,
+              name: 'Домашняя',
+            },
+            {
+              path: '/gone',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: false,
+              name: 'Пропавшая',
+            },
+          ],
+        }),
+      },
+    };
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
+
+  const item = page.getByTestId('library-switcher-item').filter({ hasText: 'Пропавшая' });
+  await expect(item.getByTestId('library-open')).toBeDisabled();
+  await expect(item.getByTestId('library-properties-open')).toBeEnabled();
+
+  // Свойства недоступной библиотеки читаются.
+  await item.getByTestId('library-properties-open').click();
+  await expect(page.getByTestId('library-card')).toContainText('Пропавшая');
+  await expect(page.getByTestId('library-card-details')).toContainText('отсутствует');
+
+  // Клавиши нажимаются каждая сама: сила нажатия на свойства не выбирает
+  // библиотеку и не закрывает панель.
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
+});
+
+test('сбой открытия библиотеки не показывает подробностей ядра', async ({ page }) => {
+  // Дефект: страница печатала текст ошибки вызова плагина и путь каталога.
+  // Пользователю — короткое сообщение в панели, подробности — в журнале.
+  const INTERNAL = 'вызов плагина runtime завершился ошибкой: путь не является директорией';
+  await page.addInitScript((internal) => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => null,
+        library_history_list: () => ({
+          entries: [
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1,
+              available: true,
+              name: 'Домашняя',
+            },
+          ],
+        }),
+        select_source_library: () => {
+          throw internal;
+        },
+      },
+    };
+  }, INTERNAL);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
+
+  await page.getByTestId('library-switcher-item').first().getByTestId('library-open').click();
+
+  // Сообщение стоит в панели, рядом со списком, и называет причину по-человечески.
+  const message = page.getByTestId('library-rail-error');
+  await expect(message).toBeVisible();
+  await expect(message).toContainText('Не удалось открыть библиотеку');
+  // Технического текста на странице нет нигде: ни слова о плагинах и путях.
+  await expect(
+    page.getByText(/вызов плагина|runtime завершился|не является директорией/),
+  ).toHaveCount(0);
+  // Панель не закрылась: выбор остался перед глазами.
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
+});

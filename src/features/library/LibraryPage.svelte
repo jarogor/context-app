@@ -34,6 +34,7 @@
   } from './book-properties';
   import { currentLocale, t } from '@context/i18n';
   import { invokeCommand, listenEvent, openDialog } from '../../shared/app-bridge';
+  import { logEvent } from '../../shared/app-log';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import { lastSegment } from '../../shared/path';
   import {
@@ -158,8 +159,34 @@
    * проекта: список — единственное место, где библиотеку выбирают, и каталогу
    * больше нечего показывать. С открытой библиотекой панель закрыта, как другие
    * панели: книгам отдаётся всё место.
+   *
+   * Дальше состояние панели меняет только пользователь: выбор библиотеки,
+   * фильтры и смена ширины окна её не закрывают и не открывают. Панель,
+   * которую человек закрыл, не должна исчезать или появляться сама.
    */
   let railOpen = $state(untrack(() => initialActiveLibrary?.path == null));
+
+  /** Панель трогал пользователь: её состояние — его решение, не наше. */
+  let railTouched = $state(false);
+
+  /** Открыта ли библиотека (есть активный корень). */
+  let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
+
+  /** Была ли библиотека открыта в прошлом кадре: по нему ловится появление. */
+  let previousSelected = $state(untrack(() => initialActiveLibrary?.path != null));
+
+  // Панель, открытая сама (библиотеки не было), уступает место каталогу, когда
+  // библиотека появилась снаружи — её открыли из другой части приложения.
+  // Панель, которую пользователь открыл или в которой работал, не закрывается.
+  // Выгрузка библиотеки панель не открывает: закрытую человеком панель нельзя
+  // показывать снова без его просьбы.
+  $effect(() => {
+    const selected = librarySelected;
+    if (selected && !previousSelected && !railTouched) {
+      railOpen = false;
+    }
+    previousSelected = selected;
+  });
 
   /** Узкая компоновка: панель библиотек накладная. */
   let narrowWindow = $state(false);
@@ -178,28 +205,6 @@
 
   /** Путь библиотеки, которую сейчас открывает панель (`null` — нет такой). */
   let railOpening = $state<string | null>(null);
-
-  /** Открыта ли библиотека (есть активный корень). */
-  let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
-
-  /** Была ли библиотека открыта в прошлом кадре: по нему ловится переход. */
-  let wasSelected = $state(untrack(() => initialActiveLibrary?.path != null));
-
-  // Библиотеку открыли — панель уступает место каталогу; библиотеку выгрузили
-  // (её убрали из списка) — панель снова показывает выбор. Закрытую
-  // пользователем панель это не открывает: переход срабатывает только на смене
-  // выбранной библиотеки.
-  $effect(() => {
-    const selected = librarySelected;
-    if (selected && !wasSelected) {
-      railOpen = false;
-    }
-    if (!selected && wasSelected) {
-      railOpen = true;
-      void loadRail();
-    }
-    wasSelected = selected;
-  });
 
   /** Идёт ли загрузка каталога, начатая выбором библиотеки в панели.
    *
@@ -226,6 +231,9 @@
 
   /** Ошибка загрузки каталога. */
   let error: string | null = $state(null);
+
+  /** Ошибка открытия библиотеки из панели: показывается в панели, не на странице. */
+  let railError: string | null = $state(null);
 
   /** Строка поиска по названию и авторам. */
   let searchQuery = $state('');
@@ -538,8 +546,15 @@
     try {
       const list = await listBooks(searchQuery);
       books = list;
-    } catch (e) {
-      error = String(e);
+    } catch (cause) {
+      // Пользователю — что не удалось, без подробностей ядра и плагинов;
+      // техническая причина уходит в журнал диагностики.
+      error = t('app.library.empty.loadFailed');
+      void logEvent({
+        message: `Каталог библиотеки не прочитан: ${String(cause)}`,
+        severity: 'error',
+        source: 'library',
+      }).catch(() => undefined);
     } finally {
       loading = false;
     }
@@ -650,6 +665,7 @@
    */
   function toggleRail() {
     railOpen = !railOpen;
+    railTouched = true;
     if (railOpen) {
       // Панель библиотек и фильтры стоят слева: два списка рядом отнимали
       // бы у книг половину ширины.
@@ -670,19 +686,20 @@
 
   /** Открытие библиотеки из панели: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
+    // Выбор сделан в панели: она принадлежит пользователю и не закрывается.
+    railTouched = true;
     if (path === libraryRootUsed) {
-      railOpen = false;
       return;
     }
     railOpening = path;
     // Свойства прежней библиотеки закрываются: панель показывает список.
     detailsPath = null;
+    railError = null;
     try {
       const response = (await invokeCommand('select_source_library', {
         path,
         storageRoot: appConfig.state_dir,
       })) as { provider?: string; provider_name?: string } | null;
-      railOpen = false;
       // Открытие библиотеки приходит событием; если событие уже прошло, корень
       // и каталог обновляются здесь же по ответу ядра.
       if (libraryRootUsed !== path) {
@@ -694,7 +711,14 @@
       }
       await loadRail();
     } catch (cause) {
-      error = String(cause);
+      // Сообщение стоит у списка, а не на странице каталога: там его увидят
+      // рядом с той библиотекой, которую открывали.
+      railError = t('app.library.libraries.openFailed');
+      void logEvent({
+        message: `Библиотека не открыта: ${String(cause)}`,
+        severity: 'error',
+        source: 'library',
+      }).catch(() => undefined);
     } finally {
       railOpening = null;
     }
@@ -708,7 +732,13 @@
         await openFromRail(selected);
       }
     } catch (cause) {
-      error = String(cause);
+      // Техническая причина остаётся в журнале: пользователю она ничего не
+      // объясняет, а подробности реализации — не его дело.
+      void logEvent({
+        message: `Папка библиотеки не выбрана: ${String(cause)}`,
+        severity: 'error',
+        source: 'library',
+      }).catch(() => undefined);
     }
   }
 
@@ -737,8 +767,10 @@
     }
     openedBook = null;
     detailsPath = path;
-    // Свойства живут в панели: она открывается, чтобы их показать.
+    // Свойства живут в панели: она открывается, чтобы их показать, и остаётся
+    // открытой до решения пользователя.
     railOpen = true;
+    railTouched = true;
   }
 
   /** Сообщение наружу об открытой книге: шапка называется ею. */
@@ -845,14 +877,12 @@
   }
 
   onMount(() => {
-    // Узкое окно: панель библиотек накладная и открывается кнопкой.
+    // Узкое окно: панель библиотек накладная и открывается кнопкой. Ширина окна
+    // только меняет её вид — закрытой или открытой её оставляет пользователь.
     const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
     narrowWindow = narrowQuery.matches;
     const onNarrowChange = (event: MediaQueryListEvent) => {
       narrowWindow = event.matches;
-      if (event.matches) {
-        railOpen = false;
-      }
     };
     narrowQuery.addEventListener('change', onNarrowChange);
     try {
@@ -952,6 +982,7 @@
         activePath={libraryRootUsed || libraryRoot || null}
         openingPath={railOpening}
         loading={railLoading}
+        error={railError}
         overlay={narrowWindow}
         onClose={() => (railOpen = false)}
         onOpen={(path) => void openFromRail(path)}
@@ -1019,9 +1050,6 @@
             ariaPressed={filtersOpen}
             onclick={() => {
               filtersOpen = !filtersOpen;
-              if (filtersOpen) {
-                railOpen = false;
-              }
             }}
           >
             <Icon name="layers" />
