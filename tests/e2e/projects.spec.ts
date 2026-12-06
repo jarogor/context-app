@@ -312,6 +312,28 @@ test('поле создания в панели появляется по кно
   }
 });
 
+test('полоса проекта одной высоты при открытом и неоткрытом проекте', async ({ page }) => {
+  // Дефект: без проекта полоса была низкой (одна строка кнопки), а с проектом
+  // выше — шапка прыгала при выборе проекта. Высота полосы постоянна: на
+  // десктопе одна строка контекста, на узком окне две.
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 600, height: 700 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    const empty = await page.getByTestId('project-tabs').boundingBox();
+    expect(empty).not.toBeNull();
+
+    await createProject(page, 'Первое');
+    const open = await page.getByTestId('project-tabs').boundingBox();
+    expect(open).not.toBeNull();
+
+    expect(Math.abs(open!.height - empty!.height), `окно ${viewport.width}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(open!.y - empty!.y), `окно ${viewport.width}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('панель проектов на узком окне накладная, на широком — колонка', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 700 });
   await page.goto('/');

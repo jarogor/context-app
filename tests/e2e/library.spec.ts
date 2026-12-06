@@ -112,6 +112,33 @@ test('шапка раздела: свойства библиотеки рядо�
   }
 });
 
+test('клавиша панели библиотек остаётся клавишей шапки и открытой', async ({ page }) => {
+  // Дефект: открытая панель переключала клавишу на обычную кнопку — она
+  // получала акцентную заливку и скругление и выбивалась из шапки. Клавиша
+  // панели во всех состояниях остаётся участком шапки.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await showLibraryBookList(page);
+
+  const toggle = page.getByTestId('library-switcher-open');
+  const closed = await toggle.evaluate((el) => ({
+    radius: getComputedStyle(el).borderTopLeftRadius,
+    pressed: el.getAttribute('aria-pressed'),
+  }));
+  expect(closed.pressed).toBe('false');
+  expect(closed.radius).toBe('0px');
+
+  await toggle.click();
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
+
+  const open = await toggle.evaluate((el) => ({
+    radius: getComputedStyle(el).borderTopLeftRadius,
+    pressed: el.getAttribute('aria-pressed'),
+  }));
+  expect(open.pressed).toBe('true');
+  expect(open.radius).toBe('0px');
+});
+
 test('клавиши панели и свойств стоят в шапке вплотную к своему месту', async ({ page }) => {
   // Самый левый участок шапки — переключатель панели библиотек, за ним клавиша
   // свойств: обе во всю высоту шапки и читаются участками панели, а не плашками

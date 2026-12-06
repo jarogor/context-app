@@ -19,6 +19,10 @@
  * (`self-stretch`, отступы родителя снимаются на месте использования), а не
  * висит плашкой внутри неё. Начертание тише обычной кнопки — без полужирности и
  * на ступень приглушённее цветом, — но подпись различима.
+ *
+ * Нажатое состояние (`aria-pressed`) клавиша показывает тем же участком полосы,
+ * а не цветной плашкой: она остаётся частью полосы и в выбранном виде, поэтому
+ * не получает скругления и чужого фона, как обычная кнопка.
  */
  export const buttonVariants = tv({
  base: 'focus-visible:ring-ring/35 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius)] text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow,transform] outline-none focus-visible:ring-[3px] active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0 [&_svg]:pointer-events-none [&_svg]:shrink-0',
@@ -32,7 +36,7 @@
  'ghost-danger':
  'text-destructive hover:bg-destructive-soft ',
  panel:
- 'rounded-none bg-transparent font-normal text-[var(--muted-foreground)] shadow-none hover:bg-[var(--panel-key-hover)] hover:text-[var(--foreground)] active:translate-y-0 active:bg-[var(--panel-key-active)]',
+ 'rounded-none bg-transparent font-normal text-[var(--muted-foreground)] shadow-none hover:bg-[var(--panel-key-hover)] hover:text-[var(--foreground)] aria-pressed:bg-[var(--panel-key-active)] aria-pressed:text-[var(--foreground)] active:translate-y-0 active:bg-[var(--panel-key-active)]',
  },
  size: {
  md: 'h-9 px-4 py-2 pointer-coarse:min-h-11',

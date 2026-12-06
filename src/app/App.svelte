@@ -1657,7 +1657,7 @@
         -->
         {#if librariesVisible && !libraryBookTitle}
           <Button
-            variant={libraryRailOpen ? 'primary' : 'panel'}
+            variant="panel"
             class="h-auto self-stretch px-3 tablet:px-6"
             title={t('app.library.switcher.title')}
             ariaLabel={t('app.library.switcher.title')}

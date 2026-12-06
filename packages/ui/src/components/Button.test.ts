@@ -47,4 +47,20 @@ describe('Button', () => {
     expect(classes).toContain('hover:bg-[var(--panel-key-hover)]');
     expect(classes).toContain('active:bg-[var(--panel-key-active)]');
   });
+
+  it('показывает нажатой клавишу панели участком полосы, а не цветной плашкой', () => {
+    // Дефект: открытая панель получала обычную кнопку с акцентной заливкой и
+    // скруглением, и клавиша выбивалась из полосы. Нажатое состояние клавиши
+    // панели — та же доля цвета текста в фоне полосы и без скругления.
+    const children = createRawSnippet(() => ({ render: () => '<svg></svg>' }));
+
+    render(Button, { props: { variant: 'panel', ariaPressed: true, children } });
+
+    const button = screen.getByRole('button');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    const classes = button.className;
+    expect(classes).toContain('aria-pressed:bg-[var(--panel-key-active)]');
+    expect(classes).toContain('rounded-none');
+    expect(classes).not.toContain('bg-primary');
+  });
 });
