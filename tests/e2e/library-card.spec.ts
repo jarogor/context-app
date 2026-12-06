@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ensureLibraryRail } from './project-area';
 
 /** Оформленная библиотека в истории: название, описание, иконка и цвет. */
 const DECORATED_LIBRARY = {
@@ -29,6 +30,7 @@ async function showLibraryCard(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
   await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
   await page
     .getByTestId('library-switcher-item')
     .first()

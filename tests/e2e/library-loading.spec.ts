@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ensureLibraryRail } from './project-area';
 
 /** Ответ активной библиотеки для сценария. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -39,6 +40,7 @@ test('выбор библиотеки показывает прогресс в �
   await page.goto('/');
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
+  await ensureLibraryRail(page);
 
   const rail = page.getByTestId('library-switcher');
   const item = rail.getByTestId('library-switcher-item').filter({ hasText: 'other-library' });

@@ -52,8 +52,11 @@ test('выбор языка переводит интерфейс без пер�
   await expect(page.getByTestId('app-name')).toHaveAttribute('aria-label', 'Контекст');
 });
 
-test('даты в списке проектов следуют выбранному языку', async ({ page }) => {
+test('даты в панели проектов следуют выбранному языку', async ({ page }) => {
   await page.goto('/');
+  // Сведения проекта открываются в панели проектов: панель открывается кнопкой.
+  await page.getByTestId('project-rail-toggle').click();
+  await page.getByTestId('project-properties-open').click();
   // Время создания проекта в браузерных тестах фиксировано фикстурой.
   const date = page.getByTestId('project-meta');
   await expect(date.first()).toBeVisible();

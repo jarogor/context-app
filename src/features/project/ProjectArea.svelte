@@ -7,7 +7,7 @@
   import NotesPanel from '../notes/NotesPanel.svelte';
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
-  import ProjectsPage from './ProjectsPage.svelte';
+  import ProjectRail from './ProjectRail.svelte';
   import { Button, EmptyState, Icon } from '@context/ui';
   import { activeTab, type ProjectLayout } from './project';
   import { tabBookTitle } from './tab-appearance';
@@ -49,8 +49,6 @@
     projects: ProjectRecord[];
     /** Идентификатор текущего (открытого) проекта. */
     currentProjectId: string | null;
-    /** Показывать ли список проектов вместо вкладок. */
-    listMode: boolean;
     /** Открыта ли панель списка открытых книг. */
     booksOpen: boolean;
     /** Открыта ли панель заметок. */
@@ -187,15 +185,12 @@
     onRemoveProject: (id: string) => void;
     /** Правка пользовательского оформления проекта. */
     onEditProjectAppearance: (id: string, patch: ProjectAppearancePatch) => void;
-    /** Возврат к списку проектов из шапки открытого проекта. */
-    onBackToProjects?: () => void;
   }
 
   let {
     project,
     projects,
     currentProjectId,
-    listMode,
     booksOpen,
     notesOpen,
     propertiesOpen = false,
@@ -264,8 +259,21 @@
     onRenameProject,
     onRemoveProject,
     onEditProjectAppearance,
-    onBackToProjects,
   }: Props = $props();
+
+  /** Узкое окно: панель проектов накладная. */
+  let narrowWindow = $state(false);
+
+  /** Открыта ли панель проектов; по умолчанию закрыта, как другие панели. */
+  let railOpen = $state(false);
+
+  /** Показана ли панель проектов: её открывает и закрывает кнопка. */
+  const showRail = $derived(railOpen);
+
+  /** Переключение панели проектов; на узком окне список закрывает чтение. */
+  function toggleRail() {
+    railOpen = !railOpen;
+  }
 
   /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
   let previewOrder = $state<readonly string[] | null>(null);
@@ -346,9 +354,6 @@
       return item ? [item] : [];
     });
   });
-
-  /** Узкое окно: одна область, даже если проект хранит раскладку. */
-  let narrowWindow = $state(false);
 
   $effect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -784,40 +789,79 @@
   });
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="project-area">
-  {#if listMode || project === null}
-    <ProjectsPage
+<div class="flex min-h-0 min-w-0 flex-1" data-testid="project-area">
+  <!--
+    Панель проектов открывается и закрывается кнопкой, как другие панели:
+    открытая стоит колонкой слева на всю высоту раздела — список проектов,
+    поиск и создание. Свойства проекта открываются в этой же панели, а чтение
+    занимает место справа.
+  -->
+  {#if showRail}
+    <ProjectRail
       projects={projects.map((item) => ({
         id: item.id,
         name: item.name,
         createdAtMillis: item.createdAtMillis,
         openedAtMillis: item.openedAtMillis,
-        bookCount: item.tabs.length,
         bookPaths: item.tabs.map((tab) => tab.path),
         description: item.description,
         icon: item.icon,
         color: item.color,
       }))}
       currentId={currentProjectId}
-      onCreate={onCreateProject}
-      onOpen={onOpenProject}
+      onCreate={(name) => {
+        onCreateProject(name);
+        railOpen = false;
+      }}
+      onOpen={(id) => {
+        onOpenProject(id);
+        railOpen = false;
+      }}
       onRename={onRenameProject}
       onRemove={onRemoveProject}
       onAppearance={onEditProjectAppearance}
+      overlay={narrowWindow}
+      onClose={() => (railOpen = false)}
     />
   {/if}
-  <!--
-    Вкладки текущего проекта остаются смонтированными, пока проект текущий, в том
-    числе когда показан список проектов или другой раздел приложения: показ
-    списка скрывает слой вкладок, а не уничтожает его. Иначе возврат к проекту
-    пересоздавал бы читалки и книга читалась бы заново.
-  -->
-  {#if project !== null}
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+  {#if project === null}
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 tablet:p-6">
+      {#if !showRail}
+        <div class="flex pb-1">
+          <Button
+            variant="secondary"
+            title={t('app.project.area.panel')}
+            ariaLabel={t('app.project.area.panel')}
+            testId="project-rail-toggle"
+            onclick={toggleRail}
+          >
+            <Icon name="project" />
+            {t('app.project.switcher.title')}
+          </Button>
+        </div>
+      {/if}
+      {#if projects.length === 0}
+        <EmptyState
+          icon="project"
+          title={t('app.project.empty.title')}
+          description={t('app.project.empty.description')}
+          testId="projects-empty"
+        />
+      {:else}
+        <EmptyState
+          icon="project"
+          title={t('app.project.notSelected.title')}
+          description={t('app.project.notSelected.description')}
+          testId="project-not-selected"
+        />
+      {/if}
+    </div>
+  {:else}
     <div
       class="flex min-h-0 min-w-0 flex-1 flex-col"
-      class:hidden={listMode}
       data-testid="project-tabs-layer"
-      data-shown={listMode ? 'false' : 'true'}
+      data-shown="true"
     >
     <!--
       В сосредоточенном чтении шапка уходит вместе с остальным хромом: режим
@@ -826,7 +870,9 @@
     {#if !focusMode}
       <ActiveTabBar
         projectName={project.name}
-        onBackToProjects={() => onBackToProjects?.()}
+        projectsToggle
+        projectsOpen={railOpen}
+        onToggleProjects={toggleRail}
         tabs={project.tabs}
         activeTabId={project.activeTabId}
         {focusMode}
@@ -1045,7 +1091,7 @@
                         {readerFont}
                         {palette}
                         active={item.id === project.activeTabId}
-                        visible={visible && shown && !listMode}
+                        visible={visible && shown}
                         panel={
                           notesOpen
                             ? 'notes'
@@ -1194,6 +1240,7 @@
         </div>
       {/if}
     </div>
-  </div>
+    </div>
   {/if}
+  </div>
 </div>

@@ -29,7 +29,12 @@ test.beforeEach(async ({ page }) => {
 
 test('меню проекта как меню библиотеки', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  // Панель проектов открывается кнопкой в шапке, как другие панели.
+  await page.getByTestId('project-rail-toggle').click();
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
+  // Меню проекта стоит в шапке его свойств: их открывают строкой панели.
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-card')).toBeVisible();
 
   const measure = (label: string) =>
     page.evaluate((ariaLabel) => {

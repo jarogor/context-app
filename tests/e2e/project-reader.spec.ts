@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject, openProjectArea } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
@@ -61,16 +61,7 @@ test.beforeEach(async ({ page }) => {
 /** Открытие книги формата demo на проекте. */
 async function openProject(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openProjectArea(page);
-  const list = page.getByTestId('projects-page');
-  if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('project-open').first();
-    await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
-    if (await open.isVisible().catch(() => false)) {
-      await open.click();
-      await page.getByTestId('project-panel-open').click();
-    }
-  }
+  await openCurrentProject(page);
   await addBookToProject(page, 'Демо-планшет');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-планшет');
 }

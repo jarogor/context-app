@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openProjectArea } from './project-area';
+import { openCurrentProject } from './project-area';
 
 /**
  * Сложный сценарий добавления: уход в каталог библиотеки с целью.
@@ -21,16 +21,7 @@ test.beforeEach(async ({ page }) => {
 /** Открытие проекта и переход в каталог библиотеки через панель добавления. */
 async function openLibraryFromProject(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openProjectArea(page);
-  await page
-    .getByTestId('projects-page')
-    .waitFor({ state: 'visible', timeout: 5000 })
-    .catch(() => undefined);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
-  }
+  await openCurrentProject(page);
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await page.getByTestId('project-books-toggle').click();
   await page.getByLabel('Добавить книгу').click();

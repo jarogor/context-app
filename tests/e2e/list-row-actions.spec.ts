@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject, openProjectArea } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /** Ответ активной библиотеки для сценария. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -32,15 +32,7 @@ test.beforeEach(async ({ page }) => {
 /** Открытие проекта и книги вкладкой. */
 async function openBook(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openProjectArea(page);
-  const list = page.getByTestId('projects-page');
-  if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('project-open').first();
-    if (await open.isVisible().catch(() => false)) {
-      await open.click();
-      await page.getByTestId('project-panel-open').click();
-    }
-  }
+  await openCurrentProject(page);
   await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-area')).toBeVisible();
 }

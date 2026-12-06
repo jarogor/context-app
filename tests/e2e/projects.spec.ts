@@ -1,4 +1,4 @@
-import { addBookToProject } from './project-area';
+import { addBookToProject, ensureProjectRail } from './project-area';
 import { expect, test } from '@playwright/test';
 
 /** Ответ активной библиотеки для сценариев реестра проектов. */
@@ -23,27 +23,32 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Создание проекта с указанным именем.
- *
- * Поле открывается кнопкой создания на любой ширине; кнопка остаётся на своём
- * месте и меняет действие: с введённым именем сохраняет, с пустым — закрывает.
- */
+/** Показ панели проектов: она открывается и закрывается кнопкой в шапке. */
+async function ensureRail(page: import('@playwright/test').Page) {
+  await ensureProjectRail(page);
+}
+
+/** Создание проекта с указанным именем через панель проектов. */
 async function createProject(page: import('@playwright/test').Page, name: string) {
-  await page.getByRole('button', { name: 'Создать проект' }).click();
-  const field = page.getByPlaceholder('Новый проект');
-  await field.fill(name);
-  // С введённым именем кнопка сохраняет проект.
-  await page.getByRole('button', { name: 'Создать проект' }).click();
+  await ensureRail(page);
+  await page.getByTestId('project-switcher-add').click();
+  await page.getByPlaceholder('Новый проект').fill(name);
+  await page.getByTestId('project-composer-create').click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 }
 
-/** Возврат к списку проектов кнопкой раздела в шапке. */
-async function backToList(page: import('@playwright/test').Page) {
-  await page.getByTestId('nav-project').click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+/** Открытие проекта из панели: список открывается кнопкой, выбор её закрывает. */
+async function openProject(page: import('@playwright/test').Page, name: string) {
+  await ensureRail(page);
+  await page
+    .getByTestId('project-item')
+    .filter({ hasText: name })
+    .getByTestId('project-open')
+    .click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 }
 
-test('до готовности реестра показывается загрузка, а не пустой список', async ({ page }) => {
+test('до готовности реестра показывается загрузка, а не пустой проект', async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -77,9 +82,10 @@ test('до готовности реестра показывается загр
 
   // Пока реестр грузится, оболочка ещё не смонтирована: видна загрузка.
   await expect(page.getByTestId('bootstrap-loading')).toBeVisible();
-  await expect(page.getByTestId('projects-page')).toHaveCount(0);
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
   await expect(page.getByTestId('projects-empty')).toHaveCount(0);
-  await expect(page.getByTestId('project-name').first()).toContainText('Проект');
+  // Проект готов: имя стоит в шапке области, а список — в панели по кнопке.
+  await expect(page.getByTestId('project-header-name')).toContainText('Проект');
 });
 
 test('ошибка загрузки реестра не выглядит как отсутствие проектов', async ({ page }) => {
@@ -101,7 +107,7 @@ test('ошибка загрузки реестра не выглядит как 
   await expect(page.getByRole('button', { name: 'Повторить' })).toBeVisible();
 });
 
-test('попытка после ошибки загрузки реестра открывает проекты', async ({ page }) => {
+test('попытка после ошибки загрузки реестра открывает проект', async ({ page }) => {
   await page.addInitScript(() => {
     let attempts = 0;
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -134,80 +140,65 @@ test('попытка после ошибки загрузки реестра о�
 
   await page.getByRole('button', { name: 'Повторить' }).click();
 
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  // Сохранённый проект открывается сразу: его область справа, а список
+  // проектов — в панели по кнопке.
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-header-name')).toContainText('Проект');
+  await ensureRail(page);
   await expect(page.getByTestId('project-name').first()).toContainText('Проект');
 });
 
-test('карточка проекта показывает миниатюры вкладок и мету', async ({ page }) => {
+test('панель проекта показывает сведения и книги выбранного проекта', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Первое');
 
   await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  await backToList(page);
-
-  // Вкладки проекта — миниатюрами с номерами, а не пустой полкой.
-  await expect(
-    page.getByTestId('project-covers').getByTestId('project-tab-preview'),
-  ).toHaveCount(1);
-
-  // Числа книг и вкладок — в одном блоке метаинформации.
-  const meta = page.getByTestId('project-meta');
-  await expect(meta.getByTestId('project-book-count')).toContainText('1 книга');
-  await expect(meta.getByTestId('project-tab-count')).toContainText('1 вкладка');
-});
-
-test('верхняя карточка «Продолжить» ведёт в открытый проект', async ({ page }) => {
-  await page.goto('/');
-  await createProject(page, 'Первое');
-  await addBookToProject(page, 'Демо-книга');
-  await backToList(page);
-
-  const resume = page.getByTestId('projects-resume');
-  await expect(resume).toBeVisible();
-  await expect(resume).toContainText('Продолжить');
-  await resume.getByTestId('project-resume-open').click();
-  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  // Сведения открываются строкой списка: панель показывает их на месте списка.
+  await ensureRail(page);
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-card-name')).toContainText('Первое');
+  await expect(page.getByTestId('project-panel-counts')).toContainText('1 книга');
+  await expect(page.getByTestId('project-panel-counts')).toContainText('1 вкладка');
+  await expect(page.getByTestId('project-panel-cover')).toHaveCount(1);
 });
 
 test('числа книг и вкладок совпадают, когда книга открыта одной вкладкой', async ({ page }) => {
   await page.goto('/');
-  // Книга добавляется в открытый проект: без него панель добавления некуда
-  // класть вкладку.
   await createProject(page, 'Первое');
   await addBookToProject(page, 'Демо-книга');
 
   // Дублируем вкладку: книга та же, вкладок стало две.
   await page.getByTestId('open-books-panel').getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Дублировать вкладку' }).click();
-  await backToList(page);
 
-  const meta = page.getByTestId('project-meta');
-  await expect(meta.getByTestId('project-book-count')).toContainText('1 книга');
+  await ensureRail(page);
+  const item = page.getByTestId('project-item').filter({ hasText: 'Первое' });
+  await expect(item).toContainText('1 книга');
   // Русское склонение: 2 вкладки (форма 2–4), а не «вкладок».
-  await expect(meta.getByTestId('project-tab-count')).toContainText('2 вкладки');
-  // Вкладка — отдельная миниатюра: книга одна, вкладок две.
-  await expect(
-    page.getByTestId('project-covers').getByTestId('project-tab-preview'),
-  ).toHaveCount(2);
+  await expect(item).toContainText('2 вкладки');
 });
 
 test('пустой реестр показывает подсказку создать проект', async ({ page }) => {
   await page.goto('/');
 
+  await ensureRail(page);
   await expect(page.getByTestId('projects-empty')).toBeVisible();
 });
 
-test('создание проекта добавляет его в список и открывает', async ({ page }) => {
+test('создание проекта добавляет его в панель и открывает', async ({ page }) => {
   await page.goto('/');
 
   await createProject(page, 'Исследование');
 
-  await backToList(page);
+  // Созданный проект сразу открыт: имя в шапке, вкладок ещё нет.
+  await expect(page.getByTestId('project-header-name')).toContainText('Исследование');
+  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await ensureRail(page);
   await expect(page.getByTestId('project-name')).toContainText('Исследование');
-  // Открытый проект показан панелью справа: метки «Текущее» больше нет.
-  await expect(page.getByTestId('project-panel')).toContainText('Исследование');
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-card-name')).toContainText('Исследование');
 });
 
 test('переключение между проектами сохраняет их вкладки', async ({ page }) => {
@@ -217,76 +208,68 @@ test('переключение между проектами сохраняет 
   await addBookToProject(page, 'Демо-книга');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  await backToList(page);
   await createProject(page, 'Второе');
   await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
 
-  await backToList(page);
-  await page
-    .locator('[data-testid="project-item"]', { hasText: 'Первое' })
-    .getByTestId('project-open')
-    .click();
-  await page.getByTestId('project-panel-open').click();
+  await openProject(page, 'Первое');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  await backToList(page);
-  await page
-    .locator('[data-testid="project-item"]', { hasText: 'Второе' })
-    .getByTestId('project-open')
-    .click();
-  await page.getByTestId('project-panel-open').click();
+  await openProject(page, 'Второе');
   await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
 });
 
-test('переименование проекта отражается в списке', async ({ page }) => {
+test('переименование проекта отражается в панели', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Черновик');
-  await backToList(page);
 
-  // Меню строки: в панели справа есть такое же, поэтому цель — пункт списка.
-  await page.getByTestId('project-item').getByLabel('Действия с проектом').click();
+  // Действия — в сведениях выбранного проекта: панель показывает их на месте
+  // списка, как у библиотеки.
+  await ensureRail(page);
+  await page.getByTestId('project-properties-open').click();
+  await page.getByLabel('Действия с проектом').click();
   await page.getByRole('menuitem', { name: 'Редактировать название' }).click();
   await page.getByRole('textbox', { name: 'Название проекта' }).fill('Основное');
   await page.getByLabel('Сохранить').click();
 
+  await expect(page.getByTestId('project-card-name')).toContainText('Основное');
+  await page.getByTestId('project-details-back').click();
   await expect(page.getByTestId('project-name')).toContainText('Основное');
 });
 
-test('удаление проекта убирает его из списка', async ({ page }) => {
+test('удаление проекта убирает его из панели', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Первое');
-  await backToList(page);
   await createProject(page, 'Второе');
-  await backToList(page);
 
+  await ensureRail(page);
   await page
-    .locator('[data-testid="project-item"]', { hasText: 'Первое' })
-    .getByLabel('Действия с проектом')
+    .getByTestId('project-item')
+    .filter({ hasText: 'Первое' })
+    .getByTestId('project-properties-open')
     .click();
+  await page.getByLabel('Действия с проектом').click();
   await page.getByRole('menuitem', { name: 'Удалить' }).click();
 
   await expect(page.getByTestId('project-item')).toHaveCount(1);
   await expect(page.getByTestId('project-name')).toContainText('Второе');
-  // Удалён не текущий проект — Второе остаётся текущим и видным в панели.
-  await expect(page.getByTestId('project-panel')).toContainText('Второе');
 });
 
-test('удаление последнего проекта показывает пустой список', async ({ page }) => {
+test('удаление последнего проекта показывает приглашение создать проект', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Единственное');
-  await backToList(page);
 
-  await page.getByTestId('project-item').getByLabel('Действия с проектом').click();
+  await ensureRail(page);
+  await page.getByTestId('project-properties-open').click();
+  await page.getByLabel('Действия с проектом').click();
   await page.getByRole('menuitem', { name: 'Удалить' }).click();
 
   await expect(page.getByTestId('projects-empty')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toHaveCount(0);
 });
 
-test('реестр проектов переживает перезагрузку', async ({ page }) => {
+test('реестр проектов переживает перезагрузку и открывает сохранённый проект', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Исследование');
-  await backToList(page);
   await createProject(page, 'Второе');
 
   await expect
@@ -299,83 +282,90 @@ test('реестр проектов переживает перезагрузк�
 
   await page.reload();
 
-  // При запуске открывается список проектов — он и есть точка входа.
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  // При запуске открывается сохранённый проект, как библиотека: сразу вкладки,
+  // а не отдельная страница со списком.
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await ensureRail(page);
   await expect(page.getByTestId('project-open')).toHaveCount(2);
 });
 
-test('кнопка создания не переезжает при вводе имени', async ({ page }) => {
-  // Кнопка стоит на одном месте до и во время ввода: меняется только её
-  // действие (с введённым именем — сохранить, с пустым — закрыть). Иначе она
-  // уходила бы из-под курсора и нажатие попадало бы мимо.
+test('поле создания в панели появляется по кнопке и создаёт проект', async ({ page }) => {
   for (const width of [390, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Создать проект' }).click();
 
-    const before = await page.getByLabel('Отменить создание').boundingBox();
+    // На узком окне панель накладная: сначала её открывают кнопкой в шапке.
+    await ensureRail(page);
+
+    // Формы по умолчанию нет: она открывается кнопкой создания.
+    expect(await page.getByPlaceholder('Новый проект').count()).toBe(0);
+    await page.getByTestId('project-switcher-add').click();
     await page.getByPlaceholder('Новый проект').fill('Новое');
-    const after = await page.getByRole('button', { name: 'Создать проект' }).boundingBox();
-    expect(before).not.toBeNull();
-    expect(after).not.toBeNull();
-    expect(Math.abs(before!.x - after!.x)).toBeLessThan(2);
-    expect(Math.abs(before!.y - after!.y)).toBeLessThan(2);
-
-    // Поле стоит вплотную к кнопке справа: левый край поля примыкает к
-    // правому краю кнопки, а не тянется через всю полосу.
-    const field = await page.getByPlaceholder('Новый проект').boundingBox();
-    expect(field).not.toBeNull();
-    expect(Math.abs(field!.x - (after!.x + after!.width) - 8)).toBeLessThan(10);
-
-    // На телефоне и планшете поле занимает свободное место полосы (минус
-    // кнопка и промежуток), на широком окне остаётся компактным.
-    const controls = await page.getByTestId('projects-controls').boundingBox();
-    const expected = width < 1024 ? controls!.width - 44 : 22 * 16;
-    expect(Math.abs(field!.width - expected)).toBeLessThan(8);
-
-    await page.getByRole('button', { name: 'Создать проект' }).click();
-    await expect(page.getByTestId('project-tabs')).toBeVisible();
+    await page.getByTestId('project-composer-create').click();
+    await expect(page.getByTestId('project-header-name')).toContainText('Новое');
   }
 });
 
-test('список проектов адаптивен к ширине окна', async ({ page }) => {
-  // Узкое окно: список занимает ширину без горизонтальной прокрутки.
+test('панель проектов на узком окне накладная, на широком — колонка', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 700 });
   await page.goto('/');
   await createProject(page, 'Первое');
-  await backToList(page);
-  await createProject(page, 'Второе');
-  await backToList(page);
 
-  await expect(page.getByTestId('projects-page').getByPlaceholder('Поиск проекта')).toBeVisible();
-  // Создание и поиск стоят в одной полосе: кнопка и поле на одной высоте, а не
-  // двумя отдельными рядами.
-  const search = await page.getByPlaceholder('Поиск проекта').boundingBox();
-  const create = await page.getByRole('button', { name: 'Создать проект' }).boundingBox();
-  expect(search).not.toBeNull();
-  expect(create).not.toBeNull();
-  expect(Math.abs(search!.y - create!.y)).toBeLessThan(5);
-  // Кнопка стоит слева от поля поиска, как в списке библиотек.
-  expect(create!.x).toBeLessThan(search!.x);
-  // Счётчик найденного — часть поля поиска, а не отдельный элемент полосы.
-  await expect(page.getByTestId('projects-controls').getByTestId('projects-counter')).toBeVisible();
-
+  // Кнопка панели есть на любой ширине; панель закрывается после выбора проекта.
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+  await expect(page.getByTestId('project-rail-toggle')).toBeVisible();
+  await page.getByTestId('project-rail-toggle').click();
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
   const narrow = await page.evaluate(
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
   );
   expect(narrow).toBe(true);
 
-  // Широкое окно: список остаётся вертикальным, форма поиска — в полосе
-  // управления над списком, а не колонкой сбоку.
+  // Широкое окно: открытая панель — колонка слева от области проекта.
   await page.setViewportSize({ width: 1400, height: 800 });
-  // Режим показа задаётся явно: предыдущие проверки могли сохранить его в
-  // браузере, а измеряется раскладка плитки.
-  await page.getByRole('button', { name: 'Плитка' }).click();
-  const grid = page.getByTestId('projects-grid');
-  await expect(grid).toBeVisible();
-  const gridBox = await grid.boundingBox();
-  const searchBox = await page.getByPlaceholder('Поиск проекта').boundingBox();
-  expect(gridBox).not.toBeNull();
-  expect(searchBox).not.toBeNull();
-  expect(searchBox!.y).toBeLessThan(gridBox!.y);
+  await page.goto('/');
+  await createProject(page, 'Первое');
+  await ensureRail(page);
+  await expect(page.getByTestId('project-rail-toggle')).toBeVisible();
+
+  const panel = await page.getByTestId('project-switcher').boundingBox();
+  const tabs = await page.getByTestId('project-tabs-layer').boundingBox();
+  expect(panel).not.toBeNull();
+  expect(tabs).not.toBeNull();
+  // Панель стоит слева от области проекта и не накрывает её.
+  expect(panel!.x + panel!.width).toBeLessThanOrEqual(tabs!.x + 1);
+});
+
+test('поиск по проектам и счётчик в панели', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto('/');
+  await createProject(page, 'Первое');
+  await createProject(page, 'Второе');
+  await ensureRail(page);
+
+  const search = page.getByPlaceholder('Поиск проекта');
+  await expect(search).toBeVisible();
+  await search.fill('втор');
+  await expect(page.getByTestId('project-item')).toHaveCount(1);
+  await expect(page.getByTestId('projects-counter')).toBeVisible();
+
+  await search.fill('нет такого');
+  await expect(page.getByTestId('project-switcher-list')).toContainText('Проектов не найдено');
+});
+
+test('панель проектов открывается и закрывается кнопкой', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await createProject(page, 'Первое');
+
+  const rail = page.getByTestId('project-switcher');
+  const toggle = page.getByTestId('project-rail-toggle');
+
+  // Создание закрыло панель: место отдано вкладкам проекта.
+  await expect(rail).toHaveCount(0);
+
+  // Открытие возвращает список проектов рядом с вкладками.
+  await toggle.click();
+  await expect(rail).toBeVisible();
+  await expect(rail.getByTestId('project-item')).toHaveCount(1);
 });

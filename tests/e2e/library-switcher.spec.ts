@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { ensureLibraryRail } from './project-area';
 
 /**
  * Панель библиотек в разделе.
  *
- * Список библиотек — постоянная колонка слева на всю высоту раздела; книги,
+ * Открытый список библиотек — колонка слева на всю высоту раздела; книги,
  * фильтры и постраничность стоят справа от неё.
  */
 test.beforeEach(async ({ page }) => {
@@ -26,6 +27,7 @@ async function openCatalog(page: import('@playwright/test').Page) {
 test('список библиотек стоит колонкой и тянется на всю высоту раздела', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
+  await ensureLibraryRail(page);
 
   const rail = page.getByTestId('library-switcher');
   await expect(rail).toBeVisible();
@@ -44,6 +46,7 @@ test('список библиотек стоит колонкой и тянет�
 test('список стоит слева от книг, а не поверх них', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
+  await ensureLibraryRail(page);
 
   const rail = await page.getByTestId('library-switcher').boundingBox();
   const grid = await page.getByTestId('library-grid').boundingBox();
@@ -56,6 +59,7 @@ test('список стоит слева от книг, а не поверх н�
 test('фильтры и постраничность стоят справа от панели, а не под ней', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
+  await ensureLibraryRail(page);
 
   const rail = await page.getByTestId('library-switcher').boundingBox();
   const controls = await page.getByTestId('library-controls').boundingBox();
@@ -70,9 +74,28 @@ test('фильтры и постраничность стоят справа о�
   expect(panel!.x).toBeGreaterThanOrEqual(controls!.x);
 });
 
+test('панель библиотек открывается и закрывается кнопкой', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCatalog(page);
+  await ensureLibraryRail(page);
+
+  const rail = page.getByTestId('library-switcher');
+  const toggle = page.getByTestId('library-switcher-open');
+
+  // Закрытие убирает панель и отдаёт место каталогу.
+  await rail.getByTestId('library-switcher-close').click();
+  await expect(rail).toHaveCount(0);
+
+  // Открытие возвращает список библиотек рядом с каталогом.
+  await toggle.click();
+  await expect(rail).toBeVisible();
+  await expect(rail.getByTestId('library-switcher-item').first()).toBeVisible();
+});
+
 test('поиск в списке библиотек сужает список библиотек', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
+  await ensureLibraryRail(page);
 
   await page.getByTestId('library-switcher').getByRole('textbox').fill('нет такой');
 
@@ -81,6 +104,7 @@ test('поиск в списке библиотек сужает список б
 
 test('карточка книги не подписана одним форматом', async ({ page }) => {
   await openCatalog(page);
+  await ensureLibraryRail(page);
 
   // У книги бывает несколько форматов, поэтому метки одного формата на
   // обложке нет: она была бы ложной.

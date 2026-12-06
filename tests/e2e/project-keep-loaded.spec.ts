@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
@@ -88,28 +88,6 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-/** Открытие текущего проекта из списка. */
-async function openCurrentProject(page: import('@playwright/test').Page) {
-  const list = page.getByTestId('projects-page');
-  const tabs = page.getByTestId('project-tabs');
-  // Ждём, пока раздел определится с видом: список проектов или уже
-  // открытые вкладки. Без ожидания проверка видимости списка могла пройти до
-  // его появления, и клик по месту не выполнялся.
-  await Promise.race([
-    list.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined),
-    tabs.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined),
-  ]);
-  if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('project-open').first();
-    await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
-    if (await open.isVisible().catch(() => false)) {
-      await open.click();
-      await page.getByTestId('project-panel-open').click();
-    }
-  }
-  await expect(tabs).toBeVisible();
-}
-
 /** Добавление книги вкладкой в текущий проект. */
 async function addBook(page: import('@playwright/test').Page) {
   await openCurrentProject(page);
@@ -134,17 +112,12 @@ test('уход в «Библиотеки» и возврат не перечит
   await expect(page.getByTestId('app-context')).toContainText('demo-library', { timeout: 10000 });
   await page.getByRole('button', { name: 'Проекты', exact: true }).click();
 
-  // Возврат показывает список проектов, а вкладки остаются смонтированными.
-  await expect(page.getByTestId('projects-page')).toBeVisible();
-  await expect(page.getByTestId('project-tabs-layer')).toHaveAttribute('data-shown', 'false');
+  // Возврат показывает проект, а вкладки остаются смонтированными.
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-tabs-layer')).toHaveAttribute('data-shown', 'true');
   await expect(page.getByTestId('project-tab-page')).toBeAttached();
   // Книга не перечитана: новых порций не появилось.
   expect(await bookChunks(page)).toBe(1);
-
-  // Открытие текущего проекта показывает уже загруженную книгу без индикатора.
-  await page.getByTestId('project-open').first().click();
-  await page.getByTestId('project-panel-open').click();
-  await expect(page.getByTestId('project-tabs-layer')).toHaveAttribute('data-shown', 'true');
   await expect(page.getByTestId('reader-loading')).toHaveCount(0);
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').getByText('Книга открыта'),
@@ -162,12 +135,8 @@ test('уход в «Заметки» и возврат не перечитыва
   // Возврат к проекту: раздел «Заметки» больше не переключается.
   await page.getByTestId('nav-project').click();
 
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('project-tab-page')).toBeAttached();
   expect(await bookChunks(page)).toBe(1);
-
-  await page.getByTestId('project-open').first().click();
-  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('reader-loading')).toHaveCount(0);
-  expect(await bookChunks(page)).toBe(1);
 });

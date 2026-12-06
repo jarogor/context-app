@@ -1,16 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    ActionMenu,
     Badge,
     Button,
     Dialog,
     Icon,
+    ManagePanel,
     NameDescriptionEditor,
     PathField,
     Progress,
-    SearchField,
-    Spinner,
     type MenuAction,
     type MenuColor,
     type MenuIcon,
@@ -82,29 +80,8 @@
     onClose,
   }: Props = $props();
 
-  /** Строка поиска по библиотекам. */
-  let query = $state('');
-
   /** Прогресс построения индекса открываемой библиотеки (в процентах). */
   let progress: { done: number; total: number; percent: number } | null = $state(null);
-
-  /** Записи с учётом поиска по названию и пути. */
-  const visible = $derived.by(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) {
-      return entries;
-    }
-    return entries.filter(
-      (entry) =>
-        libraryLabel(entry).toLowerCase().includes(needle) ||
-        entry.path.toLowerCase().includes(needle),
-    );
-  });
-
-  /** Запись, свойства которой открыты панелью. */
-  const selected = $derived(
-    detailsPath === null ? null : (entries.find((entry) => entry.path === detailsPath) ?? null),
-  );
 
   /** Идёт ли открытие библиотеки. */
   const opening = $derived(openingPath !== null);
@@ -307,16 +284,6 @@
     }
   }
 
-  /** Открытие свойств библиотеки из строки списка. */
-  function showDetails(entry: LibraryHistoryEntry) {
-    detailsPath = entry.path;
-  }
-
-  /** Возврат к списку библиотек. */
-  function backToList() {
-    detailsPath = null;
-  }
-
   onMount(() => {
     let unlisten: (() => void) | undefined;
     void (async () => {
@@ -326,7 +293,7 @@
           progress = {
             done: payload.done ?? 0,
             total: payload.total ?? 0,
-            percent: payload.percent,
+            percent: payload.percent ?? 0,
           };
         }
       });
@@ -337,197 +304,130 @@
   });
 </script>
 
-<aside
-  class="flex h-full w-[var(--notes-panel-width)] min-w-0 flex-none flex-col bg-[var(--app-bar-surface)] {overlay
-    ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] w-full shadow-overlay'
-    : ''}"
-  data-testid="library-switcher"
-  data-docked={overlay ? undefined : 'true'}
+<ManagePanel
+  testId="library-switcher"
+  title={t('app.library.switcher.title')}
+  items={entries}
+  key={(entry) => entry.path}
+  label={libraryLabel}
+  matches={(entry, needle) =>
+    libraryLabel(entry).toLowerCase().includes(needle) ||
+    entry.path.toLowerCase().includes(needle)}
+  meta={(entry) => {
+    if (openingPath === entry.path) {
+      return t('app.library.libraries.indexing');
+    }
+    if (entry.bookCount !== undefined) {
+      return libraryBooksLabel(entry.bookCount);
+    }
+    if (!entry.available) {
+      return t('app.library.libraries.missingFolder');
+    }
+    return '';
+  }}
+  disabled={(entry) => !entry.available}
+  active={(entry) => entry.path === activePath}
+  color={(entry) => (entry.color ? LIBRARY_COLOR_SWATCHES[entry.color] : undefined)}
+  icon={(entry) => entry.icon}
+  cardStyle={cardStyle}
+  description={(entry) => entry.description}
+  actions={entryActions}
+  actionsLabel={t('app.library.libraries.actionsLabel')}
+  actionMark={(entry) => libraryColorMark(entry.color)}
+  colors={colorOptions}
+  colorsLabel={t('app.library.libraries.colorLabel')}
+  onColorSelect={(entry, color) =>
+    void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
+  icons={iconOptions}
+  iconsLabel={t('app.library.libraries.iconLabel')}
+  onIconSelect={(entry, icon) =>
+    void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
+  onAction={runEntryAction}
+  onSelect={(entry) => onOpen(entry.path)}
+  onDetails={(entry) => (detailsPath = entry.path)}
+  propertiesTitle={t('app.library.libraries.properties')}
+  bind:detailsId={detailsPath}
+  backLabel={t('app.library.libraries.backToList')}
+  {overlay}
+  {onClose}
+  onAdd={onAdd}
+  addTitle={t('app.library.libraries.add')}
+  addBusy={opening}
+  searchPlaceholder={t('app.library.switcher.search')}
+  notFoundText={t('app.library.switcher.notFound')}
+  loadingText={loading ? t('app.loading') : ''}
+  listTestId="library-switcher-list"
+  itemTestId="library-switcher-item"
+  openTestId="library-open"
+  nameTestId="library-name"
+  propertiesTestId="library-properties-open"
+  backTestId="library-details-back"
+  cardTestId="library-card"
+  cardNameTestId="library-card-name"
+  cardDescriptionTestId="library-card-description"
+  addTestId="library-switcher-add"
+  closeTestId="library-switcher-close"
+  searchCounterTestId="libraries-filter-counter"
 >
-  {#if selected}
-    <!--
-      Возврат к списку — клавиша панели во всю её ширину: свойства открываются
-      на месте списка, и верхняя полоса целиком возвращает обратно. Заголовка
-      у полосы нет, поэтому содержимое свойств начинается сразу под ней.
-    -->
-    <Button
-      variant="panel"
-      class="h-auto min-h-[var(--panel-header-height)] w-full justify-start gap-2 px-3"
-      title={t('app.library.libraries.backToList')}
-      ariaLabel={t('app.library.libraries.backToList')}
-      testId="library-details-back"
-      onclick={backToList}
-    >
-      <Icon name="chevron-left" />
-      {t('app.library.libraries.backToList')}
-    </Button>
-
-    {#if opening && openingPath === selected.path}
-      <!-- Прогресс индексации — над карточкой: полоса не сдвигает её заголовок. -->
-      <div class="flex flex-none flex-col gap-2 px-3 pb-2" data-testid="library-card-progress-bar">
-        <Progress value={progress?.percent ?? 0} />
-        {#if progress}
-          <span class="role-caption text-[var(--muted-foreground)]">
-            {t('app.library.libraries.indexingCount', {
-              done: progress.done,
-              total: progress.total,
-            })}
-          </span>
+  {#snippet details(entry)}
+    <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
+      <span class="flex flex-wrap items-center gap-1.5">
+        {#if entry.available}
+          <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
+        {:else}
+          <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
         {/if}
-      </div>
-    {/if}
-
-    <!--
-      Свойства — не карточка поверх панели, а её собственное содержимое:
-      полоса названия во всю ширину панели заливается цветом оформления,
-      сведения идут ниже на фоне панели. Отступы одни и те же с боков, поэтому
-      блок не прижимается к кнопке возврата и не висит рамкой внутри колонки.
-    -->
-    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-[var(--row-ink-selected,inherit)]"
-        style={cardStyle(selected)}
-        data-testid="library-card"
-      >
-        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span class="flex min-w-0 items-center gap-2">
-            {#if selected.icon}
-              <Icon name={selected.icon} class="h-4 w-4 shrink-0" />
-            {/if}
-            <span class="min-w-0 flex-1 truncate role-heading" data-testid="library-card-name">
-              {libraryLabel(selected)}
-            </span>
-          </span>
-          {#if selected.description}
-            <span
-              class="block whitespace-pre-wrap break-words role-caption opacity-85"
-              data-testid="library-card-description"
-            >
-              {selected.description}
-            </span>
-          {/if}
-        </span>
-        <span class="flex shrink-0">
-          <ActionMenu
-            ariaLabel={t('app.library.libraries.actionsLabel')}
-            title={t('app.library.libraries.actionsLabel')}
-            mark={libraryColorMark(selected.color)}
-            items={entryActions(selected)}
-            icons={iconOptions(selected)}
-            iconsLabel={t('app.library.libraries.iconLabel')}
-            oniconselect={(icon) =>
-              void saveAppearance(selected!.path, { icon: normalizeLibraryIcon(icon) })}
-            colors={colorOptions(selected)}
-            colorsLabel={t('app.library.libraries.colorLabel')}
-            oncolorselect={(color) =>
-              void saveAppearance(selected!.path, { color: normalizeLibraryColor(color) })}
-            onselect={(action) => runEntryAction(selected!, action)}
-          />
-        </span>
-      </div>
-
-      <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
-        <span class="flex flex-wrap items-center gap-1.5">
-          {#if selected.available}
-            <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
-          {:else}
-            <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
-          {/if}
-          <Badge variant="outline">{providerLabel(selected.providerName)}</Badge>
-        </span>
-        <dl class="m-0 flex flex-col gap-2">
-          {#if selected.bookCount !== undefined}
-            <div class="flex flex-col gap-0.5">
-              <dt class="role-caption text-[var(--muted-foreground)]">
-                {t('app.library.libraries.booksTitle')}
-              </dt>
-              <dd class="m-0 role-body" data-testid="library-card-books">
-                {selected.bookCount}
-              </dd>
-            </div>
-          {/if}
-          {#if selected.addedAtMillis}
-            <div class="flex flex-col gap-0.5">
-              <dt class="role-caption text-[var(--muted-foreground)]">
-                {t('app.library.libraries.openedLabel')}
-              </dt>
-              <dd class="m-0 role-body">
-                {formatDateTime(selected.addedAtMillis)}
-              </dd>
-            </div>
-          {/if}
+        <Badge variant="outline">{providerLabel(entry.providerName)}</Badge>
+      </span>
+      <dl class="m-0 flex flex-col gap-2">
+        {#if entry.bookCount !== undefined}
           <div class="flex flex-col gap-0.5">
-            <dd class="m-0">
-              <PathField
-                value={selected.path}
-                label={t('app.library.libraries.locationShort')}
-                tone={selected.available ? undefined : 'danger'}
-                note={selected.available ? '' : t('app.library.libraries.missing')}
-                testId="library-card-path"
-              />
+            <dt class="role-caption text-[var(--muted-foreground)]">
+              {t('app.library.libraries.booksTitle')}
+            </dt>
+            <dd class="m-0 role-body" data-testid="library-card-books">
+              {entry.bookCount}
             </dd>
           </div>
-        </dl>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          class="self-start"
-          disabled={!selected.available}
-          testId="library-card-folder"
-          onclick={() => void openFolder(selected.path)}
-        >
-          <Icon name="folder" />
-          {t('app.library.libraries.openShort')}
-        </Button>
-      </div>
-    </div>
-  {:else}
-    <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
-      <span class="role-title">{t('app.library.switcher.title')}</span>
-      <span class="role-caption text-[var(--muted-foreground)]">{entries.length}</span>
-      <div class="grow"></div>
-      {#if onClose}
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t('app.sidePanel.close')}
-          ariaLabel={t('app.sidePanel.close')}
-          testId="library-switcher-close"
-          onclick={onClose}
-        >
-          <Icon name="close" />
-        </Button>
-      {/if}
-      <Button
-        variant="ghost"
-        size="icon"
-        title={t('app.library.libraries.add')}
-        ariaLabel={t('app.library.libraries.add')}
-        testId="library-switcher-add"
-        disabled={opening}
-        onclick={onAdd}
-      >
-        {#if opening}
-          <Spinner class="h-4 w-4" />
-        {:else}
-          <Icon name="plus" />
         {/if}
+        {#if entry.addedAtMillis}
+          <div class="flex flex-col gap-0.5">
+            <dt class="role-caption text-[var(--muted-foreground)]">
+              {t('app.library.libraries.openedLabel')}
+            </dt>
+            <dd class="m-0 role-body">
+              {formatDateTime(entry.addedAtMillis)}
+            </dd>
+          </div>
+        {/if}
+        <div class="flex flex-col gap-0.5">
+          <dd class="m-0">
+            <PathField
+              value={entry.path}
+              label={t('app.library.libraries.locationShort')}
+              tone={entry.available ? undefined : 'danger'}
+              note={entry.available ? '' : t('app.library.libraries.missing')}
+              testId="library-card-path"
+            />
+          </dd>
+        </div>
+      </dl>
+
+      <Button
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        disabled={!entry.available}
+        testId="library-card-folder"
+        onclick={() => void openFolder(entry.path)}
+      >
+        <Icon name="folder" />
+        {t('app.library.libraries.openShort')}
       </Button>
     </div>
+  {/snippet}
 
-    <div class="flex-none px-3 pb-2">
-      <SearchField
-        bind:value={query}
-        placeholder={t('app.library.switcher.search')}
-        ariaLabel={t('app.library.switcher.search')}
-        shown={visible.length}
-        total={entries.length}
-        counterTestId="libraries-filter-counter"
-        clearable
-      />
-    </div>
-
+  {#snippet afterSearch()}
     {#if opening}
       <div class="flex flex-none flex-col gap-1 px-3 pb-2" data-testid="library-index-progress">
         <Progress value={progress?.percent ?? 0} />
@@ -545,80 +445,20 @@
         {/if}
       </div>
     {/if}
+  {/snippet}
 
-    <ul
-      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2 pb-2"
-      data-testid="library-switcher-list"
+  {#snippet footer()}
+    <Button
+      variant="secondary"
+      class="w-full justify-start"
+      testId="library-switcher-open-list"
+      onclick={onAdd}
     >
-      {#each visible as entry (entry.path)}
-        {@const active = entry.path === activePath}
-        {@const openingEntry = entry.path === openingPath}
-        <li
-          class="flex items-center gap-0.5 rounded-[var(--radius)] transition-colors {active
-            ? 'bg-[var(--surface-selected)]'
-            : 'hover:bg-[var(--surface-hover)]'}"
-          data-testid="library-switcher-item"
-          data-active={active ? 'true' : undefined}
-        >
-          <button
-            type="button"
-            class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {entry.available
-              ? ''
-              : 'opacity-60'}"
-            aria-pressed={active}
-            title={entry.path}
-            data-testid="library-open"
-            onclick={() => onOpen(entry.path)}
-          >
-            <span
-              class="size-2.5 shrink-0 rounded-[3px]"
-              style="background: {entry.color
-                ? LIBRARY_COLOR_SWATCHES[entry.color]
-                : 'var(--muted-foreground)'}"
-              aria-hidden="true"
-            ></span>
-            <span class="flex min-w-0 flex-1 flex-col">
-              <span class="min-w-0 truncate role-body" data-testid="library-name">{libraryLabel(entry)}</span>
-              <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
-                {#if openingEntry}
-                  {t('app.library.libraries.indexing')}
-                {:else if entry.bookCount !== undefined}
-                  {libraryBooksLabel(entry.bookCount)}
-                {:else if !entry.available}
-                  {t('app.library.libraries.missingFolder')}
-                {/if}
-              </span>
-            </span>
-            {#if active}
-              <Icon name="check" class="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
-            {/if}
-          </button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t('app.library.libraries.properties')}
-            ariaLabel={t('app.library.libraries.properties')}
-            testId="library-properties-open"
-            onclick={() => showDetails(entry)}
-          >
-            <Icon name="info" />
-          </Button>
-        </li>
-      {:else}
-        <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">
-          {loading ? t('app.loading') : t('app.library.switcher.notFound')}
-        </li>
-      {/each}
-    </ul>
-
-    <div class="flex-none p-2">
-      <Button variant="secondary" class="w-full justify-start" testId="library-switcher-open-list" onclick={onAdd}>
-        <Icon name="folder" />
-        {t('app.library.switcher.add')}
-      </Button>
-    </div>
-  {/if}
-</aside>
+      <Icon name="folder" />
+      {t('app.library.switcher.add')}
+    </Button>
+  {/snippet}
+</ManagePanel>
 
 <Dialog
   open={editingEntry !== null && editingField !== null}

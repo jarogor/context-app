@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { showLibraryBookList } from './project-area';
+import { ensureProjectRail, showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев адаптивности. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -36,18 +36,14 @@ test('на узком окне разделы в нижней навигации
 
     const nav = page.getByTestId('section-nav');
     await expect(nav).toBeVisible();
-    const bar = page.getByTestId('app-bar');
     const navBox = await nav.boundingBox();
-    const barBox = await bar.boundingBox();
     expect(navBox).not.toBeNull();
-    expect(barBox).not.toBeNull();
 
     const mobile = width < LARGE_TABLET;
     await expect(nav).toHaveAttribute('data-mobile', mobile ? 'true' : 'false');
     if (mobile) {
       // Телефон — не уменьшенный десктоп: меню разделов переезжает в нижнюю
       // полосу, прижатую к нижнему краю экрана.
-      expect(navBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height - 1);
       expect(navBox!.y + navBox!.height).toBeGreaterThanOrEqual(800 - 1);
     } else {
       // Десктоп: разделы стоят колонкой в левом меню, левее шапки.
@@ -85,8 +81,8 @@ test('все основные экраны без горизонтальной �
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
-    await expect(page.getByTestId('projects-page')).toBeVisible();
-    expect(await hasHorizontalScroll(page), `проекты ${width}`).toBe(false);
+    await expect(page.getByTestId('project-area')).toBeVisible();
+    expect(await hasHorizontalScroll(page), `проект ${width}`).toBe(false);
 
     await showLibraryBookList(page);
     expect(await hasHorizontalScroll(page), `библиотека ${width}`).toBe(false);
@@ -143,33 +139,27 @@ test('панель заметок на телефоне закрывается �
   await expect(panel).toBeHidden();
 });
 
-test('полосы управления не сдвигают основание при появлении соседних блоков', async ({ page }) => {
+test('поле создания в панели проектов не сдвигает поиск', async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
+    await expect(page.getByTestId('project-area')).toBeVisible();
 
-    // Поиск и создание стоят в одной полосе: поле и кнопка на одной высоте.
-    const search = await page
-      .locator('[data-search-field]')
-      .filter({ has: page.getByPlaceholder('Поиск проекта') })
-      .boundingBox();
-    const create = await page.getByRole('button', { name: 'Создать проект' }).boundingBox();
+    // Панель проектов открывается кнопкой в шапке.
+    await ensureProjectRail(page);
+
+    const search = await page.getByPlaceholder('Поиск проекта').boundingBox();
     expect(search, `поиск ${width}`).not.toBeNull();
-    expect(create, `создание ${width}`).not.toBeNull();
-    expect(Math.abs(search!.y - create!.y), `высота полосы ${width}`).toBeLessThan(4);
 
-    // Появление поля создания не переставляет кнопку: у неё меняется действие,
-    // а не место.
-    await page.getByRole('button', { name: 'Создать проект' }).click();
+    // Появление поля создания не переставляет поиск: оно встаёт под ним,
+    // поэтому основание поля поиска остаётся на месте.
+    await page.getByTestId('project-switcher-add').click();
     const field = await page.getByPlaceholder('Новый проект').boundingBox();
+    const searchAfter = await page.getByPlaceholder('Поиск проекта').boundingBox();
     expect(field, `поле ${width}`).not.toBeNull();
-    const before = await page.getByLabel('Отменить создание').boundingBox();
-    await page.getByPlaceholder('Новый проект').fill('Новое');
-    const after = await page.getByRole('button', { name: 'Создать проект' }).boundingBox();
-    expect(before).not.toBeNull();
-    expect(after).not.toBeNull();
-    expect(Math.abs(before!.x - after!.x), `кнопка ${width}`).toBeLessThan(2);
-    expect(Math.abs(before!.y - after!.y), `кнопка ${width}`).toBeLessThan(2);
+    expect(searchAfter, `поиск после ${width}`).not.toBeNull();
+    expect(Math.abs(searchAfter!.y - search!.y), `поиск ${width}`).toBeLessThan(2);
+    expect(field!.y).toBeGreaterThan(search!.y);
   }
 });
 
@@ -177,7 +167,7 @@ test('горизонтальная ориентация телефона ост�
   // Низкая высота при узкой ширине: содержимое прокручивается, навигация видна.
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('nav-notes')).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 });

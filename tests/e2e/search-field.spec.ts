@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { showLibraryBookList } from './project-area';
+import { ensureLibraryRail, ensureProjectRail, showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев поиска. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -28,13 +28,13 @@ test('счётчик поиска стоит внутри поля в каждо
     await expect(field.getByTestId(counterTestId)).toBeVisible();
   };
 
-  // Проекты.
-  await page.getByTestId('projects-page').waitFor();
+  // Проекты: панель открывается кнопкой, как остальные панели.
+  await ensureProjectRail(page);
   await expectInsideField('projects-counter', 'input[placeholder="Поиск проекта"]');
 
   // Библиотеки: поиск стоит в панели списка библиотек.
   await page.getByTestId('nav-library').click();
-  await page.getByTestId('library-switcher').waitFor();
+  await ensureLibraryRail(page);
   await expectInsideField('libraries-filter-counter', 'input[placeholder="Поиск библиотеки"]');
 
   // Книги.

@@ -41,7 +41,7 @@ test('открытие книги добавляет вкладку в прое�
 
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   // Открыто конкретный проект: кнопка проекта в шапке не нажата.
-  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('проект показывает содержимое книги', async ({ page }) => {

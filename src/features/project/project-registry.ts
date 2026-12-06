@@ -121,10 +121,9 @@ function normalizeNoteSetProjects(value: unknown): Record<string, string[]> {
 
 /** Приведение загруженного реестра к модели с безопасными значениями.
  *
- * Сохранённый указатель `active_project_id` намеренно не восстанавливается:
- * после запуска текущего проекта нет, пока пользователь явно не откроет проект.
- * Поле остаётся в контракте файла ради совместимости и записывается при
- * сохранении, но на выбор проекта при запуске не влияет.
+ * Сохранённый указатель `active_project_id` восстанавливается, если такой проект
+ * есть: приложение открывается сразу в проекте, как библиотека — в последней
+ * открытой библиотеке. Указатель на удалённый проект отбрасывается.
  */
 export function normalizeRegistry(value: unknown): ProjectRegistry {
   const record = (value ?? {}) as { projects?: unknown };
@@ -175,9 +174,14 @@ export function normalizeRegistry(value: unknown): ProjectRegistry {
     })
     .filter((item): item is ProjectRecord => item !== null);
 
+  const storedId = String(
+    (value as { active_project_id?: unknown } | null)?.active_project_id ?? '',
+  );
+  const current = projects.find((item) => item.id === storedId);
+
   return {
     projects,
-    currentProjectId: null,
+    currentProjectId: current ? current.id : null,
     noteSetProjects: normalizeNoteSetProjects(
       (value as { note_set_projects?: unknown } | null)?.note_set_projects,
     ),

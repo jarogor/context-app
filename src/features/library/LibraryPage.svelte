@@ -142,7 +142,7 @@
     }
   }
 
-  /** Панель библиотек: открыта ли она на узком окне. */
+  /** Открыта ли панель библиотек; по умолчанию закрыта, как другие панели. */
   let railOpen = $state(false);
 
   /** Узкая компоновка: панель библиотек накладная. */
@@ -157,8 +157,8 @@
   /** Путь библиотеки, свойства которой открыты в панели; `null` — список. */
   let detailsPath: string | null = $state(null);
 
-  /** Показывать ли панель: на широком окне всегда, на узком — по кнопке. */
-  const showRail = $derived(railOpen || !narrowWindow);
+  /** Показана ли панель: её открывает и закрывает кнопка, как другие панели. */
+  const showRail = $derived(railOpen);
 
   /** Путь библиотеки, которую сейчас открывает панель (`null` — нет такой). */
   let railOpening = $state<string | null>(null);
@@ -607,7 +607,7 @@
     }
   }
 
-  /** Показ и скрытие панели библиотек на узком окне.
+  /** Открытие и закрытие панели библиотек.
    *
    * Открытие перечитывает историю: библиотеку могли добавить или убрать,
    * пока каталог был открыт.
@@ -778,7 +778,6 @@
     // Узкое окно: панель библиотек накладная и открывается кнопкой.
     const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
     narrowWindow = narrowQuery.matches;
-    railOpen = !narrowQuery.matches;
     const onNarrowChange = (event: MediaQueryListEvent) => {
       narrowWindow = event.matches;
       if (event.matches) {
@@ -870,7 +869,7 @@
   />
 {:else}
   <!--
-    Панель библиотек стоит колонкой на всю высоту раздела: верхняя полоса с
+    Открытая панель библиотек стоит колонкой на всю высоту раздела: верхняя полоса с
     названием библиотеки принадлежит оболочке и остаётся над обеими колонками,
     а содержимое каталога — полоса управления, список и постраничность —
     занимает место справа от панели.
@@ -884,7 +883,7 @@
         openingPath={railOpening}
         loading={railLoading}
         overlay={narrowWindow}
-        onClose={narrowWindow ? () => (railOpen = false) : undefined}
+        onClose={() => (railOpen = false)}
         onOpen={(path) => void openFromRail(path)}
         onAdd={() => void openRailAdd()}
         onChanged={() => void loadRail()}
@@ -943,21 +942,20 @@
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
           <!--
-            Список библиотек на узком окне — накладная панель: на широком она
-            стоит постоянной колонкой слева, и кнопки у неё нет.
+            Список библиотек открывается и закрывается кнопкой, как остальные
+            панели: открытая панель стоит колонкой слева, на узком окне —
+            накладной поверх содержимого.
           -->
-          {#if !showRail || narrowWindow}
-            <Button
-              variant={railOpen ? 'primary' : 'secondary'}
-              title={t('app.library.switcher.title')}
-              ariaLabel={t('app.library.switcher.title')}
-              ariaPressed={railOpen}
-              testId="library-switcher-open"
-              onclick={toggleRail}
-            >
-              <Icon name="library" />
-            </Button>
-          {/if}
+          <Button
+            variant={railOpen ? 'primary' : 'secondary'}
+            title={t('app.library.switcher.title')}
+            ariaLabel={t('app.library.switcher.title')}
+            ariaPressed={railOpen}
+            testId="library-switcher-open"
+            onclick={toggleRail}
+          >
+            <Icon name="library" />
+          </Button>
           <Button
             variant={filtersOpen ? 'primary' : 'secondary'}
             testId="library-filters-open"
@@ -1038,10 +1036,10 @@
     <div class="relative flex min-h-0 min-w-0 flex-1">
       <ScrollArea testId="library-page" class="px-4 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
-        {#if !librarySelected && narrowWindow}
+        {#if !librarySelected}
           <!--
-            Без библиотеки полосы управления нет, а на узком окне панель
-            скрыта: кнопка в пустом состоянии открывает список библиотек.
+            Без библиотеки полосы управления нет, а панель по умолчанию
+            закрыта: кнопка в пустом состоянии открывает список библиотек.
           -->
           <div class="flex pb-3">
             <Button

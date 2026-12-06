@@ -267,9 +267,6 @@
    */
   let focusMode = $state(false);
 
-  /** Показывается ли список проектов вместо вкладок; точка входа приложения. */
-  let projectListMode = $state(true);
-
   /** Открыт ли диалог выбора проекта при открытии книги. */
   let pickerOpen = $state(false);
 
@@ -456,13 +453,8 @@
   /** Видна ли область проекта (с учётом модальных разделов). */
   const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
 
-  /** Показан ли список проектов — точка входа раздела (с учётом модальных разделов).
-   *
-   * Кнопка-иконка проекта в шапке активна именно в этом состоянии: когда
-   * показан конкретный проект (его вкладки), кнопка обозначает не содержимое
-   * раздела, а возврат к списку, и нажатой не выглядит.
-   */
-  const projectListVisible = $derived(projectVisible && projectListMode);
+  /** Активен ли раздел проектов: кнопка в шапке нажата, пока раздел открыт. */
+  const projectSectionActive = $derived(projectVisible);
 
   /** Видна ли страница «Библиотеки» (с учётом модального раздела настроек). */
   const librariesVisible = $derived(librariesOpen && !settingsOpen && !notesLibraryOpen);
@@ -619,41 +611,21 @@
 
   /** Переключение области проекта.
    *
-   * При открытии из другого раздела показывается **список** проектов —
-   * точка входа раздела, а не конкретный проект. Когда уже показано
-   * конкретный проект (его вкладки), нажатие возвращает к списку проектов,
-   * сохраняя состав и состояние вкладок открытого проекта. Когда список уже
-   * показан, нажатие ничего не меняет: кнопка не «отжимается», а список проектов
-   * остаётся главной страницей приложения.
+   * Проект открыт сразу, как библиотека: раздел показывает выбранный проект
+   * и панель проектов слева. Повторное нажатие ничего не меняет — кнопка не
+   * «отжимается», а раздел остаётся открытым.
    */
   function toggleProject() {
     settingsOpen = false;
     librariesOpen = false;
     notesLibraryOpen = false;
     clearAddTarget();
-    if (projectListVisible) {
-      // Список уже показан: кнопка обозначает главную страницу и не «отжимается».
-      return;
-    }
     projectOpen = true;
-    projectListMode = true;
   }
 
   /** Выбор страницы раздела настроек. */
   function selectSettingsSection(section: SettingsSection) {
     settingsSection = section;
-  }
-
-  /**
-   * Возврат к списку проектов из шапки открытого проекта.
-   *
-   * Отличается от `toggleProject` тем, что не переключает раздел: пользователь
-   * уже в проекте и возвращается на его главную страницу. Открытые вкладки
-   * остаются смонтированными, поэтому возврат не перечитывает книги.
-   */
-  function backToProjectList() {
-    projectOpen = true;
-    projectListMode = true;
   }
 
   /** Сохранение оформления и режима интерфейса в их секции настроек.
@@ -964,17 +936,14 @@
     goToNote(note);
   });
 
-  /** Возврат к списку проектов. */
-  /** Создание проекта. */
+  /** Создание проекта: он становится текущим и открывается. */
   function createNewProject(name: string) {
     registry = createProject(registry, name);
-    projectListMode = false;
   }
 
-  /** Открытие проекта из списка. */
+  /** Открытие проекта из панели. */
   function openProject(id: string) {
     registry = selectProject(registry, id);
-    projectListMode = false;
   }
 
   /** Переименование проекта. */
@@ -987,12 +956,9 @@
     registry = applyProjectAppearance(registry, id, patch);
   }
 
-  /** Удаление проекта. */
+  /** Удаление проекта; удаление текущего оставляет раздел без проекта. */
   function removeExistingProject(id: string) {
     registry = removeProject(registry, id);
-    if (registry.currentProjectId === null) {
-      projectListMode = true;
-    }
   }
 
   /** Переход к библиотеке для добавления книги в текущий проект. */
@@ -1159,7 +1125,6 @@
   /** Показ области проекта после открытия книги. */
   function showProjectArea() {
     projectOpen = true;
-    projectListMode = false;
     settingsOpen = false;
     librariesOpen = false;
     notesLibraryOpen = false;
@@ -1589,7 +1554,7 @@
     }
   }
 
-  /** Переход к разделу проекта клавишей: список проектов — точка входа.
+  /** Переход к разделу проекта клавишей: раздел открывается в проекте.
    *
    * Действие повторяет кнопку раздела в шапке, чтобы клавиша и кнопка не
    * расходились в поведении.
@@ -1644,7 +1609,7 @@
 <div class="flex h-full" data-mobile={mobileWindow ? 'true' : 'false'}>
   {#if !mobileWindow && !focusMode}
     <SideNav
-      projectActive={projectListVisible}
+      projectActive={projectSectionActive}
       libraryActive={librariesVisible}
       notesActive={notesLibraryVisible}
       {settingsOpen}
@@ -1667,7 +1632,7 @@
     книги — она и называет место работы. Скрывается в сосредоточенном чтении и в
     настройках (у них своя шапка).
   -->
-  {#if !focusMode && !settingsOpen && !(projectVisible && !projectListMode)}
+  {#if !focusMode && !settingsOpen && !projectVisible}
     <AppBar
       section={appContext.section}
       selection={appContext.selection}
@@ -1738,7 +1703,6 @@
           project={project}
           projects={registry.projects}
           currentProjectId={registry.currentProjectId}
-          listMode={projectListMode}
           {focusMode}
           onToggleFocus={() => (focusMode = !focusMode)}
           booksOpen={booksPanelOpen}
@@ -1806,7 +1770,6 @@
           onRenameProject={renameExistingProject}
           onRemoveProject={removeExistingProject}
           onEditProjectAppearance={editExistingProjectAppearance}
-          onBackToProjects={backToProjectList}
         />
       </div>
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!librariesVisible}>
@@ -1954,7 +1917,7 @@
   {#if mobileWindow && !focusMode && !settingsOpen}
     <div class="flex-none" data-testid="mobile-nav-slot">
       <SectionNav
-        projectActive={projectListVisible}
+        projectActive={projectSectionActive}
         libraryActive={librariesVisible}
         notesActive={notesLibraryVisible}
         {settingsOpen}

@@ -53,7 +53,7 @@ test('разделы переключаются с клавиатуры', async 
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
   await page.keyboard.press('Control+1');
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-area')).toBeVisible();
 });
 
 test('настройки открываются и закрываются с клавиатуры', async ({ page }) => {
@@ -155,6 +155,6 @@ test('вкладки переключаются клавишами по круг
   await page.keyboard.press('Control+Tab');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  // Кнопка проекта в шапке не активна: проект открыт, не «показан список».
-  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'false');
+  // Кнопка проекта в шапке нажата: раздел проектов открыт.
+  await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'true');
 });

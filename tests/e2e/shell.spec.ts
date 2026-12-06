@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { showLibraryBookList } from './project-area';
+import { ensureLibraryRail, showLibraryBookList } from './project-area';
 
 /** Показ списка книг библиотеки через раздел «Библиотеки». */
 async function showLibrary(page: import('@playwright/test').Page) {
@@ -121,24 +121,29 @@ test('левое меню запоминает свёрнутость между
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
 });
 
-test('при запуске открыт список проектов', async ({ page }) => {
+test('при запуске открыт проект с панелью проектов', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  // Раздел открывается сразу в сохранённом проекте, как библиотека: вкладки
+  // справа, а панель проектов открывается кнопкой в шапке, как другие панели.
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+  await page.getByTestId('project-rail-toggle').click();
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
 });
 
-test('закрытие настроек возвращает к списку проектов', async ({ page }) => {
+test('закрытие настроек возвращает к проекту', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 
   await page.getByTestId('nav-settings').click();
   await expect(page.getByRole('navigation', { name: 'Разделы настроек' })).toBeVisible();
 
   await page.getByLabel('Закрыть настройки').click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -154,7 +159,7 @@ test('настройки закрываются клавишей Escape', async 
   await expect(page.getByTestId('section-nav')).toBeVisible();
 });
 
-test('кнопка проекта открывает список из раздела библиотеки', async ({ page }) => {
+test('кнопка проекта возвращает к проекту из раздела библиотеки', async ({ page }) => {
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
@@ -162,27 +167,25 @@ test('кнопка проекта открывает список из разд�
   await expect(page.getByTestId('library-page')).toBeVisible();
 
   await page.getByLabel('Проекты', { exact: true }).click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
 
-test('кнопка проекта активна только в списке и возвращает к нему', async ({ page }) => {
+test('кнопка проекта нажата, пока раздел открыт', async ({ page }) => {
   await page.goto('/');
 
   const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: показан список проектов — кнопка нажата.
+  // Старт: раздел проектов открыт, показывается проект — кнопка нажата.
   await expect(project).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('projects-page')).toBeVisible();
-
-  // Открытие конкретного проекта: показаны вкладки, кнопка больше не нажата.
-  await page.getByTestId('project-open').first().click();
-  await page.getByTestId('project-panel-open').click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
+
+  // Уход в другой раздел снимает нажатие.
+  await page.getByTestId('nav-library').click();
   await expect(project).toHaveAttribute('aria-pressed', 'false');
 
-  // Нажатие из открытого проекта возвращает к списку и снова делает кнопку нажатой.
+  // Возврат снова делает кнопку нажатой.
   await project.click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(project).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -190,6 +193,7 @@ test('панель библиотек показывает историю с в�
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
 
   // Навигационный текст в шапке называет раздел, пока библиотека не выбрана.
   await expect(page.getByTestId('app-context')).toContainText('Библиотеки');
@@ -210,6 +214,7 @@ test('без активной библиотеки каталог пуст, а �
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
 
   // Отдельной страницы списка нет: открывается каталог, а библиотеку выбирают
   // или добавляют в панели слева.
@@ -225,19 +230,19 @@ test('список книг открывается через раздел «Б�
   await expect(page.getByTestId('library-page')).toBeVisible();
 });
 
-test('кнопка проекта не «отжимается» и не уводит с главной страницы', async ({ page }) => {
+test('кнопка проекта не «отжимается» и не уводит с проекта', async ({ page }) => {
   await page.goto('/');
 
   const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: показан список проектов — кнопка нажата.
+  // Старт: раздел проектов открыт — кнопка нажата.
   await expect(project).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 
-  // Повторное нажатие в списке ничего не меняет: список остаётся, кнопка нажата,
+  // Повторное нажатие ничего не меняет: проект остаётся, кнопка нажата,
   // страница «Библиотека не открыта» не показывается.
   await project.click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Библиотека не открыта')).toBeHidden();
 });
@@ -263,7 +268,7 @@ test('раздел остаётся открытым при повторном �
 
   // Возврат к проекту — своей кнопкой.
   await project.click();
-  await expect(page.getByTestId('projects-page')).toBeVisible();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
 
 test('панель библиотек на узком окне накладная, на широком — колонка слева', async ({ page }) => {
@@ -292,6 +297,7 @@ test('панель библиотек на узком окне накладна�
 
   // Широкое окно: панель стоит колонкой слева от книг, а не над списком.
   await page.setViewportSize({ width: 1400, height: 800 });
+  await expect(page.getByTestId('library-switcher')).toBeVisible();
   const rail = await page.getByTestId('library-switcher').boundingBox();
   const grid = await page.getByTestId('library-grid').boundingBox();
   const controls = await page.getByTestId('library-controls').boundingBox();
@@ -307,7 +313,7 @@ test('реестр заметок и библиотеки используют �
   await page.goto('/');
 
   await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('library-switcher')).toBeVisible();
+  await ensureLibraryRail(page);
 
   await page.getByTestId('nav-notes').click();
   await expect(page.getByTestId('notes-library').getByTestId('page-controls')).toBeVisible();

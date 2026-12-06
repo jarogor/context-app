@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject, openProjectArea } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /**
  * Заметки в проекте: панель справа от книги.
@@ -19,16 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test('панель заметок стоит справа от книги и подписана книгой', async ({ page }) => {
   await page.goto('/');
-  await openProjectArea(page);
-  await page
-    .getByTestId('projects-page')
-    .waitFor({ state: 'visible', timeout: 5000 })
-    .catch(() => undefined);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
-  }
+  await openCurrentProject(page);
   await addBookToProject(page, 'Демо-книга');
 
   await page.getByTestId('project-notes-toggle').click();
@@ -46,16 +37,7 @@ test('панель заметок стоит справа от книги и п�
 
 test('из панели заметок открывается реестр всех наборов', async ({ page }) => {
   await page.goto('/');
-  await openProjectArea(page);
-  await page
-    .getByTestId('projects-page')
-    .waitFor({ state: 'visible', timeout: 5000 })
-    .catch(() => undefined);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
-  }
+  await openCurrentProject(page);
   await addBookToProject(page, 'Демо-книга');
   await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();

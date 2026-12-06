@@ -5,7 +5,7 @@ export function projectButton(page: Page) {
   return page.getByLabel('Проекты', { exact: true });
 }
 
-/** Область проекта: список проектов или вкладки открытого проекта. */
+/** Область проекта: панель проектов и вкладки открытого проекта. */
 export function projectArea(page: Page) {
   return page.getByTestId('project-area');
 }
@@ -75,6 +75,9 @@ export async function showLibraryBookList(page: Page) {
       .isVisible()
       .catch(() => false)
   ) {
+    // Панель библиотек открывается кнопкой, как остальные панели: без неё не
+    // выбрать библиотеку, когда активной ещё нет.
+    await ensureLibraryRail(page);
     await page
       .getByTestId('library-switcher-item')
       .filter({ hasText: 'demo-library' })
@@ -82,6 +85,35 @@ export async function showLibraryBookList(page: Page) {
       .click();
   }
   await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
+}
+
+/** Показ панели библиотек, если она закрыта. */
+export async function ensureLibraryRail(page: Page) {
+  const rail = page.getByTestId('library-switcher');
+  if (
+    await rail
+      .isVisible()
+      .catch(() => false)
+  ) {
+    return;
+  }
+  await page.getByTestId('library-switcher-open').click();
+  await expect(rail).toBeVisible();
+}
+
+/** Показ панели проектов, если она закрыта. */
+export async function ensureProjectRail(page: Page) {
+  const rail = page.getByTestId('project-switcher');
+  if (
+    await rail
+      .isVisible()
+      .catch(() => false)
+  ) {
+    return;
+  }
+  await expect(page.getByTestId('project-area')).toBeVisible();
+  await page.getByTestId('project-rail-toggle').click();
+  await expect(rail).toBeVisible();
 }
 
 /** Панель списка открытых вкладок. */
@@ -118,30 +150,44 @@ export async function hideBooksPanel(page: Page) {
   await expect(booksPanel(page)).toHaveCount(0);
 }
 
+/**
+ * Открытие текущего проекта.
+ *
+ * Раздел открывается сразу в сохранённом проекте, как библиотека: панель
+ * проектов стоит слева. На узком окне она накладная — сначала открывается
+ * кнопкой, затем проект выбирается строкой списка.
+ */
+export async function openCurrentProject(page: Page) {
+  await openProjectArea(page);
+  if (
+    await page
+      .getByTestId('project-tabs')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    return;
+  }
+  if (
+    !(await page
+      .getByTestId('project-switcher')
+      .isVisible()
+      .catch(() => false)) &&
+    (await page
+      .getByTestId('project-rail-toggle')
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-rail-toggle').click();
+  }
+  const open = page.getByTestId('project-open').first();
+  await open.waitFor({ state: 'visible', timeout: 5000 });
+  await open.click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+}
+
 /** Открытие панели быстрого добавления книги в текущем проекте. */
 async function openAddBookPanel(page: Page) {
-  await openProjectArea(page);
-  // Список проектов грузится асинхронно: ждём, пока раздел определится —
-  // списком проектов или уже открытыми вкладками.
-  await Promise.race([
-    page
-      .getByTestId('projects-page')
-      .waitFor({ state: 'visible', timeout: 5000 })
-      .catch(() => undefined),
-    page
-      .getByTestId('project-tabs')
-      .waitFor({ state: 'visible', timeout: 5000 })
-      .catch(() => undefined),
-  ]);
-  const list = page.getByTestId('projects-page');
-  if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('project-open').first();
-    await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
-    if (await open.isVisible().catch(() => false)) {
-      await open.click();
-      await page.getByTestId('project-panel-open').click();
-    }
-  }
+  await openCurrentProject(page);
   // Панель добавления уже открыта — повторное добавление не требует кнопок.
   if (
     await page

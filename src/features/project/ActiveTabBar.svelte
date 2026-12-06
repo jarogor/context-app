@@ -20,8 +20,12 @@
   interface Props {
     /** Имя открытого проекта. */
     projectName: string;
-    /** Кнопка возврата к списку проектов. */
-    onBackToProjects?: () => void;
+    /** Показывать ли кнопку панели проектов: на широком окне панель постоянна. */
+    projectsToggle?: boolean;
+    /** Открыта ли панель проектов (на узком окне). */
+    projectsOpen?: boolean;
+    /** Переключение панели проектов на узком окне. */
+    onToggleProjects?: () => void;
     /** Вкладки проекта: по ним считается номер активной. */
     tabs: ProjectTab[];
     /** Активная вкладка; `null` — открытых книг нет. */
@@ -61,7 +65,9 @@
 
   let {
     projectName,
-    onBackToProjects,
+    projectsToggle = false,
+    projectsOpen = false,
+    onToggleProjects,
     tabs,
     activeTabId,
     booksOpen,
@@ -115,17 +121,20 @@
   class="flex flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--app-bar-strip)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:gap-y-0"
   data-testid="project-tabs"
 >
-  <Button
-    variant="panel"
-    size="icon"
-    class="max-large-tablet:col-start-1 max-large-tablet:row-start-1"
-    title={t('app.project.area.toProjects')}
-    ariaLabel={t('app.project.area.toProjects')}
-    testId="project-back-to-list"
-    onclick={() => onBackToProjects?.()}
-  >
-    <Icon name="chevron-left" />
-  </Button>
+  {#if projectsToggle}
+    <Button
+      variant={projectsOpen ? 'primary' : 'ghost'}
+      size="icon"
+      class="max-large-tablet:col-start-1 max-large-tablet:row-start-1"
+      title={t('app.project.area.panel')}
+      ariaLabel={t('app.project.area.panel')}
+      ariaPressed={projectsOpen}
+      testId="project-rail-toggle"
+      onclick={() => onToggleProjects?.()}
+    >
+      <Icon name="project" />
+    </Button>
+  {/if}
 
   <span
     class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"

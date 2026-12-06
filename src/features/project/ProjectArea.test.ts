@@ -63,7 +63,7 @@ function panels() {
 }
 
 /** Свойства области с текущим проектом и одной открытой вкладкой. */
-function projectProps(overrides: { listMode: boolean }) {
+function projectProps(overrides: Record<string, unknown> = {}) {
   return {
     project: {
       id: 'ws-1',
@@ -93,8 +93,8 @@ function projectProps(overrides: { listMode: boolean }) {
   };
 }
 
-describe('область проекта: список и вкладки', () => {
-  it('показывает список при отсутствии активного проекта', () => {
+describe('область проекта: панель и вкладки', () => {
+  it('без активного проекта показывает приглашение и панель проектов', () => {
     render(ProjectArea, {
       props: {
         project: null,
@@ -109,7 +109,6 @@ describe('область проекта: список и вкладки', () => 
           },
         ],
         currentProjectId: null,
-        listMode: true,
         booksOpen: false,
         visible: true,
         ...panels(),
@@ -117,8 +116,29 @@ describe('область проекта: список и вкладки', () => 
       },
     });
 
-    expect(screen.getByTestId('projects-page')).toBeTruthy();
+    // Панель проектов закрыта по умолчанию: её открывает кнопка, как другие
+    // панели. В пустом состоянии кнопка стоит на месте списка.
+    expect(screen.queryByTestId('project-switcher')).toBeNull();
+    expect(screen.getByTestId('project-rail-toggle')).toBeTruthy();
+    // Проект не выбран: справа приглашение, а не вкладки.
+    expect(screen.getByTestId('project-not-selected')).toBeTruthy();
     expect(screen.queryByTestId('project-tabs')).toBeNull();
+  });
+
+  it('без проектов показывает подсказку создать проект', () => {
+    render(ProjectArea, {
+      props: {
+        project: null,
+        projects: [],
+        currentProjectId: null,
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+      },
+    });
+
+    expect(screen.getByTestId('projects-empty')).toBeTruthy();
   });
 
   it('показывает вкладки при активном проекте', () => {
@@ -144,7 +164,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: false,
         visible: true,
         ...panels(),
@@ -153,68 +172,8 @@ describe('область проекта: список и вкладки', () => 
     });
 
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
-    expect(screen.queryByTestId('projects-page')).toBeNull();
-  });
-
-  it('показывает список в режиме списка даже при активном проекте', () => {
-    render(ProjectArea, {
-      props: {
-        project: {
-          id: 'ws-1',
-          name: 'Первое',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [],
-          activeTabId: null,
-        },
-        projects: [
-          {
-            id: 'ws-1',
-            name: 'Первое',
-            createdAtMillis: 0,
-            openedAtMillis: 0,
-            tabs: [],
-            activeTabId: null,
-          },
-        ],
-        currentProjectId: 'ws-1',
-        listMode: true,
-        booksOpen: false,
-        visible: true,
-        ...panels(),
-        ...handlers(),
-      },
-    });
-
-    expect(screen.getByTestId('projects-page')).toBeTruthy();
-    // Открытый проект показан панелью справа, а не меткой в строке.
-    expect(screen.getByTestId('project-panel')).toBeTruthy();
-  });
-
-  it('оставляет вкладки смонтированными, когда показан список', () => {
-    render(ProjectArea, {
-      props: projectProps({ listMode: true }),
-    });
-
-    // Список показан, но слой вкладок не уничтожен: он скрыт, а не удалён,
-    // поэтому возврат к месту не пересоздаёт читалки и не читает книгу заново.
-    expect(screen.getByTestId('projects-page')).toBeTruthy();
-    expect(screen.getByTestId('project-tabs')).toBeTruthy();
-    expect(screen.getByTestId('project-tabs-layer').getAttribute('data-shown')).toBe('false');
-    expect(screen.getByTestId('project-tab-page')).toBeTruthy();
-  });
-
-  it('показывает слой вкладок после выхода из списка', async () => {
-    const { rerender } = render(ProjectArea, {
-      props: projectProps({ listMode: true }),
-    });
-    expect(screen.getByTestId('project-tabs-layer').getAttribute('data-shown')).toBe('false');
-
-    await rerender(projectProps({ listMode: false }));
-
     expect(screen.getByTestId('project-tabs-layer').getAttribute('data-shown')).toBe('true');
-    // Вкладка осталась той же самой: состав и активная вкладка не изменились.
-    expect(screen.getByTestId('project-tab-page').getAttribute('data-active')).toBe('true');
+    expect(screen.queryByTestId('project-not-selected')).toBeNull();
   });
 
   it('показывает общую строку книги при открытой вкладке', () => {
@@ -240,7 +199,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: false,
         visible: true,
         ...panels(),
@@ -278,7 +236,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: true,
         visible: true,
         ...panels(),
@@ -327,7 +284,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: false,
         visible: true,
         notesOpen: true,
@@ -382,7 +338,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: true,
         visible: true,
         notesOpen: false,
@@ -438,7 +393,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: true,
         visible: true,
         ...panels(),
@@ -477,7 +431,6 @@ describe('область проекта: список и вкладки', () => 
         },
         projects: [],
         currentProjectId: 'ws-1',
-        listMode: false,
         booksOpen: true,
         visible: true,
         ...panels(),
@@ -506,7 +459,7 @@ describe('область проекта: свойства файла', () => {
     const onToggleProperties = vi.fn();
     render(ProjectArea, {
       props: {
-        ...projectProps({ listMode: false }),
+        ...projectProps(),
         ...base,
         onToggleProperties,
       },
@@ -521,7 +474,7 @@ describe('область проекта: свойства файла', () => {
     const onSelectPropertiesTab = vi.fn();
     render(ProjectArea, {
       props: {
-        ...projectProps({ listMode: false }),
+        ...projectProps(),
         ...base,
         propertiesOpen: true,
         propertiesByTab: {
@@ -545,7 +498,7 @@ describe('область проекта: свойства файла', () => {
   it('показывает пустое состояние, пока свойства вкладки не пришли', async () => {
     render(ProjectArea, {
       props: {
-        ...projectProps({ listMode: false }),
+        ...projectProps(),
         propertiesOpen: true,
       },
     });

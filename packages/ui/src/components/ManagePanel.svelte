@@ -1,0 +1,404 @@
+<script lang="ts" generics="T">
+  import type { Snippet } from 'svelte';
+  import { t } from '@context/i18n';
+  import Icon, { type IconName } from './Icon.svelte';
+  import Button from './Button.svelte';
+  import SearchField from './SearchField.svelte';
+  import Spinner from './Spinner.svelte';
+  import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon, type MenuMark } from './ActionMenu.svelte';
+
+  /**
+   * Панель раздела со списком сущностей и их свойствами.
+   *
+   * Одинаково устроена у библиотек и проектов: колонка слева (на узком окне —
+   * накладная), которую открывает и закрывает кнопка, как остальные панели.
+   * Внутри — шапка с названием раздела, поиск, список и переход к свойствам
+   * выбранной сущности на месте списка. Свойства рисует потребитель своим
+   * содержимым (`details`), а шапку свойств — общий компонент: возврат к списку,
+   * залитый цветом оформления заголовок и меню действий.
+   */
+  interface Props {
+    /** Метка панели для тестов. */
+    testId: string;
+    /** Название раздела в шапке списка. */
+    title: string;
+    /** Совпадение сущности поисковому запросу; по умолчанию — по названию. */
+    matches?: (item: T, query: string) => boolean;
+    /** Подсказка поля поиска. */
+    searchPlaceholder: string;
+    /** Текст пустого результата поиска. */
+    notFoundText: string;
+    /** Текст во время загрузки; пустая строка — загрузки нет. */
+    loadingText?: string;
+    /** Накладная панель (узкое окно): можно закрыть. */
+    overlay?: boolean;
+    /** Закрытие накладной панели. */
+    onClose?: () => void;
+    /** Кнопка создания в шапке списка; отсутствует — создания нет. */
+    onAdd?: () => void;
+    /** Подпись кнопки создания. */
+    addTitle?: string;
+    /** Кнопка создания занята: показывает индикатор и не нажимается. */
+    addBusy?: boolean;
+    /** Кнопка создания недоступна. */
+    addDisabled?: boolean;
+    /** Сущности в порядке показа. */
+    items: T[];
+    /** Ключ сущности для сопоставления при обновлении. */
+    key: (item: T) => string;
+    /** Название сущности в строке списка. */
+    label: (item: T) => string;
+    /** Подпись под названием в строке списка. */
+    meta?: (item: T) => string;
+    /** Описание под названием в шапке свойств. */
+    description?: (item: T) => string | undefined;
+    /** Строка недоступна (например, каталога нет). */
+    disabled?: (item: T) => boolean;
+    /** Сущность открыта сейчас. */
+    active?: (item: T) => boolean;
+    /** Цвет знака в строке списка; отсутствует — знак приглушён. */
+    color?: (item: T) => string | undefined;
+    /** Иконка оформления сущности. */
+    icon?: (item: T) => IconName | undefined;
+    /** Заливка шапки свойств: пара чернил и цвет строки. */
+    cardStyle?: (item: T) => string;
+    /** Пункты меню действий сущности. */
+    actions?: (item: T) => MenuAction[];
+    /** Подпись доступности меню действий сущности. */
+    actionsLabel?: string;
+    /** Пара «заливка и подпись» кнопки меню. */
+    actionMark?: (item: T) => MenuMark | undefined;
+    /** Строка выбора цвета в меню. */
+    colors?: (item: T) => MenuColor[];
+    /** Подпись строки цветов. */
+    colorsLabel?: string;
+    /** Обработчик выбора цвета. */
+    onColorSelect?: (item: T, color: string) => void;
+    /** Сетка выбора иконки в меню. */
+    icons?: (item: T) => MenuIcon[];
+    /** Подпись сетки иконок. */
+    iconsLabel?: string;
+    /** Обработчик выбора иконки. */
+    onIconSelect?: (item: T, icon: string) => void;
+    /** Обработчик выбора пункта меню действий. */
+    onAction?: (item: T, action: string) => void;
+    /** Открытие сущности (кнопка в строке и в свойствах). */
+    onSelect: (item: T) => void;
+    /** Открытие свойств сущности. */
+    onDetails: (item: T) => void;
+    /** Подпись кнопки свойств и её доступное имя. */
+    propertiesTitle: string;
+    /** Сущность, свойства которой открыты; `null` — показан список. */
+    detailsId?: string | null;
+    /** Подпись возврата к списку. */
+    backLabel: string;
+    /** Содержимое свойств выбранной сущности. */
+    details?: Snippet<[T]>;
+    /** Блок под шапкой списка (поле создания, подсказка). */
+    beforeSearch?: Snippet;
+    /** Блок под поиском (прогресс, пояснение). */
+    afterSearch?: Snippet;
+    /** Действие внизу списка. */
+    footer?: Snippet;
+    /** Метки для тестов элементов. */
+    listTestId?: string;
+    itemTestId?: string;
+    openTestId?: string;
+    nameTestId?: string;
+    propertiesTestId?: string;
+    backTestId?: string;
+    cardTestId?: string;
+    cardNameTestId?: string;
+    cardDescriptionTestId?: string;
+    addTestId?: string;
+    closeTestId?: string;
+    searchCounterTestId?: string;
+  }
+
+  let {
+    testId,
+    title,
+    matches,
+    searchPlaceholder,
+    notFoundText,
+    loadingText = '',
+    overlay = false,
+    onClose,
+    onAdd,
+    addTitle,
+    addBusy = false,
+    addDisabled = false,
+    items,
+    key,
+    label,
+    meta,
+    description,
+    disabled,
+    active,
+    color,
+    icon,
+    cardStyle,
+    actions,
+    actionsLabel,
+    actionMark,
+    colors,
+    colorsLabel,
+    onColorSelect,
+    icons,
+    iconsLabel,
+    onIconSelect,
+    onAction,
+    onSelect,
+    onDetails,
+    propertiesTitle,
+    detailsId = $bindable(null),
+    backLabel,
+    details: detailsContent,
+    beforeSearch,
+    afterSearch,
+    footer,
+    listTestId,
+    itemTestId,
+    openTestId,
+    nameTestId,
+    propertiesTestId,
+    backTestId,
+    cardTestId,
+    cardNameTestId,
+    cardDescriptionTestId,
+    addTestId,
+    closeTestId,
+    searchCounterTestId,
+  }: Props = $props();
+
+  /** Строка поиска по названию. */
+  let query = $state('');
+
+  /** Сущности с учётом поиска по названию. */
+  const visible = $derived.by(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) {
+      return items;
+    }
+    return items.filter((item) =>
+      matches ? matches(item, needle) : label(item).toLowerCase().includes(needle),
+    );
+  });
+
+  /** Сущность, свойства которой открыты. */
+  const selected = $derived(
+    detailsId === null ? null : (items.find((item) => key(item) === detailsId) ?? null),
+  );
+
+  /** Возврат к списку. */
+  function backToList() {
+    detailsId = null;
+  }
+
+  /** Закрытие панели: свойства закрываются вместе с ней. */
+  function closePanel() {
+    detailsId = null;
+    onClose?.();
+  }
+</script>
+
+<aside
+  class="flex h-full w-[var(--notes-panel-width)] min-w-0 flex-none flex-col bg-[var(--app-bar-surface)] {overlay
+    ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] w-full shadow-overlay'
+    : ''}"
+  data-testid={testId}
+  data-docked={overlay ? undefined : 'true'}
+>
+  {#if selected}
+    <!--
+      Возврат к списку — клавиша панели во всю её ширину: свойства открываются
+      на месте списка, и верхняя полоса целиком возвращает обратно.
+    -->
+    <Button
+      variant="panel"
+      class="h-auto min-h-[var(--panel-header-height)] w-full justify-start gap-2 px-3"
+      title={backLabel}
+      ariaLabel={backLabel}
+      testId={backTestId}
+      onclick={backToList}
+    >
+      <Icon name="chevron-left" />
+      {backLabel}
+    </Button>
+
+    <!--
+      Свойства — не карточка поверх панели, а её собственное содержимое: полоса
+      названия во всю ширину панели заливается цветом оформления, сведения идут
+      ниже на фоне панели.
+    -->
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div
+        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-[var(--row-ink-selected,inherit)]"
+        style={cardStyle?.(selected) ?? ''}
+        data-testid={cardTestId}
+      >
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-2">
+            {#if icon?.(selected)}
+              {@const selectedIcon = icon(selected)}
+              {#if selectedIcon}
+                <Icon name={selectedIcon} class="h-4 w-4 shrink-0" />
+              {/if}
+            {/if}
+            <span class="min-w-0 flex-1 truncate role-heading" data-testid={cardNameTestId}>
+              {label(selected)}
+            </span>
+          </span>
+          {#if description?.(selected)}
+            <span
+              class="block whitespace-pre-wrap break-words role-caption opacity-85"
+              data-testid={cardDescriptionTestId}
+            >
+              {description(selected)}
+            </span>
+          {/if}
+        </span>
+        {#if actions}
+          <span class="flex shrink-0">
+            <ActionMenu
+              ariaLabel={actionsLabel ?? t('app.list.actions')}
+              title={actionsLabel ?? t('app.list.actionsTitle')}
+              mark={actionMark?.(selected)}
+              items={actions(selected)}
+              icons={icons?.(selected) ?? []}
+              oniconselect={(value) => onIconSelect?.(selected, value)}
+              {iconsLabel}
+              colors={colors?.(selected) ?? []}
+              oncolorselect={(value) => onColorSelect?.(selected, value)}
+              {colorsLabel}
+              onselect={(action) => onAction?.(selected, action)}
+            />
+          </span>
+        {/if}
+      </div>
+
+      {#if detailsContent}
+        {@render detailsContent(selected)}
+      {/if}
+    </div>
+  {:else}
+    <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
+      <span class="role-title">{title}</span>
+      <span class="role-caption text-[var(--muted-foreground)]">{items.length}</span>
+      <div class="grow"></div>
+      {#if onClose}
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t('app.sidePanel.close')}
+          ariaLabel={t('app.sidePanel.close')}
+          testId={closeTestId}
+          onclick={closePanel}
+        >
+          <Icon name="close" />
+        </Button>
+      {/if}
+      {#if onAdd}
+        <Button
+          variant="ghost"
+          size="icon"
+          title={addTitle}
+          ariaLabel={addTitle}
+          testId={addTestId}
+          disabled={addBusy || addDisabled}
+          onclick={onAdd}
+        >
+          {#if addBusy}
+            <Spinner class="h-4 w-4" />
+          {:else}
+            <Icon name="plus" />
+          {/if}
+        </Button>
+      {/if}
+    </div>
+
+    {#if beforeSearch}
+      {@render beforeSearch()}
+    {/if}
+
+    <div class="flex-none px-3 pb-2">
+      <SearchField
+        bind:value={query}
+        placeholder={searchPlaceholder}
+        ariaLabel={searchPlaceholder}
+        shown={visible.length}
+        total={items.length}
+        counterTestId={searchCounterTestId}
+        clearable
+      />
+    </div>
+
+    {#if afterSearch}
+      {@render afterSearch()}
+    {/if}
+
+    <ul
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2 pb-2"
+      data-testid={listTestId}
+    >
+      {#each visible as item (key(item))}
+        {@const isActive = active?.(item) ?? false}
+        {@const isDisabled = disabled?.(item) ?? false}
+        {@const itemColor = color?.(item)}
+        <li
+          class="flex items-center gap-0.5 rounded-[var(--radius)] transition-colors {isActive
+            ? 'bg-[var(--surface-selected)]'
+            : 'hover:bg-[var(--surface-hover)]'}"
+          data-testid={itemTestId}
+          data-active={isActive ? 'true' : undefined}
+        >
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
+              ? 'opacity-60'
+              : ''}"
+            aria-pressed={isActive}
+            title={label(item)}
+            data-testid={openTestId}
+            onclick={() => onSelect(item)}
+          >
+            <span
+              class="size-2.5 shrink-0 rounded-[3px]"
+              style="background: {itemColor ?? 'var(--muted-foreground)'}"
+              aria-hidden="true"
+            ></span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
+              <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
+                {meta?.(item) ?? ''}
+              </span>
+            </span>
+            {#if isActive}
+              <Icon name="check" class="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
+            {/if}
+          </button>
+          <Button
+            variant="ghost"
+            size="icon"
+            title={propertiesTitle}
+            ariaLabel={propertiesTitle}
+            testId={propertiesTestId}
+            onclick={() => onDetails(item)}
+          >
+            <Icon name="info" />
+          </Button>
+        </li>
+      {:else}
+        <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">
+          {loadingText || notFoundText}
+        </li>
+      {/each}
+    </ul>
+
+    {#if footer}
+      <div class="flex-none p-2">
+        {@render footer()}
+      </div>
+    {/if}
+  {/if}
+</aside>

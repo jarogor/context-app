@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ensureProjectRail } from './project-area';
 
 /**
  * Полоса вкладок на телефоне.
@@ -31,9 +32,11 @@ test.beforeEach(async ({ page }) => {
 async function phoneProject(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Создать проект' }).click();
+  // Панель проектов открывается кнопкой в шапке, как другие панели.
+  await ensureProjectRail(page);
+  await page.getByTestId('project-switcher-add').click();
   await page.getByPlaceholder('Новый проект').fill('Проект');
-  await page.getByRole('button', { name: 'Создать проект' }).click();
+  await page.getByTestId('project-composer-create').click();
   await page.getByTestId('project-tabs').waitFor();
 
   await page.getByTestId('mobile-tab-add').click();

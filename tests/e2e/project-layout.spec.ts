@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject } from './project-area';
+import { addBookToProject, ensureProjectRail } from './project-area';
 
 /**
  * Раскладка областей чтения.
@@ -31,15 +31,11 @@ test.beforeEach(async ({ page }) => {
 /** Создание проекта с тремя открытыми вкладками. */
 async function projectWithTabs(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Создать проект' }).click();
+  await ensureProjectRail(page);
+  await page.getByTestId('project-switcher-add').click();
   await page.getByPlaceholder('Новый проект').fill('Гераклит и Парменид');
-  await page.getByRole('button', { name: 'Создать проект' }).click();
+  await page.getByTestId('project-composer-create').click();
   await page.getByTestId('project-tabs').waitFor();
-
-  await page.getByTestId('nav-project').click();
-  await page.getByTestId('projects-page').waitFor();
-  await page.getByTestId('project-open').first().click();
-  await page.getByTestId('project-panel-open').click();
 
   await addBookToProject(page, 'Демо-книга');
   await addBookToProject(page, 'Вторая книга');
@@ -116,13 +112,6 @@ test('выбранная раскладка переживает перезаг�
     .toContain('"layout":"grid"');
 
   await page.reload();
-  await page.getByTestId('projects-page').waitFor();
-  await page
-    .getByTestId('project-item')
-    .filter({ hasText: 'Гераклит и Парменид' })
-    .getByTestId('project-open')
-    .click();
-  await page.getByTestId('project-panel-open').click();
-
+  // При запуске открывается сохранённый проект: раскладка читается из его полей.
   await expect(page.getByTestId('project-panes')).toHaveAttribute('data-layout', 'grid');
 });

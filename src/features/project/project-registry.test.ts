@@ -108,7 +108,7 @@ describe('реестр проектов', () => {
     expect(empty.projects).toHaveLength(0);
   });
 
-  it('нормализует реестр из ядра, но не восстанавливает текущий проект', () => {
+  it('нормализует реестр из ядра и восстанавливает текущий проект', () => {
     const registry = normalizeRegistry({
       projects: [
         {
@@ -123,6 +123,16 @@ describe('реестр проектов', () => {
     expect(registry.projects).toHaveLength(1);
     expect(registry.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
     expect(registry.projects[0].tabs[0].zoom).toBe(100);
+    // Приложение открывается сразу в сохранённом проекте, как библиотека.
+    expect(registry.currentProjectId).toBe('ws-1');
+  });
+
+  it('отбрасывает указатель на удалённый проект при нормализации', () => {
+    const registry = normalizeRegistry({
+      projects: [{ id: 'ws-2', name: 'Второе' }],
+      active_project_id: 'ws-1',
+    });
+
     expect(registry.currentProjectId).toBeNull();
   });
 
@@ -168,8 +178,8 @@ describe('реестр проектов', () => {
 
     expect(roundtrip.projects[0].createdAtMillis).toBe(42);
     expect(roundtrip.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
-    // Текущий проект при запуске не восстанавливается даже из своего же снимка.
-    expect(roundtrip.currentProjectId).toBeNull();
+    // Текущий проект переживает запись и чтение: он и открывается при запуске.
+    expect(roundtrip.currentProjectId).toBe('ws-1');
   });
 
   it('сохраняет оформление вкладки в реестре и при круговом чтении', () => {

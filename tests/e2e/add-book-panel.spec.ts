@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { booksPanel, openProjectArea } from './project-area';
+import { booksPanel, openCurrentProject } from './project-area';
 
 /**
  * Мок активной библиотеки: демо-библиотека с тремя книгами из общих фикстур.
@@ -20,13 +20,7 @@ test.beforeEach(async ({ page }) => {
 /** Открытие пустого проекта и панели добавления книги. */
 async function openAddPanel(page: import('@playwright/test').Page) {
   await page.goto('/');
-  await openProjectArea(page);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
-  }
-  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await openCurrentProject(page);
   // Панели закрыты по умолчанию: добавление живёт в панели вкладок.
   await page.getByTestId('project-books-toggle').click();
   await expect(booksPanel(page)).toBeVisible();

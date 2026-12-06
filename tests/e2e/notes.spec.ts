@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addBookToProject, openProjectArea } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /** Ответ активной библиотеки для сценариев заметок. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -37,18 +37,9 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Открытие проекта из списка. */
+/** Открытие текущего проекта. */
 async function openProject(page: import('@playwright/test').Page) {
-  await openProjectArea(page);
-  const list = page.getByTestId('projects-page');
-  if (await list.isVisible().catch(() => false)) {
-    const open = page.getByTestId('project-open').first();
-    await open.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
-    if (await open.isVisible().catch(() => false)) {
-      await open.click();
-      await page.getByTestId('project-panel-open').click();
-    }
-  }
+  await openCurrentProject(page);
 }
 
 /** Добавление книги вкладкой в проект: панель добавления, поиск, «Вкладкой». */
@@ -253,6 +244,7 @@ test('выделение показывает меню создания одно
 });
 
 test('меню создания появляется у конца многострочного выделения', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto('/');
   await addBook(page, 'Демо-книга');
   await openNotes(page);
@@ -683,7 +675,9 @@ test('строка книги — под панелями во всю ширин
   await addBook(page, 'Демо-книга');
   await openNotes(page);
 
-  const area = await page.getByTestId('project-area').boundingBox();
+  // Открытая панель проектов стоит слева колонкой, а чтение занимает
+  // оставшееся место: полоса книги идёт во всю ширину именно этой колонки.
+  const area = await page.getByTestId('project-tabs-layer').boundingBox();
   const reading = await page.getByTestId('project-reading').boundingBox();
   const bar = await page.getByTestId('book-bar').boundingBox();
   const notes = await page.getByTestId('notes-panel').boundingBox();
@@ -823,7 +817,10 @@ async function createNoteSet(page: import('@playwright/test').Page, name: string
   await page.getByLabel('Действия с набором заметок').click();
   await page.getByRole('menuitem', { name: 'Новый набор' }).click();
   await page.getByPlaceholder('Новый набор').fill(name);
-  await page.getByRole('button', { name: 'Создать' }).click();
+  await page
+    .getByTestId('notes-sets')
+    .getByRole('button', { name: 'Создать', exact: true })
+    .click();
   await expect(noteSetSelect(page)).toContainText(name);
 }
 
@@ -1074,7 +1071,8 @@ test('комментарий заметки можно удалить из фо�
 });
 
 test('при малой высоте окна форма правки остаётся доступной', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 420 });
+  // Ширина достаточная, чтобы панель проектов осталась колонкой, а не накладной.
+  await page.setViewportSize({ width: 1440, height: 420 });
   await page.goto('/');
   await addBook(page, 'Демо-книга');
   await openNotes(page);

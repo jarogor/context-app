@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToProject, openProjectArea } from './project-area';
+import { addBookToProject, openCurrentProject } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -451,12 +451,7 @@ async function alignmentError(page: Page) {
 
 /** Возврат на область проекта после перезагрузки. */
 async function reopenProject(page: Page) {
-  await openProjectArea(page);
-  const open = page.getByTestId('project-open').first();
-  if (await open.isVisible().catch(() => false)) {
-    await open.click();
-    await page.getByTestId('project-panel-open').click();
-  }
+  await openCurrentProject(page);
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 }
 
@@ -2134,6 +2129,8 @@ test('клик по заметке не переключает инструме�
 });
 
 test('фигуру в PDF можно выбрать кликом по контуру', async ({ page }) => {
+  // Панель проектов стоит колонкой слева: странице нужно место под рисунок.
+  await page.setViewportSize({ width: 1600, height: 900 });
   await openPdf(page, 3);
   await page.getByTestId('project-notes-toggle').click();
 
