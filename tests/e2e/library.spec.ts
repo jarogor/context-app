@@ -66,27 +66,23 @@ test('шапка называет активную библиотеку на е�
   await expect(page.getByTestId('app-context')).toHaveText('demo-library');
 });
 
-test('шапка раздела: свойства библиотеки рядом с названием и возврат с книги', async ({ page }) => {
-  // Свойства библиотеки открываются кнопкой в шапке рядом с её названием:
-  // отдельной страницы списка библиотек больше нет.
+test('шапка раздела: название библиотеки открывает свойства и возврат с книги', async ({
+  page,
+}) => {
+  // Отдельной кнопки свойств в шапке больше нет: название библиотеки само
+  // открывает её свойства. Список стоит панелью слева постоянно.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
-    const properties = page.getByTestId('library-properties');
-    await expect(properties).toBeVisible();
-    // У клавиши только значок: название — в подсказке.
-    await expect(properties).toHaveText('');
-    await expect(properties).toHaveAttribute('title', 'Свойства библиотеки');
-    await expect(properties).toHaveAttribute('aria-label', 'Свойства библиотеки');
-    // Клавиша принадлежит шапке и стоит её участком.
-    expect(await page.getByTestId('app-bar').getByTestId('library-properties').count()).toBe(1);
-
-    // В полосе постраничности свойств нет: там только листание.
-    await expect(
-      page.getByTestId('library-pagination').getByTestId('library-properties'),
-    ).toHaveCount(0);
+    const name = page.getByTestId('app-bar').getByTestId('app-context-name');
+    await expect(name).toBeVisible();
+    await expect(name).toContainText('demo-library');
+    await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
+    await expect(name).toHaveAttribute('aria-label', 'Свойства библиотеки');
+    // Отдельной кнопки свойств нет ни в шапке, ни в полосе постраничности.
+    await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
     // Страница книги: возврат ведёт к книгам библиотеки, название в шапке
     // называет и библиотеку, и книгу.
@@ -139,11 +135,11 @@ test('клавиша панели библиотек остаётся клави
   expect(open.radius).toBe('0px');
 });
 
-test('клавиши панели и свойств стоят в шапке вплотную к своему месту', async ({ page }) => {
-  // Самый левый участок шапки — переключатель панели библиотек, за ним клавиша
-  // свойств: обе во всю высоту шапки и читаются участками панели, а не плашками
-  // внутри неё. Ширины взяты по режимам: на узком окне в шапке есть знак
-  // приложения, и клавиши стоят за ним; на широком — у самого края шапки.
+test('клавиша панели и название библиотеки стоят в шапке друг за другом', async ({ page }) => {
+  // Самый левый участок шапки — переключатель панели библиотек, сразу за ним
+  // название библиотеки: оно само открывает свойства, отдельной кнопки свойств
+  // больше нет. Панель во всю высоту шапки читается её участком; название —
+  // клавиша шапки со значком в цвете библиотеки.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -151,33 +147,73 @@ test('клавиши панели и свойств стоят в шапке в�
 
     const result = await page.evaluate(() => {
       const panel = document.querySelector('[data-testid="library-switcher-open"]') as HTMLElement;
-      const properties = document.querySelector(
-        '[data-testid="library-properties"]',
-      ) as HTMLElement;
+      const name = document.querySelector('[data-testid="app-context-name"]') as HTMLElement;
       const slot = document.querySelector('[data-testid="app-bar-leading"]') as HTMLElement;
       const bar = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
       const panelBox = panel.getBoundingClientRect();
-      const propertiesBox = properties.getBoundingClientRect();
+      const nameBox = name.getBoundingClientRect();
       const slotBox = slot.getBoundingClientRect();
       const barBox = bar.getBoundingClientRect();
       return {
         panelSlotIndent: Math.round(panelBox.x - slotBox.x),
         panelBarIndent: Math.round(panelBox.x - barBox.x),
-        propertiesIndent: Math.round(propertiesBox.x - panelBox.x - panelBox.width),
+        nameIndent: Math.round(nameBox.x - panelBox.x - panelBox.width),
         panelHeight: Math.round(panelBox.height),
-        propertiesHeight: Math.round(propertiesBox.height),
         barHeight: Math.round(barBox.height),
+        propertiesButton: document.querySelector('[data-testid="library-properties"]'),
       };
     });
 
     expect(result.panelSlotIndent, `окно ${width}: панель открывает слот шапки`).toBe(0);
-    expect(result.propertiesIndent, `окно ${width}: свойства стоят сразу за панелью`).toBe(0);
+    // Название идёт сразу за панелью: между ними только зазор шапки.
+    expect(result.nameIndent, `окно ${width}: название сразу за панелью`).toBeLessThanOrEqual(16);
     expect(result.panelHeight, `окно ${width}: панель во всю высоту шапки`).toBe(result.barHeight);
-    expect(result.propertiesHeight, `окно ${width}: свойства во всю высоту шапки`).toBe(
-      result.barHeight,
-    );
+    // Отдельной кнопки свойств нет: свойства открывает само название.
+    expect(result.propertiesButton, `окно ${width}: кнопки свойств нет`).toBeNull();
     if (width >= 1024) {
       expect(result.panelBarIndent, `окно ${width}: панель у края шапки`).toBe(0);
     }
   }
+});
+
+test('название библиотеки показывает её оформление и открывает свойства', async ({ page }) => {
+  // Дефект: в шапке стояло имя каталога и отдельная кнопка свойств. Название
+  // библиотеки — клавиша шапки: пользовательское имя, значок и цвет записи
+  // истории, а нажатие открывает свойства активной библиотеки.
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
+        library_history_list: () => ({
+          entries: [
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: true,
+              book_count: 3,
+              name: 'Домашняя',
+              icon: 'star',
+              color: 'blue',
+            },
+          ],
+        }),
+      },
+    };
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await showLibraryBookList(page);
+
+  const name = page.getByTestId('app-bar').getByTestId('app-context-name');
+  await expect(name).toBeVisible();
+  await expect(name).toContainText('Домашняя');
+  await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
+  // Значок берёт цвет библиотеки: у него есть своя заливка знака.
+  const mark = name.locator('[style*="--section-mark-fill"]');
+  await expect(mark).toHaveCount(1);
+
+  await name.click();
+  await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });

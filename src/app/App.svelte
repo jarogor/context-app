@@ -57,6 +57,8 @@
   } from '../features/project/project-registry';
   import { logEvent } from '../shared/app-log';
   import type { ActiveLibrary } from '../features/lifecycle/bootstrap';
+  import type { ActiveLibraryEntry } from '../features/library/library-history';
+  import { libraryColorMark } from '../features/library/library-appearance';
   import type { AppearanceBootstrap } from '../features/lifecycle/bootstrap';
   import type { SettingsBootstrap } from '../features/lifecycle/bootstrap';
   import type { StoreBootstrap } from '../features/lifecycle/bootstrap';
@@ -256,6 +258,9 @@
 
   /** Название книги, открытой на странице книги внутри библиотеки. */
   let libraryBookTitle: string | null = $state(null);
+
+  /** Открытая библиотека с оформлением: имя, иконка и цвет для шапки. */
+  let libraryContext = $state<ActiveLibraryEntry | null>(null);
 
   /** Открыта ли область проекта; принадлежит оболочке. */
   let projectOpen = $state(true);
@@ -497,7 +502,7 @@
       // названием книги. Без библиотеки остаётся название раздела: панель слева
       // предлагает выбрать или добавить библиотеку.
       return {
-        section: activeLibrary?.path ? lastSegment(activeLibrary.path) : sectionTitle,
+        section: libraryContext?.label ?? sectionTitle,
         selection: libraryBookTitle,
         detail: null,
         sectionIsContext: false,
@@ -505,6 +510,11 @@
     }
     return { section: sectionTitle, selection: null, detail: null, sectionIsContext: true };
   });
+
+  /** Оформление названия библиотеки в шапке: иконка и цвет записи истории. */
+  const libraryMark = $derived(
+    libraryContext?.color ? libraryColorMark(libraryContext.color) : undefined,
+  );
 
   /**
    * В настройках есть важное, что ждёт внимания.
@@ -1647,13 +1657,20 @@
       detail={appContext.detail}
       sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
+      sectionIcon={libraryContext?.icon ?? 'library'}
+      sectionMark={libraryMark}
+      onSection={
+        librariesVisible && libraryContext && !libraryBookTitle
+          ? () => libraryPage?.showDetails()
+          : undefined
+      }
+      sectionActionLabel={t('app.library.libraries.properties')}
     >
       {#snippet leading()}
         <!--
           Кнопки раздела стоят в левом краю шапки: переключатель панели — самый
-          левый, за ним свойства библиотеки, дальше название. Панель относится
-          ко всему разделу, поэтому её кнопка стоит в его шапке, а не в полосе
-          управления каталогом.
+          левый, дальше название. Панель относится ко всему разделу, поэтому её
+          кнопка стоит в его шапке, а не в полосе управления каталогом.
         -->
         {#if librariesVisible && !libraryBookTitle}
           <Button
@@ -1670,8 +1687,7 @@
         {/if}
         <!--
           Возврат раздела стоит в шапке: она называет его, и здесь же находится
-          выход на уровень выше. Из страницы книги — к её библиотеке, из книг
-          библиотеки — к списку библиотек.
+          выход на уровень выше. Со страницы книги — к её книгам.
         -->
         {#if librariesVisible && libraryBookTitle}
           <Button
@@ -1683,23 +1699,6 @@
             onclick={() => libraryPage?.closeBook()}
           >
             <Icon name="chevron-left" />
-          </Button>
-        {:else if librariesVisible}
-          <!--
-            Свойства библиотеки открываются кнопкой рядом с её названием:
-            возврата к отдельной странице списка больше нет, список стоит
-            панелью слева постоянно.
-          -->
-          <Button
-            variant="panel"
-            class="h-auto self-stretch px-3 tablet:px-6"
-            title={t('app.library.libraries.properties')}
-            ariaLabel={t('app.library.libraries.properties')}
-            testId="library-properties"
-            disabled={!activeLibrary?.path}
-            onclick={() => libraryPage?.showDetails()}
-          >
-            <Icon name="info" />
           </Button>
         {/if}
       {/snippet}
@@ -1809,6 +1808,7 @@
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
             onRailChange={(open) => (libraryRailOpen = open)}
+            onActiveLibrary={(entry) => (libraryContext = entry)}
             addTargetName={addTargetProjectName}
             addedCount={addedToProjectCount}
             onReturnToProject={returnToAddTarget}

@@ -18,7 +18,9 @@
   import BookPage from './BookPage.svelte';
   import LibraryRail from './LibraryRail.svelte';
   import {
+    activeLibraryEntry,
     loadLibraryHistory,
+    type ActiveLibraryEntry,
     type LibraryHistoryEntry,
   } from './library-history';
   import { listAllSets } from '../notes/client';
@@ -33,6 +35,7 @@
   import { currentLocale, t } from '@context/i18n';
   import { invokeCommand, listenEvent, openDialog } from '../../shared/app-bridge';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
+  import { lastSegment } from '../../shared/path';
   import {
     activeFilterCount,
     bookFacets,
@@ -92,6 +95,8 @@
     onReturnToProject?: () => void;
     /** Изменилась открытость панели библиотек (кнопка в шапке раздела). */
     onRailChange?: (open: boolean) => void;
+    /** Открытая библиотека с оформлением; `null` — библиотеки нет. */
+    onActiveLibrary?: (entry: ActiveLibraryEntry | null) => void;
   }
 
   let {
@@ -104,6 +109,7 @@
     addedCount = 0,
     onReturnToProject,
     onRailChange,
+    onActiveLibrary,
   }: Props = $props();
 
   /** Идёт ли добавление книги в проект из каталога. */
@@ -712,6 +718,30 @@
   /** Сообщение наружу об открытой книге: шапка называется ею. */
   $effect(() => {
     onBookChange?.(openedBook ? openedBook.title : null);
+  });
+
+  /**
+   * Открытая библиотека для шапки: имя, иконка и цвет.
+   *
+   * Шапка берёт пользовательское оформление из истории, поэтому название в ней
+   * совпадает со списком, а не показывается именем каталога. Пока запись
+   * истории не пришла, шапка называет библиотеку по пути.
+   */
+  const activeEntry = $derived.by((): ActiveLibraryEntry | null => {
+    const path = libraryRootUsed || libraryRoot;
+    if (!path) {
+      return null;
+    }
+    const record = railEntries.find((entry) => entry.path === path);
+    if (record) {
+      return activeLibraryEntry(record);
+    }
+    return { path, label: lastSegment(path) };
+  });
+
+  /** Сообщение наружу об открытой библиотеке с её оформлением. */
+  $effect(() => {
+    onActiveLibrary?.(activeEntry);
   });
 
   /** Форматы файлов-содержимого книги: формат и поддерживается ли чтением. */

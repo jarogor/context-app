@@ -60,7 +60,7 @@ test('свойства библиотеки открываются в панел
   await expect(rail.getByTestId('library-card')).toHaveCount(0);
 });
 
-test('кнопка свойств в шапке открывает свойства активной библиотеки', async ({ page }) => {
+test('название библиотеки в шапке открывает свойства активной библиотеки', async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -73,12 +73,12 @@ test('кнопка свойств в шапке открывает свойст�
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Кнопка стоит в шапке рядом с названием библиотеки, на месте прежнего
-  // возврата к списку библиотек.
-  const button = page.getByTestId('app-bar').getByTestId('library-properties');
-  await expect(button).toBeVisible();
-  await expect(button).toHaveAttribute('title', 'Свойства библиотеки');
-  await button.click();
+  // Название библиотеки стоит в шапке на месте прежней кнопки свойств и само
+  // открывает свойства активной библиотеки.
+  const name = page.getByTestId('app-bar').getByTestId('app-context-name');
+  await expect(name).toBeVisible();
+  await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
+  await name.click();
 
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });

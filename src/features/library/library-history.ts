@@ -88,6 +88,35 @@ export function libraryName(path: string): string {
   return lastSegment(path) || path;
 }
 
+/** Активная библиотека для шапки: путь и пользовательское оформление.
+ *
+ * Шапка называет открытую библиотеку тем же именем, иконкой и цветом, что и
+ * панель: пользовательское название перекрывает имя каталога, поэтому шапка не
+ * расходится со списком.
+ */
+export interface ActiveLibraryEntry {
+  /** Путь библиотеки. */
+  path: string;
+  /** Отображаемое имя: пользовательское или имя каталога. */
+  label: string;
+  /** Иконка оформления; отсутствует, если не задана. */
+  icon?: LibraryIcon;
+  /** Цвет оформления; отсутствует, если не задан. */
+  color?: LibraryColor;
+}
+
+/** Оформление записи истории для шапки. */
+export function activeLibraryEntry(entry: LibraryHistoryEntry): ActiveLibraryEntry {
+  const result: ActiveLibraryEntry = { path: entry.path, label: libraryLabel(entry) };
+  if (entry.icon !== undefined) {
+    result.icon = entry.icon;
+  }
+  if (entry.color !== undefined) {
+    result.color = entry.color;
+  }
+  return result;
+}
+
 /** Отображаемое имя записи: пользовательское название или имя каталога. */
 export function libraryLabel(entry: LibraryHistoryEntry): string {
   return entry.name?.trim() || libraryName(entry.path);

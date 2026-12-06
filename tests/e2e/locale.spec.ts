@@ -54,8 +54,9 @@ test('выбор языка переводит интерфейс без пер�
 
 test('даты в панели проектов следуют выбранному языку', async ({ page }) => {
   await page.goto('/');
-  // Сведения проекта открываются в панели проектов: панель открывается кнопкой.
-  await page.getByTestId('project-rail-toggle').click();
+  // Сведения проекта открываются в панели проектов: без выбранного проекта
+  // панель открыта сразу.
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-properties-open').click();
   // Время создания проекта в браузерных тестах фиксировано фикстурой.
   const date = page.getByTestId('project-meta');

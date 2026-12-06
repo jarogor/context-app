@@ -70,8 +70,7 @@ test('панель проектов читается в светлой пали�
   });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-palette', 'amber');
-  // Панель проектов открывается кнопкой в шапке: снимок показывает её список.
-  await page.getByTestId('project-rail-toggle').click();
+  // Без выбранного проекта панель проектов открыта сразу: снимок показывает её.
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await expect(page).toHaveScreenshot('projects-amber.png');
 });

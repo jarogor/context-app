@@ -468,6 +468,70 @@ describe('сортировка и фильтры библиотеки', () => {
   });
 });
 
+describe('открытая библиотека для шапки', () => {
+  it('сообщает пользовательское имя, иконку и цвет из истории', async () => {
+    // Дефект: шапка называла библиотеку именем каталога и показывала отдельную
+    // кнопку свойств. Название берёт оформление записи истории: имя, иконку и
+    // цвет, — и совпадает со списком библиотек.
+    invoke.mockImplementation(async (command) => {
+      if (command === 'reader_formats') {
+        return ['epub'];
+      }
+      if (command === 'active_library') {
+        return { path: '/demo-library', provider_name: 'books-source' };
+      }
+      if (command === 'library_history_list') {
+        return {
+          entries: [
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: true,
+              name: 'Домашняя',
+              icon: 'star',
+              color: 'blue',
+            },
+          ],
+        };
+      }
+      if (command === 'invoke_plugin_operation') {
+        return CATALOG;
+      }
+      return null;
+    });
+    const onActiveLibrary = vi.fn();
+
+    render(LibraryPage, {
+      props: {
+        initialActiveLibrary: { path: '/demo-library', provider_name: 'books-source' },
+        onOpenInProject: vi.fn(),
+        onActiveLibrary,
+      },
+    });
+
+    await waitFor(() =>
+      expect(onActiveLibrary).toHaveBeenCalledWith({
+        path: '/demo-library',
+        label: 'Домашняя',
+        icon: 'star',
+        color: 'blue',
+      }),
+    );
+  });
+
+  it('без библиотеки сообщает пустое название', async () => {
+    const onActiveLibrary = vi.fn();
+
+    render(LibraryPage, {
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn(), onActiveLibrary },
+    });
+
+    await waitFor(() => expect(onActiveLibrary).toHaveBeenCalledWith(null));
+  });
+});
+
 describe('выгрузка библиотеки', () => {
   it('сбрасывает каталог, когда активной библиотеки не осталось', async () => {
     // Удаление активной библиотеки выгружает её: ядро присылает событие без

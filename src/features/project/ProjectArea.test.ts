@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import ProjectArea from './ProjectArea.svelte';
 import { DEFAULT_NOTE_TOOL, normalizeNote, noteList } from '../notes/notes';
@@ -94,7 +94,7 @@ function projectProps(overrides: Record<string, unknown> = {}) {
 }
 
 describe('область проекта: панель и вкладки', () => {
-  it('без активного проекта показывает приглашение и панель проектов', () => {
+  it('без активного проекта сразу показывает панель проектов', () => {
     render(ProjectArea, {
       props: {
         project: null,
@@ -116,10 +116,12 @@ describe('область проекта: панель и вкладки', () => 
       },
     });
 
-    // Панель проектов закрыта по умолчанию: её открывает кнопка в верхней
-    // полосе раздела, которая есть и без открытого проекта.
-    expect(screen.queryByTestId('project-switcher')).toBeNull();
+    // Панель проектов открыта сразу: без проекта список — единственное место,
+    // где проект выбирают. Кнопка панели при этом есть в верхней полосе.
+    expect(screen.getByTestId('project-switcher')).toBeTruthy();
+    expect(screen.getByTestId('project-item')).toBeTruthy();
     expect(screen.getByTestId('project-rail-toggle')).toBeTruthy();
+    expect(screen.getByTestId('project-rail-toggle').getAttribute('aria-pressed')).toBe('true');
     // Верхняя полоса одна и без проекта: кнопка панели и название раздела.
     // Вкладок нет — приглашение выбрать проект.
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
@@ -128,7 +130,7 @@ describe('область проекта: панель и вкладки', () => 
     expect(screen.getByTestId('project-not-selected')).toBeTruthy();
   });
 
-  it('кнопка в верхней полосе открывает панель, когда проект не выбран', async () => {
+  it('кнопка в верхней полосе закрывает и снова открывает панель без проекта', async () => {
     render(ProjectArea, {
       props: {
         project: null,
@@ -150,11 +152,60 @@ describe('область проекта: панель и вкладки', () => 
       },
     });
 
+    // Панель открыта по умолчанию: кнопка её закрывает, а не открывает.
     await fireEvent.click(screen.getByTestId('project-rail-toggle'));
+    expect(screen.queryByTestId('project-switcher')).toBeNull();
 
-    // Список открылся: без проекта это единственный путь к его вкладкам.
+    // Повторное нажатие возвращает список: без проекта это единственный путь
+    // к его вкладкам.
+    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
     expect(screen.getByTestId('project-item')).toBeTruthy();
+  });
+
+  it('выбор проекта закрывает панель, а возврат к выбору снова её открывает', async () => {
+    // Дефект: панель открыта без проекта, но при переходе к проекту и обратно
+    // её состояние не следовало за выбором — список оставался открытым поверх
+    // книги или пропадал при возврате к выбору.
+    const props = {
+      projects: [
+        {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [] as never[],
+          activeTabId: null,
+        },
+      ],
+      currentProjectId: null,
+      booksOpen: false,
+      visible: true,
+      ...panels(),
+      ...handlers(),
+    };
+    const { rerender } = render(ProjectArea, { props: { ...props, project: null } });
+
+    expect(screen.getByTestId('project-switcher')).toBeTruthy();
+
+    // Проект выбрали: панель уступает место чтению.
+    await rerender({
+      ...props,
+      currentProjectId: 'ws-1',
+      project: {
+        id: 'ws-1',
+        name: 'Первое',
+        createdAtMillis: 0,
+        openedAtMillis: 0,
+        tabs: [],
+        activeTabId: null,
+      },
+    });
+    await waitFor(() => expect(screen.queryByTestId('project-switcher')).toBeNull());
+
+    // Вернулись к выбору проекта: список снова открыт.
+    await rerender({ ...props, currentProjectId: null, project: null });
+    await waitFor(() => expect(screen.getByTestId('project-switcher')).toBeTruthy());
   });
 
   it('без проектов показывает подсказку создать проект', () => {

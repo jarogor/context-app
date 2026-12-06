@@ -117,19 +117,19 @@ export async function ensureLibraryRail(page: Page) {
   await expect(rail).toBeVisible();
 }
 
-/** Показ панели проектов, если она закрыта. */
+/** Показ панели проектов, если она закрыта.
+ *
+ * Открытость берётся с кнопки панели (`aria-pressed`), а не с самой панели:
+ * без выбранного проекта панель открыта сразу, а до её монтирования проверка
+ * видимости не успевает ответить и кнопка закрывала бы уже открытую панель.
+ */
 export async function ensureProjectRail(page: Page) {
-  const rail = page.getByTestId('project-switcher');
-  if (
-    await rail
-      .isVisible()
-      .catch(() => false)
-  ) {
-    return;
-  }
   await expect(page.getByTestId('project-area')).toBeVisible();
-  await page.getByTestId('project-rail-toggle').click();
-  await expect(rail).toBeVisible();
+  const toggle = page.getByTestId('project-rail-toggle');
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
+    await toggle.click();
+  }
+  await expect(page.getByTestId('project-switcher')).toBeVisible();
 }
 
 /** Панель списка открытых вкладок. */
@@ -188,16 +188,9 @@ export async function openCurrentProject(page: Page) {
   ) {
     return;
   }
-  if (
-    !(await page
-      .getByTestId('project-switcher')
-      .isVisible()
-      .catch(() => false)) &&
-    (await page
-      .getByTestId('project-rail-toggle')
-      .isVisible()
-      .catch(() => false))
-  ) {
+  // Панель открыта без проекта сама; кнопка показывает её состояние, поэтому
+  // повторное нажатие закрыло бы уже открытый список.
+  if ((await page.getByTestId('project-rail-toggle').getAttribute('aria-pressed')) !== 'true') {
     await page.getByTestId('project-rail-toggle').click();
   }
   const open = page.getByTestId('project-open').first();

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
+  import { Button, Icon, type AccentMarkStyle, type IconName } from '@context/ui';
   import logoMarkup from './context-logo.svg?raw';
 
   /**
@@ -28,6 +29,14 @@
     sectionIsContext?: boolean;
     /** Узкое окно: шапка несёт знак приложения и подписи. */
     mobile: boolean;
+    /** Иконка названного объекта (библиотеки): знак её оформления. */
+    sectionIcon?: IconName;
+    /** Пара «заливка и подпись» значка названного объекта. */
+    sectionMark?: AccentMarkStyle;
+    /** Действие названия объекта (открывает его свойства). */
+    onSection?: () => void;
+    /** Подсказка названия-действия. */
+    sectionActionLabel?: string;
     /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
     leading?: Snippet;
     /** Действия раздела справа: переключение вида, режимы. */
@@ -40,6 +49,10 @@
     detail = null,
     sectionIsContext = true,
     mobile,
+    sectionIcon,
+    sectionMark,
+    onSection,
+    sectionActionLabel,
     leading,
     trailing,
   }: Props = $props();
@@ -96,19 +109,57 @@
     место · foo» занимало бы место без пользы. На широком окне показывается и
     раздел, и выбор — шапка остаётся единственным местом, где это видно.
   -->
-  <span
-    class="min-w-0 truncate role-caption text-[var(--muted-foreground)] {leading ? '' : 'max-tablet:ml-4'}"
-    data-testid="app-context"
-    title={contextTitle}
-  >
-    {#if mobile && selection && sectionIsContext}
-      <span class="font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
-    {:else if mobile && !selection && sectionIsContext}
-      {section}
-    {:else}
-      {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}{#if detail}{t('app.context.separator')}{detail}{/if}
-    {/if}
-  </span>
+  {#if onSection}
+    <!--
+      Название выбранного объекта — клавиша шапки: значок в его цвете и
+      пользовательское имя. Нажатие открывает свойства объекта, поэтому
+      отдельная кнопка свойств рядом больше не нужна: шапка не повторяет одно
+      действие дважды. Открытая книга уточняет название после него.
+    -->
+    <span
+      class="flex min-w-0 items-center gap-1.5 role-caption text-[var(--muted-foreground)]"
+      data-testid="app-context"
+      title={contextTitle}
+    >
+      <Button
+        variant="panel"
+        class="h-auto min-h-0 max-w-full gap-1.5 px-2 py-1"
+        title={sectionActionLabel ?? section}
+        ariaLabel={sectionActionLabel ?? section}
+        testId="app-context-name"
+        onclick={onSection}
+      >
+        <span
+          class="flex size-[calc(var(--spacing)*5)] shrink-0 items-center justify-center rounded-[calc(var(--radius)*0.5)] {sectionMark
+            ? 'bg-[var(--section-mark-fill)] text-[var(--section-mark-ink)]'
+            : 'bg-[var(--surface-inset)] text-[var(--muted-foreground)]'}"
+          style={sectionMark
+            ? `--section-mark-fill: ${sectionMark.fill}; --section-mark-ink: ${sectionMark.ink};`
+            : ''}
+        >
+          <Icon name={sectionIcon ?? 'library'} class="size-[calc(var(--spacing)*3.5)]" />
+        </span>
+        <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
+      </Button>
+      {#if selection}
+        {t('app.context.separator')}<span class="min-w-0 truncate font-semibold">{selection}</span>
+      {/if}
+    </span>
+  {:else}
+    <span
+      class="min-w-0 truncate role-caption text-[var(--muted-foreground)] {leading ? '' : 'max-tablet:ml-4'}"
+      data-testid="app-context"
+      title={contextTitle}
+    >
+      {#if mobile && selection && sectionIsContext}
+        <span class="font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
+      {:else if mobile && !selection && sectionIsContext}
+        {section}
+      {:else}
+        {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}{#if detail}{t('app.context.separator')}{detail}{/if}
+      {/if}
+    </span>
+  {/if}
 
   <!--
     Действия раздела — справа: переключение вида библиотек и подборок. Они
