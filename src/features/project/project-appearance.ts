@@ -11,7 +11,6 @@ import {
   ENTITY_COLORS,
   ENTITY_COLOR_SWATCHES,
   ENTITY_ICONS,
-  entityColorMark,
   entityPanelStyle,
   normalizeEntityColor,
   normalizeEntityIcon,
@@ -48,11 +47,6 @@ export function normalizeProjectColor(value: unknown): ProjectColor | undefined 
 /** Необязательный текст оформления: пустая строка читается как «не задано». */
 export function optionalProjectText(value: unknown): string | undefined {
   return optionalEntityText(value);
-}
-
-/** Пара «заливка и подпись» знака проекта; отсутствует без цвета. */
-export function projectColorMark(color: ProjectColor | undefined) {
-  return entityColorMark(color);
 }
 
 /** Стиль панели проекта: заливка шапки и пара чернил в переменных строки. */

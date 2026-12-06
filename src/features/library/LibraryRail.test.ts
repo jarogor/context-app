@@ -94,10 +94,10 @@ describe('панель библиотек', () => {
     expect(screen.queryByTestId('library-card')).toBeNull();
   });
 
-  it('метка активности одна: точка, а не подпись «загружена»', async () => {
-    // Дефект: в свойствах любой доступной библиотеки стояла метка «загружена»,
-    // и активную нельзя было отличить от остальных. Метка — точка состояния, как
-    // у проектов: активна, не активна, недоступна.
+  it('метка состояния одна: подпись с цветом, три состояния', async () => {
+    // Дефект: у доступной библиотеки стояла подпись «загружена», и активную
+    // нельзя было отличить от остальных. Метка называет состояние словом:
+    // активно, доступно, недоступно — одинаково у проекта и библиотеки.
     render(LibraryRail, {
       props: railProps({
         entries: [entry(), entry({ path: '/lib/other', bookCount: 7, available: false })],
@@ -105,18 +105,12 @@ describe('панель библиотек', () => {
     });
 
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
-    const activeDot = screen
-      .getByTestId('library-card-status')
-      .querySelector('[data-testid="card-status"]');
-    expect(activeDot?.getAttribute('data-tone')).toBe('active');
+    expect(screen.getByTestId('card-status-label').textContent).toContain('активно');
     expect(screen.queryByText('загружена')).toBeNull();
 
     await fireEvent.click(screen.getByTestId('library-details-back'));
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[1]);
-    const missingDot = screen
-      .getByTestId('library-card-status')
-      .querySelector('[data-testid="card-status"]');
-    expect(missingDot?.getAttribute('data-tone')).toBe('unavailable');
+    expect(screen.getByTestId('card-status-label').textContent).toContain('недоступно');
   });
 
   it('показывает прогресс индексации открываемой библиотеки', async () => {

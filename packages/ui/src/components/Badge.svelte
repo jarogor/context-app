@@ -15,6 +15,7 @@
         outline: ' text-muted-foreground bg-transparent',
         success: ' bg-[var(--success)] text-[var(--primary-foreground)]',
         warning: ' bg-[var(--warning)] text-[var(--primary-foreground)]',
+        danger: ' bg-[var(--destructive)] text-[var(--destructive-foreground)]',
       },
     },
     defaultVariants: {
@@ -32,7 +33,7 @@
 
   interface Props {
     /** Вариант оформления. */
-    variant?: 'default' | 'muted' | 'outline' | 'success' | 'warning';
+    variant?: 'default' | 'muted' | 'outline' | 'success' | 'warning' | 'danger';
     /** Дополнительные классы. */
     class?: string;
     /** Inline-стиль: цвет метки данных (например, цвет элемента списка). */

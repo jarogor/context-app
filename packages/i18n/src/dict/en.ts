@@ -61,7 +61,7 @@ export const en: Dictionary = {
   'app.list.actions': 'Actions',
   'app.list.actionsTitle': 'Actions',
   'app.entity.status.active': 'active',
-  'app.entity.status.idle': 'inactive',
+  'app.entity.status.available': 'available',
   'app.entity.status.unavailable': 'unavailable',
   'app.color.label': 'Color',
   'app.color.choose': 'Choose color',

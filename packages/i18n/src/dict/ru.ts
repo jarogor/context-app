@@ -61,7 +61,7 @@ export const ru = {
   'app.list.actions': 'Действия',
   'app.list.actionsTitle': 'Действия',
   'app.entity.status.active': 'активно',
-  'app.entity.status.idle': 'не активно',
+  'app.entity.status.available': 'доступно',
   'app.entity.status.unavailable': 'недоступно',
   'app.color.label': 'Цвет',
   'app.color.choose': 'Выбор цвета',

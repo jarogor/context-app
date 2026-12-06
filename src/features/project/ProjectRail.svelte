@@ -23,7 +23,6 @@
     normalizeProjectColor,
     normalizeProjectIcon,
     optionalProjectText,
-    projectColorMark,
     projectPanelStyle,
     type ProjectColor,
     type ProjectIcon,
@@ -327,14 +326,13 @@
       count: tabCount(item),
     })}`}
   active={(item) => item.id === currentId}
-  status={(item) => (item.id === currentId ? 'active' : 'idle')}
+  status={(item) => (item.id === currentId ? 'active' : 'available')}
   color={(item) => (item.color ? PROJECT_COLOR_SWATCHES[item.color] : undefined)}
   icon={(item) => item.icon}
   cardStyle={cardStyle}
   description={(item) => item.description}
   actions={projectActions}
   actionsLabel={t('app.project.actionsLabel')}
-  actionMark={(item) => projectColorMark(item.color)}
   colors={colorOptions}
   colorsLabel={t('app.project.colorLabel')}
   onColorSelect={(item, color) => onAppearance(item.id, { color: normalizeProjectColor(color) })}

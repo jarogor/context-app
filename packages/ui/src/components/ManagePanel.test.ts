@@ -99,11 +99,10 @@ describe('панель управления списком', () => {
     expect(props.onSelect).toHaveBeenCalledWith(props.items[0]);
   });
 
-  it('ставит метку активности и меню действий отдельной полосой под названием', () => {
+  it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
     const props = {
       ...panelProps('a'),
       status: () => 'active' as const,
-      statusLabel: (_item: Item, tone: string) => `состояние: ${tone}`,
       statusTestId: 'card-status-row',
       actions: () => [{ id: 'rename', label: 'Переименовать' }],
       actionsLabel: 'Действия',
@@ -111,13 +110,27 @@ describe('панель управления списком', () => {
     render(ManagePanel, { props });
 
     const row = screen.getByTestId('card-status-row');
-    const dot = within(row).getByTestId('card-status');
-    expect(dot.getAttribute('data-tone')).toBe('active');
-    expect(dot.getAttribute('aria-label')).toBe('состояние: active');
+    // Метка — подпись состояния словами, а не точка.
+    expect(within(row).getByTestId('card-status-label').textContent?.trim()).toBe('активно');
     // Меню стоит в той же полосе, справа от метки.
     expect(within(row).getByLabelText('Действия')).toBeTruthy();
     // Название и описание в полосе не повторяются: они выше.
-    expect(row.textContent?.trim()).toBe('');
+    expect(row.textContent).not.toContain('Первое');
+  });
+
+  it('показывает три состояния метки: активно, доступно, недоступно', () => {
+    const states = ['active', 'available', 'unavailable'] as const;
+    const labels = { active: 'активно', available: 'доступно', unavailable: 'недоступно' };
+    for (const state of states) {
+      const props = {
+        ...panelProps('a'),
+        status: () => state,
+        statusTestId: 'card-status-row',
+      };
+      const { unmount } = render(ManagePanel, { props });
+      expect(screen.getByTestId('card-status-label').textContent?.trim()).toBe(labels[state]);
+      unmount();
+    }
   });
 
   it('прижимает сведения свойств к нижнему краю панели', () => {

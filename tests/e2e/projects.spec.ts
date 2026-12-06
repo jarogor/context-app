@@ -408,9 +408,9 @@ test('свойства проекта: открытие кликом по наз
 
   // Кнопки «Открыть проект» больше нет: открывает сам блок названия.
   await expect(page.getByTestId('project-panel-open')).toHaveCount(0);
-  // Метка активности — точка рядом с меню, статус проекта текущий.
-  const dot = page.getByTestId('project-card-status').getByTestId('card-status');
-  await expect(dot).toHaveAttribute('data-tone', 'active');
+  // Метка состояния — подпись с цветом рядом с меню.
+  const status = page.getByTestId('project-card-status').getByTestId('card-status-label');
+  await expect(status).toHaveText('активно');
 
   await page.getByTestId('project-card').click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();

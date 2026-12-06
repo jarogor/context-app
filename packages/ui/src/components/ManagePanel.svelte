@@ -5,8 +5,9 @@
   import Button from './Button.svelte';
   import SearchField from './SearchField.svelte';
   import Spinner from './Spinner.svelte';
-  import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon, type MenuMark } from './ActionMenu.svelte';
-  import StatusDot, { type StatusTone } from './StatusDot.svelte';
+  import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon } from './ActionMenu.svelte';
+  import Badge from './Badge.svelte';
+  import { entityStatusVariant, type EntityStatus } from '../entity-status';
 
   /**
    * Панель раздела со списком сущностей и их свойствами.
@@ -54,15 +55,17 @@
     /** Описание под названием в шапке свойств. */
     description?: (item: T) => string | undefined;
     /**
-     * Состояние сущности для метки-точки в полосе свойств.
+     * Состояние сущности для метки активности в полосе свойств.
      *
-     * `active` — выбрана сейчас (зелёная), `idle` — доступна, но не выбрана
-     * (серая), `unavailable` — недоступна (красная). Метка одна на проекты и
-     * библиотеки, поэтому состояние читается одинаково.
+     * `active` — выбрана сейчас, `available` — есть, но не выбрана,
+     * `unavailable` — недоступна. Метка одна на проекты и библиотеки, поэтому
+     * состояние читается одинаково.
      */
-    status?: (item: T) => StatusTone;
-    /** Подпись состояния для доступного имени метки. */
-    statusLabel?: (item: T, tone: StatusTone) => string;
+    status?: (item: T) => EntityStatus;
+    /** Подпись состояния; по умолчанию — общий словарь трёх состояний. */
+    statusLabel?: (item: T, status: EntityStatus) => string;
+    /** Содержимое рядом с меткой состояния (тип сущности, провайдер). */
+    statusAside?: Snippet<[T]>;
     /** Строка недоступна (например, каталога нет). */
     disabled?: (item: T) => boolean;
     /** Сущность открыта сейчас. */
@@ -77,8 +80,6 @@
     actions?: (item: T) => MenuAction[];
     /** Подпись доступности меню действий сущности. */
     actionsLabel?: string;
-    /** Пара «заливка и подпись» кнопки меню. */
-    actionMark?: (item: T) => MenuMark | undefined;
     /** Строка выбора цвета в меню. */
     colors?: (item: T) => MenuColor[];
     /** Подпись строки цветов. */
@@ -150,6 +151,7 @@
     description,
     status,
     statusLabel,
+    statusAside,
     disabled,
     active,
     color,
@@ -157,7 +159,6 @@
     cardStyle,
     actions,
     actionsLabel,
-    actionMark,
     colors,
     colorsLabel,
     onColorSelect,
@@ -210,8 +211,8 @@
   );
 
   /** Подпись состояния по умолчанию: одна для проектов и библиотек. */
-  function defaultStatusLabel(_item: T, tone: StatusTone): string {
-    return t(`app.entity.status.${tone}`);
+  function defaultStatusLabel(_item: T, status: EntityStatus): string {
+    return t(`app.entity.status.${status}`);
   }
 
   /** Возврат к списку. */
@@ -295,29 +296,34 @@
 
       {#if status || actions}
         <!--
-          Полоса состояния: слева — точка активности, справа — меню действий.
-          Порядок один у проектов и библиотек, поэтому одноимённые элементы
-          стоят на одних местах. Точка — только цвет, смысл остаётся в её
-          доступном имени: зелёная — выбрана, серая — нет, красная — недоступна.
+          Полоса состояния: слева — метка состояния, за ней тип сущности,
+          справа — меню действий. Порядок один у проектов и библиотек, поэтому
+          одноимённые элементы стоят на одних местах. Метка — подпись с цветом
+          состояния, а не точка: состояние названо словом.
         -->
         <div
           class="flex flex-none items-center gap-2 px-3 py-2"
           data-testid={statusTestId}
         >
           {#if status}
-            {@const tone = status(selected)}
-            <StatusDot
-              {tone}
-              label={(statusLabel ?? defaultStatusLabel)(selected, tone)}
-              testId="card-status"
-            />
+            {@const current = status(selected)}
+            <span class="flex min-w-0 items-center gap-1.5" data-testid="card-status">
+              <Badge
+                variant={entityStatusVariant(current)}
+                testId="card-status-label"
+              >
+                {(statusLabel ?? defaultStatusLabel)(selected, current)}
+              </Badge>
+              {#if statusAside}
+                {@render statusAside(selected)}
+              {/if}
+            </span>
           {/if}
           {#if actions}
             <span class="ml-auto flex shrink-0">
               <ActionMenu
                 ariaLabel={actionsLabel ?? t('app.list.actions')}
                 title={actionsLabel ?? t('app.list.actionsTitle')}
-                mark={actionMark?.(selected)}
                 items={actions(selected)}
                 icons={icons?.(selected) ?? []}
                 oniconselect={(value) => onIconSelect?.(selected, value)}

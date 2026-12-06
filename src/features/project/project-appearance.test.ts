@@ -7,10 +7,9 @@ import {
   normalizeProjectColor,
   normalizeProjectIcon,
   optionalProjectText,
-  projectColorMark,
   projectPanelStyle,
 } from './project-appearance';
-import { ACCENT_COLOR_SWATCHES, accentMark } from '@context/ui';
+import { ACCENT_COLOR_SWATCHES } from '@context/ui';
 
 describe('оформление проекта', () => {
   it('отбрасывает неизвестные иконку и цвет', () => {
@@ -32,11 +31,6 @@ describe('оформление проекта', () => {
     // Панель заливается цветом проекта и берёт свою пару чернил, как вкладка.
     expect(style).toContain('--row-fill-selected: var(--accent-fill-blue-active');
     expect(style).toContain('--row-ink-selected: var(--accent-ink-blue-active');
-  });
-
-  it('даёт знак строки тем же цветом, что и библиотеку', () => {
-    expect(projectColorMark(undefined)).toBeUndefined();
-    expect(projectColorMark('blue')).toEqual(accentMark('blue'));
   });
 
   it('предлагает общие с библиотеками образцы иконок и цветов', () => {

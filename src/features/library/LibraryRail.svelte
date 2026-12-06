@@ -22,7 +22,6 @@
     LIBRARY_COLORS,
     LIBRARY_COLOR_SWATCHES,
     LIBRARY_ICONS,
-    libraryColorMark,
     normalizeLibraryColor,
     normalizeLibraryIcon,
     optionalLibraryText,
@@ -328,14 +327,13 @@
   disabled={(entry) => !entry.available}
   active={(entry) => entry.path === activePath}
   status={(entry) =>
-    !entry.available ? 'unavailable' : entry.path === activePath ? 'active' : 'idle'}
+    !entry.available ? 'unavailable' : entry.path === activePath ? 'active' : 'available'}
   color={(entry) => (entry.color ? LIBRARY_COLOR_SWATCHES[entry.color] : undefined)}
   icon={(entry) => entry.icon}
   cardStyle={cardStyle}
   description={(entry) => entry.description}
   actions={entryActions}
   actionsLabel={t('app.library.libraries.actionsLabel')}
-  actionMark={(entry) => libraryColorMark(entry.color)}
   colors={colorOptions}
   colorsLabel={t('app.library.libraries.colorLabel')}
   onColorSelect={(entry, color) =>
@@ -373,11 +371,12 @@
   closeTestId="library-switcher-close"
   searchCounterTestId="libraries-filter-counter"
 >
+  {#snippet statusAside(entry)}
+    <Badge variant="outline">{providerLabel(entry.providerName)}</Badge>
+  {/snippet}
+
   {#snippet details(entry)}
     <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
-      <span class="flex flex-wrap items-center gap-1.5">
-        <Badge variant="outline">{providerLabel(entry.providerName)}</Badge>
-      </span>
       <dl class="m-0 flex flex-col gap-2">
         {#if entry.bookCount !== undefined}
           <div class="flex flex-col gap-0.5">
