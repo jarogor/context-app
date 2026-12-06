@@ -267,7 +267,9 @@ test('удаление последнего проекта показывает 
   await page.getByRole('menuitem', { name: 'Удалить' }).click();
 
   await expect(page.getByTestId('projects-empty')).toBeVisible();
-  await expect(page.getByTestId('project-tabs')).toHaveCount(0);
+  // Верхняя полоса остаётся и без проекта: вкладок в ней нет.
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
 });
 
 test('реестр проектов переживает перезагрузку и открывает сохранённый проект', async ({ page }) => {

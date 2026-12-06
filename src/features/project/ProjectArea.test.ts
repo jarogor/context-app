@@ -120,9 +120,12 @@ describe('область проекта: панель и вкладки', () => 
     // полосе раздела, которая есть и без открытого проекта.
     expect(screen.queryByTestId('project-switcher')).toBeNull();
     expect(screen.getByTestId('project-rail-toggle')).toBeTruthy();
-    // Проект не выбран: справа приглашение, а не вкладки.
+    // Верхняя полоса одна и без проекта: кнопка панели и название раздела.
+    // Вкладок нет — приглашение выбрать проект.
+    expect(screen.getByTestId('project-tabs')).toBeTruthy();
+    expect(screen.getByTestId('project-header-name').textContent).toBe('Проекты');
+    expect(screen.queryByTestId('project-active-tab')).toBeNull();
     expect(screen.getByTestId('project-not-selected')).toBeTruthy();
-    expect(screen.queryByTestId('project-tabs')).toBeNull();
   });
 
   it('кнопка в верхней полосе открывает панель, когда проект не выбран', async () => {

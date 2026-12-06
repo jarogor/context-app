@@ -127,9 +127,12 @@ test('при запуске раздел проектов открыт, но п�
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
   // Последний проект при запуске не открывается: пользователь выбирает его
-  // сам в панели, которая открывается кнопкой, как другие панели.
+  // сам в панели, которая открывается кнопкой, как другие панели. Полоса одна
+  // и без проекта: кнопка панели и название раздела.
   await expect(page.getByTestId('project-not-selected')).toBeVisible();
-  await expect(page.getByTestId('project-tabs')).toHaveCount(0);
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-header-name')).toHaveText('Проекты');
   await expect(page.getByTestId('project-switcher')).toHaveCount(0);
   await page.getByTestId('project-rail-toggle').click();
   await expect(page.getByTestId('project-switcher')).toBeVisible();

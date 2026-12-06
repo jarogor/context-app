@@ -18,8 +18,8 @@
    * вкладок.
    */
   interface Props {
-    /** Имя открытого проекта. */
-    projectName: string;
+    /** Имя открытого проекта; `null` — проект не выбран. */
+    projectName: string | null;
     /** Показывать ли кнопку панели проектов: на широком окне панель постоянна. */
     projectsToggle?: boolean;
     /** Открыта ли панель проектов (на узком окне). */
@@ -136,6 +136,20 @@
     </Button>
   {/if}
 
+  <!--
+    Полоса одна и при открытом проекте, и без него: меняется только содержимое
+    справа. Без проекта здесь стоит название раздела — то же место, где у
+    открытого проекта стоят его имя и вкладка.
+  -->
+  {#if projectName === null}
+    <span
+      class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1"
+    >
+      <span class="min-w-0 truncate role-subtitle" data-testid="project-header-name">
+        {t('app.project.switcher.title')}
+      </span>
+    </span>
+  {:else}
   <span
     class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
     title={projectName}
@@ -148,7 +162,9 @@
       {projectName}
     </span>
   </span>
+  {/if}
 
+  {#if projectName !== null}
   <!--
     Панели проекта: вкладки, заметки, книга и поиск. Порядок постоянен, поэтому
     нажатие не переставляет соседей.
@@ -204,12 +220,13 @@
       </Button>
     {/if}
   </div>
+  {/if}
 
   <!--
     Раскладка областей чтения: одна, рядом, друг под другом, сетка 2×2. Кнопки
     стоят постоянным рядом, поэтому основание под ними не сдвигается.
   -->
-  {#if onChangeLayout}
+  {#if projectName !== null && onChangeLayout}
     <div
       class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:hidden"
       data-testid="project-layout"
@@ -230,7 +247,9 @@
     </div>
   {/if}
 
-  {#if tab}
+  {#if projectName === null}
+    <div class="min-w-0 flex-1"></div>
+  {:else if tab}
     <!--
       Активная вкладка: номер с цветом вкладки, название книги и своё имя.
       На широком окне заливка идёт от края до края по высоте шапки; на узком
@@ -281,7 +300,7 @@
     class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
     data-testid="project-tabs-actions"
   >
-    {#if onToggleFocus}
+    {#if projectName !== null && onToggleFocus}
       <Button
         variant={focusMode ? 'primary' : 'ghost'}
         size="icon"

@@ -789,10 +789,92 @@
   });
 </script>
 
-<div class="flex min-h-0 min-w-0 flex-1" data-testid="project-area">
+<div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="project-area">
+  <!--
+    Верхняя полоса раздела идёт во всю ширину — над панелью проектов и чтением,
+    как шапка библиотек над её панелью. У открытого проекта здесь шапка вкладок,
+    у невыбранного — кнопка панели: место кнопки не зависит от того, открыта
+    панель или нет.
+  -->
+  {#if !focusMode}
+    <!--
+      Шапка одна для открытого проекта и для его отсутствия: без проекта она
+      показывает кнопку панели и название раздела, с проектом — его имя и
+      вкладки. Отдельной полосы пустого состояния нет.
+    -->
+    <ActiveTabBar
+      projectName={project?.name ?? null}
+      projectsToggle
+      projectsOpen={railOpen}
+      onToggleProjects={toggleRail}
+      tabs={project?.tabs ?? []}
+      activeTabId={project?.activeTabId ?? null}
+      {focusMode}
+      {booksOpen}
+      {notesOpen}
+      {propertiesOpen}
+      {previewOrder}
+      layout={layout}
+      onChangeLayout={onChangeLayout}
+      onToggleFocus={onToggleFocus}
+      onToggleBooks={onToggleBooks}
+      onToggleNotes={onToggleNotes}
+      onToggleProperties={() => onToggleProperties?.()}
+      searchOpen={searchOpen}
+      onToggleSearch={toggleSearchInDock}
+    />
+    {#if project}
+    <!--
+      На телефоне и планшете вкладки идут полосой под шапкой: список вкладок
+      на узком окне не помещается рядом с книгой, а переключаться между ними
+      нужно. Полоса показывает номер и название, «+» открывает добавление.
+    -->
+    <div
+      class="flex flex-none items-center gap-1 overflow-x-auto bg-[var(--app-bar-strip)] px-2 py-1 large-tablet:hidden"
+      data-testid="mobile-tab-strip"
+    >
+      {#each project.tabs as item, index (item.id)}
+        <button
+          type="button"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
+          project.activeTabId
+            ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
+            : 'text-[var(--muted-foreground)]'}"
+          title={tabBookTitle(item)}
+          data-testid="mobile-tab"
+          data-active={item.id === project.activeTabId ? 'true' : 'false'}
+          onclick={() => onSelectTab(item.id)}
+        >
+          <span
+            class="flex size-4 shrink-0 items-center justify-center rounded-[3px] text-[10px] font-semibold {item.color
+              ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
+              : 'bg-[var(--surface-inset)]'}"
+            >{index + 1}</span
+          >
+          <span class="max-w-[9rem] truncate role-caption">{tabBookTitle(item)}</span>
+        </button>
+      {/each}
+      <button
+        type="button"
+        class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] [font-family:inherit]"
+        title={t('app.project.area.mobileAdd')}
+        aria-label={t('app.project.area.mobileAdd')}
+        data-testid="mobile-tab-add"
+        onclick={onAddBook}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+    {/if}
+  {/if}
+  <!--
+    Ряд под полосой: панель проектов слева (открытая кнопкой) и место чтения
+    справа. Свойства проекта открываются в этой же панели.
+  -->
+  <div class="flex min-h-0 min-w-0 flex-1">
   <!--
     Панель проектов открывается и закрывается кнопкой, как другие панели:
-    открытая стоит колонкой слева на всю высоту раздела — список проектов,
+    открытая стоит колонкой слева на всю высоту ряда — список проектов,
     поиск и создание. Свойства проекта открываются в этой же панели, а чтение
     занимает место справа.
   -->
@@ -826,30 +908,6 @@
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}
-    <!--
-      Проект не выбран: шапки вкладок нет, а без списка проект не открыть.
-      Кнопка панели стоит в верхней полосе раздела — там же, где она у
-      открытого проекта, — и не переезжает, пока панель открыта и закрыта.
-    -->
-    <div
-      class="flex flex-none items-center gap-2 bg-[var(--app-bar-strip)] px-2 py-1.5 large-tablet:px-3 [--control-surface:var(--strip-control-surface)]"
-      data-testid="project-empty-bar"
-    >
-      <Button
-        variant={railOpen ? 'primary' : 'ghost'}
-        size="icon"
-        title={t('app.project.area.panel')}
-        ariaLabel={t('app.project.area.panel')}
-        ariaPressed={railOpen}
-        testId="project-rail-toggle"
-        onclick={toggleRail}
-      >
-        <Icon name="project" />
-      </Button>
-      <span class="role-caption text-[var(--muted-foreground)]">
-        {t('app.project.switcher.title')}
-      </span>
-    </div>
     <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 tablet:p-6">
       {#if projects.length === 0}
         <EmptyState
@@ -873,74 +931,6 @@
       data-testid="project-tabs-layer"
       data-shown="true"
     >
-    <!--
-      В сосредоточенном чтении шапка уходит вместе с остальным хромом: режим
-      оставляет книгу и один выход из него.
-    -->
-    {#if !focusMode}
-      <ActiveTabBar
-        projectName={project.name}
-        projectsToggle
-        projectsOpen={railOpen}
-        onToggleProjects={toggleRail}
-        tabs={project.tabs}
-        activeTabId={project.activeTabId}
-        {focusMode}
-        {booksOpen}
-        {notesOpen}
-        {propertiesOpen}
-        {previewOrder}
-        layout={layout}
-        onChangeLayout={onChangeLayout}
-        onToggleFocus={onToggleFocus}
-        onToggleBooks={onToggleBooks}
-        onToggleNotes={onToggleNotes}
-        onToggleProperties={() => onToggleProperties?.()}
-        searchOpen={searchOpen}
-        onToggleSearch={toggleSearchInDock}
-      />
-      <!--
-        На телефоне и планшете вкладки идут полосой под шапкой: список вкладок
-        на узком окне не помещается рядом с книгой, а переключаться между ними
-        нужно. Полоса показывает номер и название, «+» открывает добавление.
-      -->
-      <div
-        class="flex flex-none items-center gap-1 overflow-x-auto bg-[var(--app-bar-strip)] px-2 py-1 large-tablet:hidden"
-        data-testid="mobile-tab-strip"
-      >
-        {#each project.tabs as item, index (item.id)}
-          <button
-            type="button"
-            class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
-            project.activeTabId
-              ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)]'}"
-            title={tabBookTitle(item)}
-            data-testid="mobile-tab"
-            data-active={item.id === project.activeTabId ? 'true' : 'false'}
-            onclick={() => onSelectTab(item.id)}
-          >
-            <span
-              class="flex size-4 shrink-0 items-center justify-center rounded-[3px] text-[10px] font-semibold {item.color
-                ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
-                : 'bg-[var(--surface-inset)]'}"
-              >{index + 1}</span
-            >
-            <span class="max-w-[9rem] truncate role-caption">{tabBookTitle(item)}</span>
-          </button>
-        {/each}
-        <button
-          type="button"
-          class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] [font-family:inherit]"
-          title={t('app.project.area.mobileAdd')}
-          aria-label={t('app.project.area.mobileAdd')}
-          data-testid="mobile-tab-add"
-          onclick={onAddBook}
-        >
-          <Icon name="plus" />
-        </button>
-      </div>
-    {/if}
     <div class="relative flex min-h-0 flex-1 flex-col">
       <!--
         Рабочая часть: слева — состав проекта (вкладки или добавление книги),
@@ -1252,5 +1242,6 @@
     </div>
     </div>
   {/if}
+  </div>
   </div>
 </div>

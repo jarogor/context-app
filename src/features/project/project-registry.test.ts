@@ -118,16 +118,19 @@ describe('реестр проектов', () => {
   });
 
   it('восстанавливает текущий проект по настройке «открывать последний»', () => {
-    const registry = normalizeRegistry({
-      projects: [
-        {
-          id: 'ws-1',
-          name: 'Первое',
-          tabs: [{ id: 't1', path: '/lib/book-1.epub', title: 'Книга' }],
-        },
-      ],
-      active_project_id: 'ws-1',
-    }, { openLastProject: true });
+    const registry = normalizeRegistry(
+      {
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            tabs: [{ id: 't1', path: '/lib/book-1.epub', title: 'Книга' }],
+          },
+        ],
+        active_project_id: 'ws-1',
+      },
+      { openLastProject: true },
+    );
 
     expect(registry.projects).toHaveLength(1);
     expect(registry.projects[0].tabs[0].path).toBe('/lib/book-1.epub');

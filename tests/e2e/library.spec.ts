@@ -112,35 +112,45 @@ test('шапка раздела: свойства библиотеки рядо�
   }
 });
 
-test('клавиша свойств в шапке стоит вплотную к своему месту', async ({ page }) => {
-  // Клавиша свойств занимает слот целиком и во всю высоту шапки: она читается
-  // участком панели, а не плашкой внутри неё. Ширины взяты по режимам: на узком
-  // окне в шапке есть знак приложения, и клавиша стоит за ним; на широком —
-  // у самого края шапки.
+test('клавиши панели и свойств стоят в шапке вплотную к своему месту', async ({ page }) => {
+  // Самый левый участок шапки — переключатель панели библиотек, за ним клавиша
+  // свойств: обе во всю высоту шапки и читаются участками панели, а не плашками
+  // внутри неё. Ширины взяты по режимам: на узком окне в шапке есть знак
+  // приложения, и клавиши стоят за ним; на широком — у самого края шапки.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
     const result = await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="library-properties"]') as HTMLElement;
+      const panel = document.querySelector('[data-testid="library-switcher-open"]') as HTMLElement;
+      const properties = document.querySelector(
+        '[data-testid="library-properties"]',
+      ) as HTMLElement;
       const slot = document.querySelector('[data-testid="app-bar-leading"]') as HTMLElement;
       const bar = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
-      const box = el.getBoundingClientRect();
+      const panelBox = panel.getBoundingClientRect();
+      const propertiesBox = properties.getBoundingClientRect();
       const slotBox = slot.getBoundingClientRect();
       const barBox = bar.getBoundingClientRect();
       return {
-        slotIndent: Math.round(box.x - slotBox.x),
-        barIndent: Math.round(box.x - barBox.x),
-        height: Math.round(box.height),
+        panelSlotIndent: Math.round(panelBox.x - slotBox.x),
+        panelBarIndent: Math.round(panelBox.x - barBox.x),
+        propertiesIndent: Math.round(propertiesBox.x - panelBox.x - panelBox.width),
+        panelHeight: Math.round(panelBox.height),
+        propertiesHeight: Math.round(propertiesBox.height),
         barHeight: Math.round(barBox.height),
       };
     });
 
-    expect(result.slotIndent, `окно ${width}: клавиша занимает слот шапки`).toBe(0);
-    expect(result.height, `окно ${width}: клавиша во всю высоту шапки`).toBe(result.barHeight);
+    expect(result.panelSlotIndent, `окно ${width}: панель открывает слот шапки`).toBe(0);
+    expect(result.propertiesIndent, `окно ${width}: свойства стоят сразу за панелью`).toBe(0);
+    expect(result.panelHeight, `окно ${width}: панель во всю высоту шапки`).toBe(result.barHeight);
+    expect(result.propertiesHeight, `окно ${width}: свойства во всю высоту шапки`).toBe(
+      result.barHeight,
+    );
     if (width >= 1024) {
-      expect(result.barIndent, `окно ${width}: клавиша у края шапки`).toBe(0);
+      expect(result.panelBarIndent, `окно ${width}: панель у края шапки`).toBe(0);
     }
   }
 });

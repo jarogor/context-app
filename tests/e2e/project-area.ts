@@ -174,11 +174,17 @@ export async function hideBooksPanel(page: Page) {
  */
 export async function openCurrentProject(page: Page) {
   await openProjectArea(page);
+  // Полоса вкладок есть и без проекта, поэтому открытость проекта
+  // определяется его содержимым: приглашение выбора значит, что его нет.
   if (
-    await page
-      .getByTestId('project-tabs')
+    !(await page
+      .getByTestId('project-not-selected')
       .isVisible()
-      .catch(() => false)
+      .catch(() => false)) &&
+    !(await page
+      .getByTestId('projects-empty')
+      .isVisible()
+      .catch(() => false))
   ) {
     return;
   }

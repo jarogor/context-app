@@ -1650,6 +1650,25 @@
     >
       {#snippet leading()}
         <!--
+          Кнопки раздела стоят в левом краю шапки: переключатель панели — самый
+          левый, за ним свойства библиотеки, дальше название. Панель относится
+          ко всему разделу, поэтому её кнопка стоит в его шапке, а не в полосе
+          управления каталогом.
+        -->
+        {#if librariesVisible && !libraryBookTitle}
+          <Button
+            variant={libraryRailOpen ? 'primary' : 'panel'}
+            class="h-auto self-stretch px-3 tablet:px-6"
+            title={t('app.library.switcher.title')}
+            ariaLabel={t('app.library.switcher.title')}
+            ariaPressed={libraryRailOpen}
+            testId="library-switcher-open"
+            onclick={() => libraryPage?.toggleRailFromHeader()}
+          >
+            <Icon name="library" />
+          </Button>
+        {/if}
+        <!--
           Возврат раздела стоит в шапке: она называет его, и здесь же находится
           выход на уровень выше. Из страницы книги — к её библиотеке, из книг
           библиотеки — к списку библиотек.
@@ -1681,28 +1700,6 @@
             onclick={() => libraryPage?.showDetails()}
           >
             <Icon name="info" />
-          </Button>
-        {/if}
-      {/snippet}
-
-      {#snippet trailing()}
-        {#if librariesVisible && !libraryBookTitle}
-          <!--
-            Панель библиотек открывается и закрывается кнопкой в верхней полосе
-            раздела, как другие панели: она относится ко всему разделу, а не к
-            списку книг, поэтому её переключатель стоит в шапке. На странице
-            книги панели нет, и кнопка там не нужна.
-          -->
-          <Button
-            variant={libraryRailOpen ? 'primary' : 'ghost'}
-            size="icon"
-            title={t('app.library.switcher.title')}
-            ariaLabel={t('app.library.switcher.title')}
-            ariaPressed={libraryRailOpen}
-            testId="library-switcher-open"
-            onclick={() => libraryPage?.toggleRailFromHeader()}
-          >
-            <Icon name="library" />
           </Button>
         {/if}
       {/snippet}
