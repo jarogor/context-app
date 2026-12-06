@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    Badge,
     BookCover,
     Button,
     Dialog,
@@ -328,6 +327,7 @@
       count: tabCount(item),
     })}`}
   active={(item) => item.id === currentId}
+  status={(item) => (item.id === currentId ? 'active' : 'idle')}
   color={(item) => (item.color ? PROJECT_COLOR_SWATCHES[item.color] : undefined)}
   icon={(item) => item.icon}
   cardStyle={cardStyle}
@@ -362,6 +362,8 @@
   cardTestId="project-card"
   cardNameTestId="project-card-name"
   cardDescriptionTestId="project-card-description"
+  statusTestId="project-card-status"
+  detailsTestId="project-card-details"
   addTestId="project-switcher-add"
   closeTestId="project-switcher-close"
   searchCounterTestId="projects-counter"
@@ -411,23 +413,6 @@
 
   {#snippet details(item)}
     <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
-      <span class="flex flex-wrap items-center gap-1.5">
-        {#if item.id === currentId}
-          <Badge variant="success">{t('app.project.switcher.openState')}</Badge>
-        {/if}
-        <Badge variant="outline">{t('app.project.title')}</Badge>
-      </span>
-
-      <Button
-        variant="primary"
-        class="w-full justify-start text-left"
-        testId="project-panel-open"
-        onclick={() => onOpen(item.id)}
-      >
-        <Icon name="project" class="h-4 w-4" />
-        <span class="min-w-0 flex-1 truncate">{t('app.project.openProject')}</span>
-      </Button>
-
       <dl class="m-0 flex flex-col gap-2">
         {#if item.createdAtMillis}
           <div class="flex flex-col gap-0.5">
@@ -468,7 +453,7 @@
         </h3>
         {#if bookPaths(item).length > 0}
           <ul
-            class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(calc(var(--spacing)*14),1fr))] gap-2 p-0"
+            class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(calc(var(--spacing)*7),1fr))] gap-2 p-0"
             data-testid="project-panel-covers"
           >
             {#each bookPaths(item) as path (path)}

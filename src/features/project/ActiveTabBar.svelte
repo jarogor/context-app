@@ -118,14 +118,13 @@
   состав ряда постоянен, поэтому нажатие ничего не сдвигает.
 -->
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--app-bar-strip)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start"
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--app-bar-strip)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] [--panel-key-surface:var(--app-bar-strip)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start"
   data-testid="project-tabs"
 >
   {#if projectsToggle}
     <Button
-      variant={projectsOpen ? 'primary' : 'ghost'}
-      size="icon"
-      class="max-large-tablet:col-start-1 max-large-tablet:row-start-1"
+      variant="panel"
+      class="h-auto -ml-2 self-stretch px-3 tablet:px-6 large-tablet:-ml-3 max-large-tablet:col-start-1 max-large-tablet:row-start-1"
       title={t('app.project.area.panel')}
       ariaLabel={t('app.project.area.panel')}
       ariaPressed={projectsOpen}

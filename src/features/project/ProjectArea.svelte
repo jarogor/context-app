@@ -934,7 +934,7 @@
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-4 tablet:p-6">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-4 pt-4 tablet:px-6 tablet:pt-5">
       {#if projects.length === 0}
         <EmptyState
           icon="project"

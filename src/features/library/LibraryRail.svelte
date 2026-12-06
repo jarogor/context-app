@@ -327,6 +327,8 @@
   }}
   disabled={(entry) => !entry.available}
   active={(entry) => entry.path === activePath}
+  status={(entry) =>
+    !entry.available ? 'unavailable' : entry.path === activePath ? 'active' : 'idle'}
   color={(entry) => (entry.color ? LIBRARY_COLOR_SWATCHES[entry.color] : undefined)}
   icon={(entry) => entry.icon}
   cardStyle={cardStyle}
@@ -365,6 +367,8 @@
   cardTestId="library-card"
   cardNameTestId="library-card-name"
   cardDescriptionTestId="library-card-description"
+  statusTestId="library-card-status"
+  detailsTestId="library-card-details"
   addTestId="library-switcher-add"
   closeTestId="library-switcher-close"
   searchCounterTestId="libraries-filter-counter"
@@ -372,11 +376,6 @@
   {#snippet details(entry)}
     <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
       <span class="flex flex-wrap items-center gap-1.5">
-        {#if entry.available}
-          <Badge variant="success">{t('app.library.libraries.loaded')}</Badge>
-        {:else}
-          <Badge variant="warning">{t('app.library.libraries.missing')}</Badge>
-        {/if}
         <Badge variant="outline">{providerLabel(entry.providerName)}</Badge>
       </span>
       <dl class="m-0 flex flex-col gap-2">

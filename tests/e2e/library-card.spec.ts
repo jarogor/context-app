@@ -83,30 +83,102 @@ test('название библиотеки в шапке открывает с�
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });
 
-test('меню свойств стоит в верхнем правом углу шапки панели', async ({ page }) => {
+test('меню свойств стоит в полосе под названием, справа от метки активности', async ({ page }) => {
   await showLibraryCard(page);
 
-  const gaps = await page.evaluate(() => {
-    const card = document.querySelector('[data-testid="library-card"]');
-    const menu = document.querySelector(
-      '[data-testid="library-card"] button[aria-label="Действия с библиотекой"]',
-    );
-    if (!card || !menu) {
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="library-card"]') as HTMLElement;
+    const status = document.querySelector('[data-testid="library-card-status"]') as HTMLElement;
+    const dot = status?.querySelector('[data-testid="card-status"]') as HTMLElement;
+    const menu = status?.querySelector(
+      'button[aria-label="Действия с библиотекой"]',
+    ) as HTMLElement;
+    if (!card || !status || !dot || !menu) {
       return null;
     }
     const cardBox = card.getBoundingClientRect();
+    const statusBox = status.getBoundingClientRect();
+    const dotBox = dot.getBoundingClientRect();
     const menuBox = menu.getBoundingClientRect();
     return {
-      top: Math.round(menuBox.top - cardBox.top),
-      right: Math.round(cardBox.right - menuBox.right),
-      height: Math.round(cardBox.height),
+      // Полоса состояния идёт под названием, а не на нём.
+      statusBelowCard: Math.round(statusBox.top - cardBox.bottom) >= 0,
+      menuAtRight: Math.round(statusBox.right - menuBox.right),
+      menuVerticallyInside:
+        menuBox.top >= statusBox.top - 1 && menuBox.bottom <= statusBox.bottom + 1,
+      dotAtLeft: Math.round(dotBox.left - statusBox.left),
+      cardIsButton: card.tagName,
     };
   });
 
-  expect(gaps).not.toBeNull();
-  // Меню — у верхнего правого края, а не по центру текста.
-  expect(Math.abs(gaps!.top - gaps!.right)).toBeLessThanOrEqual(2);
-  expect(gaps!.top).toBeLessThanOrEqual(20);
-  // Шапка держит общую высоту панелей, даже с одним названием.
-  expect(gaps!.height).toBeGreaterThanOrEqual(56);
+  expect(layout).not.toBeNull();
+  // Меню — справа в полосе состояния, метка — слева.
+  expect(layout!.statusBelowCard).toBe(true);
+  expect(layout!.menuAtRight).toBeLessThanOrEqual(16);
+  expect(layout!.menuVerticallyInside).toBe(true);
+  expect(layout!.dotAtLeft).toBeLessThanOrEqual(16);
+  // Название с описанием — клавиша открытия сущности.
+  expect(layout!.cardIsButton).toBe('BUTTON');
+});
+
+test('метка активности библиотек: кружок, как у проектов', async ({ page }) => {
+  // Дефект: у каждой доступной библиотеки стояла подпись «загружена», и
+  // активную нельзя было отличить от остальных. Метка — точка состояния:
+  // зелёная активна, серая не активна, красная недоступна.
+  await page.addInitScript(() => {
+    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
+      handlers: {
+        active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
+        library_history_list: () => ({
+          entries: [
+            {
+              path: '/demo-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: true,
+              name: 'Домашняя',
+            },
+            {
+              path: '/other-library',
+              provider: 'books-source',
+              provider_name: 'books-source',
+              added_at_millis: 1_700_000_000_000,
+              available: false,
+              name: 'Пропавшая',
+            },
+          ],
+        }),
+      },
+    };
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/');
+  await page.getByTestId('nav-library').click();
+  await ensureLibraryRail(page);
+
+  /** Цвет точки в свойствах библиотеки с заданным названием. */
+  const dotOf = async (name: string) => {
+    const item = page.getByTestId('library-switcher-item').filter({ hasText: name });
+    await item.getByTestId('library-properties-open').click();
+    const dot = page.getByTestId('library-card-status').getByTestId('card-status');
+    await expect(dot).toBeVisible();
+    const state = await dot.evaluate((el) => ({
+      tone: el.getAttribute('data-tone'),
+      color: getComputedStyle(el).backgroundColor,
+      text: el.textContent,
+    }));
+    await page.getByTestId('library-details-back').click();
+    return state;
+  };
+
+  const active = await dotOf('Домашняя');
+  expect(active.tone).toBe('active');
+  expect(active.text).toBe('');
+
+  const missing = await dotOf('Пропавшая');
+  expect(missing.tone).toBe('unavailable');
+
+  // Подписи «загружена» больше нет ни у одной записи.
+  await expect(page.getByText('загружена')).toHaveCount(0);
 });

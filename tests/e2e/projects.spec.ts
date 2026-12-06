@@ -397,3 +397,45 @@ test('панель проектов открывается и закрывает
   await expect(rail).toBeVisible();
   await expect(rail.getByTestId('project-item')).toHaveCount(1);
 });
+
+test('свойства проекта: открытие кликом по названию и метка активности', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto('/');
+  await createProject(page, 'Первое');
+  await ensureRail(page);
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-card')).toBeVisible();
+
+  // Кнопки «Открыть проект» больше нет: открывает сам блок названия.
+  await expect(page.getByTestId('project-panel-open')).toHaveCount(0);
+  // Метка активности — точка рядом с меню, статус проекта текущий.
+  const dot = page.getByTestId('project-card-status').getByTestId('card-status');
+  await expect(dot).toHaveAttribute('data-tone', 'active');
+
+  await page.getByTestId('project-card').click();
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+});
+
+test('свойства проекта: миниатюры книг вдвое меньше', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto('/');
+  await createProject(page, 'Первое');
+  await addBookToProject(page, 'Демо-книга');
+  await ensureRail(page);
+  await page.getByTestId('project-properties-open').click();
+
+  const column = await page.evaluate(() => {
+    const grid = document.querySelector('[data-testid="project-panel-covers"]') as HTMLElement;
+    const cover = document.querySelector('[data-testid="project-panel-cover"]') as HTMLElement;
+    const style = getComputedStyle(grid);
+    return {
+      columns: style.gridTemplateColumns.split(' ').length,
+      coverWidth: Math.round(cover.getBoundingClientRect().width),
+      gridWidth: Math.round(grid.getBoundingClientRect().width),
+    };
+  });
+
+  // Миниатюра — 7 шагов вместо 14: вдвое уже, поэтому в ряд влезает вдвое больше.
+  expect(column.coverWidth).toBeLessThan(column.gridWidth / 2);
+  expect(column.columns).toBeGreaterThanOrEqual(2);
+});

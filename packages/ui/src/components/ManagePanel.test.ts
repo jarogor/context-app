@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 import ManagePanel from './ManagePanel.svelte';
 
@@ -11,6 +12,11 @@ interface Item {
   /** Описание. */
   description?: string;
 }
+
+/** Содержимое свойств в тестах: подпись для проверки места блока. */
+const detailText = createRawSnippet(() => ({
+  render: () => '<span>данные</span>',
+}));
 
 /** Общие свойства панели: две сущности и заглушки обработчиков. */
 function panelProps(detailsId: string | null = null) {
@@ -76,6 +82,57 @@ describe('панель управления списком', () => {
     expect(props.onDetails).toHaveBeenCalledWith(props.items[0]);
     await fireEvent.click(screen.getAllByTestId('open')[1]);
     expect(props.onSelect).toHaveBeenCalledWith(props.items[1]);
+  });
+
+  it('открывает сущность нажатием на весь блок названия с описанием', async () => {
+    // Дефект: заголовок свойств был подписью, и открыть сущность из свойств
+    // можно было только отдельной кнопкой. Блок названия — клавиша открытия.
+    const props = panelProps('a');
+    render(ManagePanel, { props });
+
+    const card = screen.getByTestId('card');
+    expect(card.getAttribute('role')).toBeNull();
+    expect(card.tagName).toBe('BUTTON');
+    expect(card.textContent).toContain('Описание первого');
+
+    await fireEvent.click(card);
+    expect(props.onSelect).toHaveBeenCalledWith(props.items[0]);
+  });
+
+  it('ставит метку активности и меню действий отдельной полосой под названием', () => {
+    const props = {
+      ...panelProps('a'),
+      status: () => 'active' as const,
+      statusLabel: (_item: Item, tone: string) => `состояние: ${tone}`,
+      statusTestId: 'card-status-row',
+      actions: () => [{ id: 'rename', label: 'Переименовать' }],
+      actionsLabel: 'Действия',
+    };
+    render(ManagePanel, { props });
+
+    const row = screen.getByTestId('card-status-row');
+    const dot = within(row).getByTestId('card-status');
+    expect(dot.getAttribute('data-tone')).toBe('active');
+    expect(dot.getAttribute('aria-label')).toBe('состояние: active');
+    // Меню стоит в той же полосе, справа от метки.
+    expect(within(row).getByLabelText('Действия')).toBeTruthy();
+    // Название и описание в полосе не повторяются: они выше.
+    expect(row.textContent?.trim()).toBe('');
+  });
+
+  it('прижимает сведения свойств к нижнему краю панели', () => {
+    // Дефект: сведения шли сразу под названием, и под ними оставалась пустая
+    // полоса до низа панели. Блок сведений занимает остаток высоты снизу.
+    const props = {
+      ...panelProps('a'),
+      detailsTestId: 'card-details',
+      details: detailText,
+    };
+    render(ManagePanel, { props });
+
+    const details = screen.getByTestId('card-details');
+    expect(details.className).toContain('mt-auto');
+    expect(details.textContent).toContain('данные');
   });
 
   it('сообщает о пустом поиске и показывает кнопку создания', async () => {

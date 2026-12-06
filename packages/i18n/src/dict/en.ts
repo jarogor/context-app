@@ -60,6 +60,9 @@ export const en: Dictionary = {
   'app.list.notFound': 'Nothing found.',
   'app.list.actions': 'Actions',
   'app.list.actionsTitle': 'Actions',
+  'app.entity.status.active': 'active',
+  'app.entity.status.idle': 'inactive',
+  'app.entity.status.unavailable': 'unavailable',
   'app.color.label': 'Color',
   'app.color.choose': 'Choose color',
   'app.icon.label': 'Icon',
@@ -223,7 +226,6 @@ export const en: Dictionary = {
   'app.settings.app.interface.scale.label': 'Scale',
   'app.settings.app.owner': 'Application',
 
-  'app.project.title': 'Project',
   'app.project.defaultName': 'Project',
 
   'app.project.switcher.title': 'Projects',
@@ -231,7 +233,6 @@ export const en: Dictionary = {
   'app.project.switcher.notFound': 'No projects found.',
   'app.project.switcher.add': 'Create project',
   'app.project.switcher.backToList': 'Back to projects',
-  'app.project.switcher.openState': 'open',
   'app.project.properties': 'Project properties',
   'app.project.notSelected.title': 'No project selected',
   'app.project.notSelected.description':
@@ -311,7 +312,6 @@ export const en: Dictionary = {
   'app.picker.notFound': 'Nothing found.',
 
   'app.library.libraries.openedLabel': 'Last opened',
-  'app.library.libraries.loaded': 'loaded',
   'app.library.libraries.booksTitle': 'Books in catalog',
   'app.library.libraries.booksCount': {
     one: '{count} book',

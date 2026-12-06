@@ -6,6 +6,7 @@
   import SearchField from './SearchField.svelte';
   import Spinner from './Spinner.svelte';
   import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon, type MenuMark } from './ActionMenu.svelte';
+  import StatusDot, { type StatusTone } from './StatusDot.svelte';
 
   /**
    * Панель раздела со списком сущностей и их свойствами.
@@ -52,6 +53,16 @@
     meta?: (item: T) => string;
     /** Описание под названием в шапке свойств. */
     description?: (item: T) => string | undefined;
+    /**
+     * Состояние сущности для метки-точки в полосе свойств.
+     *
+     * `active` — выбрана сейчас (зелёная), `idle` — доступна, но не выбрана
+     * (серая), `unavailable` — недоступна (красная). Метка одна на проекты и
+     * библиотеки, поэтому состояние читается одинаково.
+     */
+    status?: (item: T) => StatusTone;
+    /** Подпись состояния для доступного имени метки. */
+    statusLabel?: (item: T, tone: StatusTone) => string;
     /** Строка недоступна (например, каталога нет). */
     disabled?: (item: T) => boolean;
     /** Сущность открыта сейчас. */
@@ -100,7 +111,7 @@
     afterSearch?: Snippet;
     /** Действие внизу списка. */
     footer?: Snippet;
-    /** Метки для тестов элементов. */
+    /** Метка для тестов элементов. */
     listTestId?: string;
     itemTestId?: string;
     openTestId?: string;
@@ -110,6 +121,10 @@
     cardTestId?: string;
     cardNameTestId?: string;
     cardDescriptionTestId?: string;
+    /** Метка полосы состояния свойств для тестов. */
+    statusTestId?: string;
+    /** Метка блока сведений свойств для тестов. */
+    detailsTestId?: string;
     addTestId?: string;
     closeTestId?: string;
     searchCounterTestId?: string;
@@ -133,6 +148,8 @@
     label,
     meta,
     description,
+    status,
+    statusLabel,
     disabled,
     active,
     color,
@@ -166,6 +183,8 @@
     cardTestId,
     cardNameTestId,
     cardDescriptionTestId,
+    statusTestId,
+    detailsTestId,
     addTestId,
     closeTestId,
     searchCounterTestId,
@@ -189,6 +208,11 @@
   const selected = $derived(
     detailsId === null ? null : (items.find((item) => key(item) === detailsId) ?? null),
   );
+
+  /** Подпись состояния по умолчанию: одна для проектов и библиотек. */
+  function defaultStatusLabel(_item: T, tone: StatusTone): string {
+    return t(`app.entity.status.${tone}`);
+  }
 
   /** Возврат к списку. */
   function backToList() {
@@ -228,14 +252,23 @@
 
     <!--
       Свойства — не карточка поверх панели, а её собственное содержимое: полоса
-      названия во всю ширину панели заливается цветом оформления, сведения идут
-      ниже на фоне панели.
+      названия во всю ширину панели заливается цветом оформления, под ней —
+      полоса состояния и меню, а сведения прижаты к низу панели.
+
+      Название с описанием — клавиша открытия сущности: нажатие на весь блок
+      открывает проект или библиотеку, как строка списка. Меню действий стоит
+      отдельной полосой ниже названия, справа, рядом с меткой состояния: два
+      действия над сущностью не смешиваются в одном ряду с её названием.
     -->
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-[var(--row-ink-selected,inherit)]"
+      <button
+        type="button"
+        class="flex min-w-0 flex-none cursor-pointer items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] hover:bg-[var(--row-fill-hover,var(--surface-selected))]"
         style={cardStyle?.(selected) ?? ''}
+        title={label(selected)}
+        aria-label={label(selected)}
         data-testid={cardTestId}
+        onclick={() => onSelect(selected)}
       >
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="flex min-w-0 items-center gap-2">
@@ -258,27 +291,57 @@
             </span>
           {/if}
         </span>
-        {#if actions}
-          <span class="flex shrink-0">
-            <ActionMenu
-              ariaLabel={actionsLabel ?? t('app.list.actions')}
-              title={actionsLabel ?? t('app.list.actionsTitle')}
-              mark={actionMark?.(selected)}
-              items={actions(selected)}
-              icons={icons?.(selected) ?? []}
-              oniconselect={(value) => onIconSelect?.(selected, value)}
-              {iconsLabel}
-              colors={colors?.(selected) ?? []}
-              oncolorselect={(value) => onColorSelect?.(selected, value)}
-              {colorsLabel}
-              onselect={(action) => onAction?.(selected, action)}
+      </button>
+
+      {#if status || actions}
+        <!--
+          Полоса состояния: слева — точка активности, справа — меню действий.
+          Порядок один у проектов и библиотек, поэтому одноимённые элементы
+          стоят на одних местах. Точка — только цвет, смысл остаётся в её
+          доступном имени: зелёная — выбрана, серая — нет, красная — недоступна.
+        -->
+        <div
+          class="flex flex-none items-center gap-2 px-3 py-2"
+          data-testid={statusTestId}
+        >
+          {#if status}
+            {@const tone = status(selected)}
+            <StatusDot
+              {tone}
+              label={(statusLabel ?? defaultStatusLabel)(selected, tone)}
+              testId="card-status"
             />
-          </span>
-        {/if}
-      </div>
+          {/if}
+          {#if actions}
+            <span class="ml-auto flex shrink-0">
+              <ActionMenu
+                ariaLabel={actionsLabel ?? t('app.list.actions')}
+                title={actionsLabel ?? t('app.list.actionsTitle')}
+                mark={actionMark?.(selected)}
+                items={actions(selected)}
+                icons={icons?.(selected) ?? []}
+                oniconselect={(value) => onIconSelect?.(selected, value)}
+                {iconsLabel}
+                colors={colors?.(selected) ?? []}
+                oncolorselect={(value) => onColorSelect?.(selected, value)}
+                {colorsLabel}
+                onselect={(action) => onAction?.(selected, action)}
+              />
+            </span>
+          {/if}
+        </div>
+      {/if}
 
       {#if detailsContent}
-        {@render detailsContent(selected)}
+        <!--
+          Сведения стоят у нижнего края панели: название, метка и меню остаются
+          сверху, а данные о сущности читаются снизу вверх, как в остальных
+          панелях. `mt-auto` прижимает блок к низу, поэтому при коротких
+          сведениях под ними не остаётся пустой полосы.
+        -->
+        <div class="mt-auto flex min-w-0 flex-none flex-col" data-testid={detailsTestId}>
+          {@render detailsContent(selected)}
+        </div>
       {/if}
     </div>
   {:else}

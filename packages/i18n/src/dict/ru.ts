@@ -60,6 +60,9 @@ export const ru = {
   'app.list.notFound': 'Ничего не найдено.',
   'app.list.actions': 'Действия',
   'app.list.actionsTitle': 'Действия',
+  'app.entity.status.active': 'активно',
+  'app.entity.status.idle': 'не активно',
+  'app.entity.status.unavailable': 'недоступно',
   'app.color.label': 'Цвет',
   'app.color.choose': 'Выбор цвета',
   'app.icon.label': 'Иконка',
@@ -188,7 +191,6 @@ export const ru = {
   'app.hotkey.reader.book.end.title': 'Конец книги',
   'app.hotkey.reader.book.end.description': 'Прокрутка книги к самому концу',
 
-  'app.project.title': 'Проект',
   'app.project.defaultName': 'Проект',
 
   'app.project.switcher.title': 'Проекты',
@@ -196,7 +198,6 @@ export const ru = {
   'app.project.switcher.notFound': 'Проектов не найдено.',
   'app.project.switcher.add': 'Создать проект',
   'app.project.switcher.backToList': 'К списку проектов',
-  'app.project.switcher.openState': 'открыт',
   'app.project.properties': 'Свойства проекта',
   'app.project.notSelected.title': 'Проект не выбран',
   'app.project.notSelected.description':
@@ -286,7 +287,6 @@ export const ru = {
   'app.picker.notFound': 'Ничего не найдено.',
 
   'app.library.libraries.openedLabel': 'Последнее открытие',
-  'app.library.libraries.loaded': 'загружена',
   'app.library.libraries.booksTitle': 'Книг в каталоге',
   'app.library.libraries.booksCount': {
     one: '{count} книга',
