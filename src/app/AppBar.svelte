@@ -125,7 +125,7 @@
     >
       <Button
         variant="panel"
-        class="h-auto min-h-0 max-w-full gap-1.5 px-2 py-1"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
         title={sectionActionLabel ?? section}
         ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"

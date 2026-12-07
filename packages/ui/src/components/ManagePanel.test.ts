@@ -176,19 +176,23 @@ describe('панель управления списком', () => {
     expect(within(items[1]).getByTestId('name').parentElement?.querySelector('svg')).toBeNull();
   });
 
-  it('переносит цвет пункта на значок свойств и убирает галочку', () => {
+  it('красит иконку пункта цветом оформления, а значок свойств оставляет обычным', () => {
     const props = {
       ...panelProps(),
+      icon: (item: Item) => (item.id === 'a' ? ('star' as const) : undefined),
       color: (item: Item) => (item.id === 'a' ? ('green' as const) : undefined),
       active: (item: Item) => item.id === 'a',
     };
     render(ManagePanel, { props });
 
     const item = screen.getAllByTestId('item')[0];
+    const name = within(item).getByTestId('name');
+    const icon = name.parentElement?.querySelector('svg') as SVGElement;
+    expect(icon.style.color).toContain('rgb(86, 191, 0)');
+
+    // Значок кнопки свойств остаётся цветом темы: цвет живёт на иконке строки.
     const properties = within(item).getByTestId('properties');
-    const mark = properties.querySelector('[style*="color"]') as HTMLElement;
-    expect(mark).not.toBeNull();
-    expect(mark.style.color).toContain('rgb(86, 191, 0)');
+    expect(properties.querySelector('[style*="color"]')).toBeNull();
     // Активный пункт уже отличается заливкой: галочки у него нет.
     expect(item.querySelector('svg[class*="text-\\[var(--primary)\\]"]')).toBeNull();
   });
