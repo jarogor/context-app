@@ -1073,8 +1073,14 @@
             <Icon name="layers" />
             <span class="max-tablet:hidden">{t('app.library.filters.open')}</span>
             {#if filterCount > 0}
+              <!--
+                Число наследует цвет подписи кнопки: в открытом состоянии кнопка
+                залита акцентом, и цвет темы на ней сливался с заливкой. Доля
+                прозрачности делает его тише подписи, но читаемым на любой
+                заливке и в обеих сторонах темы.
+              -->
               <span
-                class="role-caption text-[var(--muted-foreground)]"
+                class="role-caption opacity-75"
                 data-testid="library-filters-count">{filterCount}</span>
             {/if}
           </Button>
