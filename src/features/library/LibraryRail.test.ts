@@ -113,7 +113,7 @@ describe('панель библиотек', () => {
     expect(screen.getByTestId('card-status-label').textContent).toContain('недоступно');
   });
 
-  it('показывает прогресс индексации открываемой библиотеки', async () => {
+  it('показывает прогресс индексации внутри открываемого пункта', async () => {
     /** Обработчик события прогресса. */
     let onProgress: ((value: unknown) => void) | undefined;
     listen.mockImplementation(async (event, handler) => {
@@ -127,11 +127,16 @@ describe('панель библиотек', () => {
     await waitFor(() => expect(onProgress).toBeTruthy());
     onProgress?.({ done: 3, total: 10, percent: 30 });
 
-    await waitFor(() =>
-      expect(screen.getByTestId('library-index-progress').textContent).toContain(
-        'Обработано 3 из 10',
-      ),
-    );
+    await waitFor(() => {
+      const item = screen
+        .getAllByTestId('library-switcher-item')
+        .find((node) => node.textContent?.includes('other')) as HTMLElement;
+      expect(item.getAttribute('data-progress')).toBe('true');
+      const fill = within(item).getByTestId('library-progress-fill');
+      expect(fill.style.width).toBe('30%');
+    });
+    // Отдельной полосы прогресса над списком больше нет.
+    expect(screen.queryByTestId('library-index-progress')).toBeNull();
   });
 
   it('сохраняет название библиотеки из формы оформления', async () => {

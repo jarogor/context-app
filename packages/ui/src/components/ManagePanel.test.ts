@@ -122,6 +122,77 @@ describe('панель управления списком', () => {
     expect(props.onSelect).not.toHaveBeenCalled();
   });
 
+  it('показывает недоступность пункта курсором', () => {
+    // Дефект: у недоступного пункта стояли сразу `cursor-pointer` и
+    // `cursor-not-allowed`, и побеждал указатель — нажатие выглядело возможным.
+    const props = {
+      ...panelProps(),
+      disabled: (item: Item) => item.id === 'b',
+    };
+    render(ManagePanel, { props });
+
+    const items = screen.getAllByTestId('open');
+    expect(items[0].className).toContain('cursor-pointer');
+    expect(items[0].className).not.toContain('cursor-not-allowed');
+    expect(items[1].className).toContain('cursor-not-allowed');
+    expect(items[1].className).not.toContain('cursor-pointer');
+  });
+
+  it('показывает прогресс заливкой самого пункта его цветом', () => {
+    // Дефект: прогресс индексации рисовался отдельной полосой над списком и
+    // был оторван от элемента. Теперь элемент сам заполняется своим цветом.
+    const props = {
+      ...panelProps(),
+      color: (item: Item) => (item.id === 'a' ? ('blue' as const) : undefined),
+      progress: (item: Item) => (item.id === 'a' ? 40 : null),
+      progressTestId: 'progress-fill',
+    };
+    render(ManagePanel, { props });
+
+    const items = screen.getAllByTestId('item');
+    expect(items[0].getAttribute('data-progress')).toBe('true');
+    expect(items[1].getAttribute('data-progress')).toBeNull();
+    const fill = within(items[0]).getByTestId('progress-fill');
+    expect(fill.style.width).toBe('40%');
+    expect(fill.style.background).toContain('--accent-fill-blue-soft');
+  });
+
+  it('показывает пользовательскую иконку перед названием пункта', () => {
+    // Дефект: оформление сущности жило только в свойствах, и в списке её не
+    // отличить. Иконка стоит в строке перед названием, цвет остаётся на
+    // кнопке свойств.
+    const props = {
+      ...panelProps(),
+      icon: (item: Item) => (item.id === 'a' ? ('star' as const) : undefined),
+    };
+    render(ManagePanel, { props });
+
+    const items = screen.getAllByTestId('item');
+    const name = within(items[0]).getByTestId('name');
+    const icon = name.parentElement?.querySelector('svg');
+    expect(icon).not.toBeNull();
+    // Иконка стоит именно перед названием, а не вместо него.
+    expect(name.textContent).toContain('Первое');
+    expect(within(items[1]).getByTestId('name').parentElement?.querySelector('svg')).toBeNull();
+  });
+
+  it('переносит цвет пункта на значок свойств и убирает галочку', () => {
+    const props = {
+      ...panelProps(),
+      color: (item: Item) => (item.id === 'a' ? ('green' as const) : undefined),
+      active: (item: Item) => item.id === 'a',
+    };
+    render(ManagePanel, { props });
+
+    const item = screen.getAllByTestId('item')[0];
+    const properties = within(item).getByTestId('properties');
+    const mark = properties.querySelector('[style*="color"]') as HTMLElement;
+    expect(mark).not.toBeNull();
+    expect(mark.style.color).toContain('rgb(86, 191, 0)');
+    // Активный пункт уже отличается заливкой: галочки у него нет.
+    expect(item.querySelector('svg[class*="text-\\[var(--primary)\\]"]')).toBeNull();
+  });
+
   it('помечает недоступную сущность неактивной в свойствах', async () => {
     const props = {
       ...panelProps('b'),

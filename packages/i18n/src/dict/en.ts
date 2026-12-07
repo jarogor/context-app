@@ -323,7 +323,6 @@ export const en: Dictionary = {
   'app.library.libraries.add': 'Add library',
   'app.library.libraries.openFolder': 'Open folder',
   'app.library.libraries.indexing': 'Indexing the library…',
-  'app.library.libraries.indexingCount': 'Processed {done} of {total}',
   'app.library.libraries.missing': 'missing',
   'app.library.libraries.properties': 'Library details',
   'app.library.libraries.backToList': 'Back to libraries',

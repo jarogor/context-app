@@ -8,6 +8,7 @@
   import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon } from './ActionMenu.svelte';
   import Badge from './Badge.svelte';
   import { entityStatusVariant, type EntityStatus } from '../entity-status';
+  import { accentFill, ACCENT_COLOR_SWATCHES, type AccentColor } from '../accent';
 
   /**
    * Панель раздела со списком сущностей и их свойствами.
@@ -70,8 +71,15 @@
     disabled?: (item: T) => boolean;
     /** Сущность открыта сейчас. */
     active?: (item: T) => boolean;
-    /** Цвет знака в строке списка; отсутствует — знак приглушён. */
-    color?: (item: T) => string | undefined;
+    /** Цвет оформления элемента: знак кнопки свойств и заливка прогресса. */
+    color?: (item: T) => AccentColor | undefined;
+    /**
+     * Доля выполнения в процентах для пункта; `null` — прогресса нет.
+     *
+     * Показывается заливкой внутри самого пункта, а не отдельной полосой:
+     * элемент сам сообщает, что занят, и показывает, насколько.
+     */
+    progress?: (item: T) => number | null;
     /** Иконка оформления сущности. */
     icon?: (item: T) => IconName | undefined;
     /** Заливка шапки свойств: пара чернил и цвет строки. */
@@ -126,6 +134,8 @@
     statusTestId?: string;
     /** Метка блока сведений свойств для тестов. */
     detailsTestId?: string;
+    /** Метка растущей заливки прогресса пункта для тестов. */
+    progressTestId?: string;
     addTestId?: string;
     closeTestId?: string;
     searchCounterTestId?: string;
@@ -155,6 +165,7 @@
     disabled,
     active,
     color,
+    progress,
     icon,
     cardStyle,
     actions,
@@ -186,6 +197,7 @@
     cardDescriptionTestId,
     statusTestId,
     detailsTestId,
+    progressTestId,
     addTestId,
     closeTestId,
     searchCounterTestId,
@@ -421,48 +433,66 @@
         {@const isActive = active?.(item) ?? false}
         {@const isDisabled = disabled?.(item) ?? false}
         {@const itemColor = color?.(item)}
+        {@const itemIcon = icon?.(item)}
+        {@const itemProgress = progress?.(item) ?? null}
         <!--
           Пункт списка — одна плашка из двух клавиш: выбор сущности слева и
-          её свойства справа. Клавиши примыкают друг к другу, но разделены
-          тоном: правая стоит на подложке контрола и не сливается с текстом.
+          её свойства справа. Клавиши примыкают друг к другу и выглядят одним
+          элементом: у правой нет своей подложки, цвет ей даёт плашка. Цвет
+          оформления живёт на значке свойств, а не на отдельной метке.
           У недоступной сущности левая клавиша не нажимается, а свойства
           открываются всегда — сведения о ней должны читаться и тогда, когда
           открыть её нельзя.
         -->
         <li
-          class="flex items-stretch rounded-[var(--radius)] transition-colors {isActive
+          class="relative flex items-stretch rounded-[var(--radius)] transition-colors {isActive
             ? 'bg-[var(--surface-selected)]'
-            : 'hover:bg-[var(--surface-hover)]'}"
+            : 'bg-[var(--list-item-surface)]'}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
+          data-progress={itemProgress === null ? undefined : 'true'}
         >
+          {#if itemProgress !== null}
+            <!--
+              Прогресс — растущая заливка самого пункта: элемент показывает
+              занятость и её долю своим цветом, а не отдельной полосой.
+            -->
+            <span
+              class="pointer-events-none absolute inset-y-0 left-0 rounded-l-[var(--radius)] transition-[width] duration-200"
+              style="width: {Math.max(0, Math.min(100, itemProgress))}%; background: {itemColor
+                ? accentFill(itemColor, { strength: 'soft' })
+                : 'var(--primary-soft)'}"
+              data-testid={progressTestId}
+              aria-hidden="true"
+            ></span>
+          {/if}
           <button
             type="button"
-            class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
+            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-l-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
               ? 'cursor-not-allowed opacity-60'
-              : ''}"
+              : 'cursor-pointer hover:bg-[var(--list-item-hover)]'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
             disabled={isDisabled}
             onclick={() => onSelect(item)}
           >
-            <span
-              class="size-2.5 shrink-0 rounded-[3px]"
-              style="background: {itemColor ?? 'var(--muted-foreground)'}"
-              aria-hidden="true"
-            ></span>
             <span class="flex min-w-0 flex-1 flex-col">
-              <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
+              <span class="flex min-w-0 items-center gap-1.5">
+                {#if itemIcon}
+                  <!-- Пользовательская иконка — та же, что на шапке свойств:
+                       по ней сущность узнают в списке. Цвет остаётся на
+                       кнопке свойств, чтобы строки не пестрели. -->
+                  <Icon name={itemIcon} class="h-3.5 w-3.5 shrink-0" />
+                {/if}
+                <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
+              </span>
               <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
                 {meta?.(item) ?? ''}
               </span>
             </span>
-            {#if isActive}
-              <Icon name="check" class="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" />
-            {/if}
           </button>
-          <span class="flex shrink-0 rounded-r-[var(--radius)] bg-[var(--control-surface)]">
+          <span class="relative flex shrink-0 rounded-r-[var(--radius)]">
             <Button
               variant="ghost"
               size="icon"
@@ -472,7 +502,9 @@
               class="h-full w-9 rounded-none rounded-r-[var(--radius)]"
               onclick={() => onDetails(item)}
             >
-              <Icon name="info" />
+              <span style={itemColor ? `color: ${ACCENT_COLOR_SWATCHES[itemColor]}` : undefined}>
+                <Icon name="info" />
+              </span>
             </Button>
           </span>
         </li>

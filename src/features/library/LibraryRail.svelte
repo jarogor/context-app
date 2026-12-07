@@ -8,7 +8,6 @@
     ManagePanel,
     NameDescriptionEditor,
     PathField,
-    Progress,
     ErrorState,
     type MenuAction,
     type MenuColor,
@@ -84,7 +83,7 @@
   }: Props = $props();
 
   /** Прогресс построения индекса открываемой библиотеки (в процентах). */
-  let progress: { done: number; total: number; percent: number } | null = $state(null);
+  let progressPercent = $state<number | null>(null);
 
   /** Идёт ли открытие библиотеки. */
   const opening = $derived(openingPath !== null);
@@ -291,13 +290,9 @@
     let unlisten: (() => void) | undefined;
     void (async () => {
       unlisten = await listenEvent('library-index-progress', (value) => {
-        const payload = value as { done?: number; total?: number; percent?: number };
+        const payload = value as { percent?: number };
         if (openingPath !== null && typeof payload?.percent === 'number') {
-          progress = {
-            done: payload.done ?? 0,
-            total: payload.total ?? 0,
-            percent: payload.percent ?? 0,
-          };
+          progressPercent = payload.percent;
         }
       });
     })();
@@ -332,7 +327,8 @@
   active={(entry) => entry.path === activePath}
   status={(entry) =>
     !entry.available ? 'unavailable' : entry.path === activePath ? 'active' : 'available'}
-  color={(entry) => (entry.color ? LIBRARY_COLOR_SWATCHES[entry.color] : undefined)}
+  color={(entry) => entry.color}
+  progress={(entry) => (entry.path === openingPath ? (progressPercent ?? 0) : null)}
   icon={(entry) => entry.icon}
   cardStyle={cardStyle}
   description={(entry) => entry.description}
@@ -365,6 +361,7 @@
   openTestId="library-open"
   nameTestId="library-name"
   propertiesTestId="library-properties-open"
+  progressTestId="library-progress-fill"
   backTestId="library-details-back"
   cardTestId="library-card"
   cardNameTestId="library-card-name"
@@ -433,23 +430,6 @@
     {#if error}
       <div class="flex flex-none flex-col px-3 pb-2">
         <ErrorState message={error} testId="library-rail-error" />
-      </div>
-    {/if}
-    {#if opening}
-      <div class="flex flex-none flex-col gap-1 px-3 pb-2" data-testid="library-index-progress">
-        <Progress value={progress?.percent ?? 0} />
-        {#if progress}
-          <span class="role-caption text-[var(--muted-foreground)]">
-            {t('app.library.libraries.indexingCount', {
-              done: progress.done,
-              total: progress.total,
-            })}
-          </span>
-        {:else}
-          <span class="role-caption text-[var(--muted-foreground)]">
-            {t('app.library.libraries.indexing')}
-          </span>
-        {/if}
       </div>
     {/if}
   {/snippet}

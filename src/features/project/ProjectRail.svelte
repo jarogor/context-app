@@ -327,7 +327,7 @@
     })}`}
   active={(item) => item.id === currentId}
   status={(item) => (item.id === currentId ? 'active' : 'available')}
-  color={(item) => (item.color ? PROJECT_COLOR_SWATCHES[item.color] : undefined)}
+  color={(item) => item.color}
   icon={(item) => item.icon}
   cardStyle={cardStyle}
   description={(item) => item.description}

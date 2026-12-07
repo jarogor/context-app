@@ -298,7 +298,6 @@ export const ru = {
   'app.library.libraries.add': 'Добавить библиотеку',
   'app.library.libraries.openFolder': 'Открыть папку',
   'app.library.libraries.indexing': 'Индексация библиотеки…',
-  'app.library.libraries.indexingCount': 'Обработано {done} из {total}',
   'app.library.libraries.missing': 'отсутствует',
   'app.library.libraries.properties': 'Свойства библиотеки',
   'app.library.libraries.backToList': 'К списку библиотек',

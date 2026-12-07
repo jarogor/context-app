@@ -309,6 +309,39 @@ describe('страница библиотеки', () => {
     await waitFor(() => expect(screen.getByText('Страница 1 из 2')).toBeTruthy());
     expect(screen.getByText('Книга 001')).toBeTruthy();
   });
+
+  it('подписывает нижнюю полосу путём активной библиотеки', async () => {
+    // Дефект: источник книг читался только по названию в шапке. Нижняя полоса
+    // показывает путь так же, как путь файла в пункте вкладки проекта.
+    invoke.mockImplementation(async (command) => {
+      if (command === 'reader_formats') {
+        return ['epub'];
+      }
+      if (command === 'active_library') {
+        return null;
+      }
+      if (command === 'invoke_plugin_operation') {
+        // Каталог длиннее страницы: нижняя полоса с пагинацией показана.
+        return catalogOf(LIBRARY_PAGE_SIZE + 1);
+      }
+      return null;
+    });
+
+    render(LibraryPage, {
+      props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
+    });
+
+    await waitFor(() => expect(catalogChanged).toBeTruthy());
+    await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
+    await screen.findByText('Книга 001');
+
+    // Путь стоит в той же нижней полосе, что и постраничность, и показан тем же
+    // компонентом, что путь книги: врезка адреса с кнопкой копирования.
+    const nav = screen.getByTestId('library-pagination');
+    expect(screen.getByTestId('library-path').textContent).toContain('/demo-library');
+    expect(nav.textContent).toContain('/demo-library');
+    expect(within(nav).getByTestId('path-copy')).toBeTruthy();
+  });
 });
 
 /** Каталог из двух книг разных форматов и без других свойств. */

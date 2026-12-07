@@ -14,6 +14,7 @@
     SortControl,
     SidePanel,
     Skeleton,
+    PathField,
   } from '@context/ui';
   import BookPage from './BookPage.svelte';
   import LibraryRail from './LibraryRail.svelte';
@@ -333,6 +334,13 @@
 
   /** Книги с учётом фильтров и выбранного порядка. */
   const viewBooks = $derived(sortBooks(filterBooks(mergedBooks, filters), sortField, sortDirection, currentLocale()));
+
+  /** Путь активной библиотеки в нижней полосе раздела.
+   *
+   * Показывается тем же компонентом, что путь книги в строке чтения: врезка с
+   * адресом и кнопка копирования рядом. Полоса есть, когда есть постраничность.
+   */
+  const libraryPath = $derived(libraryRootUsed || libraryRoot);
 
   /** Число страниц списка (не меньше одной). */
   const totalPages = $derived(Math.max(1, Math.ceil(viewBooks.length / LIBRARY_PAGE_SIZE)));
@@ -1360,7 +1368,9 @@
       <!--
         Постраничность повторяет полосу управления: ни собственной заливки, ни
         высокой полосы. При меню слева нижняя плашка прежней структуры спорила с
-        содержимым и обрезала его край; при одной странице её нет вовсе.
+        содержимым и обрезала его край. Слева в этой же полосе — путь активной
+        библиотеки: им подписан источник книг, как путь файла в пункте вкладки
+        проекта.
       -->
       {#if totalPages > 1}
         <nav
@@ -1368,6 +1378,14 @@
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >
+          {#if libraryPath}
+            <PathField
+              value={libraryPath}
+              class="mr-auto max-w-full"
+              nowrap
+              testId="library-path"
+            />
+          {/if}
           <span
             class="ml-auto hidden truncate role-caption text-[var(--muted-foreground)] large-tablet:block"
           >

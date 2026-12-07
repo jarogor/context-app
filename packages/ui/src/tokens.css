@@ -110,6 +110,14 @@
    * не пёстрой. В тёмной стороне действует то же правило (см. ниже). */
   --strip-control-surface: var(--app-bar-surface);
 
+  /* Пункт списка панели (библиотека, проект) стоит на фоне панели и должен
+   * читаться элементом. Заливка — небольшая доля основного цвета текста в фоне
+   * панели: на светлой стороне пункт чуть темнее фона, на тёмной чуть светлее.
+   * Шаг тихий и одинаковый во всех восьми наборах, поэтому пункт виден, но не
+   * спорит с выбором (`--surface-selected`). */
+  --list-item-surface: color-mix(in oklab, var(--foreground) 5%, var(--app-bar-surface));
+  --list-item-hover: color-mix(in oklab, var(--foreground) 10%, var(--app-bar-surface));
+
   /* Фон поля ввода, группы контролов и вторичной кнопки: поиск, сортировка,
    * переключатели, масштаб, навигация, типы заметок, палитра цвета.
    *
@@ -123,6 +131,14 @@
    * всегда и не зависит от того, совпал ли `--hover-fill` с его цветом. */
   --control-surface: color-mix(in oklab, var(--foreground) 7%, transparent);
   --control-surface-hover: color-mix(in oklab, var(--foreground) 14%, transparent);
+
+  /* Подложка адреса (`PathField`): доля чернил с прозрачностью, а не готовый
+   * цвет. Адрес стоит то на странице, то на карточке, то на полосе раздела —
+   * прозрачная доля ложится на любое окружение и остаётся шагом от него.
+   * Готовые `--code-surface` и `--control-surface` не годятся: первый считается
+   * от карточки и на фоне страницы светлеет пятном, второй на полосе раздела
+   * переопределяется на цвет карточки. */
+  --path-surface: color-mix(in oklab, var(--foreground) 8%, transparent);
 
   /* Фон палитры цветов.
    *
@@ -898,6 +914,8 @@
   --color-surface-inset: var(--surface-inset);
   --color-code-surface: var(--code-surface);
   --color-control-surface: var(--control-surface);
+  --color-list-item-surface: var(--list-item-surface);
+  --color-list-item-hover: var(--list-item-hover);
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
   --color-tab-hover-surface: var(--tab-hover-surface);

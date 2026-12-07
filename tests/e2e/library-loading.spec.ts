@@ -46,8 +46,12 @@ test('выбор библиотеки показывает прогресс в �
   const item = rail.getByTestId('library-switcher-item').filter({ hasText: 'other-library' });
   await item.getByTestId('library-open').click();
 
-  // Пока загрузка идёт, панель показывает прогресс, а каталог не пустеет.
-  await expect(rail.getByTestId('library-index-progress')).toBeVisible();
+  // Пока загрузка идёт, пункт библиотеки показывает прогресс на себе, а
+  // каталог не пустеет.
+  await expect(item).toHaveAttribute('data-progress', 'true');
+  await expect(item.getByTestId('library-progress-fill')).toHaveCount(1);
+  // Отдельной полосы прогресса над списком больше нет.
+  await expect(rail.getByTestId('library-index-progress')).toHaveCount(0);
   await expect(page.getByTestId('library-page')).toBeVisible();
   await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
 
