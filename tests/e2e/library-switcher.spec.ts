@@ -56,7 +56,7 @@ test('список стоит слева от книг, а не поверх н�
   expect(rail!.x + rail!.width).toBeLessThanOrEqual(grid!.x + 1);
 });
 
-test('фильтры и постраничность стоят справа от панели, а не под ней', async ({ page }) => {
+test('фильтры стоят слева, постраничность — справа от панели', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
   await ensureLibraryRail(page);
@@ -71,7 +71,8 @@ test('фильтры и постраничность стоят справа о�
   const filters = page.getByTestId('library-filters');
   await expect(filters).toBeVisible();
   const panel = await filters.boundingBox();
-  expect(panel!.x).toBeGreaterThanOrEqual(controls!.x);
+  // Панель фильтров — слева от списка книг.
+  expect(panel!.x).toBeLessThanOrEqual(controls!.x + 1);
 });
 
 test('панель библиотек открывается и закрывается кнопкой', async ({ page }) => {

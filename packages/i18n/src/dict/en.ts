@@ -446,18 +446,6 @@ export const en: Dictionary = {
   'app.library.mode.tiles': 'Tiles',
   'app.library.mode.list': 'List',
   'app.library.page.label': 'Book list pages',
-  'app.library.booksCount': {
-    one: '{count} book',
-    few: '{count} books',
-    many: '{count} books',
-    other: '{count} books',
-  },
-  'app.library.addedCount': {
-    one: '{count} in project',
-    few: '{count} in project',
-    many: '{count} in project',
-    other: '{count} in project',
-  },
   'app.library.page.status': 'Page {page} of {total}',
   'app.library.page.first': 'First page',
   'app.library.page.last': 'Last page',

@@ -278,8 +278,13 @@
   /** Открыта ли панель фильтров. */
   let filtersOpen = $state(false);
 
-  /** Свёрнутые разделы фильтров: свёрнутый раздел не занимает места в панели. */
-  let collapsedFacets = $state<Record<string, boolean>>({});
+  /** Свёрнутые разделы фильтров: свёрнутый раздел не занимает места в панели.
+   *
+   * Память живёт только в состоянии страницы: каждый запуск приложения начинает
+   * с пустой записи, и тогда все разделы свёрнуты. Запись хранит лишь то, что
+   * пользователь развернул сам, и не попадает в файлы.
+   */
+  let expandedFacets = $state<Record<string, boolean>>({});
 
   /** Элементы разделов фильтров: к нужному разделу панель прокручивается. */
   const facetElements: Record<string, HTMLElement | undefined> = {};
@@ -446,7 +451,7 @@
     // фильтров открывается сама, а раздел с выбранным значением разворачивается
     // и подводится в видимую часть. Без этого пользователь видит другой список
     // и не понимает, почему книг стало меньше.
-    collapsedFacets = { ...collapsedFacets, [facet]: false };
+    expandedFacets = { ...expandedFacets, [facet]: true };
     pendingFacet = facet;
     filtersOpen = true;
     highlightFacet(facet);
@@ -466,9 +471,14 @@
     highlightTimer = setTimeout(() => (highlightedFacet = null), 2000);
   }
 
+  /** Развёрнут ли раздел: по умолчанию все разделы свёрнуты. */
+  function isFacetExpanded(id: FacetId): boolean {
+    return expandedFacets[id] === true;
+  }
+
   /** Переключение свёрнутости раздела фильтров. */
   function toggleFacetSection(id: FacetId) {
-    collapsedFacets = { ...collapsedFacets, [id]: !collapsedFacets[id] };
+    expandedFacets = { ...expandedFacets, [id]: !isFacetExpanded(id) };
   }
 
   /** Прокрутка панели к разделу, к которому пришёл пользователь.
@@ -1069,18 +1079,6 @@
             {/if}
           </Button>
 
-          <!--
-            Строка состояния каталога: сколько книг в библиотеке и сколько уже
-            добавлено в проект. Второе число есть только в режиме добавления.
-          -->
-          <span class="hidden shrink-0 role-caption text-[var(--muted-foreground)] large-tablet:inline" data-testid="library-status">
-            {t('app.library.booksCount', { count: mergedBooks.length })}
-            {#if addingToProject && addedCount > 0}
-              <span aria-hidden="true"> · </span>
-              {t('app.library.addedCount', { count: addedCount })}
-            {/if}
-          </span>
-
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <SearchField
               bind:value={searchQuery}
@@ -1125,6 +1123,108 @@
 
 
     <div class="relative flex min-h-0 min-w-0 flex-1">
+      {#if filtersOpen}
+        <SidePanel
+          title={t('app.library.filters.title')}
+          testId="library-filters"
+          side="left"
+          class="w-full large-tablet:w-[19rem]"
+          onClose={() => (filtersOpen = false)}
+        >
+          <div class="flex min-h-0 flex-1 flex-col">
+            <div
+              class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
+              data-testid="library-filter-sections"
+              bind:this={filterSections}
+            >
+              <!-- Обложка — обычный флажок: сворачивать нечего. -->
+              <label
+                class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-[var(--surface-hover)]"
+              >
+                <Checkbox
+                  checked={filters.withoutCover}
+                  onchange={() => chooseWithoutCover(!filters.withoutCover)}
+                />
+                <span class="min-w-0 flex-1 truncate role-body">
+                  {t('app.library.filters.withoutCover')}
+                </span>
+              </label>
+
+              {#each FACET_IDS as id (id)}
+                {@const values = facets[id]}
+                {@const selected = filters[id]}
+                {#if values.length > 0}
+                  <!--
+                    Раздел фильтра сворачивается: длинный список авторов не
+                    вытесняет остальные разделы. Выбранное число всегда видно на
+                    заголовке, поэтому свёрнутый раздел не скрывает, что он
+                    фильтрует список.
+                  -->
+                  <section
+                    class="flex flex-col gap-1 rounded-[var(--radius)] transition-colors {highlightedFacet ===
+ id
+ ? 'bg-[var(--surface-selected)] '
+ : ''}"
+                    use:registerFacet={id}
+                    data-testid="library-facet-section-{id}"
+                  >
+                    <button
+                      type="button"
+                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                      aria-expanded={isFacetExpanded(id)}
+                      aria-controls="library-facet-{id}"
+                      data-testid="library-facet-toggle-{id}"
+                      onclick={() => toggleFacetSection(id)}
+                    >
+                      <Icon
+                        name={isFacetExpanded(id) ? 'chevron-down' : 'chevron-right'}
+                        class="h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)]"
+                      />
+                      <span class="min-w-0 flex-1 truncate role-caption text-[var(--muted-foreground)]">
+                        {t(FACET_LABELS[id])}
+                      </span>
+                      {#if selected.length > 0}
+                        <span
+                          class="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[0.625rem] font-semibold text-[var(--primary-foreground)]"
+                          title={t('app.library.filters.selected', { count: selected.length })}
+                          data-testid="library-facet-count-{id}"
+                        >
+                          {selected.length}
+                        </span>
+                      {/if}
+                    </button>
+                    {#if isFacetExpanded(id)}
+                      <div id="library-facet-{id}">
+                        <FilterList
+                          items={values}
+                          {selected}
+                          onToggle={(value) => onFacetToggle(id, value)}
+                          searchPlaceholder={t('app.library.filters.search')}
+                          emptyText={t('app.library.filters.notFound')}
+                          testId="library-facet-{id}"
+                        />
+                      </div>
+                    {/if}
+                  </section>
+                {/if}
+              {/each}
+            </div>
+            <div
+              class="flex flex-none items-center gap-2 px-3 py-2"
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={filterCount === 0}
+                onclick={resetFilters}
+              >
+                {t('app.library.filters.reset')}
+              </Button>
+            </div>
+          </div>
+        </SidePanel>
+      {/if}
+
       <ScrollArea testId="library-page" class="px-4 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
         {#if railOpeningCatalog}
@@ -1250,109 +1350,6 @@
           </ul>
         {/if}
       </ScrollArea>
-
-      {#if filtersOpen}
-        <SidePanel
-          title={t('app.library.filters.title')}
-          testId="library-filters"
-          side="right"
-          class="w-full large-tablet:w-[19rem]"
-          onClose={() => (filtersOpen = false)}
-        >
-          <div class="flex min-h-0 flex-1 flex-col">
-            <div
-              class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
-              data-testid="library-filter-sections"
-              bind:this={filterSections}
-            >
-              <!-- Обложка — обычный флажок: сворачивать нечего. -->
-              <label
-                class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-[var(--surface-hover)]"
-              >
-                <Checkbox
-                  checked={filters.withoutCover}
-                  onchange={() => chooseWithoutCover(!filters.withoutCover)}
-                />
-                <span class="min-w-0 flex-1 truncate role-body">
-                  {t('app.library.filters.withoutCover')}
-                </span>
-              </label>
-
-              {#each FACET_IDS as id (id)}
-                {@const values = facets[id]}
-                {@const selected = filters[id]}
-                {#if values.length > 0}
-                  <!--
-                    Раздел фильтра сворачивается: длинный список авторов не
-                    вытесняет остальные разделы. Выбранное число всегда видно на
-                    заголовке, поэтому свёрнутый раздел не скрывает, что он
-                    фильтрует список.
-                  -->
-                  <section
-                    class="flex flex-col gap-1 rounded-[var(--radius)] transition-colors {highlightedFacet ===
- id
- ? 'bg-[var(--surface-selected)] '
- : ''}"
-                    use:registerFacet={id}
-                    data-testid="library-facet-section-{id}"
-                  >
-                    <button
-                      type="button"
-                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
-                      aria-expanded={!collapsedFacets[id]}
-                      aria-controls="library-facet-{id}"
-                      data-testid="library-facet-toggle-{id}"
-                      onclick={() => toggleFacetSection(id)}
-                    >
-                      <Icon
-                        name={collapsedFacets[id] ? 'chevron-right' : 'chevron-down'}
-                        class="h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)]"
-                      />
-                      <span class="min-w-0 flex-1 truncate role-caption text-[var(--muted-foreground)]">
-                        {t(FACET_LABELS[id])}
-                      </span>
-                      {#if selected.length > 0}
-                        <span
-                          class="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] px-1 text-[0.625rem] font-semibold text-[var(--primary-foreground)]"
-                          title={t('app.library.filters.selected', { count: selected.length })}
-                          data-testid="library-facet-count-{id}"
-                        >
-                          {selected.length}
-                        </span>
-                      {/if}
-                    </button>
-                    {#if !collapsedFacets[id]}
-                      <div id="library-facet-{id}">
-                        <FilterList
-                          items={values}
-                          {selected}
-                          onToggle={(value) => onFacetToggle(id, value)}
-                          searchPlaceholder={t('app.library.filters.search')}
-                          emptyText={t('app.library.filters.notFound')}
-                          testId="library-facet-{id}"
-                        />
-                      </div>
-                    {/if}
-                  </section>
-                {/if}
-              {/each}
-            </div>
-            <div
-              class="flex flex-none items-center gap-2 px-3 py-2"
-            >
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={filterCount === 0}
-                onclick={resetFilters}
-              >
-                {t('app.library.filters.reset')}
-              </Button>
-            </div>
-          </div>
-        </SidePanel>
-      {/if}
-
     </div>
 
     <!--

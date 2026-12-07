@@ -396,6 +396,8 @@ describe('сортировка и фильтры библиотеки', () => {
     await openLibrary();
 
     await fireEvent.click(screen.getByTestId('library-filters-open'));
+    // По умолчанию разделы свёрнуты: пользователь раскрывает нужный сам.
+    await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
     const formats = await screen.findByTestId('library-facet-formats');
     const checkboxes = within(formats).getAllByRole('checkbox');
     // Значения фасета идут по алфавиту: EPUB, затем FB2.
@@ -409,6 +411,53 @@ describe('сортировка и фильтры библиотеки', () => {
 
     await waitFor(() => expect(screen.getByText('Книга EPUB')).toBeTruthy());
     expect(screen.queryByTestId('library-filters-count')).toBeNull();
+  });
+
+  it('по умолчанию все разделы фильтров свёрнуты', async () => {
+    await openLibrary();
+
+    await fireEvent.click(screen.getByTestId('library-filters-open'));
+    await screen.findByTestId('library-filters');
+
+    for (const id of ['authors', 'formats', 'languages', 'tags']) {
+      const toggle = screen.queryByTestId(`library-facet-toggle-${id}`);
+      if (!toggle) {
+        // Раздел не показан: значений в каталоге нет.
+        continue;
+      }
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryByTestId(`library-facet-${id}`)).toBeNull();
+    }
+  });
+
+  it('запоминает раскрытые пользователем разделы до конца работы', async () => {
+    await openLibrary();
+
+    await fireEvent.click(screen.getByTestId('library-filters-open'));
+    await screen.findByTestId('library-filters');
+    await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
+    await waitFor(() =>
+      expect(screen.getByTestId('library-facet-toggle-formats').getAttribute('aria-expanded')).toBe(
+        'true',
+      ),
+    );
+
+    // Панель закрыта и открыта заново: раскрытый раздел остаётся раскрытым,
+    // остальные — свёрнуты. Состояние живёт в памяти страницы, не в файлах.
+    await fireEvent.click(screen.getByTestId('library-filters-open'));
+    await waitFor(() => expect(screen.queryByTestId('library-filters')).toBeNull());
+    await fireEvent.click(screen.getByTestId('library-filters-open'));
+    await screen.findByTestId('library-filters');
+
+    expect(screen.getByTestId('library-facet-toggle-formats').getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    for (const id of ['authors', 'languages', 'tags']) {
+      const toggle = screen.queryByTestId(`library-facet-toggle-${id}`);
+      if (toggle) {
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      }
+    }
   });
 
   it('сортировка стоит в полосе управления, а не в панели фильтров', async () => {
@@ -459,6 +508,8 @@ describe('сортировка и фильтры библиотеки', () => {
 
     await fireEvent.click(screen.getByTestId('library-filters-open'));
     const panel = await screen.findByTestId('library-filters');
+    // Раздел раскрывается пользователем: по умолчанию он свёрнут.
+    await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
     const formats = within(panel).getByTestId('library-facet-formats');
     await fireEvent.click(within(formats).getAllByRole('checkbox')[1]);
 
@@ -478,14 +529,16 @@ describe('сортировка и фильтры библиотеки', () => {
     await fireEvent.click(screen.getByTestId('library-filters-open'));
     const panel = await screen.findByTestId('library-filters');
     const toggle = screen.getByTestId('library-facet-toggle-formats');
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    // По умолчанию свёрнут: первый клик раскрывает, второй — сворачивает.
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    await fireEvent.click(toggle);
+    await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('true'));
+    expect(within(panel).getByTestId('library-facet-formats')).toBeTruthy();
 
     await fireEvent.click(toggle);
     await waitFor(() => expect(toggle.getAttribute('aria-expanded')).toBe('false'));
     expect(within(panel).queryByTestId('library-facet-formats')).toBeNull();
-
-    await fireEvent.click(toggle);
-    await waitFor(() => expect(within(panel).getByTestId('library-facet-formats')).toBeTruthy());
   });
 
   it('флажок «без обложки» считается среди фильтров', async () => {
