@@ -15,7 +15,6 @@ import {
   ENTITY_COLORS,
   ENTITY_COLOR_SWATCHES,
   ENTITY_ICONS,
-  entityColorMark,
   normalizeEntityColor,
   normalizeEntityIcon,
   optionalEntityText,
@@ -55,9 +54,4 @@ export function normalizeLibraryColor(value: unknown): LibraryColor | undefined 
 /** Необязательный текст оформления: пустая строка читается как «не задано». */
 export function optionalLibraryText(value: unknown): string | undefined {
   return optionalEntityText(value);
-}
-
-/** Пара «заливка и подпись» знака библиотеки; отсутствует без цвета. */
-export function libraryColorMark(color: LibraryColor | undefined) {
-  return entityColorMark(color);
 }

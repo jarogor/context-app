@@ -210,9 +210,14 @@ test('название библиотеки показывает её оформ
   await expect(name).toBeVisible();
   await expect(name).toContainText('Домашняя');
   await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
-  // Значок берёт цвет библиотеки: у него есть своя заливка знака.
-  const mark = name.locator('[style*="--section-mark-fill"]');
-  await expect(mark).toHaveCount(1);
+  // Значок окрашен цветом библиотеки, без плашки под ним: цвет — на самой
+  // иконке, как у значка свойств в списке панели.
+  const icon = name.locator('svg').first();
+  await expect(icon).toBeVisible();
+  const color = await icon.evaluate((el) => getComputedStyle(el).color);
+  expect(color).toBe('rgb(0, 124, 228)');
+  const box = await icon.evaluate((el) => getComputedStyle(el.parentElement as Element).backgroundColor);
+  expect(box).toBe('rgba(0, 0, 0, 0)');
 
   await name.click();
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();

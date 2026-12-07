@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
-  import { Button, Icon, type AccentMarkStyle, type IconName } from '@context/ui';
+  import { Button, Icon, type IconName } from '@context/ui';
   import logoMarkup from './context-logo.svg?raw';
 
   /**
@@ -31,8 +31,8 @@
     mobile: boolean;
     /** Иконка названного объекта (библиотеки): знак её оформления. */
     sectionIcon?: IconName;
-    /** Пара «заливка и подпись» значка названного объекта. */
-    sectionMark?: AccentMarkStyle;
+    /** Цвет значка названного объекта: насыщенный образец его палитры. */
+    sectionColor?: string;
     /** Действие названия объекта (открывает его свойства). */
     onSection?: () => void;
     /** Подсказка названия-действия. */
@@ -50,7 +50,7 @@
     sectionIsContext = true,
     mobile,
     sectionIcon,
-    sectionMark,
+    sectionColor,
     onSection,
     sectionActionLabel,
     leading,
@@ -112,7 +112,9 @@
   {#if onSection}
     <!--
       Название выбранного объекта — клавиша шапки: значок в его цвете и
-      пользовательское имя. Нажатие открывает свойства объекта, поэтому
+      пользовательское имя. Значок просто окрашен цветом записи, без плашки:
+      плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
+      свойств в списке панели. Нажатие открывает свойства объекта, поэтому
       отдельная кнопка свойств рядом больше не нужна: шапка не повторяет одно
       действие дважды. Открытая книга уточняет название после него.
     -->
@@ -129,16 +131,11 @@
         testId="app-context-name"
         onclick={onSection}
       >
-        <span
-          class="flex size-[calc(var(--spacing)*5)] shrink-0 items-center justify-center rounded-[calc(var(--radius)*0.5)] {sectionMark
-            ? 'bg-[var(--section-mark-fill)] text-[var(--section-mark-ink)]'
-            : 'bg-[var(--surface-inset)] text-[var(--muted-foreground)]'}"
-          style={sectionMark
-            ? `--section-mark-fill: ${sectionMark.fill}; --section-mark-ink: ${sectionMark.ink};`
-            : ''}
-        >
-          <Icon name={sectionIcon ?? 'library'} class="size-[calc(var(--spacing)*3.5)]" />
-        </span>
+        <Icon
+          name={sectionIcon ?? 'library'}
+          class="size-[calc(var(--spacing)*4)] shrink-0"
+          style={sectionColor ? `color: ${sectionColor}` : undefined}
+        />
         <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
       </Button>
       {#if selection}

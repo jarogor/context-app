@@ -58,7 +58,7 @@
   import { logEvent } from '../shared/app-log';
   import type { ActiveLibrary } from '../features/lifecycle/bootstrap';
   import type { ActiveLibraryEntry } from '../features/library/library-history';
-  import { libraryColorMark } from '../features/library/library-appearance';
+  import { LIBRARY_COLOR_SWATCHES } from '../features/library/library-appearance';
   import type { AppearanceBootstrap } from '../features/lifecycle/bootstrap';
   import type { SettingsBootstrap } from '../features/lifecycle/bootstrap';
   import type { StoreBootstrap } from '../features/lifecycle/bootstrap';
@@ -511,9 +511,9 @@
     return { section: sectionTitle, selection: null, detail: null, sectionIsContext: true };
   });
 
-  /** Оформление названия библиотеки в шапке: иконка и цвет записи истории. */
-  const libraryMark = $derived(
-    libraryContext?.color ? libraryColorMark(libraryContext.color) : undefined,
+  /** Цвет значка библиотеки в шапке: насыщенный образец цвета её записи. */
+  const libraryColor = $derived(
+    libraryContext?.color ? LIBRARY_COLOR_SWATCHES[libraryContext.color] : undefined,
   );
 
   /**
@@ -1658,7 +1658,7 @@
       sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
       sectionIcon={libraryContext?.icon ?? 'library'}
-      sectionMark={libraryMark}
+      sectionColor={libraryColor}
       onSection={
         librariesVisible && libraryContext && !libraryBookTitle
           ? () => libraryPage?.showDetails()

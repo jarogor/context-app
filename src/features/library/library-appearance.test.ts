@@ -4,12 +4,11 @@ import {
   LIBRARY_COLORS,
   LIBRARY_COLOR_SWATCHES,
   LIBRARY_ICONS,
-  libraryColorMark,
   normalizeLibraryColor,
   normalizeLibraryIcon,
   optionalLibraryText,
 } from './library-appearance';
-import { ACCENT_COLOR_SWATCHES, accentMark } from '@context/ui';
+import { ACCENT_COLOR_SWATCHES } from '@context/ui';
 
 describe('оформление библиотеки', () => {
   it('отбрасывает неизвестные иконку и цвет', () => {
@@ -23,13 +22,6 @@ describe('оформление библиотеки', () => {
     expect(optionalLibraryText('  Домашняя ')).toBe('Домашняя');
     expect(optionalLibraryText('   ')).toBeUndefined();
     expect(optionalLibraryText(null)).toBeUndefined();
-  });
-
-  it('даёт знак строки тем же цветом, что и вкладку', () => {
-    // Строки списка одинаковы, а цвет библиотеки показывает кнопка меню; она
-    // обязана совпадать с меткой вкладки того же цвета.
-    expect(libraryColorMark(undefined)).toBeUndefined();
-    expect(libraryColorMark('blue')).toEqual(accentMark('blue'));
   });
 
   it('предлагает общие с вкладками образцы иконок и цветов', () => {

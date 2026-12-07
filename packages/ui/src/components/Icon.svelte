@@ -95,11 +95,13 @@
   interface Props {
     /** Имя иконки. */
     name: IconName;
-    /** Дополнительные классы (размер, цвет). */
+    /** Дополнительные классы (размер). */
     class?: string;
+    /** Фрагмент inline-стиля (цвет иконки пользовательским цветом). */
+    style?: string;
   }
 
-  let { name, class: className = '' }: Props = $props();
+  let { name, class: className = '', style }: Props = $props();
 </script>
 
 <svg
@@ -110,6 +112,7 @@
   stroke-linecap="round"
   stroke-linejoin="round"
   class={cn('h-4 w-4 shrink-0', className)}
+  {style}
   aria-hidden="true"
 >
   {#if name === 'search'}
