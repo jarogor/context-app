@@ -13,16 +13,11 @@
   interface Props {
     /** Текущая гарнитура книги. */
     readerFont: 'serif' | 'sans';
-    /**
-     * Областей чтения больше одной: у каждой есть полоса с номером вкладки,
-     * и кнопка опускается ниже, чтобы не закрывать её.
-     */
-    multiPane?: boolean;
     /** Переключение гарнитуры книги. */
     onToggle: () => void;
   }
 
-  let { readerFont, multiPane = false, onToggle }: Props = $props();
+  let { readerFont, onToggle }: Props = $props();
 
   /** Подпись кнопки называет шрифт, на который она переключает. */
   const title = $derived(
@@ -31,7 +26,7 @@
 </script>
 
 <div
-  class="absolute left-2 z-[calc(var(--layer-panel)-1)] {multiPane ? 'top-11' : 'top-2'}"
+  class="absolute top-11 left-2 z-[calc(var(--layer-panel)-1)]"
   data-testid="note-tool"
 >
   <Button

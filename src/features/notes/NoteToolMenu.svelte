@@ -46,14 +46,9 @@
     allowedTypes: readonly NoteType[];
     /** Смена инструмента заметок. */
     onToolChange: (tool: NoteTool) => void;
-    /**
-     * Областей чтения больше одной: у каждой есть полоса с номером вкладки,
-     * и меню опускается ниже, чтобы не закрывать её.
-     */
-    multiPane?: boolean;
   }
 
-  let { tool, allowedTypes, onToolChange, multiPane = false }: Props = $props();
+  let { tool, allowedTypes, onToolChange }: Props = $props();
 
   /** Открыто ли меню выбора типа. */
   let open = $state(false);
@@ -128,9 +123,7 @@
   переключатель фигуры и палитра цветов следуют за книгой, а не за интерфейсом.
 -->
 <div
-  class="absolute left-2 z-[calc(var(--layer-panel)-1)] flex flex-col items-start gap-1 {multiPane
-    ? 'top-11'
-    : 'top-2'}"
+  class="absolute top-11 left-2 z-[calc(var(--layer-panel)-1)] flex flex-col items-start gap-1"
   data-testid="note-tool"
 >
   <Button

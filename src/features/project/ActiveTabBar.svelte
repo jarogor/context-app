@@ -2,20 +2,17 @@
   import { t } from '@context/i18n';
   import { Button, Icon, type IconName } from '@context/ui';
   import type { MessageKey } from '@context/i18n';
-  import type { ProjectLayout, ProjectTab } from './project';
-  import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
+  import type { ProjectLayout } from './project';
   import { hotkeyHint } from '../hotkeys/registry';
 
   /**
    * Шапка открытого проекта.
    *
-   * Единственная строка контекста: возврат к списку, раздел и имя проекта,
-   * активная вкладка и кнопки панелей. Панели принадлежат проекту, поэтому их
-   * переключатели стоят здесь, а не в отдельной полосе над книгой.
-   *
-   * Активная вкладка остаётся в шапке: при нескольких панелях чтения нужно
-   * видеть, какая книга сейчас главная, и её номер — тот же, что в списке
-   * вкладок.
+   * Единственная строка контекста. Слева — панель проектов, список вкладок,
+   * режимы показа и название проекта; справа — действия над книгой: заметки,
+   * свойства, поиск и сосредоточенное чтение. Название книги в шапке не
+   * повторяется: оно живёт полосой внутри области чтения и там же остаётся в
+   * одиночном режиме.
    */
   interface Props {
     /** Имя открытого проекта; `null` — проект не выбран. */
@@ -26,10 +23,6 @@
     projectsOpen?: boolean;
     /** Переключение панели проектов на узком окне. */
     onToggleProjects?: () => void;
-    /** Вкладки проекта: по ним считается номер активной. */
-    tabs: ProjectTab[];
-    /** Активная вкладка; `null` — открытых книг нет. */
-    activeTabId: string | null;
     /** Открыта ли панель списка вкладок. */
     booksOpen: boolean;
     /** Открыта ли панель заметок. */
@@ -54,13 +47,6 @@
     onToggleSearch?: () => void;
     /** Переключение режима сосредоточенного чтения. */
     onToggleFocus?: () => void;
-    /**
-     * Порядок вкладок, который получится, если отпустить перенос.
-     *
-     * Пока вкладку держат, номер в шапке показывает будущее место — то же, что
-     * уже видно в списке. `null` — переноса нет, порядок обычный.
-     */
-    previewOrder?: readonly string[] | null;
   }
 
   let {
@@ -68,8 +54,6 @@
     projectsToggle = false,
     projectsOpen = false,
     onToggleProjects,
-    tabs,
-    activeTabId,
     booksOpen,
     notesOpen,
     propertiesOpen,
@@ -82,26 +66,7 @@
     onToggleProperties,
     onToggleSearch,
     onToggleFocus,
-    previewOrder = null,
   }: Props = $props();
-
-  /** Активная вкладка — единственная, о которой говорит шапка. */
-  const tab = $derived(tabs.find((item) => item.id === activeTabId) ?? null);
-
-  /** Номер активной вкладки в составе проекта. */
-  const tabNumber = $derived.by(() => {
-    if (tab === null) {
-      return null;
-    }
-    const previewIndex = previewOrder?.indexOf(tab.id) ?? -1;
-    if (previewIndex >= 0) {
-      return previewIndex + 1;
-    }
-    return tabs.findIndex((item) => item.id === tab.id) + 1;
-  });
-
-  /** Пользовательский цвет вкладки — на номере, как в списке вкладок. */
-  const mark = $derived(tab ? tabColorMark(tab.color, { active: true }) : undefined);
 
   /** Кнопки раскладки: порядок и подписи постоянны. */
   const LAYOUT_BUTTONS: { layout: ProjectLayout; icon: IconName; label: MessageKey }[] = [
@@ -136,9 +101,9 @@
   {/if}
 
   <!--
-    Полоса одна и при открытом проекте, и без него: меняется только содержимое
-    справа. Без проекта здесь стоит название раздела — то же место, где у
-    открытого проекта стоят его имя и вкладка.
+    Без проекта полоса называет раздел на месте имени проекта. С открытым
+    проектом имя стоит после режимов показа: слева — панель проектов, вкладки,
+    режимы, затем название проекта, справа — действия над книгой.
   -->
   {#if projectName === null}
     <span
@@ -148,25 +113,14 @@
         {t('app.project.switcher.title')}
       </span>
     </span>
-  {:else}
-  <span
-    class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
-    title={projectName}
-  >
-    <span class="role-caption text-[var(--muted-foreground)]">
-      {t('app.section.project')}
-    </span>
-    <span class="role-caption text-[var(--muted-foreground)]" aria-hidden="true">·</span>
-    <span class="min-w-0 max-w-[14rem] truncate role-subtitle" data-testid="project-header-name">
-      {projectName}
-    </span>
-  </span>
+    <div class="min-w-0 flex-1"></div>
   {/if}
 
   {#if projectName !== null}
   <!--
-    Панели проекта: вкладки, заметки, книга и поиск. Порядок постоянен, поэтому
-    нажатие не переставляет соседей.
+    Слева после панели проектов — состав проекта и раскладка: кнопка списка
+    вкладок, затем режимы показа. Порядок постоянен, поэтому нажатие не
+    переставляет соседей.
   -->
   <div
     class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
@@ -183,6 +137,62 @@
     >
       <Icon name="tabs" />
     </Button>
+  </div>
+  {/if}
+
+  <!--
+    Раскладка областей чтения: одна, рядом, друг под другом, сетка 2×2. Кнопки
+    стоят постоянным рядом, поэтому основание под ними не сдвигается.
+  -->
+  {#if projectName !== null && onChangeLayout}
+    <div
+      class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:hidden"
+      data-testid="project-layout"
+    >
+      {#each LAYOUT_BUTTONS as item (item.layout)}
+        <Button
+          variant={layout === item.layout ? 'primary' : 'ghost'}
+          size="icon"
+          title={t(item.label)}
+          ariaLabel={t(item.label)}
+          ariaPressed={layout === item.layout}
+          testId="project-layout-{item.layout}"
+          onclick={() => onChangeLayout(item.layout)}
+        >
+          <Icon name={item.icon} />
+        </Button>
+      {/each}
+    </div>
+  {/if}
+
+  {#if projectName !== null}
+    <!--
+      Название проекта стоит после режимов показа: слева ряд
+      «панель проектов → вкладки → режимы → имя проекта».
+    -->
+    <span
+      class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
+      title={projectName}
+    >
+      <span class="min-w-0 max-w-[14rem] truncate role-subtitle" data-testid="project-header-name">
+        {projectName}
+      </span>
+    </span>
+    <!-- Растягивающийся промежуток: действия над книгой прижаты к правому краю. -->
+    <div class="min-w-0 flex-1 max-large-tablet:hidden"></div>
+  {/if}
+
+  {#if projectName !== null}
+  <!--
+    Правый край шапки — всё про книгу: заметки, свойства, поиск и
+    сосредоточенное чтение. Шапка стоит над областью чтения, поэтому действия
+    над книгой собраны рядом с ней. Название вкладки в шапке не повторяется: оно
+    живёт полосой внутри области чтения.
+  -->
+  <div
+    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
+    data-testid="project-tabs-actions"
+  >
     <Button
       variant={notesOpen ? 'primary' : 'ghost'}
       size="icon"
@@ -218,88 +228,7 @@
         <Icon name="search" />
       </Button>
     {/if}
-  </div>
-  {/if}
-
-  <!--
-    Раскладка областей чтения: одна, рядом, друг под другом, сетка 2×2. Кнопки
-    стоят постоянным рядом, поэтому основание под ними не сдвигается.
-  -->
-  {#if projectName !== null && onChangeLayout}
-    <div
-      class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:hidden"
-      data-testid="project-layout"
-    >
-      {#each LAYOUT_BUTTONS as item (item.layout)}
-        <Button
-          variant={layout === item.layout ? 'primary' : 'ghost'}
-          size="icon"
-          title={t(item.label)}
-          ariaLabel={t(item.label)}
-          ariaPressed={layout === item.layout}
-          testId="project-layout-{item.layout}"
-          onclick={() => onChangeLayout(item.layout)}
-        >
-          <Icon name={item.icon} />
-        </Button>
-      {/each}
-    </div>
-  {/if}
-
-  {#if projectName === null}
-    <div class="min-w-0 flex-1"></div>
-  {:else if tab}
-    <!--
-      Активная вкладка: номер с цветом вкладки, название книги и своё имя.
-      На широком окне заливка идёт от края до края по высоте шапки; на узком
-      вкладка переносится отдельной полосой под кнопками — иначе шапка занимала
-      бы две строки и отнимала у книги место на телефоне.
-    -->
-    <div
-      class="flex min-w-0 flex-1 items-center gap-2 self-stretch bg-[var(--tab-active-surface)] px-2 text-[var(--tab-active-foreground)] large-tablet:px-3 max-large-tablet:col-span-2 max-large-tablet:col-start-2 max-large-tablet:row-start-2 max-large-tablet:min-h-10"
-      style={mark ? `--tab-mark-fill: ${mark.fill}; --tab-mark-ink: ${mark.ink};` : ''}
-      data-testid="project-active-tab"
-    >
-      <span
-        class="flex size-[calc(var(--spacing)*7)] shrink-0 items-center justify-center text-sm font-semibold tabular-nums {tab.color
-          ? 'rounded-[calc(var(--radius)*0.5)] bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
-          : 'opacity-60'}"
-        data-testid="project-tab-number"
-        >{tabNumber}</span
-      >
-      <span
-        class="flex min-w-0 flex-1 flex-col gap-0.5"
-        title={tabTooltip(tab)}
-        data-testid="project-active-title"
-      >
-        <span class="flex min-w-0 items-center gap-1.5">
-          {#if tab.icon}
-            <Icon name={tab.icon} class="size-4 shrink-0" />
-          {/if}
-          <span class="min-w-0 truncate role-subtitle" data-testid="project-tab"
-            >{tabBookTitle(tab)}</span
-          >
-        </span>
-        {#if tabCustomName(tab)}
-          <span class="min-w-0 truncate role-caption" data-testid="project-tab-name"
-            >{tabCustomName(tab)}</span
-          >
-        {/if}
-      </span>
-    </div>
-  {:else}
-    <div class="min-w-0 flex-1"></div>
-  {/if}
-
-  <!--
-    Сосредоточенное чтение — режим над всем проектом, поэтому он стоит в конце
-    ряда и не смешивается с кнопками панелей.
-  -->
-  <div
-    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
-    data-testid="project-tabs-actions"
-  >
-    {#if projectName !== null && onToggleFocus}
+    {#if onToggleFocus}
       <Button
         variant={focusMode ? 'primary' : 'ghost'}
         size="icon"
@@ -316,4 +245,5 @@
       </Button>
     {/if}
   </div>
+  {/if}
 </div>

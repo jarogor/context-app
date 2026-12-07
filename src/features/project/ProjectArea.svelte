@@ -11,7 +11,7 @@
   import ProjectRail from './ProjectRail.svelte';
   import { Button, EmptyState, Icon } from '@context/ui';
   import { activeTab, type ProjectLayout } from './project';
-  import { tabBookTitle } from './tab-appearance';
+  import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
   import { emptyProperties } from '../reader/file-properties';
@@ -24,6 +24,7 @@
     PropertiesTabId,
   } from '../reader/file-properties';
   import type { TabAppearancePatch } from './project';
+  import type { TabColor } from './project';
   import type { ProjectAppearancePatch } from './project-registry';
   import type { ProjectRecord } from './project-registry';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
@@ -322,6 +323,26 @@
 
   /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
   let previewOrder = $state<readonly string[] | null>(null);
+
+  /**
+   * Номер вкладки в составе: место в порядке проекта.
+   *
+   * Пока пользователь держит строку в панели, номер показывает будущее место —
+   * то же, что видно в списке. Номер один во всех местах, где он показан.
+   */
+  function tabNumber(id: string): number {
+    const previewIndex = previewOrder?.indexOf(id) ?? -1;
+    if (previewIndex >= 0) {
+      return previewIndex + 1;
+    }
+    return (project?.tabs ?? []).findIndex((item) => item.id === id) + 1;
+  }
+
+  /** Пара «заливка и подпись» номера вкладки по её цвету. */
+  function tabMarkStyle(color: TabColor): string {
+    const mark = tabColorMark(color, { active: true });
+    return mark ? `--tab-mark-fill: ${mark.fill}; --tab-mark-ink: ${mark.ink};` : '';
+  }
 
   const tab = $derived(
     project ? activeTab({ tabs: project.tabs, activeTabId: project.activeTabId }) : null,
@@ -852,13 +873,10 @@
       projectsToggle
       projectsOpen={railOpen}
       onToggleProjects={toggleRail}
-      tabs={project?.tabs ?? []}
-      activeTabId={project?.activeTabId ?? null}
       {focusMode}
       {booksOpen}
       {notesOpen}
       {propertiesOpen}
-      {previewOrder}
       layout={layout}
       onChangeLayout={onChangeLayout}
       onToggleFocus={onToggleFocus}
@@ -886,6 +904,7 @@
             ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
             : 'text-[var(--muted-foreground)]'}"
           title={tabBookTitle(item)}
+          style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
           data-active={item.id === project.activeTabId ? 'true' : 'false'}
           onclick={() => onSelectTab(item.id)}
@@ -1038,7 +1057,6 @@
           {#if flowingBook}
             {#if onChangeReaderFont}
               <ReaderFontToggle
-                multiPane={paneTabs.length > 1}
                 {readerFont}
                 onToggle={() => onChangeReaderFont?.(readerFont === 'serif' ? 'sans' : 'serif')}
               />
@@ -1047,7 +1065,6 @@
             <NoteToolMenu
               {tool}
               allowedTypes={allowedNoteTypes}
-              multiPane={paneTabs.length > 1}
               onToolChange={onToolChange}
             />
           {/if}
@@ -1093,28 +1110,45 @@
                 data-tab-id={item.id}
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
-                {#if shown && layout !== 'single'}
+                {#if shown}
                   <!--
-                    Полоса области: номер и название вкладки, чтобы при
-                    нескольких книгах было видно, где какая. Нажатие делает
-                    вкладку активной, но не переставляет области.
+                    Полоса области: номер, иконка и название вкладки (своё имя —
+                    второй строкой). Она есть всегда, включая одну область:
+                    заголовок книги живёт внутри области чтения и не переезжает
+                    в шапку. Нажатие делает вкладку активной, но не переставляет
+                    области.
                   -->
                   <button
                     type="button"
                     class="flex flex-none cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left [font-family:inherit] {item.id ===
                     project.activeTabId
-                      ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
                       : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]'}"
-                    title={tabBookTitle(item)}
+                    title={tabTooltip(item)}
+                    style={item.color ? tabMarkStyle(item.color) : undefined}
                     data-testid="project-pane-head"
                     onclick={() => onSelectTab(item.id)}>
                     <span
                       class="flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-semibold tabular-nums {item.color
                         ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
                         : 'opacity-70'}">
-                      {project.tabs.findIndex((tab) => tab.id === item.id) + 1}
+                      {tabNumber(item.id)}
                     </span>
-                    <span class="min-w-0 truncate role-caption">{tabBookTitle(item)}</span>
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        {#if item.icon}
+                          <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
+                        {/if}
+                        <span
+                          class="min-w-0 truncate role-caption"
+                          data-testid="project-tab">{tabBookTitle(item)}</span>
+                      </span>
+                      {#if tabCustomName(item)}
+                        <span
+                          class="min-w-0 truncate role-caption opacity-80"
+                          data-testid="project-tab-name">{tabCustomName(item)}</span>
+                      {/if}
+                    </span>
                   </button>
                 {/if}
                 <div

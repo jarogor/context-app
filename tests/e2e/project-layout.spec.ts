@@ -98,7 +98,7 @@ test('область подписана вкладкой и переключае
   // Нажатие на полосу первой области делает её вкладку активной в шапке:
   // до нажатия активна третья вкладка, показанная последней.
   await heads.first().click();
-  await expect(page.getByTestId('project-active-title')).toContainText('Демо-книга');
+  await expect(page.getByTestId('project-pane-head').first()).toContainText('Демо-книга');
 });
 
 test('выбранная раскладка переживает перезагрузку', async ({ page }) => {

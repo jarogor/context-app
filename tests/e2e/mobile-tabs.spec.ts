@@ -63,7 +63,7 @@ test('нажатие вкладки делает её активной', async (
   await page.getByTestId('mobile-tab').first().click();
 
   await expect(page.getByTestId('mobile-tab').first()).toHaveAttribute('data-active', 'true');
-  await expect(page.getByTestId('project-active-title')).toContainText('Демо-книга');
+  await expect(page.getByTestId('project-pane-head')).toContainText('Демо-книга');
 });
 
 test('раскладка областей на телефоне выключена', async ({ page }) => {

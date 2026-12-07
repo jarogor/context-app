@@ -126,7 +126,7 @@ describe('область проекта: панель и вкладки', () => 
     // Вкладок нет — приглашение выбрать проект.
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
     expect(screen.getByTestId('project-header-name').textContent).toBe('Проекты');
-    expect(screen.queryByTestId('project-active-tab')).toBeNull();
+    expect(screen.queryByTestId('project-pane-head')).toBeNull();
     expect(screen.getByTestId('project-not-selected')).toBeTruthy();
   });
 

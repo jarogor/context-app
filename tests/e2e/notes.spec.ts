@@ -742,9 +742,8 @@ test('на узком окне панель активной вкладки по
   await expect(page.getByTestId('project-tabs-counter')).toHaveCount(0);
 
   // На панели — название книги целиком, без пути: путь переехал в строку книги.
-  const active = page.getByTestId('project-active-tab');
+  const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
-  await expect(active.getByTestId('project-active-path')).toHaveCount(0);
   // В строке книги путь — та же врезка с копированием, что на странице книги:
   // длинный адрес обрезается многоточием, полное значение — в подсказке.
   const path = page.getByTestId('book-bar').getByTestId('book-bar-path');

@@ -131,7 +131,7 @@ test('при запуске раздел проектов открыт, но п�
   // и без проекта: кнопка панели и название раздела.
   await expect(page.getByTestId('project-not-selected')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
   await expect(page.getByTestId('project-header-name')).toHaveText('Проекты');
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-open').first().click();

@@ -191,19 +191,24 @@ test('кнопка шрифта есть у EPUB и висит в левом в�
 
   const layout = await page.evaluate(() => {
     const area = document.querySelector('[data-testid="project-reading"]') as HTMLElement;
+    const head = document.querySelector('[data-testid="project-pane-head"]') as HTMLElement;
     const toggleEl = document.querySelector('[data-testid="reader-font-toggle"]') as HTMLElement;
     return {
-      areaTop: area.getBoundingClientRect().top,
       areaLeft: area.getBoundingClientRect().left,
+      areaBottom: area.getBoundingClientRect().bottom,
+      headBottom: head.getBoundingClientRect().bottom,
       toggleTop: toggleEl.getBoundingClientRect().top,
       toggleLeft: toggleEl.getBoundingClientRect().left,
+      toggleBottom: toggleEl.getBoundingClientRect().bottom,
     };
   });
-  // Отступ сверху и слева одинаковый: кнопка «висит» в левом верхнем углу.
-  const topGap = layout.toggleTop - layout.areaTop;
+  // Кнопка «висит» у левого края области и ниже полосы вкладки: полоса есть
+  // всегда, в том числе в одиночном режиме, и не должна закрываться кнопкой.
   const leftGap = layout.toggleLeft - layout.areaLeft;
-  expect(topGap).toBeGreaterThan(0);
-  expect(Math.abs(topGap - leftGap)).toBeLessThanOrEqual(1);
+  expect(leftGap).toBeGreaterThan(0);
+  expect(layout.toggleTop).toBeGreaterThanOrEqual(layout.headBottom);
+  // Кнопка не выходит за нижний край области чтения.
+  expect(layout.toggleBottom).toBeLessThanOrEqual(layout.areaBottom);
   // В строке книги её больше нет: там путь к файлу.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
   await expect(page.getByTestId('book-bar-path')).toBeVisible();

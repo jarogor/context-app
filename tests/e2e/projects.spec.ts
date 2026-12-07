@@ -197,7 +197,7 @@ test('создание проекта добавляет его в панель 
 
   // Созданный проект сразу открыт: имя в шапке, вкладок ещё нет.
   await expect(page.getByTestId('project-header-name')).toContainText('Исследование');
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
   await ensureRail(page);
   await expect(page.getByTestId('project-name')).toContainText('Исследование');
   await page.getByTestId('project-properties-open').click();
@@ -212,13 +212,13 @@ test('переключение между проектами сохраняет 
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await createProject(page, 'Второе');
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
 
   await openProject(page, 'Первое');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   await openProject(page, 'Второе');
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
 });
 
 test('переименование проекта отражается в панели', async ({ page }) => {
@@ -269,7 +269,7 @@ test('удаление последнего проекта показывает 
   await expect(page.getByTestId('projects-empty')).toBeVisible();
   // Верхняя полоса остаётся и без проекта: вкладок в ней нет.
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
 });
 
 test('реестр проектов переживает перезагрузку и открывает сохранённый проект', async ({ page }) => {

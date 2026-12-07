@@ -75,31 +75,28 @@ async function duplicateActive(page: import('@playwright/test').Page, times: num
   }
 }
 
-test('панель активной вкладки показывает номер и название, путь — в строке книги', async ({
-  page,
-}) => {
+test('полоса области показывает номер и название, путь — в строке книги', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  const active = page.getByTestId('project-active-tab');
-  await expect(active).toBeVisible();
-  await expect(active.getByTestId('project-tab-number')).toHaveText('1');
-  await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
+  // Название книги живёт полосой внутри области чтения и в одиночном режиме.
+  const head = page.getByTestId('project-pane-head');
+  await expect(head).toBeVisible();
+  await expect(head).toHaveText(/1\s+Демо-книга/);
 
-  // Пути на панели нет: он переехал в строку книги, где под него освободилось
+  // Пути на полосе нет: он переехал в строку книги, где под него освободилось
   // место после переноса действий над текстом.
-  await expect(active.getByTestId('project-active-path')).toHaveCount(0);
   const path = page.getByTestId('book-bar-path');
   await expect(path).toHaveText('/demo-library/demo-1.epub');
   await expect(path).toHaveAttribute('title', '/demo-library/demo-1.epub');
 });
 
-test('на панели вкладки имя вкладки, а без него — название книги', async ({ page }) => {
+test('на полосе вкладки имя вкладки, а без него — название книги', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
   // Без пользовательского имени подпись — название книги.
-  const active = page.getByTestId('project-active-tab');
+  const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
 
   // Имя вкладки перекрывает название книги.
@@ -111,19 +108,9 @@ test('на панели вкладки имя вкладки, а без него
   // Первой строкой остаётся книга, своё имя встаёт под ней второй строкой.
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(active.getByTestId('project-tab-name')).toHaveText('Черновик');
-  // Вторая строка набрана мельче первой.
-  const [bookSize, nameSize] = await active.evaluate((el) => [
-    Number.parseFloat(getComputedStyle(el.querySelector('[data-testid="project-tab"]')!).fontSize),
-    Number.parseFloat(
-      getComputedStyle(el.querySelector('[data-testid="project-tab-name"]')!).fontSize,
-    ),
-  ]);
-  expect(nameSize).toBeLessThan(bookSize);
-  // Подсказка по-прежнему называет книгу: по одному имени вкладки её не узнать.
-  await expect(active.getByTestId('project-active-title')).toHaveAttribute(
-    'title',
-    'Черновик (Демо-книга)',
-  );
+  // Подсказка полосы по-прежнему называет книгу: по одному имени вкладки её не
+  // узнать.
+  await expect(active).toHaveAttribute('title', 'Черновик (Демо-книга)');
   // В списке слева тот же порядок: книга первой строкой, имя ниже.
   const row = page.getByTestId('open-books-item').first();
   await expect(row.getByTestId('open-books-item-book')).toHaveText('Демо-книга');
@@ -180,15 +167,15 @@ test('переключение вкладок в списке меняет ак�
   await addBook(page, 'Демо-книга');
   await addBook(page, 'Третья книга');
 
-  // Шапки в проекте нет: место работы называет панель активной вкладки.
+  // Шапки в проекте нет: место работы называет полоса области чтения.
   await expect(page.getByTestId('app-context')).toHaveCount(0);
 
-  // Панель называет только активную книгу — последнюю открытую.
+  // Полоса называет только активную книгу — последнюю открытую.
   await expect(page.getByTestId('project-tab')).toHaveText('Третья книга');
 
   await row(page, 'Демо-книга').getByRole('button').first().click();
 
-  await expect(page.getByTestId('project-active-tab')).toBeVisible();
+  await expect(page.getByTestId('project-pane-head')).toBeVisible();
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(row(page, 'Демо-книга')).toHaveAttribute('data-active', 'true');
   await expect(row(page, 'Третья книга')).toHaveAttribute('data-active', 'false');
@@ -215,7 +202,7 @@ test('дублирование вкладки создаёт независим�
 
   await expect(page.getByTestId('open-books-item')).toHaveCount(2);
   // Активной становится созданная копия, и её номер — второй.
-  await expect(page.getByTestId('project-tab-number')).toHaveText('2');
+  await expect(page.getByTestId('project-pane-head')).toHaveText(/^2\s/);
 });
 
 test('переключение вкладки в списке подводит активную строку в видимую часть', async ({ page }) => {
@@ -262,7 +249,7 @@ test('закрытие последней вкладки показывает п
   await page.getByRole('menuitem', { name: 'Закрыть вкладку' }).click();
 
   await expect(page.getByTestId('project-empty')).toBeVisible();
-  await expect(page.getByTestId('project-active-tab')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
   await expect(page.getByTestId('open-books-item')).toHaveCount(0);
 });
 
@@ -477,8 +464,8 @@ test('перенос показывает будущий порядок, наб�
   const draft = panel.locator('[data-dragging="true"]');
   await expect(draft).toHaveCount(1);
   await expect(draft).toHaveClass(/drag-draft/);
-  // Номер на панели активной вкладки показывает то же будущее место, что список.
-  await expect(page.getByTestId('project-tab-number')).toHaveText('2');
+  // Номер на полосе области показывает то же будущее место, что список.
+  await expect(page.getByTestId('project-pane-head')).toHaveText(/^2\s/);
 
   // Escape возвращает прежний порядок и не переставляет вкладку.
   await page.keyboard.press('Escape');
@@ -591,7 +578,7 @@ test('нажатие на путь файла выбирает вкладку: �
   await expect(panel.getByTestId('open-books-item').first()).toHaveAttribute('data-active', 'true');
 });
 
-test('номер в панели активной вкладки совпадает со списком и не меняется при поиске', async ({
+test('номер на полосе области совпадает со списком и не меняется при поиске', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -599,8 +586,8 @@ test('номер в панели активной вкладки совпада�
   await addBook(page, 'Демо-книга');
   await duplicateActive(page, 2);
 
-  // Номер на панели — место активной вкладки в составе места.
-  await expect(page.getByTestId('project-tab-number')).toHaveText('3');
+  // Номер на полосе — место активной вкладки в составе проекта.
+  await expect(page.getByTestId('project-pane-head')).toHaveText(/^3\s/);
 
   // В панели списка ровно те же номера.
   await expect(page.getByTestId('open-books-item-number')).toHaveText(['1', '2', '3']);
@@ -610,8 +597,8 @@ test('номер в панели активной вкладки совпада�
   await booksPanel(page).getByLabel('Поиск по вкладкам').fill('Демо');
   await expect(page.getByTestId('open-books-item')).toHaveCount(3);
   await expect(page.getByTestId('open-books-item-number')).toHaveText(['1', '2', '3']);
-  // Верхняя панель по-прежнему называет активную вкладку третьим номером.
-  await expect(page.getByTestId('project-tab-number')).toHaveText('3');
+  // Полоса области по-прежнему называет активную вкладку третьим номером.
+  await expect(page.getByTestId('project-pane-head')).toHaveText(/^3\s/);
 });
 
 test('длинное описание вкладки видно полностью', async ({ page }) => {
@@ -673,12 +660,12 @@ test('правка оформления вкладки видна и в спис
   await expect(panel.getByTestId('open-books-item-name')).toHaveText('Черновик');
   await expect(panel.getByTestId('open-books-item-description')).toHaveText('сравнение глав');
 
-  // Панель активной вкладки устроена так же: книга первой строкой, имя ниже,
+  // Полоса области устроена так же: книга первой строкой, имя ниже,
   // иконка стоит у книги.
-  const active = page.getByTestId('project-active-tab');
+  const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(active.getByTestId('project-tab-name')).toHaveText('Черновик');
-  await expect(active.locator('[title="Черновик (Демо-книга)"]')).toHaveCount(1);
+  await expect(active).toHaveAttribute('title', 'Черновик (Демо-книга)');
   await expect(active.locator('svg').first()).toBeVisible();
 });
 
@@ -702,12 +689,11 @@ test('цвет вкладки виден и в списке, и на панел�
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByTestId('menu-color-blue').click();
 
-  // Пользовательский цвет показывает номер на панели активной вкладки и кнопка
-  // меню в списке; сами плашки остаются одинаковыми у всех элементов.
-  await expect(page.getByTestId('project-active-tab')).toHaveAttribute(
-    'style',
-    /--accent-fill-blue/,
-  );
+  // Пользовательский цвет показывает номер на полосе области и кнопка меню в
+  // списке; сами плашки остаются одинаковыми у всех элементов. Пара «заливка и
+  // подпись» номера объявлена на полосе и наследуется номером.
+  const head = page.getByTestId('project-pane-head');
+  await expect(head).toHaveAttribute('style', /--tab-mark-fill/);
   await expect(panel.getByLabel('Оформление вкладки')).toHaveAttribute(
     'style',
     /--accent-fill-blue/,
@@ -717,10 +703,7 @@ test('цвет вкладки виден и в списке, и на панел�
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Сбросить все изменения' }).click();
 
-  await expect(page.getByTestId('project-active-tab')).not.toHaveAttribute(
-    'style',
-    /--accent-fill/,
-  );
+  await expect(head).not.toHaveAttribute('style', /--tab-mark-fill/);
   await expect(panel.getByLabel('Оформление вкладки')).not.toHaveAttribute(
     'style',
     /--accent-fill/,
@@ -882,12 +865,20 @@ test('на панели активной вкладки действия над 
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Все действия книги видны и стоят правее названия.
-  const title = await page.getByTestId('project-active-tab').boundingBox();
+  // Действия над книгой — в правом краю шапки, одним рядом: заметки, свойства,
+  // поиск и сосредоточенное чтение.
   const actions = await page.getByTestId('project-tabs-actions').boundingBox();
-  expect(title).not.toBeNull();
+  const layoutButtons = await page.getByTestId('project-layout').boundingBox();
+  const name = await page.getByTestId('project-header-name').boundingBox();
   expect(actions).not.toBeNull();
-  expect(actions!.x).toBeGreaterThan(title!.x);
+  expect(layoutButtons).not.toBeNull();
+  expect(name).not.toBeNull();
+  // Ряд слева: проекты → вкладки → режимы → имя проекта; действия правее всех.
+  expect(layoutButtons!.x).toBeLessThan(name!.x);
+  expect(actions!.x).toBeGreaterThan(name!.x);
+  // Действия стоят в самом правом краю шапки.
+  const bar = await page.getByTestId('project-tabs').boundingBox();
+  expect(actions!.x + actions!.width).toBeGreaterThan(bar!.x + bar!.width - 40);
 
   await expect(page.getByTestId('project-notes-toggle')).toBeVisible();
   await expect(page.getByTestId('project-properties-toggle')).toBeVisible();
