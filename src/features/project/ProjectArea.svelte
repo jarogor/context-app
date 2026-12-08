@@ -1053,8 +1053,14 @@
           />
         {/if}
         {/if}
+        <!--
+          Фон области чтения — тот же, что у полосы шапки, панели проектов и
+          нижней строки (`--panel`): полосы и пространство вокруг областей
+          сливаются в одну поверхность, и скруглённые углы вкладок читаются без
+          лишней рамки между ними.
+        -->
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1117,7 +1123,7 @@
             только видимость контейнеров, а не их место в разметке.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 p-1.5"
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden bg-[var(--panel)]"
             class:flex-col={layout === 'rows'}
             data-testid="project-panes"
             data-layout={layout}
@@ -1147,8 +1153,8 @@
                 {#if shown}
                   <div
                     class="flex flex-none items-center {item.id === project.activeTabId
-                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)]'}">
+                      ? 'bg-[var(--pane-head-active-surface)] text-[var(--tab-active-foreground)]'
+                      : 'bg-[var(--pane-head-surface)] text-[var(--muted-foreground)]'}">
                     <!--
                       Полоса области: номер, иконка и название вкладки (своё имя —
                       второй строкой). Она есть всегда, включая одну область:
@@ -1258,9 +1264,12 @@
                     Узкий футер области: формат и путь открытой книги. У каждой
                     области своя книга, поэтому путь не может стоять одной общей
                     строкой проекта: раньше он переезжал бы между книгами.
+
+                    Полоса служебная, поэтому она ниже строки книги и набрана
+                    мельче: путь — ориентир, а не содержание страницы.
                   -->
                   <div
-                    class="flex h-[var(--book-bar-height)] flex-none items-center gap-1.5 bg-[var(--card)] px-1.5"
+                    class="flex h-[calc(var(--spacing)*8)] flex-none items-center gap-1 bg-[var(--pane-foot-surface)] px-1 text-[0.75rem]"
                     data-testid="project-pane-foot"
                   >
                     {#if item.format}
@@ -1272,6 +1281,7 @@
                       value={item.path}
                       class="min-w-0 max-w-full"
                       nowrap
+                      dense
                       testId="project-pane-path"
                     />
                   </div>

@@ -201,6 +201,103 @@ test('удаление области возвращает одиночный р
   await expect(page.getByTestId('project-panes')).toHaveAttribute('data-layout', 'single');
 });
 
+test('области стоят вплотную к панелям, зазора вокруг нет', async ({ page }) => {
+  await projectWithTabs(page);
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+
+  const boxes = await page.evaluate(() => {
+    const rect = (selector: string) => {
+      const element = document.querySelector(selector) as HTMLElement;
+      return element.getBoundingClientRect().toJSON();
+    };
+    return {
+      reading: rect('[data-testid="project-reading"]'),
+      panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => element.getBoundingClientRect().toJSON()),
+      heads: [...document.querySelectorAll('[data-testid="project-pane-head"]')]
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => element.getBoundingClientRect().toJSON()),
+      feet: [...document.querySelectorAll('[data-testid="project-pane-foot"]')]
+        .filter((element) => element.getBoundingClientRect().width > 0)
+        .map((element) => element.getBoundingClientRect().toJSON()),
+    };
+  });
+
+  // Верх области начинается с полосы вкладки, низ — с футера: полей у
+  // раскладки нет, и полезное место не съедается.
+  for (const pane of boxes.panes) {
+    expect(Math.round(pane.top)).toBe(Math.round(boxes.reading.top));
+    expect(Math.round(pane.bottom)).toBe(Math.round(boxes.reading.bottom));
+  }
+  // Крайняя левая и крайняя правая области прижаты к краям области чтения.
+  const left = Math.min(...boxes.panes.map((pane) => pane.left));
+  const right = Math.max(...boxes.panes.map((pane) => pane.right));
+  expect(Math.round(left)).toBe(Math.round(boxes.reading.left));
+  expect(Math.round(right)).toBe(Math.round(boxes.reading.right));
+  // Полоса вкладки — первое, футер — последнее в области.
+  for (const head of boxes.heads) {
+    expect(Math.round(head.top)).toBe(Math.round(boxes.reading.top));
+  }
+  for (const foot of boxes.feet) {
+    expect(Math.round(foot.bottom)).toBe(Math.round(boxes.reading.bottom));
+  }
+});
+
+test('шапка и футер вкладки отличаются по цвету от панелей', async ({ page }) => {
+  await projectWithTabs(page);
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+
+  const colors = await page.evaluate(() => {
+    const bg = (element: Element | null) =>
+      element ? getComputedStyle(element).backgroundColor : '';
+    const reading = document.querySelector('[data-testid="project-reading"]');
+    const heads = [...document.querySelectorAll('[data-testid="project-pane-head"]')].map(
+      (head) => ({
+        active: head.closest('[data-testid="project-pane"]')?.getAttribute('data-active'),
+        color: bg(head.parentElement),
+      }),
+    );
+    return {
+      panel: bg(reading),
+      heads,
+      foot: bg(document.querySelector('[data-testid="project-pane-foot"]')),
+    };
+  });
+
+  const active = colors.heads.find((head) => head.active === 'true')?.color ?? '';
+  const inactive = colors.heads.find((head) => head.active === 'false')?.color ?? '';
+  // Шапка и футер — свои ступени, а не фон панели: вкладка читается блоком.
+  expect(inactive).not.toBe(colors.panel);
+  expect(colors.foot).not.toBe(colors.panel);
+  // Активная шапка отличается и от неактивной, и от футера.
+  expect(active).not.toBe(inactive);
+  expect(active).not.toBe(colors.foot);
+});
+
+test('футер области ниже строки книги и набран мельче', async ({ page }) => {
+  await projectWithTabs(page);
+
+  const sizes = await page.evaluate(() => {
+    const foot = document.querySelector('[data-testid="project-pane-foot"]') as HTMLElement;
+    const bar = document.querySelector('[data-testid="book-bar"]') as HTMLElement;
+    const path = document.querySelector('[data-testid="project-pane-path"]') as HTMLElement;
+    return {
+      foot: foot.getBoundingClientRect().height,
+      bar: bar.getBoundingClientRect().height,
+      pathFont: Number.parseFloat(getComputedStyle(path).fontSize),
+    };
+  });
+
+  // Футер служебный: он ниже строки книги, а путь в нём мельче обычного поля.
+  expect(sizes.foot).toBeLessThan(sizes.bar);
+  expect(sizes.pathFont).toBeLessThan(12);
+});
+
 test('закрытие вкладки убирает её область, остальные остаются', async ({ page }) => {
   await projectWithTabs(page);
 

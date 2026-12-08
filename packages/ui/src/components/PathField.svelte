@@ -35,6 +35,14 @@
     fit?: boolean;
     /** Адрес не переносится: одна строка по построению места. */
     nowrap?: boolean;
+    /**
+     * Плотный вид: мельче шрифт и отступы.
+     *
+     * Нужен там, где адрес — служебная подпись в узкой полосе, а не
+     * самостоятельный блок: в футере области чтения строка не должна занимать
+     * высоту полноценного поля.
+     */
+    dense?: boolean;
     /** Дополнительные классы контейнера. */
     class?: string;
     /** Метка для тестов у блока адреса. */
@@ -48,6 +56,7 @@
     note = '',
     fit = false,
     nowrap = false,
+    dense = false,
     class: className = '',
     testId,
   }: Props = $props();
@@ -101,8 +110,9 @@
     карточки.
   -->
   <div
-    class="flex min-w-0 items-start gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
-    'danger'
+    class="flex min-w-0 items-center gap-1 rounded-[calc(var(--radius)*0.6)] {dense
+      ? 'px-0.5 py-0'
+      : 'px-0.5 py-0.5'} {tone === 'danger'
       ? 'bg-[var(--destructive-soft)] text-[var(--destructive)]'
       : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
   >
@@ -112,7 +122,9 @@
     <Button
       variant="ghost"
       size="icon"
-      class="h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)] shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
+      class="{dense
+        ? 'h-[calc(var(--spacing)*3.5)] w-[calc(var(--spacing)*4)]'
+        : 'h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)]'} shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
       'danger'
         ? 'text-[var(--destructive)] hover:text-[var(--destructive)]'
         : ''}"
@@ -121,13 +133,20 @@
       testId="path-copy"
       onclick={copy}
     >
-      <Icon name={copied ? 'check' : 'copy'} class="size-[calc(var(--spacing)*3.5)]" />
+      <Icon
+        name={copied ? 'check' : 'copy'}
+        class={dense ? 'size-[calc(var(--spacing)*3)]' : 'size-[calc(var(--spacing)*3.5)]'}
+      />
     </Button>
     <!-- Сам адрес. Длинный путь переносится по символам внутри врезки: адрес
          остаётся виден целиком, а не превращается в многоточие. В одну строку
          он укладывается только там, где места заведомо одно (`nowrap`). -->
     <span
-      class="min-w-0 font-mono text-xs leading-[1.5] {nowrap ? 'truncate' : 'break-all whitespace-pre-wrap'} {fit ? 'flex-1' : ''}"
+      class="min-w-0 font-mono leading-[1.5] {dense
+        ? 'text-[0.7rem]'
+        : 'text-xs'} {nowrap ? 'truncate' : 'break-all whitespace-pre-wrap'} {fit
+        ? 'flex-1'
+        : ''}"
       title={value}
       data-testid={testId}
     >
