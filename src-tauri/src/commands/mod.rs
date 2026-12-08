@@ -35,6 +35,7 @@ pub mod theme_preference;
 pub mod update;
 pub mod window_open_last_project;
 pub mod window_open_tabs_limit;
+pub mod window_pane_limit;
 
 pub use active_library::__cmd__active_library;
 pub use active_library::__tauri_command_name_active_library;
@@ -230,6 +231,10 @@ pub use window_open_last_project::window_open_last_project;
 pub use window_open_tabs_limit::__cmd__window_open_tabs_limit;
 pub use window_open_tabs_limit::__tauri_command_name_window_open_tabs_limit;
 pub use window_open_tabs_limit::window_open_tabs_limit;
+
+pub use window_pane_limit::__cmd__window_pane_limit;
+pub use window_pane_limit::__tauri_command_name_window_pane_limit;
+pub use window_pane_limit::window_pane_limit;
 
 /// Захват общего состояния приложения с единым сообщением об ошибке.
 pub fn lock_state(state: &Mutex<AppState>) -> Result<MutexGuard<'_, AppState>, String> {

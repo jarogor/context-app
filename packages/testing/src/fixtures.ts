@@ -134,6 +134,13 @@ const SETTINGS_FIELDS: Record<
       default: 50,
       description: 'app.settings.app.general.open_tabs_limit.description',
     },
+    {
+      key: 'window.pane_limit',
+      title: 'app.settings.app.general.pane_limit.label',
+      type: 'number',
+      default: 3,
+      description: 'app.settings.app.general.pane_limit.description',
+    },
   ],
 };
 
@@ -159,6 +166,7 @@ const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
   'app.general': {
     'window.open_last_project': false,
     'window.open_tabs_limit': 50,
+    'window.pane_limit': 3,
   },
 };
 
@@ -932,6 +940,7 @@ export function defaultMockConfig(): MockBridgeConfig {
       reader_theme: () => SETTINGS_VALUES['app.interface']['reader.theme'],
       reader_font: () => SETTINGS_VALUES['app.interface']['reader.font'],
       window_open_tabs_limit: () => SETTINGS_VALUES['app.general']['window.open_tabs_limit'],
+      window_pane_limit: () => SETTINGS_VALUES['app.general']['window.pane_limit'],
       window_open_last_project: () => SETTINGS_VALUES['app.general']['window.open_last_project'],
       interface_mode: () => SETTINGS_VALUES['app.interface']['interface.mode'],
       interface_scale: () => SETTINGS_VALUES['app.interface']['interface.scale'],

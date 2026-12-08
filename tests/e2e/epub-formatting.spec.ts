@@ -211,7 +211,9 @@ test('кнопка шрифта есть у EPUB и висит в левом в�
   expect(layout.toggleBottom).toBeLessThanOrEqual(layout.areaBottom);
   // В строке книги её больше нет: там путь к файлу.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
-  await expect(page.getByTestId('book-bar-path')).toBeVisible();
+  await expect(
+    page.getByTestId('project-pane-foot').getByTestId('project-pane-path'),
+  ).toBeVisible();
 });
 
 // При увеличении масштаба ширина колонки растёт вместе с кеглем: иначе крупный

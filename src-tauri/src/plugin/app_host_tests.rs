@@ -403,6 +403,20 @@ fn refresh_registry_includes_open_tabs_limit_field() {
         app_section["values"]["window.open_tabs_limit"], 50,
         "значение по умолчанию для лимита открытых вкладок"
     );
+    let pane_field = app_section["fields"]
+        .as_array()
+        .expect("поля секции")
+        .iter()
+        .find(|field| field["key"] == "window.pane_limit")
+        .expect("поле предела областей раскладки");
+    assert_eq!(
+        pane_field["type"], "number",
+        "тип поля предела областей раскладки"
+    );
+    assert_eq!(
+        app_section["values"]["window.pane_limit"], 3,
+        "значение по умолчанию для предела областей раскладки"
+    );
     cleanup(&storage);
 }
 
@@ -466,6 +480,55 @@ fn refresh_registry_includes_open_last_project_field() {
         app_section["values"]["window.open_last_project"], false,
         "по умолчанию выключено"
     );
+    cleanup(&storage);
+}
+
+/// Проверка чтения предела областей раскладки и его нормализации.
+#[test]
+fn pane_limit_reads_and_normalizes_setting() {
+    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("base-plugins");
+    let storage = test_util::test_root("app-host-pane-limit");
+    let mut host = AppPluginHost::load(std::slice::from_ref(&bundled), storage.join("storage"))
+        .expect("загрузка базовых плагинов");
+    host.refresh_settings_registry(&[]).expect("регистрация");
+    assert_eq!(host.pane_limit(), 3, "значение по умолчанию");
+
+    host.invoke_capability(
+        CAPABILITY_SETTINGS,
+        "set",
+        serde_json::json!({
+            "section": "app.general",
+            "values": { "window.pane_limit": 5 }
+        }),
+    )
+    .expect("сохранение предела");
+    assert_eq!(host.pane_limit(), 5, "предел прочитан из настроек");
+
+    // Вне диапазона значение прижимается к границам: меньше двух областей
+    // раскладки не бывает, больше десяти не помещается.
+    host.invoke_capability(
+        CAPABILITY_SETTINGS,
+        "set",
+        serde_json::json!({
+            "section": "app.general",
+            "values": { "window.pane_limit": 1 }
+        }),
+    )
+    .expect("сохранение предела");
+    assert_eq!(host.pane_limit(), 2, "нижняя граница предела");
+
+    host.invoke_capability(
+        CAPABILITY_SETTINGS,
+        "set",
+        serde_json::json!({
+            "section": "app.general",
+            "values": { "window.pane_limit": 40 }
+        }),
+    )
+    .expect("сохранение предела");
+    assert_eq!(host.pane_limit(), 10, "верхняя граница предела");
     cleanup(&storage);
 }
 

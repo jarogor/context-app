@@ -29,6 +29,7 @@ fn project(id: &str, name: &str) -> ProjectRecord {
         icon: None,
         color: None,
         layout: DEFAULT_LAYOUT.to_string(),
+        pane_tab_ids: Vec::new(),
         tabs: vec![tab("t1", "book-1", 120, 42.5)],
         active_tab_id: Some("t1".to_string()),
     }

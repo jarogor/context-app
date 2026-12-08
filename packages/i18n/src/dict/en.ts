@@ -217,6 +217,9 @@ export const en: Dictionary = {
     'Show the last opened project right at startup. Off — the project is chosen in the panel.',
   'app.settings.app.general.open_tabs_limit.label': 'Open tabs limit',
   'app.settings.app.general.open_tabs_limit.description': 'Maximum number of open project tabs.',
+  'app.settings.app.general.pane_limit.label': 'Panes per layout',
+  'app.settings.app.general.pane_limit.description':
+    'How many panes a project can be split into: 2 to 10. Three by default.',
   'app.settings.app.interface.mode.label': 'Interface mode',
   'app.settings.app.interface.mode.description':
     'Which interface layout to use. “Auto” chooses by window width.',
@@ -247,7 +250,12 @@ export const en: Dictionary = {
   'app.project.layout.single': 'One pane',
   'app.project.layout.columns': 'Tabs side by side',
   'app.project.layout.rows': 'Tabs stacked',
-  'app.project.layout.grid': '2×2 grid',
+  'app.project.pane.addLeft': 'Show on the left',
+  'app.project.pane.addRight': 'Show on the right',
+  'app.project.pane.addAbove': 'Show above',
+  'app.project.pane.addBelow': 'Show below',
+  'app.project.pane.remove': 'Remove from layout',
+  'app.project.pane.limitReached': 'No more than {count} panes fit',
   'app.project.panel.created': 'Created',
   'app.project.panel.opened': 'Last opened',
   'app.project.panel.books': 'Books',

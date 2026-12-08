@@ -10,6 +10,10 @@
       "color": "blue",
       "created_at_millis": 1700000000000,
       "opened_at_millis": 1700000000000,
+      "layout": "columns",
+      "pane_tab_ids": [
+        "tab-1"
+      ],
       "tabs": [
         {
           "id": "tab-1",

@@ -179,6 +179,7 @@ pub fn run() {
             commands::reader_open_link,
             commands::window_open_last_project,
             commands::window_open_tabs_limit,
+            commands::window_pane_limit,
             commands::show_window,
             commands::reader_formats,
             commands::reader_plugin_for_format,

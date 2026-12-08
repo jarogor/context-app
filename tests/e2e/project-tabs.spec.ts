@@ -75,7 +75,7 @@ async function duplicateActive(page: import('@playwright/test').Page, times: num
   }
 }
 
-test('полоса области показывает номер и название, путь — в строке книги', async ({ page }) => {
+test('полоса области показывает номер и название, путь — в футере области', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
@@ -84,11 +84,14 @@ test('полоса области показывает номер и назва�
   await expect(head).toBeVisible();
   await expect(head).toHaveText(/1\s+Демо-книга/);
 
-  // Пути на полосе нет: он переехал в строку книги, где под него освободилось
-  // место после переноса действий над текстом.
-  const path = page.getByTestId('book-bar-path');
-  await expect(path).toHaveText('/demo-library/demo-1.epub');
-  await expect(path).toHaveAttribute('title', '/demo-library/demo-1.epub');
+  // Путь и формат стоят узким футером той же области: у каждой области своя
+  // книга, и путь переезжает вместе с ней.
+  const foot = page.getByTestId('project-pane-foot');
+  await expect(foot.getByTestId('project-pane-path')).toHaveText('/demo-library/demo-1.epub');
+  await expect(foot.getByTestId('project-pane-path')).toHaveAttribute(
+    'title',
+    '/demo-library/demo-1.epub',
+  );
 });
 
 test('на полосе вкладки имя вкладки, а без него — название книги', async ({ page }) => {
@@ -117,21 +120,21 @@ test('на полосе вкладки имя вкладки, а без него
   await expect(row.getByTestId('open-books-item-name')).toHaveText('Черновик');
 });
 
-test('путь в строке книги — та же врезка с копированием, что на странице книги', async ({
+test('путь в футере области — та же врезка с копированием, что на странице книги', async ({
   page,
 }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  const bar = page.getByTestId('book-bar');
-  const path = bar.getByTestId('book-bar-path');
+  const foot = page.getByTestId('project-pane-foot');
+  const path = foot.getByTestId('project-pane-path');
   await expect(path).toHaveText('/demo-library/demo-1.epub');
 
   // Показ пути не повторяется «своим» блоком: это общий компонент — врезка с
   // моноширинным адресом и отдельной кнопкой копирования рядом с ним.
   const mono = await path.evaluate((el) => getComputedStyle(el).fontFamily);
   expect(mono).toContain('monospace');
-  await expect(bar.getByTestId('path-copy')).toBeVisible();
+  await expect(foot.getByTestId('path-copy')).toBeVisible();
 });
 
 test('в приложении нет горизонтальной полосы вкладок', async ({ page }) => {
@@ -578,9 +581,7 @@ test('нажатие на путь файла выбирает вкладку: �
   await expect(panel.getByTestId('open-books-item').first()).toHaveAttribute('data-active', 'true');
 });
 
-test('номер на полосе области совпадает со списком и не меняется при поиске', async ({
-  page,
-}) => {
+test('номер на полосе области совпадает со списком и не меняется при поиске', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -868,13 +869,10 @@ test('на панели активной вкладки действия над 
   // Действия над книгой — в правом краю шапки, одним рядом: заметки, свойства,
   // поиск и сосредоточенное чтение.
   const actions = await page.getByTestId('project-tabs-actions').boundingBox();
-  const layoutButtons = await page.getByTestId('project-layout').boundingBox();
   const name = await page.getByTestId('project-header-name').boundingBox();
   expect(actions).not.toBeNull();
-  expect(layoutButtons).not.toBeNull();
   expect(name).not.toBeNull();
-  // Ряд слева: проекты → вкладки → режимы → имя проекта; действия правее всех.
-  expect(layoutButtons!.x).toBeLessThan(name!.x);
+  // Ряд слева: проекты → вкладки → имя проекта; действия правее всех.
   expect(actions!.x).toBeGreaterThan(name!.x);
   // Действия стоят в самом правом краю шапки.
   const bar = await page.getByTestId('project-tabs').boundingBox();

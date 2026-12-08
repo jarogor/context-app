@@ -9,8 +9,16 @@
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectRail from './ProjectRail.svelte';
-  import { Button, EmptyState, Icon } from '@context/ui';
-  import { activeTab, type ProjectLayout } from './project';
+  import { Button, EmptyState, FormatBadge, Icon, PathField } from '@context/ui';
+  import type { IconName } from '@context/ui';
+  import type { MessageKey } from '@context/i18n';
+  import {
+    activeTab,
+    DEFAULT_PANE_LIMIT,
+    visiblePanes,
+    type PaneDirection,
+    type ProjectLayout,
+  } from './project';
   import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
@@ -105,6 +113,12 @@
     onDuplicateTab: (id: string) => void;
     /** Перемещение вкладки на новую позицию в составе проекта. */
     onReorderTab: (id: string, toIndex: number) => void;
+    /** Добавление вкладки областью рядом с опорной. */
+    onAddPane?: (id: string, direction: PaneDirection) => void;
+    /** Удаление вкладки из раскладки; вкладка в проекте остаётся. */
+    onRemovePane?: (id: string) => void;
+    /** Предел числа областей в раскладке (2–10). */
+    paneLimit?: number;
     /** Правка оформления вкладки. */
     onEditTabAppearance: (id: string, patch: TabAppearancePatch) => void;
     /** Добавление книги. */
@@ -220,6 +234,9 @@
     onCloseTab,
     onDuplicateTab,
     onReorderTab,
+    onAddPane,
+    onRemovePane,
+    paneLimit = DEFAULT_PANE_LIMIT,
     onEditTabAppearance,
     onAddBook,
     onAddFile,
@@ -262,6 +279,18 @@
     onRemoveProject,
     onEditProjectAppearance,
   }: Props = $props();
+
+  /**
+   * Кнопки раскладки: одна область, рядом, друг под другом.
+   *
+   * Стоят в нижней полосе, а не в шапке: раскладка относится к рабочему месту
+   * целиком, и её место там же, где остальное управление проектом.
+   */
+  const LAYOUT_BUTTONS: { layout: ProjectLayout; icon: IconName; label: MessageKey }[] = [
+    { layout: 'single', icon: 'pane', label: 'app.project.layout.single' },
+    { layout: 'columns', icon: 'columns', label: 'app.project.layout.columns' },
+    { layout: 'rows', icon: 'rows', label: 'app.project.layout.rows' },
+  ];
 
   /** Узкое окно: панель проектов накладная. */
   let narrowWindow = $state(false);
@@ -383,6 +412,17 @@
     }
   });
 
+  // Области раскладки монтируются сразу: они видны, и их книга должна быть
+  // открыта без перехода по вкладкам. Набор открытых пополняется тем же
+  // способом, что и при выборе вкладки.
+  $effect(() => {
+    const ids = paneTabs.map((pane) => pane.id);
+    const missing = ids.filter((id) => !openedTabIds.includes(id));
+    if (missing.length > 0) {
+      openedTabIds = [...openedTabIds, ...missing];
+    }
+  });
+
   // Вкладки, убранные из проекта, забываются: их читалки размонтированы, и держать
   // их в наборе незачем.
   $effect(() => {
@@ -445,43 +485,29 @@
   );
 
   /**
-   * Сколько вкладок видно одновременно.
-   *
-   * Раскладка показывает порядок пользователя, а не сортирует: берутся первые
-   * вкладки проекта. Одна область — активная вкладка.
-   */
-  const visibleTabCount = $derived.by(() => {
-    switch (layout) {
-      case 'columns':
-      case 'rows':
-        return 2;
-      case 'grid':
-        return 4;
-      default:
-        return 1;
-    }
-  });
-
-  /**
    * Вкладки, показанные областями.
    *
-   * Порядок — порядок вкладок проекта: раскладка не сортирует состав. Если
-   * активная вкладка не попала в первые области, последняя область показывает
-   * её — активная книга не должна пропадать из раскладки.
+   * Состав областей задаётся пользователем: вкладку добавляют кнопкой
+   * «слева/справа» или «сверху/снизу» на строке списка. Активная книга всегда
+   * видна — если её ещё нет в составе, она встаёт последней областью.
    */
   const paneTabs = $derived.by(() => {
-    const all = project?.tabs ?? [];
-    const activeId = project?.activeTabId ?? null;
-    if (layout === 'single') {
-      return all.filter((item) => item.id === activeId);
+    if (!project) {
+      return [];
     }
-    const shown = all.slice(0, visibleTabCount);
-    const active = all.find((item) => item.id === activeId);
-    if (!active || shown.some((item) => item.id === active.id)) {
-      return shown;
-    }
-    return [...shown.slice(0, visibleTabCount - 1), active];
+    return visiblePanes(
+      {
+        tabs: project.tabs,
+        activeTabId: project.activeTabId,
+        layout,
+        paneTabIds: project.paneTabIds,
+      },
+      paneLimit,
+    );
   });
+
+  /** Сколько областей уже показано: по нему гаснут кнопки добавления. */
+  const paneCount = $derived(paneTabs.length);
 
   /** Заметки каждой открытой книги проекта по идентификатору вкладки. */
   const notesByTab = $derived.by(() => {
@@ -877,8 +903,6 @@
       {booksOpen}
       {notesOpen}
       {propertiesOpen}
-      layout={layout}
-      onChangeLayout={onChangeLayout}
       onToggleFocus={onToggleFocus}
       onToggleBooks={onToggleBooks}
       onToggleNotes={onToggleNotes}
@@ -1013,6 +1037,10 @@
             tabs={project.tabs}
             activeTabId={project.activeTabId}
             {openTabsLimit}
+            {layout}
+            paneTabIds={paneTabs.map((pane) => pane.id)}
+            {paneLimit}
+            onAddPane={onAddPane}
             onAddBook={onAddBook}
             onAddFile={onAddFile}
             onSelect={selectTabInPanel}
@@ -1080,9 +1108,9 @@
         {:else}
           <!--
             Рабочая часть раскладывается по выбранной раскладке: одна область,
-            две рядом, две друг под другом или сетка 2×2. Порядок областей —
-            порядок вкладок проекта, а не порядок открытия вкладок: раскладка
-            показывает состав проекта так, как его выстроил пользователь.
+            вкладки рядом или друг под другом. Состав областей задаёт
+            пользователь кнопками на строках списка, а не порядок вкладок:
+            вкладку можно показать, не меняя её места в проекте.
 
             Контейнеры стоят в постоянном порядке DOM: перемещение `<iframe>`
             читалки перезагружало бы книгу, поэтому перестановка вкладок меняет
@@ -1091,8 +1119,6 @@
           <div
             class="flex min-h-0 min-w-0 flex-1 gap-1.5 p-1.5"
             class:flex-col={layout === 'rows'}
-            class:grid={layout === 'grid'}
-            class:grid-cols-2={layout === 'grid'}
             data-testid="project-panes"
             data-layout={layout}
           >
@@ -1100,56 +1126,85 @@
               {@const mounted =
                 item.id === project.activeTabId || openedTabIds.includes(item.id)}
               {@const shown = paneTabs.some((pane) => pane.id === item.id)}
+              <!--
+                Место области задаётся порядком состава, а не разметкой:
+                контейнеры стоят в постоянном порядке DOM (перемещение
+                `<iframe>` перезагружало бы книгу), а `order` расставляет их
+                видимо так, как вкладки добавлены в раскладку.
+              -->
+              {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
                 class="min-h-0 min-w-0 overflow-hidden rounded-[var(--radius)]"
                 class:flex-1={shown}
                 class:flex={shown}
                 class:flex-col={shown}
                 class:hidden={!shown}
+                style={paneIndex >= 0 ? `order: ${paneIndex}` : undefined}
                 data-testid="project-pane"
                 data-tab-id={item.id}
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
                 {#if shown}
-                  <!--
-                    Полоса области: номер, иконка и название вкладки (своё имя —
-                    второй строкой). Она есть всегда, включая одну область:
-                    заголовок книги живёт внутри области чтения и не переезжает
-                    в шапку. Нажатие делает вкладку активной, но не переставляет
-                    области.
-                  -->
-                  <button
-                    type="button"
-                    class="flex flex-none cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left [font-family:inherit] {item.id ===
-                    project.activeTabId
+                  <div
+                    class="flex flex-none items-center {item.id === project.activeTabId
                       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]'}"
-                    title={tabTooltip(item)}
-                    style={item.color ? tabMarkStyle(item.color) : undefined}
-                    data-testid="project-pane-head"
-                    onclick={() => onSelectTab(item.id)}>
-                    <span
-                      class="flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-semibold tabular-nums {item.color
-                        ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
-                        : 'opacity-70'}">
-                      {tabNumber(item.id)}
-                    </span>
-                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span class="flex min-w-0 items-center gap-1.5">
-                        {#if item.icon}
-                          <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
-                        {/if}
-                        <span
-                          class="min-w-0 truncate role-caption"
-                          data-testid="project-tab">{tabBookTitle(item)}</span>
+                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)]'}">
+                    <!--
+                      Полоса области: номер, иконка и название вкладки (своё имя —
+                      второй строкой). Она есть всегда, включая одну область:
+                      заголовок книги живёт внутри области чтения и не переезжает
+                      в шапку. Нажатие делает вкладку активной, но не переставляет
+                      области.
+                    -->
+                    <button
+                      type="button"
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left [font-family:inherit]"
+                      title={tabTooltip(item)}
+                      style={item.color ? tabMarkStyle(item.color) : undefined}
+                      data-testid="project-pane-head"
+                      onclick={() => onSelectTab(item.id)}>
+                      <span
+                        class="flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-semibold tabular-nums {item.color
+                          ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
+                          : 'opacity-70'}">
+                        {tabNumber(item.id)}
                       </span>
-                      {#if tabCustomName(item)}
-                        <span
-                          class="min-w-0 truncate role-caption opacity-80"
-                          data-testid="project-tab-name">{tabCustomName(item)}</span>
-                      {/if}
-                    </span>
-                  </button>
+                      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span class="flex min-w-0 items-center gap-1.5">
+                          {#if item.icon}
+                            <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
+                          {/if}
+                          <span
+                            class="min-w-0 truncate role-caption"
+                            data-testid="project-tab">{tabBookTitle(item)}</span>
+                        </span>
+                        {#if tabCustomName(item)}
+                          <span
+                            class="min-w-0 truncate role-caption opacity-80"
+                            data-testid="project-tab-name">{tabCustomName(item)}</span>
+                        {/if}
+                      </span>
+                    </button>
+                    <!--
+                      Вкладка делить раскладку не обязана: у неё можно оставить
+                      одну область и убрать из раскладки. Кнопка стоит на полосе
+                      только там, где областей больше одной — при одной области
+                      убирать нечего.
+                    -->
+                    {#if paneCount > 1 && onRemovePane}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-7 shrink-0"
+                        title={t('app.project.pane.remove')}
+                        ariaLabel={t('app.project.pane.remove')}
+                        testId="project-pane-remove"
+                        onclick={() => onRemovePane?.(item.id)}
+                      >
+                        <Icon name="close" />
+                      </Button>
+                    {/if}
+                  </div>
                 {/if}
                 <div
                   class="min-h-0 min-w-0 flex-1 flex-col flex"
@@ -1198,6 +1253,29 @@
                     {/key}
                   {/if}
                 </div>
+                {#if shown}
+                  <!--
+                    Узкий футер области: формат и путь открытой книги. У каждой
+                    области своя книга, поэтому путь не может стоять одной общей
+                    строкой проекта: раньше он переезжал бы между книгами.
+                  -->
+                  <div
+                    class="flex h-[var(--book-bar-height)] flex-none items-center gap-1.5 bg-[var(--card)] px-1.5"
+                    data-testid="project-pane-foot"
+                  >
+                    {#if item.format}
+                      <span class="shrink-0" data-testid="project-pane-format">
+                        <FormatBadge label={item.format.toUpperCase()} />
+                      </span>
+                    {/if}
+                    <PathField
+                      value={item.path}
+                      class="min-w-0 max-w-full"
+                      nowrap
+                      testId="project-pane-path"
+                    />
+                  </div>
+                {/if}
               </div>
             {/each}
           </div>
@@ -1280,8 +1358,6 @@
       -->
       {#if project.tabs.length > 0 && !focusMode}
         <BookBar
-          path={tab?.path ?? ''}
-          format={tab?.format ?? ''}
           pages={activeFooter?.projectPages ?? false}
           page={activeFooter?.page ?? null}
           pageCount={activeFooter?.pageCount ?? null}
@@ -1290,13 +1366,37 @@
           minZoom={activeFooter?.minZoom ?? 60}
           maxZoom={activeFooter?.maxZoom ?? 220}
           showZoom={activeFooter?.projectZoom ?? true}
+          paneCount={paneCount}
           {readerTheme}
           onToggleTheme={() =>
             onChangeReaderTheme?.(readerTheme === 'dark' ? 'light' : 'dark')}
           onStepPage={stepPage}
           onGoToPage={goToPage}
           onStepZoom={changeZoom}
-        />
+        >
+          {#snippet lead()}
+            {#if onChangeLayout}
+              <span
+                class="flex items-center gap-0.5 max-large-tablet:hidden"
+                data-testid="project-layout"
+              >
+                {#each LAYOUT_BUTTONS as item (item.layout)}
+                  <Button
+                    variant={layout === item.layout ? 'primary' : 'ghost'}
+                    size="icon"
+                    title={t(item.label)}
+                    ariaLabel={t(item.label)}
+                    ariaPressed={layout === item.layout}
+                    testId="project-layout-{item.layout}"
+                    onclick={() => onChangeLayout?.(item.layout)}
+                  >
+                    <Icon name={item.icon} />
+                  </Button>
+                {/each}
+              </span>
+            {/if}
+          {/snippet}
+        </BookBar>
       {/if}
       <!--
         Выход из сосредоточенного чтения — единственный элемент поверх книги.

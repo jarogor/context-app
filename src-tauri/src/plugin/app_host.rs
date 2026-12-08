@@ -101,6 +101,13 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
           "type": "number",
           "description": "app.settings.app.general.open_tabs_limit.description",
           "default": 50
+        },
+        {
+          "key": "window.pane_limit",
+          "title": "app.settings.app.general.pane_limit.label",
+          "type": "number",
+          "description": "app.settings.app.general.pane_limit.description",
+          "default": 3
         }
       ]
     }
@@ -435,6 +442,23 @@ impl AppPluginHost {
             .and_then(|value| value.as_f64())
             .filter(|value| value.is_finite())
             .map(|value| u32::try_from((value.trunc() as i64).max(1)).unwrap_or(DEFAULT_LIMIT))
+            .unwrap_or(DEFAULT_LIMIT)
+    }
+
+    /// Предел числа областей в раскладке проекта из настроек приложения.
+    ///
+    /// Допустимый диапазон — от 2 до 10; по умолчанию 3. Отсутствующее или
+    /// некорректное значение заменяется значением по умолчанию, значение вне
+    /// диапазона прижимается к ближайшей границе.
+    pub fn pane_limit(&mut self) -> u32 {
+        const DEFAULT_LIMIT: u32 = 3;
+        const MIN_LIMIT: u32 = 2;
+        const MAX_LIMIT: u32 = 10;
+        self.app_setting_value("window.pane_limit")
+            .and_then(|value| value.as_f64())
+            .filter(|value| value.is_finite())
+            .map(|value| u32::try_from(value.trunc() as i64).unwrap_or(DEFAULT_LIMIT))
+            .map(|value| value.clamp(MIN_LIMIT, MAX_LIMIT))
             .unwrap_or(DEFAULT_LIMIT)
     }
 

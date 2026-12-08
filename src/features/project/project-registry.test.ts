@@ -9,6 +9,8 @@ import {
   removeProject,
   renameProject,
   applyProjectAppearance,
+  addProjectPane,
+  removeProjectPane,
   setProjectLayout,
   selectProject,
   serializeRegistry,
@@ -340,16 +342,124 @@ describe('раскладка областей чтения', () => {
   });
 
   it('не меняет чужой проект', () => {
-    const registry = addProject(
-      addProject(emptyRegistry(), 'Первый', 'p1', 1),
-      'Второй',
-      'p2',
-      2,
-    );
+    const registry = addProject(addProject(emptyRegistry(), 'Первый', 'p1', 1), 'Второй', 'p2', 2);
 
-    const next = setProjectLayout(registry, 'p2', 'grid');
+    const next = setProjectLayout(registry, 'p2', 'rows');
 
     expect(next.projects.find((item) => item.id === 'p1')?.layout).toBeUndefined();
-    expect(next.projects.find((item) => item.id === 'p2')?.layout).toBe('grid');
+    expect(next.projects.find((item) => item.id === 'p2')?.layout).toBe('rows');
+  });
+});
+
+describe('состав областей раскладки', () => {
+  /** Проект с тремя вкладками: активная — первая. */
+  function threeTabs() {
+    const registry = addProject(emptyRegistry(), 'Проект', 'p1', 1);
+    return updateProjectTabs(registry, 'p1', (state) => ({
+      tabs: state.tabs.concat(
+        ['a', 'b', 'c'].map((id) => ({
+          id,
+          path: `/lib/${id}.epub`,
+          title: `Книга ${id}`,
+          format: 'epub',
+          zoom: 100,
+          position: 0,
+          mode: 'scroll',
+        })),
+      ),
+      activeTabId: state.tabs.length === 0 ? 'a' : state.activeTabId,
+    }));
+  }
+
+  it('переход к разделённой раскладке оставляет активную вкладку', () => {
+    const registry = threeTabs();
+
+    const columns = setProjectLayout(registry, 'p1', 'columns');
+
+    expect(columns.projects[0].layout).toBe('columns');
+    expect(columns.projects[0].paneTabIds).toEqual(['a']);
+  });
+
+  it('добавляет вкладку рядом с опорной и делает её активной', () => {
+    const registry = setProjectLayout(threeTabs(), 'p1', 'columns');
+
+    const added = addProjectPane(registry, 'p1', 'c', 'after', 3);
+
+    expect(added.projects[0].paneTabIds).toEqual(['a', 'c']);
+    expect(added.projects[0].activeTabId).toBe('c');
+  });
+
+  it('добавляет вкладку слева от опорной', () => {
+    const registry = addProjectPane(
+      setProjectLayout(threeTabs(), 'p1', 'rows'),
+      'p1',
+      'b',
+      'before',
+      3,
+    );
+
+    expect(registry.projects[0].paneTabIds).toEqual(['b', 'a']);
+  });
+
+  it('не добавляет область сверх предела', () => {
+    let registry = setProjectLayout(threeTabs(), 'p1', 'columns');
+    registry = addProjectPane(registry, 'p1', 'b', 'after', 2);
+
+    // Состав уже в пределе: новая вкладка в раскладку не встаёт.
+    const next = addProjectPane(registry, 'p1', 'c', 'after', 2);
+
+    expect(next.projects[0].paneTabIds).toEqual(['a', 'b']);
+    expect(next.projects[0].activeTabId).toBe('b');
+  });
+
+  it('убирает вкладку из раскладки, не закрывая её', () => {
+    let registry = setProjectLayout(threeTabs(), 'p1', 'columns');
+    registry = addProjectPane(registry, 'p1', 'b', 'after', 3);
+    registry = addProjectPane(registry, 'p1', 'c', 'after', 3);
+
+    const next = removeProjectPane(registry, 'p1', 'b');
+
+    expect(next.projects[0].paneTabIds).toEqual(['a', 'c']);
+    expect(next.projects[0].tabs.map((tab) => tab.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('последняя оставшаяся область возвращает одиночный режим', () => {
+    const registry = addProjectPane(
+      setProjectLayout(threeTabs(), 'p1', 'columns'),
+      'p1',
+      'b',
+      'after',
+      3,
+    );
+
+    const next = removeProjectPane(registry, 'p1', 'b');
+
+    expect(next.projects[0].layout).toBeUndefined();
+    expect(next.projects[0].paneTabIds).toBeUndefined();
+  });
+
+  it('состав областей переживает сохранение и читается только по своим вкладкам', () => {
+    const registry = addProjectPane(
+      setProjectLayout(threeTabs(), 'p1', 'columns'),
+      'p1',
+      'b',
+      'after',
+      3,
+    );
+
+    const serialized = serializeRegistry(registry) as {
+      projects: Array<Record<string, unknown>>;
+    };
+    expect(serialized.projects[0].pane_tab_ids).toEqual(['a', 'b']);
+
+    const restored = normalizeRegistry({
+      projects: [
+        {
+          ...serialized.projects[0],
+          pane_tab_ids: ['a', 'чужой', 'b', 'a'],
+        },
+      ],
+    });
+    expect(restored.projects[0].paneTabIds).toEqual(['a', 'b']);
   });
 });

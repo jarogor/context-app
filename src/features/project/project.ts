@@ -78,16 +78,16 @@ export interface TabAppearancePatch {
   color?: TabColor;
 }
 
-/** Раскладка областей чтения проекта. */
-export type ProjectLayout = 'single' | 'columns' | 'rows' | 'grid';
+/** Раскладка областей чтения проекта.
+ *
+ * Одна ось на проект: области стоят рядом (`columns`) или друг под другом
+ * (`rows`). Смешанных раскладок нет — направление добавляемой области задаётся
+ * кнопкой на вкладке, и одно направление понятно без объяснений.
+ */
+export type ProjectLayout = 'single' | 'columns' | 'rows';
 
 /** Допустимые раскладки проекта. */
-export const PROJECT_LAYOUTS: readonly ProjectLayout[] = [
-  'single',
-  'columns',
-  'rows',
-  'grid',
-] as const;
+export const PROJECT_LAYOUTS: readonly ProjectLayout[] = ['single', 'columns', 'rows'] as const;
 
 /** Раскладка по умолчанию — одна область чтения. */
 export const DEFAULT_PROJECT_LAYOUT: ProjectLayout = 'single';
@@ -98,6 +98,204 @@ export function normalizeProjectLayout(value: unknown): ProjectLayout {
   return (PROJECT_LAYOUTS as readonly string[]).includes(candidate)
     ? (candidate as ProjectLayout)
     : DEFAULT_PROJECT_LAYOUT;
+}
+
+/** Наименьшее число областей в раскладке. */
+export const MIN_PANE_LIMIT = 2;
+
+/** Наибольшее число областей в раскладке. */
+export const MAX_PANE_LIMIT = 10;
+
+/** Число областей по умолчанию: две рядом и третья к ним. */
+export const DEFAULT_PANE_LIMIT = 3;
+
+/** Нормализация предела областей: 2–10, иначе значение по умолчанию.
+ *
+ * Меньше двух областей не бывает — тогда раскладка сводится к одной области;
+ * больше десяти не помещается на экране читаемо.
+ */
+export function normalizePaneLimit(value: unknown): number {
+  const number = Math.trunc(Number(value));
+  if (!Number.isFinite(number)) {
+    return DEFAULT_PANE_LIMIT;
+  }
+  return Math.min(MAX_PANE_LIMIT, Math.max(MIN_PANE_LIMIT, number));
+}
+
+/** Направление, в которое встаёт область относительно опорной вкладки. */
+export type PaneDirection = 'before' | 'after';
+
+/** Приведение сохранённого состава областей: только вкладки этого проекта.
+ *
+ * Порядок сохраняется, повторы и чужие идентификаторы отбрасываются: состав не
+ * может ссылаться на вкладку, которой в проекте нет.
+ */
+export function normalizePaneTabIds(value: unknown, tabs: readonly ProjectTab[]): string[] {
+  const raw = Array.isArray(value) ? value : [];
+  const known = new Set(tabs.map((tab) => tab.id));
+  const ids: string[] = [];
+  for (const item of raw) {
+    const id = String(item ?? '').trim();
+    if (id && known.has(id) && !ids.includes(id)) {
+      ids.push(id);
+    }
+  }
+  return ids.slice(0, MAX_PANE_LIMIT);
+}
+
+/** Состав областей чтения: вкладки проекта, активная, раскладка и порядок. */
+export interface PaneComposition {
+  /** Вкладки проекта в порядке состава. */
+  tabs: readonly ProjectTab[];
+  /** Активная вкладка проекта. */
+  activeTabId: string | null;
+  /** Раскладка областей. */
+  layout: ProjectLayout;
+  /** Идентификаторы вкладок, показанных областями, в порядке показа. */
+  paneTabIds?: readonly string[];
+}
+
+/** Новое состояние состава областей после действия пользователя. */
+export interface PaneChange {
+  /** Раскладка областей. */
+  layout: ProjectLayout;
+  /** Вкладки, показанные областями, в порядке показа. */
+  paneTabIds: string[];
+  /** Активная вкладка. */
+  activeTabId: string | null;
+}
+
+/** Вкладки, которые показываются областями.
+ *
+ * В одиночной раскладке область одна — активная вкладка, и порядок состава на
+ * неё не влияет. В разделённой активная вкладка всегда видна: если её нет в
+ * составе (например, открыли новую книгу), она встаёт последней, а при
+ * исчерпанном пределе заменяет последнюю область.
+ */
+export function visiblePanes(state: PaneComposition, limit: number): ProjectTab[] {
+  const active = state.tabs.find((tab) => tab.id === state.activeTabId) ?? null;
+  if (state.layout === 'single') {
+    return active ? [active] : [];
+  }
+  const ids = normalizePaneTabIds(state.paneTabIds, state.tabs);
+  if (active && !ids.includes(active.id)) {
+    if (ids.length === 0 || ids.length < normalizePaneLimit(limit)) {
+      ids.push(active.id);
+    } else {
+      ids[ids.length - 1] = active.id;
+    }
+  }
+  const byId = new Map(state.tabs.map((tab) => [tab.id, tab]));
+  return ids.flatMap((id) => {
+    const tab = byId.get(id);
+    return tab ? [tab] : [];
+  });
+}
+
+/** Добавление вкладки областью относительно опорной (активной) вкладки.
+ *
+ * Новая область встаёт вплотную к опорной — слева или справа, сверху или снизу
+ * в зависимости от раскладки, — и становится активной. Предел областей не
+ * даёт добавить лишнюю: тогда состав не меняется.
+ */
+export function addPane(
+  state: PaneComposition,
+  tabId: string,
+  direction: PaneDirection,
+  limit: number,
+): PaneChange {
+  const layout = state.layout === 'single' ? 'columns' : state.layout;
+  const ids = normalizePaneTabIds(state.paneTabIds, state.tabs);
+  // Активная вкладка всегда в составе: она видна областью, даже если её там
+  // ещё нет — например, книгу открыли после разделения раскладки. Опорная
+  // вкладка для новой области — именно она.
+  if (state.activeTabId !== null && !ids.includes(state.activeTabId)) {
+    if (ids.length < normalizePaneLimit(limit)) {
+      ids.push(state.activeTabId);
+    } else if (ids.length > 0) {
+      ids[ids.length - 1] = state.activeTabId;
+    }
+  }
+  if (!state.tabs.some((tab) => tab.id === tabId)) {
+    return { layout: state.layout, paneTabIds: ids, activeTabId: state.activeTabId };
+  }
+  if (ids.includes(tabId)) {
+    return { layout, paneTabIds: ids, activeTabId: tabId };
+  }
+  if (ids.length >= normalizePaneLimit(limit)) {
+    return { layout, paneTabIds: ids, activeTabId: state.activeTabId };
+  }
+  const anchor = state.activeTabId !== null ? ids.indexOf(state.activeTabId) : -1;
+  const at = direction === 'before' ? Math.max(0, anchor) : anchor + 1;
+  ids.splice(at, 0, tabId);
+  return { layout, paneTabIds: ids, activeTabId: tabId };
+}
+
+/** Удаление вкладки из состава областей; вкладка в проекте остаётся.
+ *
+ * Когда областей остаётся меньше двух, раскладка сводится к одной: делить
+ * нечего. Активной становится соседняя область, если убрали активную.
+ */
+export function removePane(state: PaneComposition, tabId: string): PaneChange {
+  const ids = normalizePaneTabIds(state.paneTabIds, state.tabs);
+  const index = ids.indexOf(tabId);
+  const rest = ids.filter((id) => id !== tabId);
+  const layout = rest.length < MIN_PANE_LIMIT ? DEFAULT_PROJECT_LAYOUT : state.layout;
+  let activeTabId = state.activeTabId;
+  if (activeTabId === tabId || (activeTabId !== null && !rest.includes(activeTabId))) {
+    activeTabId = rest[Math.min(index, rest.length - 1)] ?? activeTabId;
+  }
+  return {
+    layout,
+    paneTabIds: rest.length < MIN_PANE_LIMIT ? [] : rest,
+    activeTabId,
+  };
+}
+
+/** Выбор раскладки областей без добавления вкладок.
+ *
+ * Переход к «рядом» или «друг под другом» делит текущую область: в составе
+ * остаётся активная вкладка, а остальные области пользователь добавляет
+ * кнопками на строках списка. Возврат к одной области забывает состав.
+ */
+export function setPaneLayout(state: PaneComposition, layout: ProjectLayout): PaneChange {
+  if (layout === DEFAULT_PROJECT_LAYOUT) {
+    return {
+      layout: DEFAULT_PROJECT_LAYOUT,
+      paneTabIds: [],
+      activeTabId: state.activeTabId,
+    };
+  }
+  const ids = normalizePaneTabIds(state.paneTabIds, state.tabs);
+  if (ids.length === 0 && state.activeTabId !== null) {
+    ids.push(state.activeTabId);
+  }
+  return { layout, paneTabIds: ids, activeTabId: state.activeTabId };
+}
+
+/** Выбор вкладки с сохранением состава областей.
+ *
+ * В разделённой раскладке выбранная книга должна быть видна: вкладка встаёт в
+ * состав последней (или заменяет активную область при исчерпанном пределе), а
+ * не пропадает за краем раскладки.
+ */
+export function activatePane(state: PaneComposition, tabId: string, limit: number): PaneChange {
+  const ids = normalizePaneTabIds(state.paneTabIds, state.tabs);
+  if (state.layout === 'single' || ids.length === 0) {
+    return { layout: state.layout, paneTabIds: ids, activeTabId: tabId };
+  }
+  if (ids.includes(tabId)) {
+    return { layout: state.layout, paneTabIds: ids, activeTabId: tabId };
+  }
+  // Предел исчерпан: выбранная книга встаёт на место активной области — так
+  // переход к книге остаётся переходом, а не тихой потерей чужой области.
+  const activeIndex = state.activeTabId !== null ? ids.indexOf(state.activeTabId) : -1;
+  if (ids.length < normalizePaneLimit(limit)) {
+    ids.push(tabId);
+  } else {
+    ids[activeIndex >= 0 ? activeIndex : ids.length - 1] = tabId;
+  }
+  return { layout: state.layout, paneTabIds: ids, activeTabId: tabId };
 }
 
 /** Состояние проекта. */

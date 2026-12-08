@@ -19,8 +19,11 @@
     type MetaItem,
   } from '@context/ui';
   import {
+    DEFAULT_PANE_LIMIT,
     openAvailability,
     TAB_COLORS,
+    type PaneDirection,
+    type ProjectLayout,
     type TabColor,
     type TabAppearancePatch,
     type ProjectTab,
@@ -54,6 +57,14 @@
     onDuplicate: (id: string) => void;
     /** Перемещение вкладки на новую позицию в составе проекта. */
     onReorder: (id: string, toIndex: number) => void;
+    /** Добавление вкладки областью рядом с опорной (активной) вкладкой. */
+    onAddPane?: (id: string, direction: PaneDirection) => void;
+    /** Раскладка областей: направление кнопок добавления и сама их уместность. */
+    layout?: ProjectLayout;
+    /** Вкладки, уже показанные областями: их добавлять незачем. */
+    paneTabIds?: readonly string[];
+    /** Предел числа областей: по нему гаснут кнопки добавления. */
+    paneLimit?: number;
     /**
      * Будущий порядок вкладок во время переноса; `null` — переноса нет.
      *
@@ -80,6 +91,10 @@
     onClose,
     onDuplicate,
     onReorder,
+    onAddPane,
+    layout = 'single',
+    paneTabIds = [],
+    paneLimit = DEFAULT_PANE_LIMIT,
     onPreviewOrder,
     onEditAppearance,
     onAddBook,
@@ -104,6 +119,40 @@
   /** Подсказка кнопке открытия: краткая при блокировке, обычная иначе. */
   function openButtonTitle(base: string): string {
     return openBlocked ? openBlockedTitle : base;
+  }
+
+  /** Предел областей достигнут: новые области не добавляются. */
+  const paneLimitReached = $derived(paneTabIds.length >= paneLimit);
+
+  /** Раскладка разделена: вкладку можно добавить областью. */
+  const paneSplit = $derived(layout !== 'single');
+
+  /**
+   * Направления, которыми вкладку добавляют областью.
+   *
+   * Раскладка одна на проект: рядом — «слева/справа», друг под другом —
+   * «сверху/снизу». Кнопка стоит на строке самой вкладки: добавляют ту книгу,
+   * которую выбрали, а не следующую по порядку.
+   */
+  const paneDirections: {
+    direction: PaneDirection;
+    icon: 'chevron-left' | 'chevron-right' | 'chevron-up' | 'chevron-down';
+    label: string;
+  }[] = $derived(
+    layout === 'rows'
+      ? [
+          { direction: 'before', icon: 'chevron-up', label: t('app.project.pane.addAbove') },
+          { direction: 'after', icon: 'chevron-down', label: t('app.project.pane.addBelow') },
+        ]
+      : [
+          { direction: 'before', icon: 'chevron-left', label: t('app.project.pane.addLeft') },
+          { direction: 'after', icon: 'chevron-right', label: t('app.project.pane.addRight') },
+        ],
+  );
+
+  /** Показывать ли у вкладки кнопки добавления областью. */
+  function canAddPane(tab: ProjectTab): boolean {
+    return paneSplit && Boolean(onAddPane) && !paneTabIds.includes(tab.id);
   }
 
   /** Строка поиска по вкладкам. */
@@ -597,6 +646,29 @@
             >
           </span>
           <RowActions class="pointer-events-auto">
+            <!--
+              Добавление области стоит у самой вкладки: пользователь выбирает
+              книгу и место рядом с опорной (активной) вкладкой, а не ищет
+              действие в общем меню. Направление задаёт раскладка проекта.
+            -->
+            {#if canAddPane(tab)}
+              {#each paneDirections as item (item.direction)}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="size-7"
+                  title={paneLimitReached
+                    ? t('app.project.pane.limitReached', { count: paneLimit })
+                    : item.label}
+                  ariaLabel={item.label}
+                  testId="open-books-pane-{item.direction}"
+                  disabled={paneLimitReached}
+                  onclick={() => onAddPane?.(tab.id, item.direction)}
+                >
+                  <Icon name={item.icon} />
+                </Button>
+              {/each}
+            {/if}
             <ActionMenu
               ariaLabel={t('app.project.area.tab.appearance')}
               title={overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.tab.appearance')}

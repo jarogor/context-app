@@ -1,6 +1,7 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
-  import { Button, FormatBadge, Icon, Input, PathField } from '@context/ui';
+  import { Button, Icon, Input } from '@context/ui';
   import { hotkeyHint } from '../hotkeys/registry';
 
   /**
@@ -32,12 +33,15 @@
     maxZoom?: number;
     /** Поддерживает ли формат изменение масштаба. */
     showZoom?: boolean;
-    /** Путь к файлу книги: стоит в начале строки вместо действий. */
-    path?: string;
-    /** Формат книги: его короткая метка стоит перед путём. */
-    format?: string;
     /** Сколько вкладок видно одновременно: больше одной — подпись «N панели». */
     paneCount?: number;
+    /**
+     * Начало строки — действия проекта, а не текст.
+     *
+     * Раньше здесь стояли формат и путь книги; теперь они живут узкой полосой
+     * в каждой области, а это место отдано переключателю раскладки.
+     */
+    lead?: Snippet;
     /** Текущая тема области чтения. */
     readerTheme?: 'light' | 'dark';
     /** Переключение темы области чтения. */
@@ -59,9 +63,8 @@
     minZoom = 60,
     maxZoom = 220,
     showZoom = true,
-    path = '',
-    format = '',
     paneCount = 1,
+    lead,
     readerTheme = 'light',
     onToggleTheme,
     onStepPage,
@@ -151,16 +154,13 @@
   aria-label={t('app.bookBar.label')}
 >
   <!--
-    Слева — формат и путь к открытому файлу: та же врезка с копированием, что на
-    странице книги в библиотеке. Метка формата стоит перед компонентом пути, а не
-    внутри него: путь — самостоятельный компонент системы. Блок занимает ширину
-    своего содержимого, а не всю строку, и держит одну строку: `max-w-full` не
-    даёт длинному пути вытолкнуть навигацию справа, `nowrap` — сломать высоту
-    строки.
+    Слева — действия проекта: переключатель раскладки областей и подпись о их
+    числе. Формат и путь книги переехали в узкую полосу своей области: у каждой
+    области своя книга, а раскладка — общая на весь проект, и её место внизу.
   -->
-  {#if format}
-    <span class="shrink-0" data-testid="book-bar-format">
-      <FormatBadge label={format.toUpperCase()} />
+  {#if lead}
+    <span class="flex shrink-0 items-center gap-0.5" data-testid="book-bar-lead">
+      {@render lead()}
     </span>
   {/if}
   {#if paneCount > 1}
@@ -169,12 +169,7 @@
       {t('app.bookBar.panes', { count: paneCount })}
     </span>
   {/if}
-  <PathField
-    value={path}
-    class="mr-auto max-w-full"
-    nowrap
-    testId="book-bar-path"
-  />
+  <span class="mr-auto"></span>
 
   <!--
     Справа — положение и вид книги: страницы или прогресс, масштаб, тема.

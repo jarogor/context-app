@@ -13,13 +13,22 @@
 import { t } from '@context/i18n';
 import {
   type BookRef,
+  type PaneChange,
+  type PaneComposition,
+  type PaneDirection,
   type ProjectLayout,
   type ProjectState,
   type ProjectTab,
   DEFAULT_PROJECT_LAYOUT,
+  addPane,
+  activatePane,
+  normalizePaneTabIds,
   normalizeProject,
   normalizeProjectLayout,
+  removePane,
   serializeProject,
+  setPaneLayout,
+  visiblePanes,
 } from './project';
 import {
   normalizeProjectColor,
@@ -45,6 +54,8 @@ export interface ProjectRecord {
   activeTabId: string | null;
   /** Раскладка областей чтения; отсутствует — одна область. */
   layout?: ProjectLayout;
+  /** Вкладки, показанные областями, в порядке показа; отсутствует — порядок вкладок. */
+  paneTabIds?: string[];
   /** Пользовательское описание проекта; отсутствует, если не задано. */
   description?: string;
   /** Иконка оформления проекта; отсутствует, если не задана. */
@@ -160,10 +171,15 @@ export function normalizeRegistry(
         activeTabId: tabs.activeTabId,
       };
       // Раскладка необязательна: обычная не хранится, неизвестная читается как
-      // одна область.
+      // одна область. Состав областей имеет смысл только у разделённой
+      // раскладки: у одной области делить нечего.
       const layout = normalizeProjectLayout(entry.layout);
       if (layout !== DEFAULT_PROJECT_LAYOUT) {
         project.layout = layout;
+        const paneTabIds = normalizePaneTabIds(entry.pane_tab_ids, project.tabs);
+        if (paneTabIds.length > 0) {
+          project.paneTabIds = paneTabIds;
+        }
       }
       // Оформление необязательно: неизвестные иконка и цвет отбрасываются, а
       // пустые строки читаются как «не задано».
@@ -231,8 +247,9 @@ export function addProject(
 
 /** Смена раскладки областей чтения проекта.
  *
- * Обычная раскладка («одна область») стирает поле: файл не хранит значение по
- * умолчанию. Неизвестное значение ничего не меняет.
+ * Раскладка и состав областей живут одним действием: переход к «рядом» или
+ * «друг под другом» делит текущую область, возврат к одной области забывает
+ * состав. Обычная раскладка стирает поля: файл не хранит значение по умолчанию.
  */
 export function setProjectLayout(
   registry: ProjectRegistry,
@@ -245,17 +262,94 @@ export function setProjectLayout(
   }
   return {
     ...registry,
-    projects: registry.projects.map((item) => {
-      if (item.id !== id) {
-        return item;
-      }
-      if (next === DEFAULT_PROJECT_LAYOUT) {
-        const { layout: _removed, ...rest } = item;
-        return rest;
-      }
-      return { ...item, layout: next };
-    }),
+    projects: registry.projects.map((item) =>
+      item.id === id ? applyPaneChange(item, setPaneLayout(compositionOf(item), next)) : item,
+    ),
   };
+}
+
+/** Состав областей проекта для чистых операций. */
+function compositionOf(project: ProjectRecord): PaneComposition {
+  return {
+    tabs: project.tabs,
+    activeTabId: project.activeTabId,
+    layout: normalizeProjectLayout(project.layout),
+    paneTabIds: project.paneTabIds,
+  };
+}
+
+/** Применение нового состава областей к проекту.
+ *
+ * Обычная раскладка и пустой состав полей не хранят: файл не шумит данными,
+ * которые совпадают с поведением по умолчанию.
+ */
+function applyPaneChange(project: ProjectRecord, change: PaneChange): ProjectRecord {
+  const next: ProjectRecord = { ...project, activeTabId: change.activeTabId };
+  delete next.paneTabIds;
+  if (change.layout === DEFAULT_PROJECT_LAYOUT) {
+    delete next.layout;
+    return next;
+  }
+  next.layout = change.layout;
+  const paneTabIds = normalizePaneTabIds(change.paneTabIds, project.tabs);
+  if (paneTabIds.length > 0) {
+    next.paneTabIds = paneTabIds;
+  }
+  return next;
+}
+
+/** Добавление вкладки областью рядом с опорной. */
+export function addProjectPane(
+  registry: ProjectRegistry,
+  id: string,
+  tabId: string,
+  direction: PaneDirection,
+  limit: number,
+): ProjectRegistry {
+  return {
+    ...registry,
+    projects: registry.projects.map((item) =>
+      item.id === id
+        ? applyPaneChange(item, addPane(compositionOf(item), tabId, direction, limit))
+        : item,
+    ),
+  };
+}
+
+/** Удаление вкладки из раскладки: вкладка в проекте остаётся. */
+export function removeProjectPane(
+  registry: ProjectRegistry,
+  id: string,
+  tabId: string,
+): ProjectRegistry {
+  return {
+    ...registry,
+    projects: registry.projects.map((item) =>
+      item.id === id ? applyPaneChange(item, removePane(compositionOf(item), tabId)) : item,
+    ),
+  };
+}
+
+/** Выбор вкладки с сохранением состава областей. */
+export function activateProjectPane(
+  registry: ProjectRegistry,
+  id: string,
+  tabId: string,
+  limit: number,
+): ProjectRegistry {
+  return {
+    ...registry,
+    projects: registry.projects.map((item) =>
+      item.id === id
+        ? applyPaneChange(item, activatePane(compositionOf(item), tabId, limit))
+        : item,
+    ),
+  };
+}
+
+/** Вкладки, которые проект показывает областями. */
+export function projectPanes(project: ProjectRecord, limit: number): ProjectTab[] {
+  return visiblePanes(compositionOf(project), limit);
 }
 
 /** Открытие проекта: перевод текущего проекта и показ его вкладок. */
@@ -441,6 +535,9 @@ export function serializeRegistry(registry: ProjectRegistry): Record<string, unk
       ...(project.icon !== undefined ? { icon: project.icon } : {}),
       ...(project.color !== undefined ? { color: project.color } : {}),
       ...(project.layout !== undefined ? { layout: project.layout } : {}),
+      ...(project.paneTabIds !== undefined && project.paneTabIds.length > 0
+        ? { pane_tab_ids: project.paneTabIds }
+        : {}),
       ...serializeProject({ tabs: project.tabs, activeTabId: project.activeTabId }),
     })),
     active_project_id: registry.currentProjectId,

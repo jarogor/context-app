@@ -212,7 +212,12 @@ export const ru = {
   'app.project.layout.single': 'Одна область',
   'app.project.layout.columns': 'Вкладки рядом',
   'app.project.layout.rows': 'Вкладки друг под другом',
-  'app.project.layout.grid': 'Сетка 2×2',
+  'app.project.pane.addLeft': 'Показать слева',
+  'app.project.pane.addRight': 'Показать справа',
+  'app.project.pane.addAbove': 'Показать сверху',
+  'app.project.pane.addBelow': 'Показать снизу',
+  'app.project.pane.remove': 'Убрать из раскладки',
+  'app.project.pane.limitReached': 'Больше {count} областей не помещается',
   'app.project.panel.created': 'Создан',
   'app.project.panel.opened': 'Последнее открытие',
   'app.project.panel.books': 'Книги',
@@ -713,6 +718,9 @@ export const ru = {
   'app.settings.app.general.open_tabs_limit.label': 'Лимит открытых вкладок',
   'app.settings.app.general.open_tabs_limit.description':
     'Наибольшее число одновременно открытых вкладок проекта.',
+  'app.settings.app.general.pane_limit.label': 'Предел областей раскладки',
+  'app.settings.app.general.pane_limit.description':
+    'На сколько областей можно разделить проект: от 2 до 10. По умолчанию 3.',
   'app.settings.app.interface.mode.label': 'Режим интерфейса',
   'app.settings.app.interface.mode.description':
     'Какой вид интерфейса включить. «Авто» выбирает по ширине окна.',

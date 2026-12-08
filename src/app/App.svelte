@@ -35,15 +35,17 @@
     openOrActivateBook,
     replaceTabBook,
     updateTab,
-    activateTab,
     activeTab,
     type BookRef,
     type TabAppearancePatch,
   } from '../features/project/project';
   import {
+    activateProjectPane,
+    addProjectPane,
     currentProject,
     createProject,
     removeProject,
+    removeProjectPane,
     renameProject,
     selectProject,
     serializeRegistry,
@@ -73,8 +75,15 @@
   import { createNotesController } from '../features/notes/notes-controller.svelte';
   import type { PropertiesTabId } from '../features/reader/file-properties';
   import { formatFromPath } from '../features/reader/reader';
-  import { normalizeOpenTabsLimit, type ProjectLayout } from '../features/project/project';
+  import {
+    DEFAULT_PANE_LIMIT,
+    normalizeOpenTabsLimit,
+    normalizePaneLimit,
+    type PaneDirection,
+    type ProjectLayout,
+  } from '../features/project/project';
   import { openTabsLimitFromSettingsEvent } from '../features/project/open-tabs-limit';
+  import { paneLimitFromSettingsEvent } from '../features/project/pane-limit';
   import { invokeCommand, listenEvent, openDialog } from '../shared/app-bridge';
   import { hotkeys } from '../features/hotkeys';
   import { dismissTopLayer } from '../features/hotkeys/dismiss-layer';
@@ -136,6 +145,8 @@
     initialStore: StoreBootstrap;
     /** Лимит открытых вкладок проекта, загруженный до первого рендера. */
     initialOpenTabsLimit: number;
+    /** Предел областей раскладки, загруженный до первого рендера. */
+    initialPaneLimit?: number;
     /** Состояние обновлений, загруженное до первого рендера. */
     initialUpdate?: UpdateBootstrap;
   }
@@ -147,6 +158,7 @@
     initialSettings,
     initialStore,
     initialOpenTabsLimit,
+    initialPaneLimit = DEFAULT_PANE_LIMIT,
     initialUpdate = { status: null, error: '' },
   }: Props = $props();
 
@@ -355,6 +367,9 @@
 
   /** Лимит числа открытых вкладок проекта. */
   let openTabsLimit = $state(untrack(() => normalizeOpenTabsLimit(initialOpenTabsLimit)));
+
+  /** Предел числа областей в раскладке проекта: 2–10, по умолчанию три. */
+  let paneLimit = $state(untrack(() => normalizePaneLimit(initialPaneLimit)));
 
   /** Выбор режима интерфейса из настроек: `auto`, `tablet` или `desktop`. */
   let interfaceMode = $state<InterfaceMode>(untrack(() => initialAppearance.interfaceMode ?? 'auto'));
@@ -712,14 +727,35 @@
     void saveAppearance({ [READER_FONT_SETTING_KEY]: next });
   }
 
-  /** Выбор активной вкладки. */
+  /**
+   * Выбор активной вкладки.
+   *
+   * В разделённой раскладке выбранная книга всегда видна: если её нет среди
+   * областей, она встаёт последней или заменяет активную. Выбор вкладки — это
+   * переход к книге, а не смена состава, поэтому области не сдвигаются.
+   */
   function selectTab(id: string) {
-    registry = updateCurrentProjectTabs(registry, (state) => activateTab(state, id));
+    const projectId = registry.currentProjectId;
+    if (!projectId) {
+      return;
+    }
+    registry = activateProjectPane(registry, projectId, id, paneLimit);
   }
 
-  /** Закрытие вкладки. */
+  /**
+   * Закрытие вкладки.
+   *
+   * Закрытая книга уходит и из раскладки: её область показывать нечего, а
+   * остальные области остаются на месте. Если от раскладки осталась одна
+   * область, она сама складывается в обычное чтение.
+   */
   function removeTab(id: string) {
+    const inLayout = (project?.paneTabIds ?? []).includes(id);
     registry = updateCurrentProjectTabs(registry, (state) => closeTab(state, id));
+    const projectId = registry.currentProjectId;
+    if (projectId && inLayout) {
+      registry = removeProjectPane(registry, projectId, id);
+    }
   }
 
   /** Дублирование вкладки. */
@@ -739,6 +775,24 @@
       return;
     }
     registry = setProjectLayout(registry, id, layout);
+  }
+
+  /** Добавление вкладки областью рядом с опорной. */
+  function addTabPane(id: string, direction: PaneDirection) {
+    const projectId = registry.currentProjectId;
+    if (!projectId) {
+      return;
+    }
+    registry = addProjectPane(registry, projectId, id, direction, paneLimit);
+  }
+
+  /** Удаление вкладки из раскладки: вкладка остаётся в проекте. */
+  function removeTabPane(id: string) {
+    const projectId = registry.currentProjectId;
+    if (!projectId) {
+      return;
+    }
+    registry = removeProjectPane(registry, projectId, id);
   }
 
   /** Изменение состояния чтения вкладки. */
@@ -1507,6 +1561,12 @@
         if (nextOpenTabsLimit !== null && nextOpenTabsLimit !== openTabsLimit) {
           openTabsLimit = nextOpenTabsLimit;
         }
+        // Предел областей раскладки меняется там же: новое значение действует
+        // на следующие добавления, уже открытые области не трогаются.
+        const nextPaneLimit = paneLimitFromSettingsEvent(value);
+        if (nextPaneLimit !== null && nextPaneLimit !== paneLimit) {
+          paneLimit = nextPaneLimit;
+        }
         // Режим интерфейса выбирается в настройках. Смена режима пересчитывает
         // раскладку сразу: принудительный выбор не ждёт изменения ширины окна.
         const nextInterfaceMode = interfaceModeFromSettingsEvent(value);
@@ -1752,6 +1812,9 @@
           onChangeReaderFont={changeReaderFont}
           {palette}
           {openTabsLimit}
+          {paneLimit}
+          onAddPane={addTabPane}
+          onRemovePane={removeTabPane}
           onChangeReaderTheme={changeReaderTheme}
           allowedNoteTypes={currentNoteTypes}
           onToolChange={notesController.setTool}

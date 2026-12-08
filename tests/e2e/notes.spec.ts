@@ -185,7 +185,12 @@ test('кнопка поиска гаснет, когда его место сп�
   // Вкладки стоят слева и правую панель не трогают: поиск остаётся открытым.
   // Панель вкладок уже могла быть открыта добавлением книги — тогда нажатие
   // её закрыло бы, поэтому открытие проверяется по состоянию.
-  if (!(await page.getByTestId('open-books-panel').isVisible().catch(() => false))) {
+  if (
+    !(await page
+      .getByTestId('open-books-panel')
+      .isVisible()
+      .catch(() => false))
+  ) {
     await page.getByTestId('project-books-toggle').click();
   }
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
@@ -741,12 +746,12 @@ test('на узком окне панель активной вкладки по
   await expect(page.getByLabel('Следующие вкладки')).toHaveCount(0);
   await expect(page.getByTestId('project-tabs-counter')).toHaveCount(0);
 
-  // На панели — название книги целиком, без пути: путь переехал в строку книги.
+  // На панели — название книги целиком, без пути: путь живёт футером области.
   const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
-  // В строке книги путь — та же врезка с копированием, что на странице книги:
+  // В футере области путь — та же врезка с копированием, что на странице книги:
   // длинный адрес обрезается многоточием, полное значение — в подсказке.
-  const path = page.getByTestId('book-bar').getByTestId('book-bar-path');
+  const path = page.getByTestId('project-pane-foot').getByTestId('project-pane-path');
   await expect(path).toHaveText('/demo-library/demo-1.epub');
   await expect(path).toHaveAttribute('title', '/demo-library/demo-1.epub');
 

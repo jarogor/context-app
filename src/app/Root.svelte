@@ -11,7 +11,7 @@
   } from '../features/lifecycle/bootstrap';
   import type { UpdateBootstrap } from '../features/update/update';
   import { normalizeRegistry } from '../features/project/project-registry';
-  import { DEFAULT_OPEN_TABS_LIMIT } from '../features/project/project';
+  import { DEFAULT_OPEN_TABS_LIMIT, DEFAULT_PANE_LIMIT } from '../features/project/project';
   import { DEFAULT_OPEN_LAST_PROJECT } from '../features/project/open-last-project';
   import { DEFAULT_PALETTE, DEFAULT_READER_FONT, DEFAULT_READER_THEME } from '@context/ui';
   import {
@@ -60,6 +60,9 @@
   /** Лимит открытых вкладок проекта, загруженный до первого рендера. */
   let initialOpenTabsLimit = $state(DEFAULT_OPEN_TABS_LIMIT);
 
+  /** Предел областей раскладки, загруженный до первого рендера. */
+  let initialPaneLimit = $state(DEFAULT_PANE_LIMIT);
+
   /** Открывать ли последний проект при запуске, загруженное до первого рендера. */
   let openLastProject = $state(DEFAULT_OPEN_LAST_PROJECT);
 
@@ -97,6 +100,7 @@
         initialSettings = state.settings;
         initialStore = state.store;
         initialOpenTabsLimit = state.openTabsLimit;
+        initialPaneLimit = state.paneLimit;
         openLastProject = state.openLastProject;
         initialUpdate = state.update;
         phase = 'ready';
@@ -129,6 +133,7 @@
     initialSettings={initialSettings}
     initialStore={initialStore}
     initialOpenTabsLimit={initialOpenTabsLimit}
+    initialPaneLimit={initialPaneLimit}
     initialUpdate={initialUpdate}
   />
 {:else if phase === 'error'}

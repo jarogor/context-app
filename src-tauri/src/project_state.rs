@@ -67,9 +67,10 @@ pub struct ProjectTab {
 
 /// Раскладка областей чтения проекта.
 ///
-/// Одна область — обычное чтение; несколько показывают вкладки одновременно.
-/// Сетка ограничена 2×2: больше областей не оставляют книге читаемой ширины.
-pub const LAYOUTS: [&str; 4] = ["single", "columns", "rows", "grid"];
+/// Одна ось на проект: области стоят рядом или друг под другом. Смешанных
+/// раскладок нет — направление задаётся кнопкой на вкладке и совпадает у всех
+/// областей. Предел числа областей живёт в настройках приложения.
+pub const LAYOUTS: [&str; 3] = ["single", "columns", "rows"];
 
 /// Раскладка по умолчанию — одна область чтения.
 pub const DEFAULT_LAYOUT: &str = "single";
@@ -125,6 +126,12 @@ pub struct ProjectRecord {
         skip_serializing_if = "is_default_layout"
     )]
     pub layout: String,
+    /// Вкладки, показанные областями, в порядке показа.
+    ///
+    /// Отсутствие поля — порядок вкладок проекта. Список имеет смысл только у
+    /// разделённой раскладки: у одной области делить нечего.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pane_tab_ids: Vec<String>,
     /// Вкладки проекта в порядке отображения.
     #[serde(default)]
     pub tabs: Vec<ProjectTab>,
@@ -256,6 +263,7 @@ fn migrate_legacy(root: &Path) -> ProjectsFile {
             icon: None,
             color: None,
             layout: DEFAULT_LAYOUT.to_string(),
+            pane_tab_ids: Vec::new(),
             tabs: legacy.tabs,
             active_tab_id: legacy.active_tab_id,
         }],
