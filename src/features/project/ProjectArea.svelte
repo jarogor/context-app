@@ -1151,10 +1151,16 @@
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
                 {#if shown}
+                  <!--
+                    Наведение внутри полосы — доля чернил, а не `--surface-hover`:
+                    в тёмных палитрах активная полоса совпадает с фоном наведения,
+                    и кнопка закрытия на ней не отзывалась вовсе.
+                  -->
                   <div
-                    class="flex flex-none items-center {item.id === project.activeTabId
-                      ? 'bg-[var(--pane-head-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--pane-head-surface)] text-[var(--muted-foreground)]'}">
+                    class="flex flex-none items-center [--surface-hover:var(--panel-key-hover)] {item.id ===
+                    project.activeTabId
+                      ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
+                      : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}">
                     <!--
                       Полоса области: номер, иконка и название вкладки (своё имя —
                       второй строкой). Она есть всегда, включая одну область:
@@ -1261,15 +1267,21 @@
                 </div>
                 {#if shown}
                   <!--
-                    Узкий футер области: формат и путь открытой книги. У каждой
+                    Футер области: формат и путь открытой книги. У каждой
                     области своя книга, поэтому путь не может стоять одной общей
                     строкой проекта: раньше он переезжал бы между книгами.
 
-                    Полоса служебная, поэтому она ниже строки книги и набрана
-                    мельче: путь — ориентир, а не содержание страницы.
+                    Футер — нижняя половина той же полосы, что и шапка, и
+                    повторяет её цвет: вкладка читается одним блоком. Строка
+                    набрана ролью подписи (`role-caption`), как метаинформация
+                    строки вкладки в списке, и стоит на тех же полях, что шапка:
+                    метка и путь — один служебный ряд.
                   -->
                   <div
-                    class="flex h-[calc(var(--spacing)*8)] flex-none items-center gap-1 bg-[var(--pane-foot-surface)] px-1 text-[0.75rem]"
+                    class="flex h-[var(--pane-foot-height)] flex-none items-center gap-2 px-2.5 role-caption [--surface-hover:var(--panel-key-hover)] {item.id ===
+                    project.activeTabId
+                      ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
+                      : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}"
                     data-testid="project-pane-foot"
                   >
                     {#if item.format}
@@ -1281,7 +1293,7 @@
                       value={item.path}
                       class="min-w-0 max-w-full"
                       nowrap
-                      dense
+                      inline
                       testId="project-pane-path"
                     />
                   </div>

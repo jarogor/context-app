@@ -246,7 +246,7 @@ test('области стоят вплотную к панелям, зазора
   }
 });
 
-test('шапка и футер вкладки отличаются по цвету от панелей', async ({ page }) => {
+test('шапка и футер вкладки одного цвета и отличаются от панелей', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -256,27 +256,31 @@ test('шапка и футер вкладки отличаются по цвет
     const bg = (element: Element | null) =>
       element ? getComputedStyle(element).backgroundColor : '';
     const reading = document.querySelector('[data-testid="project-reading"]');
-    const heads = [...document.querySelectorAll('[data-testid="project-pane-head"]')].map(
-      (head) => ({
-        active: head.closest('[data-testid="project-pane"]')?.getAttribute('data-active'),
-        color: bg(head.parentElement),
-      }),
-    );
     return {
       panel: bg(reading),
-      heads,
-      foot: bg(document.querySelector('[data-testid="project-pane-foot"]')),
+      panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
+        .filter((pane) => pane.getBoundingClientRect().width > 0)
+        .map((pane) => ({
+          active: pane.getAttribute('data-active'),
+          head: bg(pane.querySelector('[data-testid="project-pane-head"]')?.parentElement ?? null),
+          foot: bg(pane.querySelector('[data-testid="project-pane-foot"]')),
+        })),
     };
   });
 
-  const active = colors.heads.find((head) => head.active === 'true')?.color ?? '';
-  const inactive = colors.heads.find((head) => head.active === 'false')?.color ?? '';
-  // Шапка и футер — свои ступени, а не фон панели: вкладка читается блоком.
-  expect(inactive).not.toBe(colors.panel);
-  expect(colors.foot).not.toBe(colors.panel);
-  // Активная шапка отличается и от неактивной, и от футера.
-  expect(active).not.toBe(inactive);
-  expect(active).not.toBe(colors.foot);
+  const active = colors.panes.find((pane) => pane.active === 'true')!;
+  const inactive = colors.panes.find((pane) => pane.active === 'false')!;
+
+  // Шапка и футер вкладки — одна полоса: вкладка читается одним блоком,
+  // поэтому цвета половин совпадают.
+  for (const pane of colors.panes) {
+    expect(pane.foot).toBe(pane.head);
+  }
+  // Полоса отделена от панели вокруг и в неактивной, и в активной вкладке.
+  expect(inactive.head).not.toBe(colors.panel);
+  expect(active.head).not.toBe(colors.panel);
+  // Выбранная книга отличается от прочих вкладок.
+  expect(active.head).not.toBe(inactive.head);
 });
 
 test('футер области ниже строки книги и набран мельче', async ({ page }) => {

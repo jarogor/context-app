@@ -36,13 +36,14 @@
     /** Адрес не переносится: одна строка по построению места. */
     nowrap?: boolean;
     /**
-     * Плотный вид: мельче шрифт и отступы.
+     * Строчный вид: адрес как служебная подпись, без собственной врезки.
      *
-     * Нужен там, где адрес — служебная подпись в узкой полосе, а не
-     * самостоятельный блок: в футере области чтения строка не должна занимать
-     * высоту полноценного поля.
+     * Нужен в узкой полосе (футер области чтения), где адрес идёт рядом с
+     * меткой формата: врезка на врезке даёт два чипа подряд и серое на сером.
+     * Адрес тогда набран тем же кеглем, что метаинформация строки списка
+     * (`0.85em` моноширинным), а копирование — тихая кнопка того же ряда.
      */
-    dense?: boolean;
+    inline?: boolean;
     /** Дополнительные классы контейнера. */
     class?: string;
     /** Метка для тестов у блока адреса. */
@@ -56,7 +57,7 @@
     note = '',
     fit = false,
     nowrap = false,
-    dense = false,
+    inline = false,
     class: className = '',
     testId,
   }: Props = $props();
@@ -110,11 +111,13 @@
     карточки.
   -->
   <div
-    class="flex min-w-0 items-center gap-1 rounded-[calc(var(--radius)*0.6)] {dense
-      ? 'px-0.5 py-0'
-      : 'px-0.5 py-0.5'} {tone === 'danger'
+    class="flex min-w-0 items-center gap-1 {inline
+      ? ''
+      : 'rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5'} {tone === 'danger'
       ? 'bg-[var(--destructive-soft)] text-[var(--destructive)]'
-      : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
+      : inline
+        ? ''
+        : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на
@@ -122,8 +125,8 @@
     <Button
       variant="ghost"
       size="icon"
-      class="{dense
-        ? 'h-[calc(var(--spacing)*3.5)] w-[calc(var(--spacing)*4)]'
+      class="{inline
+        ? 'size-[calc(var(--spacing)*4)]'
         : 'h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)]'} shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
       'danger'
         ? 'text-[var(--destructive)] hover:text-[var(--destructive)]'
@@ -135,18 +138,22 @@
     >
       <Icon
         name={copied ? 'check' : 'copy'}
-        class={dense ? 'size-[calc(var(--spacing)*3)]' : 'size-[calc(var(--spacing)*3.5)]'}
+        class={inline ? 'size-[calc(var(--spacing)*3)]' : 'size-[calc(var(--spacing)*3.5)]'}
       />
     </Button>
     <!-- Сам адрес. Длинный путь переносится по символам внутри врезки: адрес
          остаётся виден целиком, а не превращается в многоточие. В одну строку
          он укладывается только там, где места заведомо одно (`nowrap`). -->
+    <!--
+      Строчный адрес берёт цвет окружения, а не собственный серый: в футере он
+      стоит на полосе вкладки рядом с меткой формата, и приглушённый серый на
+      сером читался грязным пятном. Подпись полосы задаёт тон, адрес его
+      наследует — это то же правило, по которому цвета живут в MetaList.
+    -->
     <span
-      class="min-w-0 font-mono leading-[1.5] {dense
-        ? 'text-[0.7rem]'
-        : 'text-xs'} {nowrap ? 'truncate' : 'break-all whitespace-pre-wrap'} {fit
-        ? 'flex-1'
-        : ''}"
+      class="min-w-0 font-mono {inline ? 'text-[0.85em]' : 'text-xs'} leading-[1.5] {nowrap
+        ? 'truncate'
+        : 'break-all whitespace-pre-wrap'} {fit ? 'flex-1' : ''}"
       title={value}
       data-testid={testId}
     >
