@@ -1127,7 +1127,7 @@
             только видимость контейнеров, а не их место в разметке.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 overflow-hidden bg-[var(--panel)]"
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)]"
             class:flex-col={layout === 'rows'}
             data-testid="project-panes"
             data-layout={layout}
@@ -1173,13 +1173,13 @@
                     -->
                     <button
                       type="button"
-                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-0 text-left [font-family:inherit]"
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-1 text-left [font-family:inherit]"
                       title={tabTooltip(item)}
                       style={item.color ? tabMarkStyle(item.color) : undefined}
                       data-testid="project-pane-head"
                       onclick={() => onSelectTab(item.id)}>
                       <span
-                        class="flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums {item.color
+                        class="flex size-5 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums {item.color
                           ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
                           : 'opacity-70'}">
                         {tabNumber(item.id)}

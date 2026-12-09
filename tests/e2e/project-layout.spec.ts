@@ -304,22 +304,19 @@ test('номер вкладки — круглая метка с равными 
     };
   });
 
-  // Номер — круглая метка и меньше кнопки закрытия: он подпись, а не действие.
+  // Номер — круглая метка той же ступени, что кнопка закрытия.
   expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
-  // Скругление не меньше половины стороны — метка круглая.
   expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
-  expect(metrics.number.width).toBeLessThan(metrics.close.width);
+  expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.close.width));
   // Отступ полосы со всех сторон одинаковый.
   expect(metrics.padding.right).toBe(metrics.padding.left);
   expect(metrics.padding.top).toBe(metrics.padding.bottom);
   expect(metrics.padding.left).toBe(metrics.padding.top);
-  // Номер и кнопка закрытия стоят на равном расстоянии от краёв полосы.
+  // Номер стоит на равном расстоянии от всех четырёх краёв полосы.
   expect(Math.round(metrics.number.left - metrics.strip.left)).toBe(metrics.padding.left);
+  expect(Math.round(metrics.number.top - metrics.strip.top)).toBe(metrics.padding.top);
+  expect(Math.round(metrics.strip.bottom - metrics.number.bottom)).toBe(metrics.padding.bottom);
   expect(Math.round(metrics.strip.right - metrics.close.right)).toBe(metrics.padding.right);
-  // Вертикально они стоят на одной оси.
-  const numberCenter = metrics.number.top + metrics.number.height / 2;
-  const closeCenter = metrics.close.top + metrics.close.height / 2;
-  expect(Math.round(numberCenter)).toBe(Math.round(closeCenter));
 });
 
 test('полоса вкладки держит ту же высоту, что строка книги', async ({ page }) => {
