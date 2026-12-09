@@ -24,7 +24,7 @@ describe('MetaList', () => {
     expect(screen.getByText('Автор')).toBeTruthy();
   });
 
-  it('ставит метку на подложку из цвета строки', () => {
+  it('показывает метку формата простым текстом, без плашки', () => {
     render(MetaList, {
       props: {
         items: [{ badge: 'PDF', value: 'книга.pdf' }],
@@ -33,9 +33,12 @@ describe('MetaList', () => {
 
     const badge = screen.getByTestId('meta-badge');
     expect(badge.textContent).toBe('PDF');
-    // Подложка — нейтральная врезка системы: на цветном тексте подложка из
-    // `currentColor` съедала контраст подписи, и метка становилась нечитаемой.
-    expect(badge.className).toContain('bg-[var(--code-surface)]');
+    // Метка — служебное значение рядом с путём, а не отдельный чип: подложка,
+    // скругление и поля делали из формата плашку, которая спорила с полосой и в
+    // тёмных наборах читалась серым на сером.
+    expect(badge.className).not.toContain('bg-');
+    expect(badge.className).not.toContain('rounded');
     expect(badge.className).not.toContain('border');
+    expect(badge.className).not.toContain('px-');
   });
 });
