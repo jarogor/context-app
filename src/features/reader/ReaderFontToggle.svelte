@@ -6,8 +6,8 @@
    *
    * Стоит на том же месте, что и меню инструмента заметок: у текучей книги
    * доступна только цитата, выбирать тип нечего, и вместо меню — переключение
-   * шрифта. Кнопка та же, что у меню — тихая и внизу: одно место не должно
-   * выглядеть двумя разными кнопками.
+   * шрифта. Кнопка та же, что у меню — обычная на поверхности и внизу: одно
+   * место не должно выглядеть двумя разными кнопками.
    */
 
   interface Props {
@@ -26,12 +26,13 @@
 </script>
 
 <div
-  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)]"
+  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] [--control-surface:var(--reader-surface)] [--control-surface-hover:var(--reader-surface-hover)]"
   data-testid="note-tool"
 >
   <Button
     variant="secondary"
     size="icon"
+    class="text-[var(--reader-foreground)]"
     title={title}
     ariaLabel={title}
     testId="reader-font-toggle"

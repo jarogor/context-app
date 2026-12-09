@@ -818,6 +818,22 @@
   --reader-link: #145442;
   --reader-selection: rgba(96, 140, 180, 0.52);
   --reader-note-mark: #f2cd52;
+  /* Поверхность служебных кнопок на странице книги: доля чернил страницы в её
+     фоне. Считается от цветов книги, а не интерфейса, поэтому кнопка читается
+     и при светлом интерфейсе с тёмной книгой, и наоборот. */
+  --reader-surface: color-mix(in oklab, var(--reader-foreground) 8%, var(--reader-background));
+  --reader-surface-hover: color-mix(
+    in oklab,
+    var(--reader-foreground) 16%,
+    var(--reader-background)
+  );
+  /* Выбранный пункт в меню книги: заметнее наведения, но без акцента
+     интерфейса — иначе меню спорило бы со страницей. */
+  --reader-surface-selected: color-mix(
+    in oklab,
+    var(--reader-foreground) 24%,
+    var(--reader-background)
+  );
 }
 
 :root[data-reader-theme='dark'] {
@@ -827,6 +843,17 @@
   --reader-link: #83c8ae;
   --reader-selection: rgba(120, 160, 195, 0.5);
   --reader-note-mark: rgba(214, 158, 46, 0.75);
+  --reader-surface: color-mix(in oklab, var(--reader-foreground) 8%, var(--reader-background));
+  --reader-surface-hover: color-mix(
+    in oklab,
+    var(--reader-foreground) 16%,
+    var(--reader-background)
+  );
+  --reader-surface-selected: color-mix(
+    in oklab,
+    var(--reader-foreground) 24%,
+    var(--reader-background)
+  );
 }
 
 :root[data-palette='frost'][data-reader-theme='light'] {

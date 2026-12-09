@@ -115,20 +115,23 @@
 <!--
   Кнопка инструмента и его меню стоят в области чтения, а не на панели вкладки:
   выбор типа относится к странице книги, и оттуда до неё ближе. Кнопка «висит» в
-  левом нижнем углу, у полосы книги, и оформлена тихой кнопкой: она не действие
-  над книгой, а служебный выбор, и не должна перетягивать взгляд с текста.
+  левом нижнем углу, у полосы книги, и оформлена обычной кнопкой на поверхности:
+  она не действие над книгой, а служебный выбор, поэтому не акцентная — заливка
+  поверхности без цвета, но фон у неё есть: прозрачная кнопка сливалась с текстом.
   Меню раскрывается вверх от кнопки — вниз места нет, там полоса книги.
-  Меню оформлено токенами области чтения: его поверхность, наведение, выбор и
-  акцент подменяются на контейнере меню, поэтому вложенные `Menu`, `Menu`-пункты,
-  переключатель фигуры и палитра цветов следуют за книгой, а не за интерфейсом.
+  Кнопка и меню живут на поверхности страницы книги: `--reader-surface` и
+  производные (наведение, выбор, фон палитры) считаются от цветов книги, а не от
+  темы интерфейса. Иначе меню менялось бы вместе с интерфейсом, а стоящая на его
+  фоне кнопка — нет.
 -->
 <div
-  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] flex flex-col-reverse items-start gap-1"
+  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] flex flex-col-reverse items-start gap-1 [--control-surface:var(--reader-surface)] [--control-surface-hover:var(--reader-surface-hover)] [--picker-surface:var(--reader-surface)] [--surface-hover:var(--reader-surface-hover)] [--surface-selected:var(--reader-surface-selected)] text-[var(--reader-foreground)]"
   data-testid="note-tool"
 >
   <Button
     variant="secondary"
     size="icon"
+    class="text-[var(--reader-foreground)]"
     title={open ? t('app.modal.close') : t('app.bookBar.tool')}
     ariaLabel={open ? t('app.modal.close') : t('app.bookBar.tool')}
     ariaPressed={open}
@@ -140,7 +143,7 @@
 
   {#if open}
     <div
-      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-[var(--menu-surface)] p-2 shadow-overlay"
+      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-[var(--menu-surface)] p-2 text-[var(--reader-foreground)] shadow-overlay [--foreground:var(--reader-foreground)] [--menu-surface:var(--reader-surface)] [--muted-foreground:var(--reader-muted-foreground)]"
       data-testid="note-tool-menu"
       role="dialog"
       aria-label={t('app.bookBar.tool')}

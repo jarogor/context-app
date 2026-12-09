@@ -209,8 +209,8 @@ test('кнопка шрифта есть у EPUB и висит в левом н�
   const leftGap = layout.toggleLeft - layout.areaLeft;
   expect(leftGap).toBeGreaterThan(0);
   expect(layout.areaBottom - layout.toggleBottom).toBeLessThan(layout.toggleBottom - layout.toggleTop);
-  // Кнопка тихая, а не акцентная: фона основной кнопки у неё нет.
-  expect(layout.background).toBe('rgba(0, 0, 0, 0)');
+  // Кнопка не акцентная, но с фоном: прозрачная сливалась с текстом страницы.
+  expect(layout.background).not.toBe('rgba(0, 0, 0, 0)');
   // В строке книги её больше нет: там управление чтением.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
   // Под книгой нет служебной полосы пути: место отдано тексту.
