@@ -26,13 +26,13 @@
 </script>
 
 <div
-  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] [--control-surface:var(--reader-surface)] [--control-surface-hover:var(--reader-surface-hover)]"
+  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)]"
   data-testid="note-tool"
 >
   <Button
     variant="secondary"
     size="icon"
-    class="text-[var(--reader-foreground)]"
+    class="bg-[var(--pane-strip-surface)] text-[var(--foreground)] hover:bg-[var(--pane-strip-active-surface)]"
     title={title}
     ariaLabel={title}
     testId="reader-font-toggle"

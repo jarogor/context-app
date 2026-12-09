@@ -1228,7 +1228,13 @@
                   class="relative min-h-0 min-w-0 flex-1 flex-col flex"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
-                  data-active={item.id === project.activeTabId ? 'true' : 'false'}>
+                  data-active={item.id === project.activeTabId ? 'true' : 'false'}
+                  role="presentation"
+                  onpointerdown={() => {
+                    if (item.id !== project.activeTabId) {
+                      onSelectTab(item.id);
+                    }
+                  }}>
                   {#if mounted}
                     {#key `${item.id}:${item.path}`}
                       <ProjectTabPage

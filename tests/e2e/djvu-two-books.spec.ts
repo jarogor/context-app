@@ -168,3 +168,28 @@ test('у каждой области свой инструмент замето�
   await expect(currentType(second)).toHaveText('Цитата');
   await expect(currentType(first)).toHaveText('Текст');
 });
+
+test('клик по инструменту в неактивной области делает её вкладку активной', async ({ page }) => {
+  await installTwoBooks(page);
+  await page.goto('/');
+  await addBookToProject(page, /Первая книга/);
+  await addBookToProject(page, 'Вторая книга');
+  await page.getByTestId('project-layout-columns').click();
+  await ensureBooksPanel(page);
+  await booksPanel(page)
+    .locator('[data-testid="open-books-item"]', { hasText: 'Первая книга' })
+    .getByTestId('open-books-pane-after')
+    .click();
+
+  const panes = page.getByTestId('project-pane');
+  await expect(panes).toHaveCount(2);
+  // Одна область активна, вторая — нет.
+  await expect(panes.nth(0)).toHaveAttribute('data-active', 'true');
+  await expect(panes.nth(1)).toHaveAttribute('data-active', 'false');
+
+  // Инструмент второй вкладки нажимают, когда она не активна: действие должно
+  // относиться к вкладке под пальцем, а не к прежней активной.
+  await panes.nth(1).getByTestId('note-tool-toggle').click();
+  await expect(panes.nth(1)).toHaveAttribute('data-active', 'true');
+  await expect(panes.nth(0)).toHaveAttribute('data-active', 'false');
+});

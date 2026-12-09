@@ -119,19 +119,18 @@
   она не действие над книгой, а служебный выбор, поэтому не акцентная — заливка
   поверхности без цвета, но фон у неё есть: прозрачная кнопка сливалась с текстом.
   Меню раскрывается вверх от кнопки — вниз места нет, там полоса книги.
-  Кнопка и меню живут на поверхности страницы книги: `--reader-surface` и
-  производные (наведение, выбор, фон палитры) считаются от цветов книги, а не от
-  темы интерфейса. Иначе меню менялось бы вместе с интерфейсом, а стоящая на его
-  фоне кнопка — нет.
+  Кнопка и меню остаются в общем языке интерфейса: меню выделения и форма
+  текстовой заметки в области чтения связаны с интерфейсом, и отдельная
+  «книжная» тема у одного меню развела бы одинаковые поверхности.
 -->
 <div
-  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] flex flex-col-reverse items-start gap-1 [--control-surface:var(--reader-surface)] [--control-surface-hover:var(--reader-surface-hover)] [--picker-surface:var(--reader-surface)] [--surface-hover:var(--reader-surface-hover)] [--surface-selected:var(--reader-surface-selected)] text-[var(--reader-foreground)]"
+  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)] flex flex-col-reverse items-start gap-1"
   data-testid="note-tool"
 >
   <Button
     variant="secondary"
     size="icon"
-    class="text-[var(--reader-foreground)]"
+    class="bg-[var(--pane-strip-surface)] text-[var(--foreground)] hover:bg-[var(--pane-strip-active-surface)]"
     title={open ? t('app.modal.close') : t('app.bookBar.tool')}
     ariaLabel={open ? t('app.modal.close') : t('app.bookBar.tool')}
     ariaPressed={open}
@@ -143,7 +142,7 @@
 
   {#if open}
     <div
-      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-[var(--menu-surface)] p-2 text-[var(--reader-foreground)] shadow-overlay [--foreground:var(--reader-foreground)] [--menu-surface:var(--reader-surface)] [--muted-foreground:var(--reader-muted-foreground)]"
+      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-[var(--menu-surface)] p-2 shadow-overlay"
       data-testid="note-tool-menu"
       role="dialog"
       aria-label={t('app.bookBar.tool')}
