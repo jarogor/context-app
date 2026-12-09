@@ -18,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetDismissLayers();
+  vi.unstubAllGlobals();
 });
 
 /** Вкладка с заданным оформлением. */
@@ -397,6 +398,24 @@ describe('панель открытых книг: правка оформлен�
     await fireEvent.click(await screen.findByRole('menuitem', { name: 'Дублировать вкладку' }));
 
     expect(base.onDuplicate).toHaveBeenCalledWith('t1');
+    expect(base.onClose).not.toHaveBeenCalled();
+    expect(base.onEditAppearance).not.toHaveBeenCalled();
+  });
+
+  it('копирует полный путь книги пунктом контекстного меню', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const base = handlers();
+    render(OpenBooksPanel, {
+      props: { tabs: [tab('t1', { path: '/lib/deep/book.epub' })], activeTabId: 't1', ...base },
+    });
+
+    await fireEvent.click(screen.getByLabelText('Оформление вкладки'));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Скопировать путь' }));
+
+    // Копируется полный адрес, а не подпись строки или её середина.
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('/lib/deep/book.epub'));
+    // Копирование ничего не меняет во вкладке.
     expect(base.onClose).not.toHaveBeenCalled();
     expect(base.onEditAppearance).not.toHaveBeenCalled();
   });

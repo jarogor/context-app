@@ -169,22 +169,22 @@ test('область подписана вкладкой и переключае
   ).toHaveAttribute('data-active', 'true');
 });
 
-test('формат и путь стоят в каждой области своей полосой', async ({ page }) => {
+test('формат и путь каждой области видны по её вкладке', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
   await addPane(page, 'Демо-книга', 'after');
 
-  // Путь в общей нижней строке больше не показывается: у каждой области своя
-  // книга, и путь принадлежит ей.
+  // Путь в общей нижней строке не показывается: у каждой области своя книга,
+  // и путь принадлежит ей — он доступен действием «Скопировать путь» в меню
+  // вкладки. Отдельной полосы под книгой нет: место отдано тексту.
   await expect(page.getByTestId('book-bar').getByTestId('book-bar-path')).toHaveCount(0);
+  await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
 
-  const feet = page.getByTestId('project-pane-foot');
-  await expect(feet).toHaveCount(2);
-  // У каждой области путь своей книги: одинаковых путей у двух областей нет.
-  const paths = await feet.getByTestId('project-pane-path').allTextContents();
-  expect(paths.sort()).toEqual(['/demo-library/demo-1.epub', '/demo-library/demo-3.epub']);
-  await expect(feet.getByTestId('project-pane-format')).toHaveText(['EPUB', 'EPUB']);
+  const heads = page.getByTestId('project-pane-head');
+  await expect(heads).toHaveCount(2);
+  await expect(heads.filter({ hasText: 'Демо-книга' })).toHaveCount(1);
+  await expect(heads.filter({ hasText: 'Третья книга' })).toHaveCount(1);
 });
 
 test('удаление области возвращает одиночный режим', async ({ page }) => {
@@ -217,17 +217,11 @@ test('области стоят вплотную к панелям, зазора
       panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
         .filter((element) => element.getBoundingClientRect().width > 0)
         .map((element) => element.getBoundingClientRect().toJSON()),
-      heads: [...document.querySelectorAll('[data-testid="project-pane-head"]')]
-        .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.getBoundingClientRect().toJSON()),
-      feet: [...document.querySelectorAll('[data-testid="project-pane-foot"]')]
-        .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.getBoundingClientRect().toJSON()),
     };
   });
 
-  // Верх области начинается с полосы вкладки, низ — с футера: полей у
-  // раскладки нет, и полезное место не съедается.
+  // Верх области начинается с полосы вкладки: полей у раскладки нет, и
+  // полезное место не съедается.
   for (const pane of boxes.panes) {
     expect(Math.round(pane.top)).toBe(Math.round(boxes.reading.top));
     expect(Math.round(pane.bottom)).toBe(Math.round(boxes.reading.bottom));
@@ -237,16 +231,18 @@ test('области стоят вплотную к панелям, зазора
   const right = Math.max(...boxes.panes.map((pane) => pane.right));
   expect(Math.round(left)).toBe(Math.round(boxes.reading.left));
   expect(Math.round(right)).toBe(Math.round(boxes.reading.right));
-  // Полоса вкладки — первое, футер — последнее в области.
-  for (const head of boxes.heads) {
-    expect(Math.round(head.top)).toBe(Math.round(boxes.reading.top));
-  }
-  for (const foot of boxes.feet) {
-    expect(Math.round(foot.bottom)).toBe(Math.round(boxes.reading.bottom));
+  // Полоса вкладки — первое в области: её фон начинается с верхнего края.
+  const strips = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="project-pane-head"]')]
+      .filter((element) => element.getBoundingClientRect().width > 0)
+      .map((element) => element.parentElement!.getBoundingClientRect().toJSON()),
+  );
+  for (const strip of strips) {
+    expect(Math.round(strip.top)).toBe(Math.round(boxes.reading.top));
   }
 });
 
-test('шапка и футер вкладки одного цвета и отличаются от панелей', async ({ page }) => {
+test('полоса вкладки отличается от панели и показывает активную вкладку', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -263,7 +259,6 @@ test('шапка и футер вкладки одного цвета и отл�
         .map((pane) => ({
           active: pane.getAttribute('data-active'),
           head: bg(pane.querySelector('[data-testid="project-pane-head"]')?.parentElement ?? null),
-          foot: bg(pane.querySelector('[data-testid="project-pane-foot"]')),
         })),
     };
   });
@@ -271,11 +266,6 @@ test('шапка и футер вкладки одного цвета и отл�
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  // Шапка и футер вкладки — одна полоса: вкладка читается одним блоком,
-  // поэтому цвета половин совпадают.
-  for (const pane of colors.panes) {
-    expect(pane.foot).toBe(pane.head);
-  }
   // Полоса отделена от панели вокруг и в неактивной, и в активной вкладке.
   expect(inactive.head).not.toBe(colors.panel);
   expect(active.head).not.toBe(colors.panel);
@@ -283,23 +273,69 @@ test('шапка и футер вкладки одного цвета и отл�
   expect(active.head).not.toBe(inactive.head);
 });
 
-test('футер области ниже строки книги и набран мельче', async ({ page }) => {
+test('номер и кнопка закрытия вкладки — одинакового размера с равными отступами', async ({
+  page,
+}) => {
   await projectWithTabs(page);
 
-  const sizes = await page.evaluate(() => {
-    const foot = document.querySelector('[data-testid="project-pane-foot"]') as HTMLElement;
-    const bar = document.querySelector('[data-testid="book-bar"]') as HTMLElement;
-    const path = document.querySelector('[data-testid="project-pane-path"]') as HTMLElement;
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+
+  const metrics = await page.evaluate(() => {
+    const pane = document.querySelector(
+      '[data-testid="project-pane"][data-active="true"]',
+    ) as HTMLElement;
+    const head = pane.querySelector('[data-testid="project-pane-head"]') as HTMLElement;
+    const strip = head.parentElement as HTMLElement;
+    const number = head.querySelector('span') as HTMLElement;
+    const close = pane.querySelector('[data-testid="project-pane-remove"]') as HTMLElement;
+    const style = getComputedStyle(strip);
+    const box = (element: Element) => element.getBoundingClientRect().toJSON();
     return {
-      foot: foot.getBoundingClientRect().height,
-      bar: bar.getBoundingClientRect().height,
-      pathFont: Number.parseFloat(getComputedStyle(path).fontSize),
+      number: box(number),
+      close: box(close),
+      strip: box(strip),
+      head: box(head),
+      padding: {
+        top: Number.parseFloat(style.paddingTop),
+        right: Number.parseFloat(style.paddingRight),
+        bottom: Number.parseFloat(style.paddingBottom),
+        left: Number.parseFloat(style.paddingLeft),
+      },
     };
   });
 
-  // Футер служебный: он ниже строки книги, а путь в нём мельче обычного поля.
-  expect(sizes.foot).toBeLessThan(sizes.bar);
-  expect(sizes.pathFont).toBeLessThan(12);
+  // Номер и кнопка закрытия — одна ступень управления: одинаковый размер.
+  expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.close.width));
+  expect(Math.round(metrics.number.height)).toBe(Math.round(metrics.close.height));
+  // Отступ полосы со всех сторон одинаковый.
+  expect(metrics.padding.right).toBe(metrics.padding.left);
+  expect(metrics.padding.top).toBe(metrics.padding.bottom);
+  expect(metrics.padding.left).toBe(metrics.padding.top);
+  // Номер и кнопка закрытия стоят на равном расстоянии от краёв полосы.
+  expect(Math.round(metrics.number.left - metrics.strip.left)).toBe(metrics.padding.left);
+  expect(Math.round(metrics.strip.right - metrics.close.right)).toBe(metrics.padding.right);
+  // Вертикально они стоят на одной линии.
+  expect(Math.round(metrics.number.top)).toBe(Math.round(metrics.close.top));
+  expect(Math.round(metrics.number.bottom)).toBe(Math.round(metrics.close.bottom));
+});
+
+test('полоса вкладки держит ту же высоту, что строка книги', async ({ page }) => {
+  await projectWithTabs(page);
+
+  const sizes = await page.evaluate(() => {
+    const head = document.querySelector('[data-testid="project-pane-head"]') as HTMLElement;
+    const strip = head.parentElement as HTMLElement;
+    const bar = document.querySelector('[data-testid="book-bar"]') as HTMLElement;
+    return {
+      strip: strip.getBoundingClientRect().height,
+      bar: bar.getBoundingClientRect().height,
+    };
+  });
+
+  // Полоса вкладки — служебная строка области: она не выше строки книги и не
+  // отнимает у текста больше, чем управление чтением.
+  expect(sizes.strip).toBeLessThanOrEqual(sizes.bar);
 });
 
 test('закрытие вкладки убирает её область, остальные остаются', async ({ page }) => {

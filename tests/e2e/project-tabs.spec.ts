@@ -75,7 +75,7 @@ async function duplicateActive(page: import('@playwright/test').Page, times: num
   }
 }
 
-test('полоса области показывает номер и название, путь — в футере области', async ({ page }) => {
+test('полоса области показывает номер и название; путь — в меню вкладки', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
@@ -84,14 +84,11 @@ test('полоса области показывает номер и назва�
   await expect(head).toBeVisible();
   await expect(head).toHaveText(/1\s+Демо-книга/);
 
-  // Путь и формат стоят узким футером той же области: у каждой области своя
-  // книга, и путь переезжает вместе с ней.
-  const foot = page.getByTestId('project-pane-foot');
-  await expect(foot.getByTestId('project-pane-path')).toHaveText('/demo-library/demo-1.epub');
-  await expect(foot.getByTestId('project-pane-path')).toHaveAttribute(
-    'title',
-    '/demo-library/demo-1.epub',
-  );
+  // Второй строки под полосой нет: путь к файлу целиком доступен действием
+  // «Скопировать путь» в меню вкладки.
+  await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
+  await booksPanel(page).getByLabel('Оформление вкладки').click();
+  await expect(page.getByRole('menuitem', { name: 'Скопировать путь' })).toBeVisible();
 });
 
 test('на полосе вкладки имя вкладки, а без него — название книги', async ({ page }) => {
@@ -120,21 +117,20 @@ test('на полосе вкладки имя вкладки, а без него
   await expect(row.getByTestId('open-books-item-name')).toHaveText('Черновик');
 });
 
-test('путь в футере области — та же врезка с копированием, что на странице книги', async ({
-  page,
-}) => {
+test('пункт меню копирует полный путь книги в буфер обмена', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
+  await ensureBooksPanel(page);
 
-  const foot = page.getByTestId('project-pane-foot');
-  const path = foot.getByTestId('project-pane-path');
-  await expect(path).toHaveText('/demo-library/demo-1.epub');
+  // Чтение буфера разрешено контекстом теста: команда копирования должна
+  // положить туда именно полный путь вкладки.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await booksPanel(page).getByLabel('Оформление вкладки').click();
+  await page.getByRole('menuitem', { name: 'Скопировать путь' }).click();
 
-  // Показ пути не повторяется «своим» блоком: это общий компонент — врезка с
-  // моноширинным адресом и отдельной кнопкой копирования рядом с ним.
-  const mono = await path.evaluate((el) => getComputedStyle(el).fontFamily);
-  expect(mono).toContain('monospace');
-  await expect(foot.getByTestId('path-copy')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('/demo-library/demo-1.epub');
 });
 
 test('в приложении нет горизонтальной полосы вкладок', async ({ page }) => {

@@ -331,6 +331,7 @@
       },
       { id: 'duplicate', label: t('app.project.area.tab.duplicate'), icon: 'duplicate', disabled: openBlocked },
       { id: 'external', label: t('app.project.area.tab.openExternal'), icon: 'external-link' },
+      { id: 'copyPath', label: t('app.project.area.tab.copyPath'), icon: 'copy' },
       { id: 'reset', label: t('app.project.area.tab.reset'), icon: 'refresh', destructive: true },
       { id: 'close', label: t('app.project.area.tab.close'), icon: 'close', destructive: true },
     ];
@@ -491,6 +492,25 @@
     cancelEditing();
   }
 
+  /** Копирование полного пути книги в буфер обмена.
+   *
+   * Путь к файлу — то, что не помещается в строку целиком и нужно целиком:
+   * его вставляют в проводник или другую программу. Буфер может быть
+   * недоступен (нет разрешения или небезопасный контекст) — это не ошибка
+   * области: копирование просто пропускается.
+   */
+  async function copyPath(path: string) {
+    const value = path.trim();
+    if (!value || typeof navigator === 'undefined' || !navigator.clipboard) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      /* Буфер обмена недоступен — копирование пропускается. */
+    }
+  }
+
   /** Обработка пункта меню оформления вкладки. */
   function runAppearanceAction(tab: ProjectTab, action: string) {
     if (action === 'rename') {
@@ -508,6 +528,10 @@
       // Книга открывается системным приложением, привязанным к её формату:
       // проект остаётся как есть, вкладка не меняется.
       void openBookFile(tab.path);
+    }
+    if (action === 'copyPath') {
+      cancelEditing();
+      void copyPath(tab.path);
     }
     if (action === 'reset') {
       cancelEditing();

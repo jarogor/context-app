@@ -9,7 +9,7 @@
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectRail from './ProjectRail.svelte';
-  import { Button, EmptyState, FormatBadge, Icon, PathField } from '@context/ui';
+  import { Button, EmptyState, Icon } from '@context/ui';
   import type { IconName } from '@context/ui';
   import type { MessageKey } from '@context/i18n';
   import {
@@ -1157,7 +1157,7 @@
                     и кнопка закрытия на ней не отзывалась вовсе.
                   -->
                   <div
-                    class="flex flex-none items-center [--surface-hover:var(--panel-key-hover)] {item.id ===
+                    class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
                       : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}">
@@ -1170,13 +1170,13 @@
                     -->
                     <button
                       type="button"
-                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left [font-family:inherit]"
+                      class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-0 text-left [font-family:inherit]"
                       title={tabTooltip(item)}
                       style={item.color ? tabMarkStyle(item.color) : undefined}
                       data-testid="project-pane-head"
                       onclick={() => onSelectTab(item.id)}>
                       <span
-                        class="flex size-5 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-semibold tabular-nums {item.color
+                        class="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius)] text-sm font-medium tabular-nums {item.color
                           ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
                           : 'opacity-70'}">
                         {tabNumber(item.id)}
@@ -1265,39 +1265,6 @@
                     {/key}
                   {/if}
                 </div>
-                {#if shown}
-                  <!--
-                    Футер области: формат и путь открытой книги. У каждой
-                    области своя книга, поэтому путь не может стоять одной общей
-                    строкой проекта: раньше он переезжал бы между книгами.
-
-                    Футер — нижняя половина той же полосы, что и шапка, и
-                    повторяет её цвет: вкладка читается одним блоком. Строка
-                    набрана ролью подписи (`role-caption`), как метаинформация
-                    строки вкладки в списке, и стоит на тех же полях, что шапка:
-                    метка и путь — один служебный ряд.
-                  -->
-                  <div
-                    class="flex h-[var(--pane-foot-height)] flex-none items-center gap-2 px-2.5 role-caption [--surface-hover:var(--panel-key-hover)] {item.id ===
-                    project.activeTabId
-                      ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}"
-                    data-testid="project-pane-foot"
-                  >
-                    {#if item.format}
-                      <span class="shrink-0" data-testid="project-pane-format">
-                        <FormatBadge label={item.format.toUpperCase()} />
-                      </span>
-                    {/if}
-                    <PathField
-                      value={item.path}
-                      class="min-w-0 max-w-full"
-                      nowrap
-                      inline
-                      testId="project-pane-path"
-                    />
-                  </div>
-                {/if}
               </div>
             {/each}
           </div>

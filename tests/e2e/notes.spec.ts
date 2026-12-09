@@ -746,14 +746,11 @@ test('на узком окне панель активной вкладки по
   await expect(page.getByLabel('Следующие вкладки')).toHaveCount(0);
   await expect(page.getByTestId('project-tabs-counter')).toHaveCount(0);
 
-  // На панели — название книги целиком, без пути: путь живёт футером области.
+  // На панели — название книги целиком, без пути: полосы пути под книгой нет,
+  // а полный адрес копируется действием в меню вкладки.
   const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
-  // В футере области путь — та же врезка с копированием, что на странице книги:
-  // длинный адрес обрезается многоточием, полное значение — в подсказке.
-  const path = page.getByTestId('project-pane-foot').getByTestId('project-pane-path');
-  await expect(path).toHaveText('/demo-library/demo-1.epub');
-  await expect(path).toHaveAttribute('title', '/demo-library/demo-1.epub');
+  await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
 
   // Весь состав места живёт в панели списка. Книгу добавляли из этой панели,
   // поэтому она открыта; на телефоне видна только активная вкладка.

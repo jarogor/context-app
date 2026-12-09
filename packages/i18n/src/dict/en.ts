@@ -295,6 +295,7 @@ export const en: Dictionary = {
   'app.project.area.addPanel.loadError': 'Failed to read the library catalog.',
   'app.project.area.tab.duplicate': 'Duplicate tab',
   'app.project.area.tab.openExternal': 'Open in another app',
+  'app.project.area.tab.copyPath': 'Copy the path',
   'app.project.area.tab.close': 'Close tab',
   'app.project.area.tab.appearance': 'Tab appearance',
   'app.project.area.tab.addName': 'Add name',

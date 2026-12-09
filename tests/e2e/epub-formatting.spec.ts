@@ -209,11 +209,10 @@ test('кнопка шрифта есть у EPUB и висит в левом в�
   expect(layout.toggleTop).toBeGreaterThanOrEqual(layout.headBottom);
   // Кнопка не выходит за нижний край области чтения.
   expect(layout.toggleBottom).toBeLessThanOrEqual(layout.areaBottom);
-  // В строке книги её больше нет: там путь к файлу.
+  // В строке книги её больше нет: там управление чтением.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
-  await expect(
-    page.getByTestId('project-pane-foot').getByTestId('project-pane-path'),
-  ).toBeVisible();
+  // Под книгой нет служебной полосы пути: место отдано тексту.
+  await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
 });
 
 // При увеличении масштаба ширина колонки растёт вместе с кеглем: иначе крупный

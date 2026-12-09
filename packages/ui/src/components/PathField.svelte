@@ -11,8 +11,8 @@
    * Длинный адрес переносится внутри врезки по символам, а не обрезается
    * многоточием: на странице книги обрезанный путь выглядел потерянным, и
    * увидеть адрес целиком можно было только подсказкой. `nowrap` оставлен для
-   * мест, где строка одна по построению (строка книги): там перенос сломал бы
-   * высоту.
+   * мест, где строка одна по построению (полоса страниц библиотеки): там перенос
+   * сломал бы высоту.
    */
 </script>
 
@@ -35,15 +35,6 @@
     fit?: boolean;
     /** Адрес не переносится: одна строка по построению места. */
     nowrap?: boolean;
-    /**
-     * Строчный вид: адрес как служебная подпись, без собственной врезки.
-     *
-     * Нужен в узкой полосе (футер области чтения), где адрес идёт рядом с
-     * меткой формата: врезка на врезке даёт два чипа подряд и серое на сером.
-     * Адрес тогда набран тем же кеглем, что метаинформация строки списка
-     * (`0.85em` моноширинным), а копирование — тихая кнопка того же ряда.
-     */
-    inline?: boolean;
     /** Дополнительные классы контейнера. */
     class?: string;
     /** Метка для тестов у блока адреса. */
@@ -57,7 +48,6 @@
     note = '',
     fit = false,
     nowrap = false,
-    inline = false,
     class: className = '',
     testId,
   }: Props = $props();
@@ -111,13 +101,10 @@
     карточки.
   -->
   <div
-    class="flex min-w-0 items-center gap-1 {inline
-      ? ''
-      : 'rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5'} {tone === 'danger'
+    class="flex min-w-0 items-center gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
+    'danger'
       ? 'bg-[var(--destructive-soft)] text-[var(--destructive)]'
-      : inline
-        ? ''
-        : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
+      : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на
@@ -125,9 +112,7 @@
     <Button
       variant="ghost"
       size="icon"
-      class="{inline
-        ? 'size-[calc(var(--spacing)*4)]'
-        : 'h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)]'} shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
+      class="h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)] shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
       'danger'
         ? 'text-[var(--destructive)] hover:text-[var(--destructive)]'
         : ''}"
@@ -136,22 +121,13 @@
       testId="path-copy"
       onclick={copy}
     >
-      <Icon
-        name={copied ? 'check' : 'copy'}
-        class={inline ? 'size-[calc(var(--spacing)*3)]' : 'size-[calc(var(--spacing)*3.5)]'}
-      />
+      <Icon name={copied ? 'check' : 'copy'} class="size-[calc(var(--spacing)*3.5)]" />
     </Button>
     <!-- Сам адрес. Длинный путь переносится по символам внутри врезки: адрес
          остаётся виден целиком, а не превращается в многоточие. В одну строку
          он укладывается только там, где места заведомо одно (`nowrap`). -->
-    <!--
-      Строчный адрес берёт цвет окружения, а не собственный серый: в футере он
-      стоит на полосе вкладки рядом с меткой формата, и приглушённый серый на
-      сером читался грязным пятном. Подпись полосы задаёт тон, адрес его
-      наследует — это то же правило, по которому цвета живут в MetaList.
-    -->
     <span
-      class="min-w-0 font-mono {inline ? 'text-[0.85em]' : 'text-xs'} leading-[1.5] {nowrap
+      class="min-w-0 text-xs font-mono leading-[1.5] {nowrap
         ? 'truncate'
         : 'break-all whitespace-pre-wrap'} {fit ? 'flex-1' : ''}"
       title={value}

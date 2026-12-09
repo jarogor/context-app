@@ -267,6 +267,7 @@ export const ru = {
   'app.project.area.addPanel.loadError': 'Не удалось прочитать каталог библиотеки.',
   'app.project.area.tab.duplicate': 'Дублировать вкладку',
   'app.project.area.tab.openExternal': 'Открыть в другой программе',
+  'app.project.area.tab.copyPath': 'Скопировать путь',
   'app.project.area.tab.close': 'Закрыть вкладку',
   'app.project.area.tab.appearance': 'Оформление вкладки',
   'app.project.area.tab.addName': 'Добавить название',
