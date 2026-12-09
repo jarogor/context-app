@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabColorMark, tabLabel, tabTooltip } from './tab-appearance';
+import { tabColorMark, tabLabel, tabStripLabel, tabTooltip } from './tab-appearance';
 import { accentMark } from '@context/ui';
 
 describe('вид вкладки', () => {
@@ -16,15 +16,23 @@ describe('вид вкладки', () => {
     expect(tabTooltip({ title: 'Книга' })).toBe('Книга');
   });
 
-  it('в подсказке переименованной вкладки называет книгу в скобках', () => {
+  it('в подсказке переименованной вкладки называет книгу после разделителя', () => {
     // Имя вкладки перекрывает название книги, поэтому подсказка обязана назвать
     // книгу: иначе по вкладке нельзя понять, что за книга открыта.
-    expect(tabTooltip({ title: 'Книга', name: 'Имя' })).toBe('Имя (Книга)');
+    expect(tabTooltip({ title: 'Книга', name: 'Имя' })).toBe('Имя · Книга');
+  });
+
+  it('держит имя и книгу в полосе одной строкой через разделитель', () => {
+    // Вторая строка ломала высоту шапки: подпись обязана быть одной строкой.
+    expect(tabStripLabel({ title: 'Книга', name: 'Имя' })).toBe('Имя · Книга');
+    expect(tabStripLabel({ title: 'Книга' })).toBe('Книга');
+    // Имя, совпадающее с книгой, не дублируется.
+    expect(tabStripLabel({ title: 'Книга', name: 'Книга' })).toBe('Книга');
   });
 
   it('не добавляет описание в подсказку', () => {
     const tab = { title: 'Книга', name: 'Имя', description: 'сравнение' };
-    expect(tabTooltip(tab)).toBe('Имя (Книга)');
+    expect(tabTooltip(tab)).toBe('Имя · Книга');
   });
 
   it('даёт цвет метки только для заданного цвета', () => {

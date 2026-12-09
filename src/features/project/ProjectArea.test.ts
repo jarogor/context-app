@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import ProjectArea from './ProjectArea.svelte';
-import { DEFAULT_NOTE_TOOL, normalizeNote, noteList } from '../notes/notes';
+import { normalizeNote, noteList } from '../notes/notes';
 import { emptyProperties } from '../reader/file-properties';
 import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
 
@@ -15,8 +15,6 @@ vi.mock('../../shared/app-bridge', () => ({
 function handlers() {
   return {
     openTabsLimit: 50,
-    tool: DEFAULT_NOTE_TOOL,
-    onToolChange: vi.fn(),
     onSelectTab: vi.fn(),
     onCloseTab: vi.fn(),
     onDuplicateTab: vi.fn(),

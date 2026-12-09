@@ -105,12 +105,10 @@ test('на полосе вкладки имя вкладки, а без него
   await page.getByLabel('Название вкладки').fill('Черновик');
   await page.getByLabel('Сохранить').click();
 
-  // Первой строкой остаётся книга, своё имя встаёт под ней второй строкой.
-  await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
-  await expect(active.getByTestId('project-tab-name')).toHaveText('Черновик');
-  // Подсказка полосы по-прежнему называет книгу: по одному имени вкладки её не
-  // узнать.
-  await expect(active).toHaveAttribute('title', 'Черновик (Демо-книга)');
+  // Своё имя идёт первым, книга — после разделителя, одной строкой.
+  await expect(active.getByTestId('project-tab')).toHaveText('Черновик · Демо-книга');
+  // Подсказка полосы называет то же: по одному имени вкладки книгу не узнать.
+  await expect(active).toHaveAttribute('title', 'Черновик · Демо-книга');
   // В списке слева тот же порядок: книга первой строкой, имя ниже.
   const row = page.getByTestId('open-books-item').first();
   await expect(row.getByTestId('open-books-item-book')).toHaveText('Демо-книга');
@@ -657,12 +655,11 @@ test('правка оформления вкладки видна и в спис
   await expect(panel.getByTestId('open-books-item-name')).toHaveText('Черновик');
   await expect(panel.getByTestId('open-books-item-description')).toHaveText('сравнение глав');
 
-  // Полоса области устроена так же: книга первой строкой, имя ниже,
-  // иконка стоит у книги.
+  // Полоса области устроена одной строкой: своё имя, разделитель, книга, —
+  // иконка стоит у начала. Вторая строка ломала высоту шапки.
   const active = page.getByTestId('project-pane-head');
-  await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
-  await expect(active.getByTestId('project-tab-name')).toHaveText('Черновик');
-  await expect(active).toHaveAttribute('title', 'Черновик (Демо-книга)');
+  await expect(active.getByTestId('project-tab')).toHaveText('Черновик · Демо-книга');
+  await expect(active).toHaveAttribute('title', 'Черновик · Демо-книга');
   await expect(active.locator('svg').first()).toBeVisible();
 });
 

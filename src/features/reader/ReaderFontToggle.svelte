@@ -26,7 +26,7 @@
 </script>
 
 <div
-  class="absolute top-11 left-2 z-[calc(var(--layer-panel)-1)]"
+  class="absolute top-3 left-2 z-[calc(var(--layer-panel)-1)]"
   data-testid="note-tool"
 >
   <Button

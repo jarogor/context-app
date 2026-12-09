@@ -15,13 +15,11 @@ import {
   createSet,
   deleteNote,
   deleteSet,
-  DEFAULT_NOTE_TOOL,
   defaultSetName,
   getSet,
   listSets,
   loadSets,
   noteList,
-  normalizeNoteTool,
   renameSet,
   resolveActiveSetId,
   setActiveSet,
@@ -31,7 +29,6 @@ import {
   type Note,
   type NoteColor,
   type NoteSetSummary,
-  type NoteTool,
   type NoteType,
   type ShapeKind,
 } from './notes';
@@ -77,9 +74,6 @@ export function createNotesController(
   /** Идентификатор активного набора заметок книги. */
   let setId: string | null = $state(null);
 
-  /** Активный инструмент создания заметок (оболочка владеет выбором). */
-  let tool: NoteTool = $state({ ...DEFAULT_NOTE_TOOL });
-
   /** Ошибка операций заметок для сообщения в шапке. */
   let error = $state<string | null>(null);
 
@@ -104,11 +98,6 @@ export function createNotesController(
    * ни в панели, ни в книге — те же элементы идут и в читалку. Данные сохраняются.
    */
   const items = $derived(noteList(notes.filter((note) => allowedTypesOf().includes(note.type))));
-
-  /** Смена активного инструмента заметок. */
-  function setTool(value: NoteTool) {
-    tool = normalizeNoteTool(value, allowedTypesOf());
-  }
 
   /** Показ заметок набора, запоминание выбора для книги и кеш загруженных наборов. */
   function showSetNotes(key: string | null, nextSetId: string, value: Note[]) {
@@ -549,20 +538,6 @@ export function createNotesController(
     void load();
   });
 
-  /** Приведение инструмента к доступным типам при смене книги активной вкладки.
-   *
-   * Если активным был инструмент, недоступный текучему формату (например,
-   * «фигура»), он становится цитатой; цвет сохраняется. Иначе скрытый инструмент
-   * остался бы активным и создавал недоступную заметку.
-   */
-  $effect(() => {
-    const types = allowedTypesOf();
-    const next = normalizeNoteTool(tool, types);
-    if (next !== tool) {
-      tool = next;
-    }
-  });
-
   /** Отметка внешнего изменения заметок для перечитывания. */
   function markChanged() {
     revision += 1;
@@ -610,11 +585,6 @@ export function createNotesController(
     get error() {
       return error;
     },
-    /** Активный инструмент заметок. */
-    get tool() {
-      return tool;
-    },
-    setTool,
     load,
     selectSet,
     createSet: createSetForActiveBook,

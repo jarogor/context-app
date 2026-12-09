@@ -273,9 +273,7 @@ test('полоса вкладки отличается от панели и по
   expect(active.head).not.toBe(inactive.head);
 });
 
-test('номер и кнопка закрытия вкладки — одинакового размера с равными отступами', async ({
-  page,
-}) => {
+test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -290,12 +288,13 @@ test('номер и кнопка закрытия вкладки — одина�
     const number = head.querySelector('span') as HTMLElement;
     const close = pane.querySelector('[data-testid="project-pane-remove"]') as HTMLElement;
     const style = getComputedStyle(strip);
+    const numberStyle = getComputedStyle(number);
     const box = (element: Element) => element.getBoundingClientRect().toJSON();
     return {
       number: box(number),
       close: box(close),
       strip: box(strip),
-      head: box(head),
+      numberRadius: Number.parseFloat(numberStyle.borderTopLeftRadius),
       padding: {
         top: Number.parseFloat(style.paddingTop),
         right: Number.parseFloat(style.paddingRight),
@@ -305,9 +304,11 @@ test('номер и кнопка закрытия вкладки — одина�
     };
   });
 
-  // Номер и кнопка закрытия — одна ступень управления: одинаковый размер.
-  expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.close.width));
-  expect(Math.round(metrics.number.height)).toBe(Math.round(metrics.close.height));
+  // Номер — круглая метка и меньше кнопки закрытия: он подпись, а не действие.
+  expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
+  // Скругление не меньше половины стороны — метка круглая.
+  expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
+  expect(metrics.number.width).toBeLessThan(metrics.close.width);
   // Отступ полосы со всех сторон одинаковый.
   expect(metrics.padding.right).toBe(metrics.padding.left);
   expect(metrics.padding.top).toBe(metrics.padding.bottom);
@@ -315,9 +316,10 @@ test('номер и кнопка закрытия вкладки — одина�
   // Номер и кнопка закрытия стоят на равном расстоянии от краёв полосы.
   expect(Math.round(metrics.number.left - metrics.strip.left)).toBe(metrics.padding.left);
   expect(Math.round(metrics.strip.right - metrics.close.right)).toBe(metrics.padding.right);
-  // Вертикально они стоят на одной линии.
-  expect(Math.round(metrics.number.top)).toBe(Math.round(metrics.close.top));
-  expect(Math.round(metrics.number.bottom)).toBe(Math.round(metrics.close.bottom));
+  // Вертикально они стоят на одной оси.
+  const numberCenter = metrics.number.top + metrics.number.height / 2;
+  const closeCenter = metrics.close.top + metrics.close.height / 2;
+  expect(Math.round(numberCenter)).toBe(Math.round(closeCenter));
 });
 
 test('полоса вкладки держит ту же высоту, что строка книги', async ({ page }) => {

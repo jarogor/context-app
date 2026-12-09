@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addBookToProject } from './project-area';
+import { addBookToProject, booksPanel, ensureBooksPanel } from './project-area';
 
 /** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -134,4 +134,37 @@ test('вторая книга DjVu открывается в том же про�
   const content = page.frameLocator('iframe[title="Содержимое книги"]').last();
   await expect(content.locator('.page canvas').first()).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('reader-page-count')).toContainText('/ 71');
+});
+
+test('у каждой области свой инструмент заметок', async ({ page }) => {
+  await installTwoBooks(page);
+  await page.goto('/');
+  await addBookToProject(page, /Первая книга/);
+  await addBookToProject(page, 'Вторая книга');
+  await page.getByTestId('project-layout-columns').click();
+  await ensureBooksPanel(page);
+  await booksPanel(page)
+    .locator('[data-testid="open-books-item"]', { hasText: 'Первая книга' })
+    .getByTestId('open-books-pane-after')
+    .click();
+
+  const panes = page.getByTestId('project-pane');
+  await expect(panes).toHaveCount(2);
+  // Кнопка инструмента есть у каждой области: она принадлежит книге, а не
+  // проекту, иначе одна кнопка правила бы всеми вкладками сразу.
+  await expect(page.getByTestId('note-tool')).toHaveCount(2);
+
+  const first = panes.first();
+  const second = panes.nth(1);
+  const currentType = (pane: typeof first) =>
+    pane.getByTestId('note-tool-menu').locator('[aria-current="page"]');
+
+  await first.getByTestId('note-tool-toggle').click();
+  await first.getByTestId('note-tool-menu').getByRole('button', { name: 'Текст' }).click();
+  await expect(currentType(first)).toHaveText('Текст');
+
+  // В соседней области выбор не изменился: там своя книга и свой инструмент.
+  await second.getByTestId('note-tool-toggle').click();
+  await expect(currentType(second)).toHaveText('Цитата');
+  await expect(currentType(first)).toHaveText('Текст');
 });

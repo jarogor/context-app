@@ -19,7 +19,7 @@
     type PaneDirection,
     type ProjectLayout,
   } from './project';
-  import { tabBookTitle, tabColorMark, tabCustomName, tabTooltip } from './tab-appearance';
+  import { tabBookTitle, tabColorMark, tabStripLabel, tabTooltip } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
   import { emptyProperties } from '../reader/file-properties';
@@ -36,8 +36,8 @@
   import type { ProjectAppearancePatch } from './project-registry';
   import type { ProjectRecord } from './project-registry';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
-  import type { Note, NoteListItem, NoteSetSummary, NoteTool, NoteType, ShapeKind } from '../notes/notes';
-  import { NOTE_TYPES } from '../notes/notes';
+  import type { Note, NoteListItem, NoteSetSummary, NoteType, ShapeKind } from '../notes/notes';
+  import { DEFAULT_NOTE_TOOL, FLOWING_NOTE_TYPES, NOTE_TYPES, normalizeNoteTool, type NoteTool } from '../notes/notes';
   import NoteToolMenu from '../notes/NoteToolMenu.svelte';
   import ReaderFontToggle from '../reader/ReaderFontToggle.svelte';
   import type { QuoteAnchor } from '../reader/reader/anchor';
@@ -141,10 +141,6 @@
     onEditNoteText: (noteId: string, text: string, color: NoteColor) => void;
     /** Готовая заметка-фигура. */
     onShape: (anchor: QuoteAnchor, shape: ShapeKind, geometry: string, color: NoteColor) => void;
-    /** Активный инструмент создания заметок. */
-    tool: NoteTool;
-    /** Смена активного инструмента заметок. */
-    onToolChange: (tool: NoteTool) => void;
     /** Лимит числа открытых вкладок проекта. */
     openTabsLimit: number;
     /** Тема области чтения (светлая или тёмная). */
@@ -153,8 +149,6 @@
     palette?: PaletteId;
     /** Смена темы области чтения (нижняя панель читалки). */
     onChangeReaderTheme?: (theme: ReaderThemeId) => void;
-    /** Доступные типы заметок текущего формата (текучий — только цитата). */
-    allowedNoteTypes?: readonly NoteType[];
     /** Удаление заметки. */
     onDeleteNote: (noteId: string) => void;
     /** Смена цвета подсветки заметки. */
@@ -248,15 +242,12 @@
     onTextNote,
     onEditNoteText,
     onShape,
-    tool,
-    onToolChange,
     openTabsLimit,
     readerTheme = DEFAULT_READER_THEME,
     palette,
     readerFont = DEFAULT_READER_FONT,
     onChangeReaderFont,
     onChangeReaderTheme,
-    allowedNoteTypes = NOTE_TYPES,
     onDeleteNote,
     onChangeNoteColor,
     onEditNote,
@@ -578,12 +569,39 @@
    */
   const flowingBook = $derived(activeFooter?.flowing === true);
 
-  /** Доступные формату типы заметок.
+  /** Доступные типы заметок вкладки.
    *
    * У текучей книги доступна только цитата: выбирать нечего, и на месте меню
-   * инструмента показывается переключатель гарнитуры.
+   * инструмента показывается переключатель гарнитуры. Признак текучести у каждой
+   * вкладки свой — его сообщает плагин её книги.
    */
-  const noteTypesChoosable = $derived(allowedNoteTypes.length > 1);
+  function tabAllowedTypes(tabId: string): readonly NoteType[] {
+    const footer = footerByTab[tabId];
+    return footer?.flowing ? FLOWING_NOTE_TYPES : NOTE_TYPES;
+  }
+
+  /** Инструмент заметок вкладки: у каждой книги свой выбор.
+   *
+   * Инструмент принадлежит вкладке, а не проекту: в соседней области может быть
+   * другая книга с другим набором допустимых типов, и общий выбор создавал бы
+   * заметку не того вида.
+   */
+  let toolsByTab = $state<Record<string, NoteTool>>({});
+
+  /** Инструмент вкладки, приведённый к доступным ей типам.
+   *
+   * Хранится выбранный инструмент как есть, а недопустимый тип приводится при
+   * чтении: книга может смениться на текучую, и фигура станет цитатой без
+   * отдельного эффекта синхронизации.
+   */
+  function tabTool(tabId: string): NoteTool {
+    return normalizeNoteTool(toolsByTab[tabId] ?? DEFAULT_NOTE_TOOL, tabAllowedTypes(tabId));
+  }
+
+  /** Смена инструмента вкладки. */
+  function changeTabTool(tabId: string, value: NoteTool) {
+    toolsByTab = { ...toolsByTab, [tabId]: value };
+  }
 
   /** Передача признака текучести оболочке: от него зависит набор типов заметок. */
   $effect(() => {
@@ -927,19 +945,19 @@
           project.activeTabId
             ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
             : 'text-[var(--muted-foreground)]'}"
-          title={tabBookTitle(item)}
+          title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
           data-active={item.id === project.activeTabId ? 'true' : 'false'}
           onclick={() => onSelectTab(item.id)}
         >
           <span
-            class="flex size-4 shrink-0 items-center justify-center rounded-[3px] text-[10px] font-semibold {item.color
+            class="flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold {item.color
               ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
               : 'bg-[var(--surface-inset)]'}"
             >{index + 1}</span
           >
-          <span class="max-w-[9rem] truncate role-caption">{tabBookTitle(item)}</span>
+          <span class="max-w-[9rem] truncate role-caption">{tabStripLabel(item)}</span>
         </button>
       {/each}
       <button
@@ -1082,27 +1100,13 @@
           </div>
         {/if}
         <!--
-          Инструмент заметок «висит» в правом верхнем углу области чтения с
-          одинаковым отступом от обоих краёв. У страничной книги это меню выбора
+          Инструмент заметок «висит» в левом верхнем углу каждой области чтения
+          со своим отступом: у каждой вкладки своя книга, свой набор допустимых
+          типов и свой выбранный инструмент. У страничной книги это меню выбора
           типа, у текучей — переключатель гарнитуры: выбирать там нечего, кроме
-          цитаты.
+          цитаты. Инструмент принадлежит области, а не шапке проекта: иначе одна
+          кнопка правила бы всеми вкладками сразу.
         -->
-        {#if hasBook && tool && activeFooter}
-          {#if flowingBook}
-            {#if onChangeReaderFont}
-              <ReaderFontToggle
-                {readerFont}
-                onToggle={() => onChangeReaderFont?.(readerFont === 'serif' ? 'sans' : 'serif')}
-              />
-            {/if}
-          {:else if noteTypesChoosable}
-            <NoteToolMenu
-              {tool}
-              allowedTypes={allowedNoteTypes}
-              onToolChange={onToolChange}
-            />
-          {/if}
-        {/if}
         {#if project.tabs.length === 0}
           <div class="flex h-full items-center justify-center p-6" data-testid="project-empty">
             <EmptyState
@@ -1162,11 +1166,10 @@
                       ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
                       : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}">
                     <!--
-                      Полоса области: номер, иконка и название вкладки (своё имя —
-                      второй строкой). Она есть всегда, включая одну область:
-                      заголовок книги живёт внутри области чтения и не переезжает
-                      в шапку. Нажатие делает вкладку активной, но не переставляет
-                      области.
+                      Полоса области: номер и подпись вкладки одной строкой. Она
+                      есть всегда, включая одну область: заголовок книги живёт
+                      внутри области чтения и не переезжает в шапку. Нажатие
+                      делает вкладку активной, но не переставляет области.
                     -->
                     <button
                       type="button"
@@ -1176,25 +1179,18 @@
                       data-testid="project-pane-head"
                       onclick={() => onSelectTab(item.id)}>
                       <span
-                        class="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius)] text-sm font-medium tabular-nums {item.color
+                        class="flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium tabular-nums {item.color
                           ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
                           : 'opacity-70'}">
                         {tabNumber(item.id)}
                       </span>
-                      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span class="flex min-w-0 items-center gap-1.5">
-                          {#if item.icon}
-                            <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
-                          {/if}
-                          <span
-                            class="min-w-0 truncate role-caption"
-                            data-testid="project-tab">{tabBookTitle(item)}</span>
-                        </span>
-                        {#if tabCustomName(item)}
-                          <span
-                            class="min-w-0 truncate role-caption opacity-80"
-                            data-testid="project-tab-name">{tabCustomName(item)}</span>
+                      <span class="flex min-w-0 flex-1 items-center gap-1.5">
+                        {#if item.icon}
+                          <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
                         {/if}
+                        <span
+                          class="min-w-0 truncate role-caption"
+                          data-testid="project-tab">{tabStripLabel(item)}</span>
                       </span>
                     </button>
                     <!--
@@ -1219,7 +1215,7 @@
                   </div>
                 {/if}
                 <div
-                  class="min-h-0 min-w-0 flex-1 flex-col flex"
+                  class="relative min-h-0 min-w-0 flex-1 flex-col flex"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
                   data-active={item.id === project.activeTabId ? 'true' : 'false'}>
@@ -1232,7 +1228,7 @@
                         zoom={item.zoom}
                         position={item.position}
                         notes={notesByTab[item.id] ?? []}
-                        {tool}
+                        tool={tabTool(item.id)}
                         {readerTheme}
                         {readerFont}
                         {palette}
@@ -1263,6 +1259,28 @@
                         onProperties={(snapshot) => handleProperties(item.id, snapshot)}
                       />
                     {/key}
+                  {/if}
+                  <!--
+                    Инструмент заметок вкладки стоит поверх её области чтения:
+                    одна кнопка на область, а не одна на проект. У текучей книги
+                    здесь переключатель гарнитуры, у страничной — меню типа.
+                  -->
+                  {#if shown && footerByTab[item.id]}
+                    {#if footerByTab[item.id]?.flowing}
+                      {#if onChangeReaderFont}
+                        <ReaderFontToggle
+                          {readerFont}
+                          onToggle={() =>
+                            onChangeReaderFont?.(readerFont === 'serif' ? 'sans' : 'serif')}
+                        />
+                      {/if}
+                    {:else if tabAllowedTypes(item.id).length > 1}
+                      <NoteToolMenu
+                        tool={tabTool(item.id)}
+                        allowedTypes={tabAllowedTypes(item.id)}
+                        onToolChange={(tool) => changeTabTool(item.id, tool)}
+                      />
+                    {/if}
                   {/if}
                 </div>
               </div>

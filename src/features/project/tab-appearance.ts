@@ -12,6 +12,13 @@
 import { accentMark, type AccentMarkStyle } from '@context/ui';
 import type { TabColor, ProjectTab } from './project';
 
+/** Разделитель имени вкладки и названия книги: `Имя · Книга`.
+ *
+ * Имя и книга стоят рядом, но это разные вещи: точка-разделитель показывает,
+ * что слева — имя, которое дал пользователь, а справа — книга, которую открыли.
+ */
+export const TAB_NAME_SEPARATOR = ' · ';
+
 /** Эффективная подпись вкладки: пользовательское имя перекрывает название книги.
  *
  * Незаданное имя оставляет название книги — оформление дополняет вид, а не
@@ -21,11 +28,22 @@ export function tabLabel(tab: Pick<ProjectTab, 'name' | 'title'>): string {
   return tab.name?.trim() || tab.title;
 }
 
-/** Название книги для строки вкладки.
+/** Подпись полосы вкладки одной строкой: своё имя, разделитель, книга.
  *
- * Книга называется первой строкой всегда: по ней вкладку узнают. Своё имя
- * вкладки встаёт под ним второй строкой, а не вместо него.
+ * Полоса — одна строка по построению: вторая строка ломала высоту шапки, и
+ * вкладки разной высоты разъезжались. Имя идёт первым — его дал пользователь и
+ * по нему вкладку узнают; книга стоит после разделителя.
  */
+export function tabStripLabel(tab: Pick<ProjectTab, 'name' | 'title'>): string {
+  const name = tabCustomName(tab);
+  const book = tabBookTitle(tab);
+  if (name && book) {
+    return `${name}${TAB_NAME_SEPARATOR}${book}`;
+  }
+  return book || name;
+}
+
+/** Название книги для строки вкладки. */
 export function tabBookTitle(tab: Pick<ProjectTab, 'title'>): string {
   return tab.title?.trim() ?? '';
 }
@@ -69,13 +87,13 @@ export function tabColorMark(
  *
  * Вкладка может быть переименована, поэтому подсказка **всегда** называет книгу:
  * иначе по имени вкладки нельзя понять, какая это книга. Имя и книга стоят в
- * одной строке в форме `Имя (Книга)`.
+ * одной строке через тот же разделитель, что на полосе: `Имя · Книга`.
  */
 export function tabTooltip(tab: Pick<ProjectTab, 'name' | 'title'>): string {
-  const label = tabLabel(tab);
-  // Пользовательское имя перекрывает название книги — книгу называем в скобках.
-  if (tab.name?.trim() && tab.title?.trim() && tab.name.trim() !== tab.title.trim()) {
-    return `${label} (${tab.title})`;
+  const name = tabCustomName(tab);
+  const book = tabBookTitle(tab);
+  if (name && book) {
+    return `${name}${TAB_NAME_SEPARATOR}${book}`;
   }
-  return tab.title?.trim() || label;
+  return book || name;
 }

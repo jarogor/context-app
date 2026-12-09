@@ -1806,7 +1806,6 @@
           hasBook={notesBookKey !== null}
           visible={projectVisible}
           selectedNoteId={selectedNoteId}
-          tool={notesController.tool}
           {readerTheme}
           {readerFont}
           onChangeReaderFont={changeReaderFont}
@@ -1816,8 +1815,6 @@
           onAddPane={addTabPane}
           onRemovePane={removeTabPane}
           onChangeReaderTheme={changeReaderTheme}
-          allowedNoteTypes={currentNoteTypes}
-          onToolChange={notesController.setTool}
           onSelectTab={selectTab}
           onCloseTab={removeTab}
           onDuplicateTab={duplicateCurrentTab}
