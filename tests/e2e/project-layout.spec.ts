@@ -201,36 +201,58 @@ test('удаление области возвращает одиночный р
   await expect(page.getByTestId('project-panes')).toHaveAttribute('data-layout', 'single');
 });
 
-test('области стоят вплотную к панелям, зазора вокруг нет', async ({ page }) => {
+test('области примыкают к открытой панели и держат отступ у свободного края', async ({
+  page,
+}) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
   await addPane(page, 'Демо-книга', 'after');
 
-  const boxes = await page.evaluate(() => {
-    const rect = (selector: string) => {
-      const element = document.querySelector(selector) as HTMLElement;
-      return element.getBoundingClientRect().toJSON();
-    };
-    return {
-      reading: rect('[data-testid="project-reading"]'),
-      panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
+  const edges = () =>
+    page.evaluate(() => {
+      const rect = (selector: string) => {
+        const element = document.querySelector(selector) as HTMLElement | null;
+        return element ? element.getBoundingClientRect().toJSON() : null;
+      };
+      const panes = [...document.querySelectorAll('[data-testid="project-pane"]')]
         .filter((element) => element.getBoundingClientRect().width > 0)
-        .map((element) => element.getBoundingClientRect().toJSON()),
-    };
-  });
+        .map((element) => element.getBoundingClientRect().toJSON());
+      return {
+        reading: rect('[data-testid="project-reading"]'),
+        books: rect('[data-testid="open-books-panel"]'),
+        panes,
+      };
+    });
 
   // Верх области начинается с полосы вкладки: полей у раскладки нет, и
   // полезное место не съедается.
-  for (const pane of boxes.panes) {
-    expect(Math.round(pane.top)).toBe(Math.round(boxes.reading.top));
-    expect(Math.round(pane.bottom)).toBe(Math.round(boxes.reading.bottom));
+  const withPanel = await edges();
+  for (const pane of withPanel.panes) {
+    expect(Math.round(pane.top)).toBe(Math.round(withPanel.reading.top));
+    expect(Math.round(pane.bottom)).toBe(Math.round(withPanel.reading.bottom));
   }
-  // Крайняя левая и крайняя правая области прижаты к краям области чтения.
-  const left = Math.min(...boxes.panes.map((pane) => pane.left));
-  const right = Math.max(...boxes.panes.map((pane) => pane.right));
-  expect(Math.round(left)).toBe(Math.round(boxes.reading.left));
-  expect(Math.round(right)).toBe(Math.round(boxes.reading.right));
+  // Панель вкладок открыта: области вплотную к ней слева, справа остаётся
+  // то же поле `px-2`, что и при закрытых панелях, — панель меняет только
+  // свою сторону.
+  expect(withPanel.books).not.toBeNull();
+  expect(Math.round(Math.min(...withPanel.panes.map((pane) => pane.left)))).toBe(
+    Math.round(withPanel.books!.right),
+  );
+  expect(
+    Math.round(withPanel.reading.right - Math.max(...withPanel.panes.map((pane) => pane.right))),
+  ).toBe(8);
+
+  // Без панелей обе стороны держат тот же отступ: вид не «прыгает».
+  await page.getByTestId('project-books-toggle').click();
+  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
+  const withoutPanel = await edges();
+  expect(
+    Math.round(Math.min(...withoutPanel.panes.map((pane) => pane.left)) - withoutPanel.reading.left),
+  ).toBe(8);
+  expect(
+    Math.round(withoutPanel.reading.right - Math.max(...withoutPanel.panes.map((pane) => pane.right))),
+  ).toBe(8);
   // Полоса вкладки — первое в области: её фон начинается с верхнего края.
   const strips = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="project-pane-head"]')]
@@ -238,7 +260,7 @@ test('области стоят вплотную к панелям, зазора
       .map((element) => element.parentElement!.getBoundingClientRect().toJSON()),
   );
   for (const strip of strips) {
-    expect(Math.round(strip.top)).toBe(Math.round(boxes.reading.top));
+    expect(Math.round(strip.top)).toBe(Math.round(withoutPanel.reading.top));
   }
 });
 
@@ -304,19 +326,24 @@ test('номер вкладки — круглая метка с равными 
     };
   });
 
-  // Номер — круглая метка той же ступени, что кнопка закрытия.
+  // Номер — круглая метка.
   expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
   expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
-  expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.close.width));
   // Отступ полосы со всех сторон одинаковый.
   expect(metrics.padding.right).toBe(metrics.padding.left);
   expect(metrics.padding.top).toBe(metrics.padding.bottom);
   expect(metrics.padding.left).toBe(metrics.padding.top);
-  // Номер стоит на равном расстоянии от всех четырёх краёв полосы.
-  expect(Math.round(metrics.number.left - metrics.strip.left)).toBe(metrics.padding.left);
-  expect(Math.round(metrics.number.top - metrics.strip.top)).toBe(metrics.padding.top);
-  expect(Math.round(metrics.strip.bottom - metrics.number.bottom)).toBe(metrics.padding.bottom);
+  // Номер стоит на равном расстоянии от левого, верхнего и нижнего краёв:
+  // справа от него начинается подпись, а не край полосы.
+  const numberLeft = Math.round(metrics.number.left - metrics.strip.left);
+  const numberTop = Math.round(metrics.number.top - metrics.strip.top);
+  const numberBottom = Math.round(metrics.strip.bottom - metrics.number.bottom);
+  expect(numberLeft).toBe(numberTop);
+  expect(numberTop).toBe(numberBottom);
+  // Кнопка закрытия держит отступ полосы справа и стоит по центру по высоте.
   expect(Math.round(metrics.strip.right - metrics.close.right)).toBe(metrics.padding.right);
+  const closeCenter = metrics.close.top + metrics.close.height / 2;
+  expect(Math.round(closeCenter)).toBe(Math.round(metrics.strip.top + metrics.strip.height / 2));
 });
 
 test('полоса вкладки держит ту же высоту, что строка книги', async ({ page }) => {

@@ -1126,8 +1126,18 @@
             читалки перезагружало бы книгу, поэтому перестановка вкладок меняет
             только видимость контейнеров, а не их место в разметке.
           -->
+          <!--
+            Боковой отступ держится у края без панели и снимается со стороны
+            открытой панели: область примыкает к ней вплотную, а внешний край
+            сохраняет тот же px-2, что и при закрытых панелях. На узком окне
+            панели накладные, поэтому отступ там не меняется.
+          -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)]"
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
+              ? 'large-tablet:pl-0'
+              : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
+              ? 'large-tablet:pr-0'
+              : ''}"
             class:flex-col={layout === 'rows'}
             data-testid="project-panes"
             data-layout={layout}
