@@ -2,12 +2,12 @@
   import { Button } from '@context/ui';
   import { t } from '@context/i18n';
 
-  /** Переключатель гарнитуры книги в левом верхнем углу области чтения.
+  /** Переключатель гарнитуры книги в левом нижнем углу области чтения.
    *
    * Стоит на том же месте, что и меню инструмента заметок: у текучей книги
    * доступна только цитата, выбирать тип нечего, и вместо меню — переключение
-   * шрифта. Кнопка та же, что у меню: одно место не должно выглядеть двумя
-   * разными кнопками.
+   * шрифта. Кнопка та же, что у меню — тихая и внизу: одно место не должно
+   * выглядеть двумя разными кнопками.
    */
 
   interface Props {
@@ -26,11 +26,11 @@
 </script>
 
 <div
-  class="absolute top-3 left-2 z-[calc(var(--layer-panel)-1)]"
+  class="absolute bottom-3 left-2 z-[calc(var(--layer-panel)-1)]"
   data-testid="note-tool"
 >
   <Button
-    variant="primary"
+    variant="secondary"
     size="icon"
     title={title}
     ariaLabel={title}

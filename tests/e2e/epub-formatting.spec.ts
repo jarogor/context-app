@@ -182,7 +182,9 @@ test('текст книги не прижимается к левому краю
 
 // Кнопка шрифта относится к текучему тексту: у постраничных форматов (PDF,
 // DjVu) текст — часть растра, и выбор гарнитуры там ничего не меняет.
-test('кнопка шрифта есть у EPUB и висит в левом верхнем углу области чтения', async ({ page }) => {
+test('кнопка шрифта есть у EPUB и висит в левом нижнем углу области чтения', async ({
+  page,
+}) => {
   await openBook(page);
   // У текучей книги выбирать тип заметки нечего — только цитата, — поэтому на
   // месте меню инструмента стоит переключатель гарнитуры.
@@ -191,24 +193,24 @@ test('кнопка шрифта есть у EPUB и висит в левом в�
 
   const layout = await page.evaluate(() => {
     const area = document.querySelector('[data-testid="project-reading"]') as HTMLElement;
-    const head = document.querySelector('[data-testid="project-pane-head"]') as HTMLElement;
     const toggleEl = document.querySelector('[data-testid="reader-font-toggle"]') as HTMLElement;
+    const style = getComputedStyle(toggleEl);
     return {
       areaLeft: area.getBoundingClientRect().left,
       areaBottom: area.getBoundingClientRect().bottom,
-      headBottom: head.getBoundingClientRect().bottom,
       toggleTop: toggleEl.getBoundingClientRect().top,
       toggleLeft: toggleEl.getBoundingClientRect().left,
       toggleBottom: toggleEl.getBoundingClientRect().bottom,
+      background: style.backgroundColor,
     };
   });
-  // Кнопка «висит» у левого края области и ниже полосы вкладки: полоса есть
-  // всегда, в том числе в одиночном режиме, и не должна закрываться кнопкой.
+  // Кнопка «висит» у левого края и у нижней границы области: она служебная и
+  // не спорит с текстом, который начинается сверху.
   const leftGap = layout.toggleLeft - layout.areaLeft;
   expect(leftGap).toBeGreaterThan(0);
-  expect(layout.toggleTop).toBeGreaterThanOrEqual(layout.headBottom);
-  // Кнопка не выходит за нижний край области чтения.
-  expect(layout.toggleBottom).toBeLessThanOrEqual(layout.areaBottom);
+  expect(layout.areaBottom - layout.toggleBottom).toBeLessThan(layout.toggleBottom - layout.toggleTop);
+  // Кнопка тихая, а не акцентная: фона основной кнопки у неё нет.
+  expect(layout.background).toBe('rgba(0, 0, 0, 0)');
   // В строке книги её больше нет: там управление чтением.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
   // Под книгой нет служебной полосы пути: место отдано тексту.
