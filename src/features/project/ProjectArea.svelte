@@ -33,6 +33,7 @@
   } from '../reader/file-properties';
   import type { TabAppearancePatch } from './project';
   import type { TabColor } from './project';
+  import type { ProjectTab } from './project';
   import type { ProjectAppearancePatch } from './project-registry';
   import type { ProjectRecord } from './project-registry';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
@@ -543,96 +544,103 @@
   /** Сколько областей уже показано: по нему гаснут кнопки добавления. */
   const paneCount = $derived(paneTabs.length);
 
-  /** Заметки книг областей, отличных от активной: ключ книги → заметки набора.
+  /** Заметки неактивных вкладок областей: идентификатор вкладки → заметки набора.
    *
-   * Оболочка владеет заметками только активной книги: контроллер читает набор
-   * по её ключу. Соседняя область — другая книга, и без отдельного чтения её
-   * подсветка пуста: заметка, поставленная в первой книге, пропадала при
-   * переключении активной. Здесь набор каждой такой книги читается сам, по тому
-   * же ключу, по которому его хранит плагин заметок.
+   * Заметки принадлежат вкладке, а не книге: две вкладки одной книги — разные
+   * рабочие места, и у каждой свой выбранный набор. Оболочка владеет заметками
+   * только активной вкладки (их читает контроллер), соседним области читают
+   * набор своей вкладки сами — иначе заметка пропадала при смене активной.
    */
-  let paneNotesByBook = $state<Record<string, Note[]>>({});
+  let paneNotesByTab = $state<Record<string, Note[]>>({});
 
-  /** Ключи книг, чьи заметки уже читаются: повторный запрос не нужен. */
+  /** Ключи загрузки заметок областей: вкладка и её набор — повторно не читаются. */
   let paneNotesKeys = new Set<string>();
 
   /** Номер запроса заметок областей: ответы устаревших запросов отбрасываются. */
   let paneNotesToken = 0;
 
-  /** Ключи книг областей, отличных от активной. */
-  const paneBookKeys = $derived.by(() => {
-    const activeKey = tab ? bookKey(tab.path) : null;
-    const keys: string[] = [];
+  /** Ключ загрузки заметок вкладки: вкладка и выбранный в ней набор. */
+  function paneNotesKey(item: ProjectTab): string {
+    return `${item.id}\u0000${item.noteSetId ?? ''}`;
+  }
+
+  /** Неактивные вкладки областей, чьи заметки нужно прочитать. */
+  const paneNoteTargets = $derived.by(() => {
+    const activeId = tab?.id ?? null;
+    const targets: ProjectTab[] = [];
     for (const item of paneTabs) {
-      const key = bookKey(item.path);
-      if (key !== activeKey && !keys.includes(key)) {
-        keys.push(key);
+      if (item.id !== activeId) {
+        targets.push(item);
       }
     }
-    return keys;
+    return targets;
   });
 
-  // Заметки книг областей читаются при появлении области и перечитываются по
-  // номеру изменения хранилища: свою и соседнюю книгу правят одним действием, и
-  // подсветка должна совпадать сразу, а не после перезапуска.
+  // Заметки неактивных вкладок читаются при появлении области и перечитываются
+  // по номеру изменения хранилища: правка заметок одним действием меняет и
+  // соседнюю вкладку, и подсветка должна совпасть сразу.
   $effect(() => {
-    const keys = paneBookKeys;
+    const targets = paneNoteTargets;
     void notesRevision;
-    const missing = keys.filter((key) => !paneNotesKeys.has(key));
+    const missing = targets.filter((item) => !paneNotesKeys.has(paneNotesKey(item)));
     if (missing.length === 0) {
       return;
     }
-    paneNotesKeys = new Set([...paneNotesKeys, ...missing]);
+    paneNotesKeys = new Set([...paneNotesKeys, ...missing.map(paneNotesKey)]);
     const token = ++paneNotesToken;
     void (async () => {
       const loaded: Record<string, Note[]> = {};
-      for (const key of missing) {
+      for (const item of missing) {
+        const key = bookKey(item.path);
         try {
-          const { sets, activeSetId: savedActiveId } = await loadSets(key);
-          const activeId = resolveActiveSetId(sets, savedActiveId);
-          loaded[key] = activeId ? (await getSet(activeId)).notes : [];
+          // Набор разрешается тем же правилом, что у активной вкладки: выбор
+          // вкладки главнее сохранённого для книги, а удалённый набор заменяется
+          // первым. Без этого область с устаревшим идентификатором оставалась
+          // без подсветки, хотя книга показывала заметки.
+          const { sets: bookSets, activeSetId: savedActiveId } = await loadSets(key);
+          const activeId = resolveActiveSetId(bookSets, item.noteSetId ?? savedActiveId);
+          loaded[item.id] = activeId ? (await getSet(activeId)).notes : [];
         } catch {
           // Область остаётся без подсветки: книга при этом читается, а
           // повторяющееся сообщение заслонило бы её.
-          loaded[key] = [];
+          loaded[item.id] = [];
         }
       }
       if (token !== paneNotesToken) {
         return;
       }
-      paneNotesByBook = { ...paneNotesByBook, ...loaded };
+      paneNotesByTab = { ...paneNotesByTab, ...loaded };
     })();
   });
 
-  // Книги, убранные из раскладки, забываются: набор снова прочитается, если
-  // книгу вернут.
+  // Забытые вкладки снимаются с кеша: вернув вкладку, заметки прочитаются снова.
   $effect(() => {
-    const keys = new Set(paneBookKeys);
-    const known = Object.keys(paneNotesByBook);
-    if (known.every((key) => keys.has(key))) {
+    const targets = paneNoteTargets;
+    const keys = new Set(targets.map(paneNotesKey));
+    const known = Object.keys(paneNotesByTab);
+    const stale = known.filter((id) => {
+      const item = targets.find((candidate) => candidate.id === id);
+      return !item || !keys.has(paneNotesKey(item));
+    });
+    if (stale.length === 0) {
       return;
     }
     const next: Record<string, Note[]> = {};
-    for (const key of known) {
-      if (keys.has(key)) {
-        next[key] = paneNotesByBook[key];
+    for (const id of known) {
+      if (!stale.includes(id)) {
+        next[id] = paneNotesByTab[id];
       }
     }
-    paneNotesByBook = next;
+    paneNotesByTab = next;
     paneNotesKeys = new Set([...paneNotesKeys].filter((key) => keys.has(key)));
   });
 
-  /** Заметки области: своей книге — заметки активной вкладки, соседней — её набора. */
+  /** Заметки области: активной вкладке — из контроллера, прочим — из своего набора. */
   function notesForTab(tabId: string): Note[] {
-    const item = (project?.tabs ?? []).find((candidate) => candidate.id === tabId);
-    if (!item) {
-      return [];
-    }
-    const key = bookKey(item.path);
-    if (!tab || key === bookKey(tab.path)) {
+    if (!tab || tabId === tab.id) {
       return tabNotes;
     }
-    return paneNotesByBook[key] ?? [];
+    return paneNotesByTab[tabId] ?? [];
   }
 
   /** Читалки открытых вкладок: переход к заметке адресуется активной. */
@@ -1293,7 +1301,7 @@
                     class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)]'}">
+                      : 'bg-[var(--panel)] text-[var(--muted-foreground)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

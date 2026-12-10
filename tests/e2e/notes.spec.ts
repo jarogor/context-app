@@ -946,6 +946,63 @@ test('наборы одной книги не появляются у друго
   await expectNoteSetOptions(page, ['Конспект'], ['Вторая книга']);
 });
 
+test('у двух вкладок одной книги свои наборы заметок', async ({ page }) => {
+  await page.goto('/');
+  await addBook(page, 'Демо-книга');
+
+  // Дублирование — та же книга во второй вкладке: своё рабочее место.
+  if (
+    !(await page
+      .getByTestId('open-books-panel')
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-books-toggle').click();
+  }
+  await page.getByTestId('open-books-panel').getByLabel('Оформление вкладки').click();
+  await page.getByRole('menuitem', { name: 'Дублировать вкладку' }).click();
+  await expect(page.getByTestId('open-books-item')).toHaveCount(2);
+
+  // В первой вкладке — свой набор и заметка. Дубликат становится активным,
+  // поэтому сначала возвращаемся на первую вкладку.
+  await openPanel(page, 'Вкладки');
+  await page.getByTestId('open-books-item').nth(0).getByRole('button').first().click();
+  await openNotes(page);
+  await createNoteSet(page, 'Конспект');
+  await highlightParagraph(page, 'Первый абзац книги.');
+  await expect(page.getByTestId('notes-item-link')).toContainText('Первый абзац книги.');
+
+  // Во второй вкладке пока набор книги (та же книга — тот же последний набор),
+  // но свой выбор изолирует её: новый набор пуст, заметок первой вкладки нет.
+  await openPanel(page, 'Вкладки');
+  await page.getByTestId('open-books-item').nth(1).getByRole('button').first().click();
+  if (
+    !(await page
+      .getByTestId('notes-panel')
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-notes-toggle').click();
+  }
+  await createNoteSet(page, 'Второй');
+  await expect(page.getByTestId('notes-item')).toHaveCount(0);
+
+  // Возврат к первой вкладке показывает её набор и её заметку: выбор живёт во
+  // вкладке, а не в книге.
+  await openPanel(page, 'Вкладки');
+  await page.getByTestId('open-books-item').first().getByRole('button').first().click();
+  if (
+    !(await page
+      .getByTestId('notes-panel')
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await page.getByTestId('project-notes-toggle').click();
+  }
+  await expect(noteSetSelect(page)).toContainText('Конспект');
+  await expect(page.getByTestId('notes-item-link')).toContainText('Первый абзац книги.');
+});
+
 test('активный набор книги сохраняется после перезапуска', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');

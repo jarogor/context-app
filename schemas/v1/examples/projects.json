@@ -26,7 +26,8 @@
           "name": null,
           "description": null,
           "icon": "bookmark",
-          "color": "green"
+          "color": "green",
+          "note_set_id": "ns-1"
         }
       ],
       "active_tab_id": "tab-1"

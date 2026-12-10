@@ -87,12 +87,16 @@ describe('ступени строк списков во всех наборах 
     block: string,
     dark: boolean,
   ): { panel: string; inactive: string; hover: string; active: string } {
-    const panel = color(block, 'app-bar-strip');
+    // Панель читается из объявленного токена: в тёмной стороне она стоит
+    // ступенью ниже полосы, объявлена явно и своего пересчёта не требует.
+    const declaredPanel = color(block, 'panel');
+    const strip = color(block, 'app-bar-strip');
+    const panel = declaredPanel || strip;
     // Светлая сторона: активная — карточка. Тёмная: ступень выделения; она
     // заметно светлее полосы и не выбивается из гаммы, как подмешивание текста.
     const active = dark ? color(block, 'selected-fill') : color(block, 'card');
-    // Неактивная — тихая ступень наведения, курсор — середина до выбранной.
-    const inactive = color(block, 'hover-fill');
+    // Неактивная — полоса на тёмной стороне, тихая ступень наведения на светлой.
+    const inactive = dark ? color(block, 'tab-inactive-surface') : color(block, 'hover-fill');
     const hover = mix(active, panel, 0.5);
     return { panel, inactive, hover, active };
   }

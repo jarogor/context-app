@@ -34,6 +34,7 @@
     openBook,
     openOrActivateBook,
     replaceTabBook,
+    setTabNoteSet,
     updateTab,
     activeTab,
     type BookRef,
@@ -460,7 +461,24 @@
     () => currentNoteTypes,
     () => currentTab?.title ?? '',
     (setId) => rememberShownSetProject(setId),
+    () => currentTab?.noteSetId ?? null,
+    (setId) => rememberTabNoteSet(setId),
   );
+
+  /** Запоминание выбранного набора заметок вкладки.
+   *
+   * Набор принадлежит вкладке: две вкладки одной книги — разные рабочие места с
+   * разными наборами. Выбор пишется во вкладку проекта и переживает перезапуск.
+   */
+  function rememberTabNoteSet(setId: string | null) {
+    const id = currentTab?.id;
+    if (!id) {
+      return;
+    }
+    registry = updateCurrentProjectTabs(registry, (current) =>
+      setTabNoteSet(current, id, setId ?? undefined),
+    );
+  }
 
   /** Вкладка, для которой выбирается новая книга (переуказание файла). */
   let repointTabId: string | null = $state(null);

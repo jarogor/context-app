@@ -64,6 +64,8 @@ export interface ProjectTab {
   icon?: TabIconName;
   /** Цвет оформления вкладки; отсутствует, если не задан. */
   color?: TabColor;
+  /** Выбранный набор заметок вкладки; отсутствует — набор выбирается по книге. */
+  noteSetId?: string;
 }
 
 /** Правка пользовательского оформления вкладки. */
@@ -403,6 +405,10 @@ function normalizeTab(item: unknown): ProjectTab {
   if (color !== undefined) {
     base.color = color;
   }
+  const noteSetId = optionalText(tab.note_set_id);
+  if (noteSetId !== undefined) {
+    base.noteSetId = noteSetId;
+  }
   return base;
 }
 
@@ -609,6 +615,33 @@ export function applyTabAppearance(
   return { ...state, tabs: state.tabs.map(apply) };
 }
 
+/** Запоминание выбранного набора заметок вкладки.
+ *
+ * Набор принадлежит вкладке, а не книге: две вкладки одной книги — разные
+ * рабочие места с разными наборами. `undefined` снимает выбор, и тогда набор
+ * снова берётся по книге. */
+export function setTabNoteSet(
+  state: ProjectState,
+  tabId: string,
+  noteSetId: string | undefined,
+): ProjectState {
+  return {
+    ...state,
+    tabs: state.tabs.map((tab) => {
+      if (tab.id !== tabId) {
+        return tab;
+      }
+      const next = { ...tab };
+      if (!noteSetId) {
+        delete next.noteSetId;
+      } else {
+        next.noteSetId = noteSetId;
+      }
+      return next;
+    }),
+  };
+}
+
 /** Сериализация вкладки к контракту ядра (`snake_case`).
  *
  * Незаданные поля оформления опускаются: отсутствие ключа и есть «не задано»,
@@ -635,6 +668,9 @@ export function serializeTab(tab: ProjectTab): Record<string, unknown> {
   }
   if (tab.color !== undefined) {
     record.color = tab.color;
+  }
+  if (tab.noteSetId !== undefined) {
+    record.note_set_id = tab.noteSetId;
   }
   return record;
 }

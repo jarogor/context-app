@@ -46,6 +46,12 @@ type AllowedTypesGetter = () => readonly NoteType[];
 /** Функция-геттер отображаемого имени книги активной вкладки. */
 type BookTitleGetter = () => string;
 
+/** Функция-геттер выбранного набора заметок активной вкладки. */
+type TabSetGetter = () => string | null;
+
+/** Обработчик смены выбранного набора вкладки: оболочка пишет его во вкладку. */
+type TabSetHandler = (setId: string | null) => void;
+
 /** Обработчик показа набора в открытой книге: оболочка запоминает проект набора. */
 type SetShownHandler = (setId: string) => void;
 
@@ -55,12 +61,16 @@ type SetShownHandler = (setId: string) => void;
  * @param allowedTypesOf Доступные типы заметок текущего формата.
  * @param bookTitleOf Отображаемое имя книги для создаваемого набора.
  * @param onSetShown Уведомление о показе набора в книге: оболочка запоминает проект.
+ * @param tabSetOf Набор, выбранный во вкладке; `null` — выбор по книге.
+ * @param onTabSet Смена выбранного набора вкладки.
  */
 export function createNotesController(
   bookKeyOf: BookKeyGetter,
   allowedTypesOf: AllowedTypesGetter,
   bookTitleOf: BookTitleGetter,
   onSetShown: SetShownHandler = () => {},
+  tabSetOf: TabSetGetter = () => null,
+  onTabSet: TabSetHandler = () => {},
 ) {
   /** Заметки набора активной книги. */
   let notes: Note[] = $state([]);
@@ -99,14 +109,25 @@ export function createNotesController(
    */
   const items = $derived(noteList(notes.filter((note) => allowedTypesOf().includes(note.type))));
 
-  /** Показ заметок набора, запоминание выбора для книги и кеш загруженных наборов. */
-  function showSetNotes(key: string | null, nextSetId: string, value: Note[]) {
+  /** Показ заметок набора, запоминание выбора и кеш загруженных наборов.
+   *
+   * Выбор пишется во вкладку: у двух вкладок одной книги свои рабочие места и
+   * свои наборы, поэтому общий «активный набор книги» их бы смешал. В хранилище
+   * выбор тоже дублируется — по книге, для первого открытия новой вкладки.
+   */
+  function showSetNotes(key: string | null, nextSetId: string, value: Note[], explicit = false) {
     setId = nextSetId;
     notes = value;
     loadedNotesSets = { ...loadedNotesSets, [nextSetId]: value };
+    // Во вкладку выбор пишется только когда его сделал пользователь. Автовыбор
+    // при открытии вкладки не записывается: иначе вкладка без своего выбора
+    // присвоила бы набор соседней вкладки той же книги.
+    if (explicit && tabSetOf() !== nextSetId) {
+      onTabSet(nextSetId);
+    }
     if (key) {
-      activeSetByBook = { ...activeSetByBook, [key]: nextSetId };
-      // Выбор дублируется в хранилище: активный набор переживает перезапуск.
+      // Выбор дублируется в хранилище — по книге: первое открытие новой вкладки
+      // этой книги начинает с него, а дальше у каждой вкладки свой выбор.
       void setActiveSet(key, nextSetId).catch((cause) => {
         error = String(cause);
       });
@@ -136,17 +157,18 @@ export function createNotesController(
     loadToken += 1;
   }
 
-  /** Загрузка наборов заметок книги и заметок активного набора.
+  /** Загрузка наборов заметок книги и заметок выбранного набора.
    *
-   * Активный набор выбирается на книгу: предпочтительный сохраняется, пока
-   * принадлежит книге, иначе им становится первый набор. Заметки набора берутся
-   * из кеша, если уже загружались: переключение вкладок не перечитывает их и не
-   * показывает содержимое другого набора. Ответы устаревших запросов
-   * отбрасываются по номеру запроса, чтобы фоновое событие не перетёрло
+   * Набор выбирается вкладкой: у двух вкладок одной книги свои рабочие места и
+   * свои наборы. Если вкладка набора не выбрала, берётся сохранённый в хранилище
+   * выбор книги, иначе — первый набор. Заметки берутся из кеша, если уже
+   * загружались: переключение вкладок не перечитывает их. Ответы устаревших
+   * запросов отбрасываются по номеру, чтобы фоновое событие не перетёрло
    * результат только что созданного или выбранного набора.
    */
   async function load() {
     const key = bookKeyOf();
+    const tabSet = tabSetOf();
     if (!key) {
       resetForBook(null);
       return;
@@ -155,16 +177,16 @@ export function createNotesController(
       resetForBook(key);
     }
     const token = ++loadToken;
-    const preferredId = activeSetByBook[key] ?? null;
+    const preferredId = tabSet ?? activeSetByBook[key] ?? null;
     loading = preferredId === null || loadedNotesSets[preferredId] === undefined;
     try {
       const { sets: loaded, activeSetId } = await loadSets(key);
       if (token !== loadToken) {
         return;
       }
-      // Сохранённый в хранилище выбор используется, пока не выбран другой набор
-      // в этом сеансе: так активный набор переживает перезапуск приложения.
-      const preferred = activeSetByBook[key] ?? activeSetId ?? null;
+      // Выбор вкладки главнее сохранённого в хранилище: так две вкладки одной
+      // книги показывают каждая свой набор.
+      const preferred = tabSet ?? activeSetByBook[key] ?? activeSetId ?? null;
       const activeId = resolveActiveSetId(loaded, preferred);
       sets = loaded;
       if (!activeId) {
@@ -206,7 +228,7 @@ export function createNotesController(
     const token = ++loadToken;
     const cached = loadedNotesSets[nextSetId];
     if (cached !== undefined) {
-      showSetNotes(key, nextSetId, cached);
+      showSetNotes(key, nextSetId, cached, true);
       error = null;
       loading = false;
       return;
@@ -218,7 +240,7 @@ export function createNotesController(
       if (token !== loadToken) {
         return;
       }
-      showSetNotes(key, nextSetId, set.notes);
+      showSetNotes(key, nextSetId, set.notes, true);
       error = null;
     } catch (cause) {
       if (token !== loadToken) {
@@ -253,7 +275,7 @@ export function createNotesController(
       if (bookKeyOf() !== key) {
         return;
       }
-      showSetNotes(key, set.id, set.notes);
+      showSetNotes(key, set.id, set.notes, true);
       error = null;
       loading = false;
     } catch (cause) {
@@ -317,7 +339,7 @@ export function createNotesController(
       }
       const active = remaining[activeId];
       if (active !== undefined) {
-        showSetNotes(key, activeId, active);
+        showSetNotes(key, activeId, active, true);
         error = null;
         return;
       }
@@ -325,16 +347,25 @@ export function createNotesController(
       if (bookKeyOf() !== key) {
         return;
       }
-      showSetNotes(key, activeId, notes);
+      showSetNotes(key, activeId, notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
     }
   }
 
+  /** Набор, к которому относится действие: выбранный вкладкой, иначе показанный.
+   *
+   * Вкладка главнее книги: у двух вкладок одной книги разные наборы, и заметка
+   * должна попасть в набор той вкладки, где её поставили.
+   */
+  function currentSetId(key: string): string | null {
+    return tabSetOf() ?? activeSetByBook[key] ?? setId;
+  }
+
   /** Получение активного набора книги, при отсутствии — его создание. */
   async function ensureActiveSet(key: string): Promise<string | null> {
-    let activeId = activeSetByBook[key] ?? setId;
+    let activeId = currentSetId(key);
     if (!activeId) {
       const set = await createSet(key, defaultSetName(), bookTitleOf());
       activeId = set.id;
@@ -350,7 +381,7 @@ export function createNotesController(
       return;
     }
     try {
-      let activeId = activeSetByBook[key] ?? setId;
+      let activeId = currentSetId(key);
       if (!activeId) {
         const set = await createSet(key, defaultSetName(), bookTitleOf());
         activeId = set.id;
@@ -369,7 +400,7 @@ export function createNotesController(
         },
         color,
       );
-      showSetNotes(key, activeId, updated.notes);
+      showSetNotes(key, activeId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -385,7 +416,7 @@ export function createNotesController(
     }
     try {
       const updated = await addTextNote(key, activeId, anchor, text, color);
-      showSetNotes(key, activeId, updated.notes);
+      showSetNotes(key, activeId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -406,7 +437,7 @@ export function createNotesController(
     }
     try {
       const updated = await addShapeNote(key, activeId, anchor, shape, geometry, color);
-      showSetNotes(key, activeId, updated.notes);
+      showSetNotes(key, activeId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -419,7 +450,7 @@ export function createNotesController(
     if (!key) {
       return null;
     }
-    const activeId = activeSetByBook[key] ?? setId;
+    const activeId = currentSetId(key);
     return activeId ? { key, setId: activeId } : null;
   }
 
@@ -431,7 +462,7 @@ export function createNotesController(
     }
     try {
       const updated = await changeNoteColor(active.key, active.setId, noteId, color);
-      showSetNotes(active.key, active.setId, updated.notes);
+      showSetNotes(active.key, active.setId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -446,7 +477,7 @@ export function createNotesController(
     }
     try {
       const updated = await updateNoteDetails(active.key, active.setId, noteId, details);
-      showSetNotes(active.key, active.setId, updated.notes);
+      showSetNotes(active.key, active.setId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -465,7 +496,7 @@ export function createNotesController(
     }
     try {
       const updated = await updateNoteText(active.key, active.setId, noteId, { text, color });
-      showSetNotes(active.key, active.setId, updated.notes);
+      showSetNotes(active.key, active.setId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -486,7 +517,7 @@ export function createNotesController(
         percent: anchor.percent,
         geometry,
       });
-      showSetNotes(active.key, active.setId, updated.notes);
+      showSetNotes(active.key, active.setId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -501,7 +532,7 @@ export function createNotesController(
     }
     try {
       const updated = await deleteNote(active.key, active.setId, noteId);
-      showSetNotes(active.key, active.setId, updated.notes);
+      showSetNotes(active.key, active.setId, updated.notes, true);
       error = null;
     } catch (cause) {
       error = String(cause);
@@ -513,16 +544,24 @@ export function createNotesController(
     return notes.find((candidate) => candidate.id === noteId);
   }
 
-  /** Загрузка заметок при смене книги активной вкладки.
+  /** Загрузка заметок при смене книги или выбранного набора активной вкладки.
+   *
+   * Набор принадлежит вкладке: у двух вкладок одной книги он разный, поэтому
+   * эффект следит и за книгой, и за выбором вкладки. Без этого переключение на
+   * соседнюю вкладку той же книги оставляло заметки прежней.
    *
    * Состояние прежней книги сбрасывается внутри самой загрузки, поэтому панель
    * не показывает наборы и заметки прошлой книги даже до ответа хранилища.
    */
   $effect(() => {
-    if (!bookKeyOf()) {
+    const key = bookKeyOf();
+    const tabSet = tabSetOf();
+    if (!key) {
       resetForBook(null);
       return;
     }
+    // Кеш заметок живёт по книге; выбор вкладки читается из него же.
+    void tabSet;
     void load();
   });
 
