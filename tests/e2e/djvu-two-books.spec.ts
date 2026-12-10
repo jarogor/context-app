@@ -163,10 +163,11 @@ test('у каждой области свой инструмент замето�
   await first.getByTestId('note-tool-menu').getByRole('button', { name: 'Текст' }).click();
   await expect(currentType(first)).toHaveText('Текст');
 
-  // В соседней области выбор не изменился: там своя книга и свой инструмент.
+  // Переход в соседнюю область закрывает меню первой вкладки: оно принадлежит
+  // ей, а не проекту. У второй области свой инструмент и своё меню.
   await second.getByTestId('note-tool-toggle').click();
   await expect(currentType(second)).toHaveText('Цитата');
-  await expect(currentType(first)).toHaveText('Текст');
+  await expect(first.getByTestId('note-tool-menu')).toHaveCount(0);
 });
 
 test('клик по инструменту в неактивной области делает её вкладку активной', async ({ page }) => {
@@ -204,4 +205,12 @@ test('клик по инструменту в неактивной област�
   await expect(panes.nth(1)).toHaveAttribute('data-active', 'false');
   // Слой снят: книга снова принимает нажатия.
   await expect(panes.nth(0).getByTestId('project-pane-activate')).toHaveCount(0);
+
+  // Открытое меню инструмента принадлежит вкладке: при переходе в другую оно
+  // закрывается, а не висит над чужой книгой.
+  await panes.nth(0).getByTestId('note-tool-toggle').click();
+  await expect(page.getByTestId('note-tool-menu')).toHaveCount(1);
+  await panes.nth(1).getByTestId('project-pane-head').click();
+  await expect(panes.nth(1)).toHaveAttribute('data-active', 'true');
+  await expect(page.getByTestId('note-tool-menu')).toHaveCount(0);
 });

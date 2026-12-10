@@ -48,9 +48,11 @@
     onToolChange: (tool: NoteTool) => void;
     /** Активация вкладки, к которой относится кнопка. */
     onActivate?: () => void;
+    /** Активна ли вкладка кнопки: у неактивной меню закрывается. */
+    active?: boolean;
   }
 
-  let { tool, allowedTypes, onToolChange, onActivate }: Props = $props();
+  let { tool, allowedTypes, onToolChange, onActivate, active = true }: Props = $props();
 
   /** Открыто ли меню выбора типа. */
   let open = $state(false);
@@ -114,6 +116,18 @@
       return;
     }
     return pushDismissLayer(close);
+  });
+
+  /**
+   * Уход с вкладки закрывает меню.
+   *
+   * Меню принадлежит вкладке: если открыть его и перейти в другую, оно
+   * оставалось висеть над чужой книгой и правило бы её инструментом.
+   */
+  $effect(() => {
+    if (!active && open) {
+      close();
+    }
   });
 </script>
 

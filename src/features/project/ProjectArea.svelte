@@ -1340,6 +1340,7 @@
                         allowedTypes={tabAllowedTypes(item.id)}
                         onToolChange={(tool) => changeTabTool(item.id, tool)}
                         onActivate={() => onSelectTab(item.id)}
+                        active={item.id === project.activeTabId}
                       />
                     {/if}
                   {/if}
