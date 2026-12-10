@@ -1169,7 +1169,7 @@
                   <section
                     class="flex flex-col gap-1 rounded-[var(--radius)] transition-colors {highlightedFacet ===
  id
- ? 'bg-[var(--surface-selected)] '
+ ? 'bg-[var(--surface-selected-soft)] '
  : ''}"
                     use:registerFacet={id}
                     data-testid="library-facet-section-{id}"

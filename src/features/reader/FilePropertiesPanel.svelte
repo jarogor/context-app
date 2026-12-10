@@ -605,7 +605,7 @@
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-[var(--radius)] p-1 transition-colors {currentPage ===
  page
- ? 'bg-[var(--surface-selected)]'
+ ? 'bg-[var(--surface-selected-soft)]'
  : 'hover:bg-[var(--surface-hover)]'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
@@ -734,7 +734,7 @@
               class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
-                ? 'bg-[var(--surface-selected)]'
+                ? 'bg-[var(--surface-selected-soft)]'
                 : 'hover:bg-[var(--surface-hover)]'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}

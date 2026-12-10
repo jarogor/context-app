@@ -77,7 +77,7 @@
     cn(
       'transition-colors',
       selected
-        ? 'bg-[var(--row-fill-selected,var(--surface-selected))] text-[var(--row-ink-selected,inherit)]'
+        ? 'bg-[var(--row-fill-selected,var(--surface-selected))] text-[var(--row-ink-selected,var(--surface-selected-foreground))]'
         : onclick && !disabled
           ? 'bg-[var(--row-fill,var(--card))] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--surface-hover))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--muted-foreground))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--foreground))]'
           : 'bg-[var(--row-fill,var(--card))] text-[var(--row-ink,inherit)]',

@@ -446,7 +446,7 @@
         -->
         <li
           class="relative flex items-stretch rounded-[var(--radius)] transition-colors {isActive
-            ? 'bg-[var(--surface-selected)]'
+            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
             : 'bg-[var(--list-item-surface)]'}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
@@ -492,7 +492,7 @@
                 {/if}
                 <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
               </span>
-              <span class="min-w-0 truncate role-caption text-[var(--muted-foreground)]">
+              <span class="min-w-0 truncate role-caption text-[var(--meta-ink,var(--muted-foreground))]">
                 {meta?.(item) ?? ''}
               </span>
             </span>

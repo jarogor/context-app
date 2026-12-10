@@ -90,7 +90,7 @@ describe('ListRow', () => {
     });
 
     const row = screen.getByTestId('row');
-    expect(row.className).toContain('text-[var(--row-ink-selected,inherit)]');
+    expect(row.className).toContain('text-[var(--row-ink-selected,var(--surface-selected-foreground))]');
     // Вторичный текст следует той же подписи, что и название.
     expect(row.getAttribute('style')).toContain('--meta-ink: var(--row-ink-selected');
   });

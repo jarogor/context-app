@@ -4,16 +4,17 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Проверка ступеней строк списков во всех восьми наборах темы.
+ * Проверка лестницы строк списков во всех восьми наборах темы.
  *
- * У строки списка (вкладка, заметка) три состояния: неактивная, под курсором
- * и выбранная. Порядок один на все палитры и стороны темы: полоса → строка
- * (карточка) → наведение → выбор, причём соседние ступени отличаются немного,
- * а выбор заметнее прочих. Наведение и выбор выводятся из акцента палитры,
- * поэтому выбранная строка в каждой палитре своего тона, а не общий серый.
+ * Одно правило на все палитры и обе стороны темы:
+ *   - неактивная строка стоит на полосе (`--panel`);
+ *   - наведение — шаг от полосы к карточке (`--surface-hover`);
+ *   - выбранная строка — сплошной акцент палитры (`--primary`) с подписью
+ *     `--primary-foreground`.
  *
- * Цвета считаются по объявлениям палитры и WCAG: тест ловит подбор «на глаз»,
- * который и разъезжался между темами.
+ * Раньше было наоборот: выбранная вкладка брала почти белую карточку, а прочие —
+ * серую долю, и в светлой теме белыми выглядели именно неактивные. Тест держит
+ * правильный порядок и ловит возврат к перевёрнутой логике.
  */
 
 /** Содержимое файла токенов дизайн-системы. */
@@ -75,7 +76,7 @@ function fromOklab([L, a, b]: [number, number, number]): string {
   return `#${hex.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** Смешение в Oklab с долей первого цвета — как `color-mix(in oklab, …)`. */
+/** Смешение в Oklab: `ratio` — доля первого цвета, как `color-mix(in oklab, …)`. */
 function mix(first: string, second: string, ratio: number): string {
   const a = toOklab(first);
   const b = toOklab(second);
@@ -103,11 +104,6 @@ function themeBlocks(): Array<{ name: string; block: string }> {
 
 describe('ступени строк списков во всех наборах темы', () => {
   const themes = themeBlocks();
-  const lightWeight = Number((/--selection-weight:\s*([\d.]+)%/.exec(tokens) ?? [])[1]);
-  const darkWeight = Number(
-    (/:root\[data-theme='dark'\]\s*\{[\s\S]*?--selection-weight:\s*([\d.]+)%/.exec(tokens) ??
-      [])[1],
-  );
 
   /** Значение токена-цвета с учётом ссылки на другой токен. */
   function color(block: string, name: string, depth = 0): string {
@@ -120,11 +116,10 @@ describe('ступени строк списков во всех наборах 
   }
 
   /** Поверхности строки по формулам из `tokens.css`. */
-  function surfaces(
-    block: string,
-    name: string,
-  ): {
+  function surfaces(block: string): {
     panel: string;
+    card: string;
+    primary: string;
     inactive: string;
     hover: string;
     active: string;
@@ -132,54 +127,69 @@ describe('ступени строк списков во всех наборах 
     const panel = color(block, 'app-bar-strip');
     const card = color(block, 'card');
     const primary = color(block, 'primary');
-    // Наведение и выбор — доли акцента в карточке, объявленные одним правилом
-    // на все наборы. Плотность выбора задаёт `--selection-weight`: он разный по
-    // стороне темы, поэтому берётся из блока своей стороны.
-    const weight = name.includes("data-theme='dark'") ? darkWeight : lightWeight;
-    const hover = mix(primary, card, 0.1);
-    const active = mix(primary, card, weight / 100);
-    return { panel, inactive: card, hover, active };
+    const foreground = color(block, 'foreground');
+    // Наведение — доля цвета текста в полосе, выбор — сам акцент палитры.
+    const hover = mix(foreground, panel, 0.08);
+    return { panel, card, primary, inactive: panel, hover, active: primary };
   }
 
   it('находит восемь наборов', () => {
     expect(themes).toHaveLength(8);
   });
 
-  it('берёт наведение и выбор из акцента палитры, а не из общего серого', () => {
-    // Одно правило на все наборы: доля акцента в карточке.
-    expect(declaration('hover-fill')).toContain('color-mix');
-    expect(declaration('hover-fill')).toContain('--primary');
-    expect(declaration('hover-fill')).toContain('--card');
-    expect(declaration('selected-fill')).toContain('--primary');
-    expect(declaration('selected-fill')).toContain('--card');
-    // Палитры не переопределяют их своими цветами: иначе стороны разойдутся.
+  it('ставит неактивную строку на полосу, а выбранную — на акцент палитры', () => {
+    // Одно правило на все наборы, без исключений по стороне темы.
+    expect(declaration('surface-selected')).toBe('var(--primary)');
+    expect(declaration('surface-selected-foreground')).toBe('var(--primary-foreground)');
+    expect(declaration('tab-inactive-surface')).toBe('var(--panel)');
+    expect(declaration('tab-active-surface')).toBe('var(--surface-selected)');
+    expect(declaration('tab-active-foreground')).toBe('var(--surface-selected-foreground)');
+
+    // Палитры не переопределяют это своими цветами: иначе стороны разойдутся.
     for (const match of tokens.matchAll(
       /:root\[data-palette='[a-z]+'\](?:\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\}/g,
     )) {
-      expect(match[1], 'палитра не задаёт наведение на месте').not.toContain('--hover-fill:');
-      expect(match[1], 'палитра не задаёт выбор на месте').not.toContain('--selected-fill:');
+      for (const name of [
+        '--surface-selected:',
+        '--surface-selected-foreground:',
+        '--tab-active-surface:',
+        '--tab-inactive-surface:',
+        '--surface-hover:',
+      ]) {
+        expect(match[1], `палитра не задаёт ${name} на месте`).not.toContain(name);
+      }
     }
   });
 
-  it('держит порядок ступеней: полоса → строка → курсор → выбор', () => {
+  it('держит порядок ступеней: полоса → курсор → выбор', () => {
     for (const { name, block } of themes) {
-      const { panel, inactive, hover, active } = surfaces(block, name);
+      const { panel, inactive, hover, active } = surfaces(block);
 
-      // Строка заметна на полосе, но не спорит с ней.
-      expect(contrast(inactive, panel), `${name}: строка к полосе`).toBeGreaterThan(1.1);
-      // Наведение отзывается, а выбор заметно сильнее наведения.
-      expect(contrast(hover, inactive), `${name}: курсор к строке`).toBeGreaterThan(1.03);
-      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.1);
-      // Выбор читается на карточке и держит подпись своей стороны темы.
-      expect(contrast(active, inactive), `${name}: выбор к строке`).toBeGreaterThan(1.2);
-      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(0.95);
+      // Неактивная строка — это полоса: она не притворяется отдельной плашкой.
+      expect(inactive, `${name}: неактивная строка на полосе`).toBe(panel);
+      // Наведение заметно отзывается на полосе.
+      expect(contrast(hover, panel), `${name}: курсор к полосе`).toBeGreaterThan(1.12);
+      // Выбранное видно сразу: сплошной акцент далеко от полосы.
+      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(2.5);
+      // Выбор сильнее наведения — иначе он не читается как выбор.
+      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.8);
+    }
+  });
+
+  it('держит подпись выбранной строки читаемой во всех наборах', () => {
+    for (const { name, block } of themes) {
+      const primary = color(block, 'primary');
+      const ink = color(block, 'primary-foreground');
+      expect(
+        contrast(ink, primary),
+        `${name}: подпись на выбранной строке`,
+      ).toBeGreaterThan(4.5);
     }
   });
 
   it('делает выбранную строку тоном своей палитры', () => {
-    // Во всех палитрах выбранная строка была одной и той же почти белой
-    // плашкой. Теперь она выводится из акцента, поэтому наборы различаются.
-    const actives = new Set(themes.map(({ name, block }) => surfaces(block, name).active));
+    // Выбор — акцент палитры, поэтому наборы различаются между собой.
+    const actives = new Set(themes.map(({ block }) => surfaces(block).active));
     expect(actives.size).toBeGreaterThanOrEqual(6);
   });
 });

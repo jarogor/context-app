@@ -37,7 +37,7 @@
 
 <li
   class="group relative flex shrink-0 flex-col rounded-[var(--radius)] px-3 py-2.5 transition-[background-color,color] {selected
-    ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+    ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
     : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--tab-hover-surface)] hover:text-[var(--tab-active-foreground)]'}"
   data-testid="notes-item"
   data-color={item.note.color}

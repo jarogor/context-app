@@ -1076,7 +1076,7 @@
           type="button"
           class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
           project.activeTabId
-            ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
+            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
             : 'text-[var(--muted-foreground)]'}"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
@@ -1300,8 +1300,8 @@
                   <div
                     class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
-                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--card)] text-[var(--muted-foreground)]'}">
+                      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+                      : 'bg-[var(--panel)] text-[var(--muted-foreground)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

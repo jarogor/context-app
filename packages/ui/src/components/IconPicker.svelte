@@ -58,7 +58,7 @@
     <button
       type="button"
       class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none {item.selected
-        ? 'bg-[var(--surface-selected)] text-[var(--foreground)]'
+        ? 'bg-[var(--surface-selected-soft)] text-[var(--foreground)]'
         : 'hover:bg-[var(--surface-hover)]'}"
       title={item.label}
       aria-label={item.label}

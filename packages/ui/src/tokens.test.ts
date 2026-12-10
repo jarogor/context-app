@@ -38,14 +38,14 @@ describe('токены оформления', () => {
     expect(dark).toBeNull();
   });
 
-  it('ставит набросок переноса между активной и неактивной строкой', () => {
+  it('ставит набросок переноса между наведением и неактивной строкой', () => {
     // Дефект: набросок брал фон панели. В светлой стороне темы он темнее обеих
     // ступеней строки, и перетаскиваемая вкладка выглядела грязным тёмным
-    // пятном, а в тёмной — наоборот, светлее. Середина между ступенями даёт
-    // одинаковую роль в обеих сторонах.
+    // пятном, а в тёмной — наоборот, светлее. Середина между наведением и
+    // неактивной строкой даёт одинаковую роль в обеих сторонах.
     const surface = tokens.match(/--drag-draft-surface:\s*([^;]+);/);
     expect(surface).toBeTruthy();
-    expect(surface?.[1]).toContain('var(--tab-active-surface)');
+    expect(surface?.[1]).toContain('var(--tab-hover-surface)');
     expect(surface?.[1]).toContain('var(--tab-inactive-surface)');
     expect(surface?.[1]).not.toContain('var(--panel)');
   });
@@ -148,29 +148,32 @@ describe('токены оформления', () => {
       expect(value, `${name}: непрозрачная поверхность`).not.toContain('transparent');
     }
 
-    // Поле и наведение берут ступени палитры, объявленные в каждом наборе.
-    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--muted)');
-    expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--secondary)');
+    // Поле и наведение — один шаг от карточки к цвету текста, без прозрачности.
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--card)');
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
+    expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain(
+      'var(--foreground)',
+    );
   });
 
-  it('различает плотность выделения по стороне темы', () => {
-    // В светлой стороне полоса оболочки темнее карточки: слабая доля акцента
-    // давала вкладку в тон полосы, и выделение пропадало. В тёмной акцент
-    // светлый сам по себе, и та же доля уже читается, а плотнее — подпись теряет
-    // контраст.
-    const light = Number(tokens.match(/--selection-weight:\s*([\d.]+)%/)?.[1]);
-    const dark = Number(
-      tokens.match(/:root\[data-theme='dark'\]\s*\{[\s\S]*?--selection-weight:\s*([\d.]+)%/)?.[1],
-    );
-    expect(light).toBeGreaterThan(dark);
+  it('различает выбор и наведение одним правилом на все наборы', () => {
+    // Невыбранное стоит на полосе, наведение — шаг от полосы, выбор — акцент.
+    // Одно правило на все наборы: исключений по стороне темы нет.
+    expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--primary)');
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--panel)');
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
   });
 
   it('задаёт подсветку меню и подложку врезки одним правилом на все наборы', () => {
     // Одно правило на все наборы: подсветка пункта меню — наведение строки,
     // подложка врезки — цвет поля. Один цвет на роль не разъезжается между
     // сторонами темы.
+    // Наведение строки — доля текста в полосе, выбор — сам акцент палитры.
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--panel)');
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
     const menu = tokens.match(/--menu-hover:\s*([^;]+);/);
-    expect(menu?.[1]).toContain('var(--hover-fill)');
+    expect(menu?.[1]).toContain('var(--overlay-surface)');
+    expect(menu?.[1]).toContain('var(--foreground)');
     const code = tokens.match(/--code-surface:\s*([^;]+);/);
     expect(code?.[1]).toContain('var(--surface-inset)');
     const inset = tokens.match(/--surface-inset:\s*([^;]+);/);
