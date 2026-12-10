@@ -128,7 +128,8 @@
       'flex h-full min-w-0 flex-none flex-col',
       // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
       // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
-      flush ? 'bg-[var(--app-bar-surface)] text-[var(--foreground)]' : 'bg-[var(--panel)]',
+      'bg-[var(--panel)]',
+      flush ? 'text-[var(--foreground)]' : '',
       positionClass,
       borderClass,
       className,

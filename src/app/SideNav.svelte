@@ -85,7 +85,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--app-bar-surface)] px-2 transition-[width] {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-[var(--panel)] px-2 transition-[width] {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"
@@ -151,7 +151,7 @@
     <button
       type="button"
       class="{buttonClass} relative {settingsOpen
-        ? 'bg-[var(--primary-soft)] text-[var(--foreground)]'
+        ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
         : 'text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}

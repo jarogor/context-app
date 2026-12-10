@@ -121,20 +121,60 @@ describe('токены оформления', () => {
     expect(seen.size).toBeGreaterThan(0);
   });
 
-  it('задаёт подсветку меню и подложку кода одним правилом на все наборы', () => {
-    // Дефект: цвет подсветки и подложки подбирался в каждой палитре отдельно, и
-    // стороны темы разъезжались — в светлой теме подсветка меню была втрое
-    // контрастнее тёмной, а подложка кода в тёмной выступала сильнее текста.
-    // Одно правило (доля текста в поверхности) не даёт им разойтись.
-    const menu = tokens.match(/--menu-hover:\s*([^;]+);/);
-    expect(menu?.[1]).toContain('color-mix');
-    expect(menu?.[1]).toContain('var(--foreground)');
-    expect(menu?.[1]).toContain('var(--overlay-surface)');
+  it('задаёт поверхности непрозрачными ступенями палитры, без наложений', () => {
+    // Дефект: поле, пункт списка и адрес складывались из прозрачных долей чернил
+    // поверх окружения. На светлой бумаге такая доля давала грязный серый, а на
+    // карточке и на полосе выглядела по-разному. Поверхность — готовый цвет
+    // палитры, поэтому прозрачность в этих токенах недопустима.
+    const surfaces = [
+      '--control-surface',
+      '--control-surface-hover',
+      '--surface-hover',
+      '--surface-selected',
+      '--surface-inset',
+      '--code-surface',
+      '--path-surface',
+      '--list-item-surface',
+      '--list-item-hover',
+      '--menu-hover',
+      '--strip-control-surface',
+      '--tab-active-surface',
+      '--tab-inactive-surface',
+      '--tab-hover-surface',
+    ];
+    for (const name of surfaces) {
+      const value = tokens.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? '';
+      expect(value, `${name}: поверхность объявлена`).not.toBe('');
+      expect(value, `${name}: непрозрачная поверхность`).not.toContain('transparent');
+    }
 
+    // Поле и наведение берут ступени палитры, объявленные в каждом наборе.
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--muted)');
+    expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--secondary)');
+  });
+
+  it('различает плотность выделения по стороне темы', () => {
+    // В светлой стороне полоса оболочки темнее карточки: слабая доля акцента
+    // давала вкладку в тон полосы, и выделение пропадало. В тёмной акцент
+    // светлый сам по себе, и та же доля уже читается, а плотнее — подпись теряет
+    // контраст.
+    const light = Number(tokens.match(/--selection-weight:\s*([\d.]+)%/)?.[1]);
+    const dark = Number(
+      tokens.match(/:root\[data-theme='dark'\]\s*\{[\s\S]*?--selection-weight:\s*([\d.]+)%/)?.[1],
+    );
+    expect(light).toBeGreaterThan(dark);
+  });
+
+  it('задаёт подсветку меню и подложку врезки одним правилом на все наборы', () => {
+    // Одно правило на все наборы: подсветка пункта меню — наведение строки,
+    // подложка врезки — цвет поля. Один цвет на роль не разъезжается между
+    // сторонами темы.
+    const menu = tokens.match(/--menu-hover:\s*([^;]+);/);
+    expect(menu?.[1]).toContain('var(--hover-fill)');
     const code = tokens.match(/--code-surface:\s*([^;]+);/);
-    expect(code?.[1]).toContain('color-mix');
-    expect(code?.[1]).toContain('var(--foreground)');
-    expect(code?.[1]).toContain('var(--card)');
+    expect(code?.[1]).toContain('var(--surface-inset)');
+    const inset = tokens.match(/--surface-inset:\s*([^;]+);/);
+    expect(inset?.[1]).toContain('var(--control-surface)');
 
     // В блоках палитр этих значений быть не должно: иначе сторона темы снова
     // получит собственный цвет и разойдётся с остальными.
@@ -142,7 +182,9 @@ describe('токены оформления', () => {
       /:root\[data-palette='[a-z]+'\](?:\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\}/g,
     )) {
       expect(match[1], 'палитра не переопределяет подсветку меню').not.toContain('--menu-hover:');
-      expect(match[1], 'палитра не переопределяет подложку кода').not.toContain('--code-surface:');
+      expect(match[1], 'палитра не переопределяет подложку врезки').not.toContain(
+        '--code-surface:',
+      );
     }
   });
 });

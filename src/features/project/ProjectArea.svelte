@@ -1068,7 +1068,7 @@
       нужно. Полоса показывает номер и название, «+» открывает добавление.
     -->
     <div
-      class="flex flex-none items-center gap-1 overflow-x-auto bg-[var(--app-bar-strip)] px-2 py-1 large-tablet:hidden"
+      class="flex flex-none items-center gap-1 overflow-x-auto bg-[var(--panel)] px-2 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
@@ -1205,7 +1205,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--background)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1260,7 +1260,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--background)] {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1301,7 +1301,7 @@
                     class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--panel)] text-[var(--muted-foreground)]'}">
+                      : 'bg-[var(--card)] text-[var(--muted-foreground)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

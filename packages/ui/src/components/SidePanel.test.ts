@@ -124,7 +124,7 @@ describe('SidePanel', () => {
 
     const panel = screen.getByTestId('panel');
     expect(panel.className).toContain('h-full');
-    expect(panel.className).toContain('bg-[var(--app-bar-surface)]');
+    expect(panel.className).toContain('bg-[var(--panel)]');
     expect(panel.getAttribute('data-flush')).toBe('true');
   });
 });
