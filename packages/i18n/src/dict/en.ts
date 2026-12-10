@@ -298,6 +298,7 @@ export const en: Dictionary = {
   'app.project.area.tab.copyPath': 'Copy the path',
   'app.project.area.tab.close': 'Close tab',
   'app.project.area.tab.appearance': 'Tab appearance',
+  'app.project.area.activate': 'Activate tab “{name}”',
   'app.project.area.tab.addName': 'Add name',
   'app.project.area.tab.editName': 'Edit name',
   'app.project.area.tab.addDescription': 'Add description',

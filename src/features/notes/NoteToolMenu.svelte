@@ -46,9 +46,11 @@
     allowedTypes: readonly NoteType[];
     /** Смена инструмента заметок. */
     onToolChange: (tool: NoteTool) => void;
+    /** Активация вкладки, к которой относится кнопка. */
+    onActivate?: () => void;
   }
 
-  let { tool, allowedTypes, onToolChange }: Props = $props();
+  let { tool, allowedTypes, onToolChange, onActivate }: Props = $props();
 
   /** Открыто ли меню выбора типа. */
   let open = $state(false);
@@ -96,6 +98,9 @@
 
   /** Открытие и закрытие меню одной кнопкой на одном месте. */
   function toggle() {
+    // Кнопка принадлежит вкладке: нажатие в неактивной области сначала делает
+    // её активной, иначе меню открывалось бы у чужой вкладки.
+    onActivate?.();
     if (open) {
       close();
       return;

@@ -466,6 +466,36 @@
   });
 
   /**
+   * Активация вкладки при клике внутри книги.
+   *
+   * Книга живёт в `<iframe>`: клик по её странице не порождает событий в
+   * документе оболочки, до `pointerdown` на контейнере области он не доходит.
+   * При переходе фокуса в рамку окно теряет фокус (`blur`), а
+   * `document.activeElement` указывает на саму рамку — по ней и находится
+   * вкладка под нажатием. Без этого инструмент неактивной вкладки открывался,
+   * оставляя активной чужую вкладку.
+   */
+  $effect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const onBlur = () => {
+      // Смена окна тоже даёт `blur`: смотрим только на рамку книги.
+      const active = document.activeElement;
+      if (!(active instanceof HTMLIFrameElement)) {
+        return;
+      }
+      const page = active.closest('[data-testid="project-tab-page"]');
+      const tabId = page?.closest('[data-tab-id]')?.getAttribute('data-tab-id');
+      if (tabId && tabId !== project?.activeTabId) {
+        onSelectTab(tabId);
+      }
+    };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  });
+
+  /**
    * Раскладка областей чтения проекта (одна, если не задана).
    *
    * На узком окне рядом с книгой места нет вовсе, поэтому раскладка
@@ -1228,13 +1258,7 @@
                   class="relative min-h-0 min-w-0 flex-1 flex-col flex"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
-                  data-active={item.id === project.activeTabId ? 'true' : 'false'}
-                  role="presentation"
-                  onpointerdown={() => {
-                    if (item.id !== project.activeTabId) {
-                      onSelectTab(item.id);
-                    }
-                  }}>
+                  data-active={item.id === project.activeTabId ? 'true' : 'false'}>
                   {#if mounted}
                     {#key `${item.id}:${item.path}`}
                       <ProjectTabPage
@@ -1277,6 +1301,25 @@
                     {/key}
                   {/if}
                   <!--
+                    Клик по неактивной вкладке делает её активной.
+
+                    Книга лежит в `<iframe>`, и нажатие по ней не порождает
+                    событий в документе оболочки вовсе: до контейнера области оно
+                    не доходит. Поэтому неактивная вкладка накрыта прозрачным
+                    слоем: первый клик попадает в оболочку, активирует вкладку и
+                    снимает слой, а следующий уже работает с книгой. Активную
+                    вкладку слой не накрывает — она отдаёт нажатия книге сразу.
+                  -->
+                  {#if shown && item.id !== project.activeTabId}
+                    <button
+                      type="button"
+                      class="absolute inset-0 z-[calc(var(--layer-panel)-2)] cursor-pointer bg-transparent"
+                      aria-label={t('app.project.area.activate', { name: tabStripLabel(item) })}
+                      data-testid="project-pane-activate"
+                      onclick={() => onSelectTab(item.id)}
+                    ></button>
+                  {/if}
+                  <!--
                     Инструмент заметок вкладки стоит поверх её области чтения:
                     одна кнопка на область, а не одна на проект. У текучей книги
                     здесь переключатель гарнитуры, у страничной — меню типа.
@@ -1288,6 +1331,7 @@
                           {readerFont}
                           onToggle={() =>
                             onChangeReaderFont?.(readerFont === 'serif' ? 'sans' : 'serif')}
+                          onActivate={() => onSelectTab(item.id)}
                         />
                       {/if}
                     {:else if tabAllowedTypes(item.id).length > 1}
@@ -1295,6 +1339,7 @@
                         tool={tabTool(item.id)}
                         allowedTypes={tabAllowedTypes(item.id)}
                         onToolChange={(tool) => changeTabTool(item.id, tool)}
+                        onActivate={() => onSelectTab(item.id)}
                       />
                     {/if}
                   {/if}

@@ -15,9 +15,11 @@
     readerFont: 'serif' | 'sans';
     /** Переключение гарнитуры книги. */
     onToggle: () => void;
+    /** Активация вкладки, к которой относится кнопка. */
+    onActivate?: () => void;
   }
 
-  let { readerFont, onToggle }: Props = $props();
+  let { readerFont, onToggle, onActivate }: Props = $props();
 
   /** Подпись кнопки называет шрифт, на который она переключает. */
   const title = $derived(
@@ -36,7 +38,12 @@
     title={title}
     ariaLabel={title}
     testId="reader-font-toggle"
-    onclick={onToggle}
+    onclick={() => {
+      // Кнопка принадлежит вкладке: в неактивной области первое нажатие делает
+      // её активной, а шрифт переключается уже у своей книги.
+      onActivate?.();
+      onToggle();
+    }}
   >
     <span
       class="text-base leading-none"

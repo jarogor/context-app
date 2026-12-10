@@ -192,4 +192,16 @@ test('клик по инструменту в неактивной област�
   await panes.nth(1).getByTestId('note-tool-toggle').click();
   await expect(panes.nth(1)).toHaveAttribute('data-active', 'true');
   await expect(panes.nth(0)).toHaveAttribute('data-active', 'false');
+
+  // Клик по самой книге неактивной вкладки активирует её: книга в `<iframe>`,
+  // и нажатие не доходит до оболочки, поэтому вкладку накрывает слой
+  // активации.
+  await panes.nth(1).locator('iframe').first().waitFor({ timeout: 30000 });
+  const activate = panes.nth(0).getByTestId('project-pane-activate');
+  await expect(activate).toBeVisible();
+  await activate.click();
+  await expect(panes.nth(0)).toHaveAttribute('data-active', 'true');
+  await expect(panes.nth(1)).toHaveAttribute('data-active', 'false');
+  // Слой снят: книга снова принимает нажатия.
+  await expect(panes.nth(0).getByTestId('project-pane-activate')).toHaveCount(0);
 });
