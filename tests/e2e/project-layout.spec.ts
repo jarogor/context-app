@@ -264,7 +264,7 @@ test('области примыкают к открытой панели и де
   }
 });
 
-test('полоса вкладки отличается от панели и показывает активную вкладку', async ({ page }) => {
+test('полоса вкладки стоит на фоне панелей и показывает активную вкладку', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -276,6 +276,7 @@ test('полоса вкладки отличается от панели и по
     const reading = document.querySelector('[data-testid="project-reading"]');
     return {
       panel: bg(reading),
+      panels: bg(document.querySelector('[data-testid="open-books-panel"]')),
       panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
         .filter((pane) => pane.getBoundingClientRect().width > 0)
         .map((pane) => ({
@@ -288,11 +289,13 @@ test('полоса вкладки отличается от панели и по
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  // Полоса отделена от панели вокруг и в неактивной, и в активной вкладке.
-  expect(inactive.head).not.toBe(colors.panel);
-  expect(active.head).not.toBe(colors.panel);
-  // Выбранная книга отличается от прочих вкладок.
+  // Неактивная полоса — та же поверхность, что у панелей вокруг: между
+  // вкладками и панелью нет ни зазора, ни чужой плашки.
+  expect(inactive.head).toBe(colors.panel);
+  expect(colors.panel).toBe(colors.panels);
+  // Выбранная книга отличается от прочих вкладок и от полосы.
   expect(active.head).not.toBe(inactive.head);
+  expect(active.head).not.toBe(colors.panel);
 });
 
 test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {

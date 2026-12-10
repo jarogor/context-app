@@ -37,7 +37,17 @@
   import type { ProjectRecord } from './project-registry';
   import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import type { Note, NoteListItem, NoteSetSummary, NoteType, ShapeKind } from '../notes/notes';
-  import { DEFAULT_NOTE_TOOL, FLOWING_NOTE_TYPES, NOTE_TYPES, normalizeNoteTool, type NoteTool } from '../notes/notes';
+  import {
+    DEFAULT_NOTE_TOOL,
+    FLOWING_NOTE_TYPES,
+    NOTE_TYPES,
+    bookKey,
+    getSet,
+    loadSets,
+    normalizeNoteTool,
+    resolveActiveSetId,
+    type NoteTool,
+  } from '../notes/notes';
   import NoteToolMenu from '../notes/NoteToolMenu.svelte';
   import ReaderFontToggle from '../reader/ReaderFontToggle.svelte';
   import type { QuoteAnchor } from '../reader/reader/anchor';
@@ -97,6 +107,8 @@
     noteSets: NoteSetSummary[];
     /** Идентификатор активного набора книги. */
     activeSetId: string | null;
+    /** Номер изменения хранилища заметок: по нему перечитываются книги областей. */
+    notesRevision?: number;
     /** Выбранная заметка для подсветки в списке. */
     selectedNoteId?: string | null;
     /** Загружаются ли заметки книги. */
@@ -220,6 +232,7 @@
     notes,
     noteSets,
     activeSetId,
+    notesRevision = 0,
     notesLoading,
     hasBook,
     visible,
@@ -530,23 +543,97 @@
   /** Сколько областей уже показано: по нему гаснут кнопки добавления. */
   const paneCount = $derived(paneTabs.length);
 
-  /** Заметки каждой открытой книги проекта по идентификатору вкладки.
+  /** Заметки книг областей, отличных от активной: ключ книги → заметки набора.
    *
-   * Заметки принадлежат книге, а не вкладке: у двух вкладок одного файла набор
-   * один и тот же. Раньше они отдавались только активной вкладке, и при
-   * переключении соседняя вкладка той же книги теряла подсветку — выделенная
-   * заметка пропадала.
+   * Оболочка владеет заметками только активной книги: контроллер читает набор
+   * по её ключу. Соседняя область — другая книга, и без отдельного чтения её
+   * подсветка пуста: заметка, поставленная в первой книге, пропадала при
+   * переключении активной. Здесь набор каждой такой книги читается сам, по тому
+   * же ключу, по которому его хранит плагин заметок.
    */
-  const notesByTab = $derived.by(() => {
-    const currentId = tab?.id ?? null;
-    const currentPath = tab?.path ?? null;
-    const map: Record<string, Note[]> = {};
-    for (const item of project?.tabs ?? []) {
-      const sameBook = currentPath !== null && item.path === currentPath;
-      map[item.id] = item.id === currentId || sameBook ? tabNotes : [];
+  let paneNotesByBook = $state<Record<string, Note[]>>({});
+
+  /** Ключи книг, чьи заметки уже читаются: повторный запрос не нужен. */
+  let paneNotesKeys = new Set<string>();
+
+  /** Номер запроса заметок областей: ответы устаревших запросов отбрасываются. */
+  let paneNotesToken = 0;
+
+  /** Ключи книг областей, отличных от активной. */
+  const paneBookKeys = $derived.by(() => {
+    const activeKey = tab ? bookKey(tab.path) : null;
+    const keys: string[] = [];
+    for (const item of paneTabs) {
+      const key = bookKey(item.path);
+      if (key !== activeKey && !keys.includes(key)) {
+        keys.push(key);
+      }
     }
-    return map;
+    return keys;
   });
+
+  // Заметки книг областей читаются при появлении области и перечитываются по
+  // номеру изменения хранилища: свою и соседнюю книгу правят одним действием, и
+  // подсветка должна совпадать сразу, а не после перезапуска.
+  $effect(() => {
+    const keys = paneBookKeys;
+    void notesRevision;
+    const missing = keys.filter((key) => !paneNotesKeys.has(key));
+    if (missing.length === 0) {
+      return;
+    }
+    paneNotesKeys = new Set([...paneNotesKeys, ...missing]);
+    const token = ++paneNotesToken;
+    void (async () => {
+      const loaded: Record<string, Note[]> = {};
+      for (const key of missing) {
+        try {
+          const { sets, activeSetId: savedActiveId } = await loadSets(key);
+          const activeId = resolveActiveSetId(sets, savedActiveId);
+          loaded[key] = activeId ? (await getSet(activeId)).notes : [];
+        } catch {
+          // Область остаётся без подсветки: книга при этом читается, а
+          // повторяющееся сообщение заслонило бы её.
+          loaded[key] = [];
+        }
+      }
+      if (token !== paneNotesToken) {
+        return;
+      }
+      paneNotesByBook = { ...paneNotesByBook, ...loaded };
+    })();
+  });
+
+  // Книги, убранные из раскладки, забываются: набор снова прочитается, если
+  // книгу вернут.
+  $effect(() => {
+    const keys = new Set(paneBookKeys);
+    const known = Object.keys(paneNotesByBook);
+    if (known.every((key) => keys.has(key))) {
+      return;
+    }
+    const next: Record<string, Note[]> = {};
+    for (const key of known) {
+      if (keys.has(key)) {
+        next[key] = paneNotesByBook[key];
+      }
+    }
+    paneNotesByBook = next;
+    paneNotesKeys = new Set([...paneNotesKeys].filter((key) => keys.has(key)));
+  });
+
+  /** Заметки области: своей книге — заметки активной вкладки, соседней — её набора. */
+  function notesForTab(tabId: string): Note[] {
+    const item = (project?.tabs ?? []).find((candidate) => candidate.id === tabId);
+    if (!item) {
+      return [];
+    }
+    const key = bookKey(item.path);
+    if (!tab || key === bookKey(tab.path)) {
+      return tabNotes;
+    }
+    return paneNotesByBook[key] ?? [];
+  }
 
   /** Читалки открытых вкладок: переход к заметке адресуется активной. */
   const readers = new Map<string, TabReader>();
@@ -1110,7 +1197,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1165,7 +1252,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1269,7 +1356,7 @@
                         title={item.title}
                         zoom={item.zoom}
                         position={item.position}
-                        notes={notesByTab[item.id] ?? []}
+                        notes={notesForTab(item.id)}
                         tool={tabTool(item.id)}
                         {readerTheme}
                         {readerFont}

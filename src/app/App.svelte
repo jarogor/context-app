@@ -1802,6 +1802,7 @@
           notes={notesController.items}
           noteSets={notesController.sets}
           activeSetId={notesController.setId}
+          notesRevision={notesRevision}
           notesLoading={notesController.loading}
           hasBook={notesBookKey !== null}
           visible={projectVisible}

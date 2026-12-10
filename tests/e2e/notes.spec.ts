@@ -1162,6 +1162,45 @@ async function noteInBook(page: import('@playwright/test').Page, book: string, t
   await expect(page.getByTestId('notes-item-link')).toContainText(text);
 }
 
+test('заметки разных книг остаются в своих областях при смене активной', async ({ page }) => {
+  await page.goto('/');
+  await addBook(page, 'Демо-книга');
+  await addBook(page, 'Третья книга');
+
+  // Две книги областями рядом: у каждой свой набор заметок и своя подсветка.
+  await page.getByTestId('project-layout-columns').click();
+  await page
+    .getByTestId('open-books-item')
+    .filter({ hasText: 'Демо-книга' })
+    .getByTestId('open-books-pane-after')
+    .click();
+  await expect(page.getByTestId('project-pane')).toHaveCount(2);
+
+  // Заметка в первой области.
+  await page.getByTestId('project-pane-head').filter({ hasText: 'Демо-книга' }).click();
+  await openNotes(page);
+  await highlightParagraph(page, 'Первый абзац книги.');
+
+  const paneFrames = page.locator('[data-testid="project-pane"] iframe');
+  const firstPaneMarks = paneFrames.nth(0).contentFrame().locator('mark.context-note');
+  await expect(firstPaneMarks.first()).toBeVisible();
+
+  // Переход на вторую книгу не должен снимать подсветку первой: заметка
+  // поставлена в книге первой области и исчезала вместе с активностью, потому
+  // что соседней книге отдавался пустой список.
+  await page.getByTestId('project-pane-head').filter({ hasText: 'Третья книга' }).click();
+  await expect(
+    page
+      .getByTestId('project-pane')
+      .filter({ has: page.getByTestId('project-pane-head').filter({ hasText: 'Третья книга' }) }),
+  ).toHaveAttribute('data-active', 'true');
+  await expect(firstPaneMarks.first()).toBeVisible();
+
+  // Обратный переход оставляет заметку на месте.
+  await page.getByTestId('project-pane-head').filter({ hasText: 'Демо-книга' }).click();
+  await expect(firstPaneMarks.first()).toBeVisible();
+});
+
 test('реестр заметок раскрывает заметки набора пунктом меню', async ({ page }) => {
   await page.goto('/');
   // Заметка в первой книге создаёт набор с именем книги.
