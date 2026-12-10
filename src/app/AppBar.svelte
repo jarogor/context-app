@@ -66,7 +66,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--app-bar-strip)] px-3 tablet:gap-4 tablet:px-6"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--panel)] px-3 tablet:gap-4 tablet:px-6"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
