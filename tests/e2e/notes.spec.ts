@@ -813,6 +813,31 @@ test('заметки книги общие для двух вкладок', asyn
   await expect(bookDocument(page).locator('mark').first()).toHaveText('Первый абзац книги.');
 });
 
+test('подсветка заметки видна в обеих областях одной книги', async ({ page }) => {
+  await page.goto('/');
+  await addBook(page, 'Демо-книга');
+  await page.getByTestId('open-books-panel').getByLabel('Оформление вкладки').click();
+  await page.getByRole('menuitem', { name: 'Дублировать вкладку' }).click();
+  await expect(page.getByTestId('open-books-item')).toHaveCount(2);
+
+  await openNotes(page);
+  await highlightParagraph(page, 'Первый абзац книги.');
+
+  // Обе вкладки одной книги ставятся областями рядом: заметки принадлежат
+  // книге, и подсветка нужна у каждой области, а не только у активной.
+  await openPanel(page, 'Вкладки');
+  await page.getByTestId('project-layout-columns').click();
+  await page.getByTestId('open-books-item').first().getByTestId('open-books-pane-after').click();
+
+  const marks = page.locator('[data-testid="project-pane"] iframe');
+  await expect(marks).toHaveCount(2);
+  for (const frame of await marks.all()) {
+    await expect(
+      frame.contentFrame().locator('mark').filter({ hasText: 'Первый абзац книги.' }).first(),
+    ).toBeVisible();
+  }
+});
+
 /** Создание набора заметок с указанным именем; он становится активным. */
 async function createNoteSet(page: import('@playwright/test').Page, name: string) {
   await page.getByLabel('Действия с набором заметок').click();

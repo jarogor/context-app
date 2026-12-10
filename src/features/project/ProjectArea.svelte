@@ -530,12 +530,20 @@
   /** Сколько областей уже показано: по нему гаснут кнопки добавления. */
   const paneCount = $derived(paneTabs.length);
 
-  /** Заметки каждой открытой книги проекта по идентификатору вкладки. */
+  /** Заметки каждой открытой книги проекта по идентификатору вкладки.
+   *
+   * Заметки принадлежат книге, а не вкладке: у двух вкладок одного файла набор
+   * один и тот же. Раньше они отдавались только активной вкладке, и при
+   * переключении соседняя вкладка той же книги теряла подсветку — выделенная
+   * заметка пропадала.
+   */
   const notesByTab = $derived.by(() => {
     const currentId = tab?.id ?? null;
+    const currentPath = tab?.path ?? null;
     const map: Record<string, Note[]> = {};
     for (const item of project?.tabs ?? []) {
-      map[item.id] = item.id === currentId ? tabNotes : [];
+      const sameBook = currentPath !== null && item.path === currentPath;
+      map[item.id] = item.id === currentId || sameBook ? tabNotes : [];
     }
     return map;
   });
