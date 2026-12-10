@@ -1109,14 +1109,8 @@
           />
         {/if}
         {/if}
-        <!--
-          Фон области чтения — тот же, что у полосы шапки, панели проектов и
-          нижней строки (`--panel`): полосы и пространство вокруг областей
-          сливаются в одну поверхность, и скруглённые углы вкладок читаются без
-          лишней рамки между ними.
-        -->
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1171,7 +1165,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1211,8 +1205,8 @@
                   <div
                     class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
-                      ? 'bg-[var(--pane-strip-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--pane-strip-surface)] text-[var(--tab-inactive-foreground)]'}">
+                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+                      : 'bg-[var(--app-bar-strip)] text-[var(--muted-foreground)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

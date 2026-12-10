@@ -240,7 +240,7 @@
 </script>
 
 <aside
-  class="flex h-full w-[var(--notes-panel-width)] min-w-0 flex-none flex-col bg-[var(--panel)] {overlay
+  class="flex h-full w-[var(--notes-panel-width)] min-w-0 flex-none flex-col bg-[var(--app-bar-surface)] {overlay
     ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] w-full shadow-overlay'
     : ''}"
   data-testid={testId}

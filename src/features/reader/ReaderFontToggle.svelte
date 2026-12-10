@@ -34,7 +34,6 @@
   <Button
     variant="secondary"
     size="icon"
-    class="bg-[var(--pane-strip-surface)] text-[var(--foreground)] hover:bg-[var(--pane-strip-active-surface)]"
     title={title}
     ariaLabel={title}
     testId="reader-font-toggle"
