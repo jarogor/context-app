@@ -85,7 +85,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--panel)] px-2 transition-[width] {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-[var(--card)] px-2 transition-[width] {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"

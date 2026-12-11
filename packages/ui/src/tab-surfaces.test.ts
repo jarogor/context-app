@@ -8,13 +8,13 @@ import { describe, expect, it } from 'vitest';
  *
  * Одно правило на все палитры и обе стороны темы:
  *   - неактивная строка стоит на полосе (`--panel`);
- *   - наведение — шаг от полосы к карточке (`--surface-hover`);
- *   - выбранная строка — сплошной акцент палитры (`--primary`) с подписью
- *     `--primary-foreground`.
+ *   - наведение — шаг от полосы к чернилам (`--surface-hover`);
+ *   - выбранная строка — приподнятая нейтральная поверхность палитры
+ *     (`--overlay-surface`) с обычной подписью темы.
  *
- * Раньше было наоборот: выбранная вкладка брала почти белую карточку, а прочие —
- * серую долю, и в светлой теме белыми выглядели именно неактивные. Тест держит
- * правильный порядок и ловит возврат к перевёрнутой логике.
+ * Акцент для вкладки не берётся: сплошная заливка акцентом слишком плотная для
+ * строки, которая стоит на виду постоянно. Тест держит этот порядок и ловит
+ * возврат вкладки на акцент.
  */
 
 /** Содержимое файла токенов дизайн-системы. */
@@ -93,12 +93,16 @@ function declaration(name: string): string {
 }
 
 /** Блоки тем: у каждого объявлен фон полосы — это все восемь наборов. */
-function themeBlocks(): Array<{ name: string; block: string }> {
+function themeBlocks(): Array<{ name: string; block: string; dark: boolean }> {
   // Комментарии снимаются: в них упоминаются селекторы, и проверка по
   // селектору иначе срабатывала бы на чужом блоке.
   const source = tokens.replace(/\/\*[\s\S]*?\*\//g, '');
   return Array.from(source.matchAll(/:root([^{]*)\{([\s\S]*?)\n\}/g))
-    .map((match) => ({ name: match[1].trim() || 'по умолчанию', block: match[2] }))
+    .map((match) => ({
+      name: match[1].trim() || 'по умолчанию',
+      block: match[2],
+      dark: match[1].includes("data-theme='dark'"),
+    }))
     .filter(({ block }) => block.includes('--app-bar-strip:'));
 }
 
@@ -116,7 +120,10 @@ describe('ступени строк списков во всех наборах 
   }
 
   /** Поверхности строки по формулам из `tokens.css`. */
-  function surfaces(block: string): {
+  function surfaces(
+    block: string,
+    dark: boolean,
+  ): {
     panel: string;
     card: string;
     primary: string;
@@ -128,22 +135,27 @@ describe('ступени строк списков во всех наборах 
     const card = color(block, 'card');
     const primary = color(block, 'primary');
     const foreground = color(block, 'foreground');
-    // Наведение — доля цвета текста в полосе, выбор — сам акцент палитры.
+    // Наведение — доля цвета текста в полосе, выбор — приподнятая поверхность
+    // палитры: в светлой стороне карточка, в тёмной — карточка светлее на долю
+    // чернил (`--overlay-surface`).
     const hover = mix(foreground, panel, 0.08);
-    return { panel, card, primary, inactive: panel, hover, active: primary };
+    const active = dark ? mix(foreground, card, 0.07) : card;
+    return { panel, card, primary, inactive: panel, hover, active };
   }
 
   it('находит восемь наборов', () => {
     expect(themes).toHaveLength(8);
   });
 
-  it('ставит неактивную строку на полосу, а выбранную — на акцент палитры', () => {
-    // Одно правило на все наборы, без исключений по стороне темы.
+  it('ставит неактивную строку на полосу, а выбранную — на приподнятую поверхность', () => {
+    // Одно правило на все наборы, без исключений по стороне темы. Выбранная
+    // вкладка не берёт акцент палитры: сплошной акцент слишком плотный для
+    // строки, которая стоит на виду постоянно.
     expect(declaration('surface-selected')).toBe('var(--primary)');
     expect(declaration('surface-selected-foreground')).toBe('var(--primary-foreground)');
     expect(declaration('tab-inactive-surface')).toBe('var(--panel)');
-    expect(declaration('tab-active-surface')).toBe('var(--surface-selected)');
-    expect(declaration('tab-active-foreground')).toBe('var(--surface-selected-foreground)');
+    expect(declaration('tab-active-surface')).toBe('var(--overlay-surface)');
+    expect(declaration('tab-active-foreground')).toBe('var(--foreground)');
 
     // Палитры не переопределяют это своими цветами: иначе стороны разойдутся.
     for (const match of tokens.matchAll(
@@ -162,34 +174,41 @@ describe('ступени строк списков во всех наборах 
   });
 
   it('держит порядок ступеней: полоса → курсор → выбор', () => {
-    for (const { name, block } of themes) {
-      const { panel, inactive, hover, active } = surfaces(block);
+    for (const { name, block, dark } of themes) {
+      const { panel, inactive, hover, active } = surfaces(block, dark);
 
       // Неактивная строка — это полоса: она не притворяется отдельной плашкой.
       expect(inactive, `${name}: неактивная строка на полосе`).toBe(panel);
       // Наведение заметно отзывается на полосе.
       expect(contrast(hover, panel), `${name}: курсор к полосе`).toBeGreaterThan(1.12);
-      // Выбранное видно сразу: сплошной акцент далеко от полосы.
-      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(2.5);
-      // Выбор сильнее наведения — иначе он не читается как выбор.
-      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.8);
+      // Выбранное отличается от полосы и от наведения.
+      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(1.2);
+      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.03);
     }
   });
 
   it('держит подпись выбранной строки читаемой во всех наборах', () => {
-    for (const { name, block } of themes) {
-      const primary = color(block, 'primary');
-      const ink = color(block, 'primary-foreground');
-      expect(
-        contrast(ink, primary),
-        `${name}: подпись на выбранной строке`,
-      ).toBeGreaterThan(4.5);
+    for (const { name, block, dark } of themes) {
+      const foreground = color(block, 'foreground');
+      const active = surfaces(block, dark).active;
+      const muted = color(block, 'muted-foreground');
+      expect(contrast(foreground, active), `${name}: подпись строки`).toBeGreaterThan(4.5);
+      expect(contrast(muted, active), `${name}: описание строки`).toBeGreaterThan(3);
+    }
+  });
+
+  it('не берёт для выбранной строки акцент палитры', () => {
+    // Акцент остаётся за разделом меню: вкладка на виду постоянно, и сплошная
+    // заливка акцентом для неё слишком плотная.
+    for (const { name, block, dark } of themes) {
+      const { active, primary } = surfaces(block, dark);
+      expect(active, `${name}: вкладка не на акценте`).not.toBe(primary);
     }
   });
 
   it('делает выбранную строку тоном своей палитры', () => {
-    // Выбор — акцент палитры, поэтому наборы различаются между собой.
-    const actives = new Set(themes.map(({ block }) => surfaces(block).active));
+    // Выбор — приподнятая поверхность палитры, поэтому наборы различаются.
+    const actives = new Set(themes.map(({ block, dark }) => surfaces(block, dark).active));
     expect(actives.size).toBeGreaterThanOrEqual(6);
   });
 });

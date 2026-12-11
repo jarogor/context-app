@@ -148,12 +148,9 @@ describe('токены оформления', () => {
       expect(value, `${name}: непрозрачная поверхность`).not.toContain('transparent');
     }
 
-    // Поле и наведение — один шаг от карточки к цвету текста, без прозрачности.
-    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--card)');
-    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
-    expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain(
-      'var(--foreground)',
-    );
+    // Поле и наведение берут готовые ступени палитры, без прозрачности.
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--muted)');
+    expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--secondary)');
   });
 
   it('различает выбор и наведение одним правилом на все наборы', () => {

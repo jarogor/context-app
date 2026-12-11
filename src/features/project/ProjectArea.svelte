@@ -1076,7 +1076,7 @@
           type="button"
           class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
           project.activeTabId
-            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+            ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
             : 'text-[var(--muted-foreground)]'}"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
@@ -1205,7 +1205,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--background)]"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1260,7 +1260,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--background)] {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1294,14 +1294,14 @@
                 {#if shown}
                   <!--
                     Наведение внутри полосы — доля чернил, а не `--surface-hover`:
-                    в тёмных палитрах активная полоса совпадает с фоном наведения,
-                    и кнопка закрытия на ней не отзывалась вовсе.
+                    полоса вкладки стоит на полосе области, и общий шаг наведения
+                    на ней почти не виден, особенно в тёмных палитрах.
                   -->
                   <div
                     class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
-                      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-                      : 'bg-[var(--panel)] text-[var(--muted-foreground)]'}">
+                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+                      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

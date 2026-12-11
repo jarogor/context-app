@@ -387,11 +387,13 @@
    */
   function itemFillClass(tab: ProjectTab): string {
     // Три ступени по порядку смысла: неактивная сливается с полосой,
-    // наведение отзывается шагом от неё, выбор — сплошной акцент палитры.
+    // наведение отзывается шагом от неё, выбор — поднятая поверхность.
     // Порядок задан токенами, поэтому одинаков в светлых и тёмных наборах.
+    // Подпись строки при наведении не меняется: название и описание читаются
+    // одними чернилами, отзывается только фон.
     return tab.id === activeTabId
-      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
-      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--tab-hover-surface)] hover:text-[var(--tab-active-foreground)]';
+      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--tab-hover-surface)]';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
@@ -724,7 +726,7 @@
         {/if}
         {#if tab.description}
           <p
-            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-[var(--meta-ink,var(--muted-foreground))]"
+            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-[var(--muted-foreground)]"
             data-testid="open-books-item-description"
           >
             {tab.description}
