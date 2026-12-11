@@ -40,6 +40,7 @@
     tabTooltip,
   } from './tab-appearance';
   import { trackPointerDrag } from './pointer-drag';
+  import PaneAddButtons from './PaneAddButtons.svelte';
   import { hotkeyHint } from '../hotkeys/registry';
 
   interface Props {
@@ -126,29 +127,6 @@
 
   /** Раскладка разделена: вкладку можно добавить областью. */
   const paneSplit = $derived(layout !== 'single');
-
-  /**
-   * Направления, которыми вкладку добавляют областью.
-   *
-   * Раскладка одна на проект: рядом — «слева/справа», друг под другом —
-   * «сверху/снизу». Кнопка стоит на строке самой вкладки: добавляют ту книгу,
-   * которую выбрали, а не следующую по порядку.
-   */
-  const paneDirections: {
-    direction: PaneDirection;
-    icon: 'chevron-left' | 'chevron-right' | 'chevron-up' | 'chevron-down';
-    label: string;
-  }[] = $derived(
-    layout === 'rows'
-      ? [
-          { direction: 'before', icon: 'chevron-up', label: t('app.project.pane.addAbove') },
-          { direction: 'after', icon: 'chevron-down', label: t('app.project.pane.addBelow') },
-        ]
-      : [
-          { direction: 'before', icon: 'chevron-left', label: t('app.project.pane.addLeft') },
-          { direction: 'after', icon: 'chevron-right', label: t('app.project.pane.addRight') },
-        ],
-  );
 
   /** Показывать ли у вкладки кнопки добавления областью. */
   function canAddPane(tab: ProjectTab): boolean {
@@ -381,19 +359,20 @@
   /** Классы пункта с учётом активности.
    *
    * Каждая строка на своей поверхности, поэтому список читается списком, а не
-   * пустым фоном: неактивная — тихая ступень на полосе, наведение — светлее,
-   * выбор — поверхность содержимого. Так же выглядят строки заметок: это одна
-   * и та же роль, и разойтись они не должны.
+   * пустым фоном: неактивная — тихая ступень на полосе, наведение — тусклая
+   * обводка внутрь, выбор — поверхность содержимого. Так же выглядят строки
+   * заметок: это одна и та же роль, и разойтись они не должны.
    */
   function itemFillClass(tab: ProjectTab): string {
     // Три ступени по порядку смысла: неактивная сливается с полосой,
-    // наведение отзывается шагом от неё, выбор — поднятая поверхность.
+    // наведение показывает тусклую обводку внутрь (фон не меняется, иначе
+    // строка вспыхивала плашкой под курсором), выбор — поднятая поверхность.
     // Порядок задан токенами, поэтому одинаков в светлых и тёмных наборах.
     // Подпись строки при наведении не меняется: название и описание читаются
-    // одними чернилами, отзывается только фон.
+    // одними чернилами.
     return tab.id === activeTabId
       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--tab-hover-surface)]';
+      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:outline-1 hover:-outline-offset-1 hover:outline-[var(--tab-hover-line)]';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
@@ -671,29 +650,24 @@
               >{tabBookTitle(tab)}</span
             >
           </span>
-          <RowActions class="pointer-events-auto">
+          <RowActions class="pointer-events-auto gap-1">
             <!--
               Добавление области стоит у самой вкладки: пользователь выбирает
               книгу и место рядом с опорной (активной) вкладкой, а не ищет
               действие в общем меню. Направление задаёт раскладка проекта.
+
+              Кнопки собраны в группу с общей подложкой, поэтому читаются одним
+              набором действий, а не двумя знаками в строке. От меню оформления
+              группа отделена общим шагом строки (`gap-1`): вплотную они
+              сливались в один блок.
             -->
             {#if canAddPane(tab)}
-              {#each paneDirections as item (item.direction)}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  class="size-7"
-                  title={paneLimitReached
-                    ? t('app.project.pane.limitReached', { count: paneLimit })
-                    : item.label}
-                  ariaLabel={item.label}
-                  testId="open-books-pane-{item.direction}"
-                  disabled={paneLimitReached}
-                  onclick={() => onAddPane?.(tab.id, item.direction)}
-                >
-                  <Icon name={item.icon} />
-                </Button>
-              {/each}
+              <PaneAddButtons
+                {layout}
+                limitReached={paneLimitReached}
+                limit={paneLimit}
+                onAdd={(direction) => onAddPane?.(tab.id, direction)}
+              />
             {/if}
             <ActionMenu
               ariaLabel={t('app.project.area.tab.appearance')}
@@ -756,8 +730,14 @@
                ориентир, а не главное в строке, поэтому они не должны бросаться
                в глаза рядом с названием вкладки. Исключение — выделенная
                книга: её начертание сильнее, потому что по нему вкладку и
-               узнают. -->
-          <div class="pointer-events-none pb-1.5" data-testid="open-books-item-meta">
+               узнают.
+
+               Верхний зазор отделяет служебный ряд от того, что стоит над ним:
+               без него метка формата и путь прилипали к названию, описанию или
+               полю правки — у тех только нижнее поле в половину шага. Снизу
+               ряда поле тише: он последний в строке, и полное поле вместе с
+               полем карточки давало лишний низ. -->
+          <div class="pointer-events-none pt-1 pb-0.5" data-testid="open-books-item-meta">
             <MetaList items={metaItems(tab)} />
           </div>
         {/if}

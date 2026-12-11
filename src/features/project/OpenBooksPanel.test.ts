@@ -89,6 +89,25 @@ describe('панель открытых книг: оформление', () => {
     expect(path.closest('[title]')?.getAttribute('title')).toBe('/lib/t1.epub');
   });
 
+  it('отделяет метку формата и путь от строки над ними', () => {
+    render(OpenBooksPanel, {
+      props: {
+        tabs: [tab('t1', { name: 'Черновик', description: 'сравнение глав' })],
+        activeTabId: 't1',
+        ...handlers(),
+      },
+    });
+
+    const meta = screen.getByTestId('open-books-item-meta');
+    // Дефект: у служебного ряда было только нижнее поле, и метка формата с
+    // путём прилипали к названию и описанию. Верхний зазор отделяет ряд от
+    // любого содержимого над ним.
+    expect(meta.className).toContain('pt-1');
+    // Снизу поле тише: ряд последний в строке, и полное поле вместе с полем
+    // карточки давало лишний низ.
+    expect(meta.className).toContain('pb-0.5');
+  });
+
   it('показывает формат книги вместо иконки каталога у пути', () => {
     render(OpenBooksPanel, {
       props: {
@@ -174,6 +193,22 @@ describe('панель открытых книг: оформление', () => {
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
+  });
+
+  it('отвечает на наведение обводкой внутрь, а не сменой фона', () => {
+    render(OpenBooksPanel, {
+      props: { tabs: [tab('t1'), tab('t2')], activeTabId: 't1', ...handlers() },
+    });
+
+    // Неактивная строка — та, что отзывается на курсор: у выбранной вкладки
+    // обводка не нужна, она и так стоит на своей поверхности.
+    const row = screen.getAllByTestId('open-books-item')[1];
+    // Фон строки под курсором не меняется: смена заливки вспыхивала плашкой и
+    // спорила с выбранной вкладкой. Отзывается тусклая обводка.
+    expect(row.className).not.toContain('hover:bg-');
+    expect(row.className).toContain('hover:outline-1');
+    expect(row.className).toContain('hover:-outline-offset-1');
+    expect(row.className).toContain('hover:outline-[var(--tab-hover-line)]');
   });
 
   it('оставляет строку одинаковой у цветной и нецветной вкладки', () => {
