@@ -95,6 +95,17 @@
   let anchorTop = $state<number | null>(null);
 
   /**
+   * Предел высоты окна в долях от окна приложения.
+   *
+   * Модальное окно занимает не больше 85% высоты — как и задано в оформлении
+   * (`max-h-[85dvh]`). Обязательное окно стоит в области раздела и ограничено
+   * этой областью, поэтому своего предела у него нет. Значение считается здесь,
+   * а не читается из CSS: `dvh` считается от окна приложения, а область раздела
+   * меньше него, и прочитанный предел съедал высоту окна.
+   */
+  const maxHeightShare = $derived(modal ? 0.85 : 1);
+
+  /**
    * Привязка окна к целому пикселю.
    *
    * Окно стоит по центру, и при нечётной разнице высот его верх приходится на
@@ -114,11 +125,15 @@
     const area = node.parentElement;
     const place = () => {
       const box = area?.getBoundingClientRect();
+      // Окно на `fixed` позиционируется от окна приложения, а не от родителя:
+      // у портала родителем оказывается `body`, и его высота меньше окна.
+      const fixed = getComputedStyle(node).position === 'fixed';
       anchorTop = centerDialog(
         node,
-        box?.width ?? window.innerWidth,
-        box?.height ?? window.innerHeight,
+        fixed ? window.innerWidth : (box?.width ?? window.innerWidth),
+        fixed ? window.innerHeight : (box?.height ?? window.innerHeight),
         anchorTop,
+        maxHeightShare * window.innerHeight,
       );
     };
     place();

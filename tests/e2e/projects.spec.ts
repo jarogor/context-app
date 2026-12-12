@@ -334,6 +334,36 @@ test('полоса проекта одной высоты при открыто�
   }
 });
 
+test('свойства проекта не прижимаются к нижнему краю окна', async ({ page }) => {
+  // Дефект: при открытии свойств окно росло вниз и упиралось низом в край окна
+  // приложения. Отступ держится и на маленькой высоте, где окно почти всё место.
+  for (const height of [900, 520]) {
+    await page.setViewportSize({ width: 1100, height });
+    await page.goto('/');
+    await createProject(page, 'Первое');
+
+    await page.getByTestId('project-switcher-open').click();
+    await page.getByTestId('project-properties-open').click();
+    await expect(page.getByTestId('project-card')).toBeVisible();
+
+    const gaps = await page.getByTestId('project-switcher').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        bottom: Math.round(window.innerHeight - box.bottom),
+        top: Math.round(box.top),
+        height: Math.round(box.height),
+      };
+    });
+    // Низ окна отстоит от края окна приложения, а не лежит на нём.
+    expect(gaps.bottom, `высота ${height}`).toBeGreaterThanOrEqual(15);
+    // Окно не выше места в окне приложения: верх тоже не уходит за край.
+    expect(gaps.top, `высота ${height}`).toBeGreaterThan(0);
+    expect(gaps.top + gaps.height, `высота ${height}`).toBeLessThanOrEqual(
+      (await page.evaluate(() => window.innerHeight)) - 15,
+    );
+  }
+});
+
 test('окно проектов по центру на любой ширине и не сдвигает полосу', async ({ page }) => {
   // Дефект: список проектов был колонкой на широком окне и накладной панелью
   // на узком, поэтому одно и то же действие выглядело по-разному. Теперь это

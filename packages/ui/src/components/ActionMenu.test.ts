@@ -92,10 +92,12 @@ describe('ActionMenu', () => {
 
     const colorReset = screen.getByTestId('menu-color-reset');
     const iconReset = screen.getByTestId('menu-icon-reset');
-    // Кнопки сброса стоят вне плашки палитр: у них нет её фона.
-    const plate = screen.getByTestId('menu-color-picker').parentElement;
-    expect(plate?.contains(colorReset)).toBe(false);
-    expect(plate?.contains(iconReset)).toBe(false);
+    // Кнопка сброса стоит в строке своей палитры, а не напротив середины блока:
+    // у палитр разная высота, и общая колонка читалась непонятно.
+    expect(colorReset.parentElement).toBe(screen.getByTestId('menu-color-picker').parentElement);
+    expect(iconReset.parentElement).toBe(screen.getByTestId('menu-icon-picker').parentElement);
+    // Своего фона палитры у кнопки нет: она не часть плашки выбора.
+    expect(colorReset.className).not.toContain('bg-[var(--picker-surface)]');
 
     await fireEvent.click(colorReset);
     await fireEvent.click(iconReset);
@@ -116,15 +118,16 @@ describe('ActionMenu', () => {
 
     await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
 
-    // У палитр одинаковый фон и нет рамок, поэтому они стоят друг под другом
-    // внутри одного блока без зазора: стык фонов не виден, блок читается единым.
-    // Кнопки сброса стоят отдельной колонкой вне этого блока.
+    // Палитры стоят соседними строками без зазора, а примыкающие углы скруглены
+    // только снаружи: стык фонов не виден, блок читается единым.
     const color = screen.getByTestId('menu-color-picker');
     const icons = screen.getByTestId('menu-icon-picker');
-    const group = color.parentElement;
-    expect(group).toBe(icons.parentElement);
-    expect(group?.className).not.toContain('gap-');
-    expect(group?.className).toContain('bg-[var(--card)]');
+    const colorRow = color.parentElement;
+    const iconRow = icons.parentElement;
+    expect(colorRow?.parentElement).toBe(iconRow?.parentElement);
+    expect(colorRow?.parentElement?.className).not.toContain('gap-');
+    expect(color.className).toContain('rounded-b-none');
+    expect(icons.className).toContain('rounded-t-none');
     // Фон палитры — самая светлая ступень палитры: на ней цветные образцы
     // держат контраст, а на сером фоне страницы светлые оттенки сливались.
     expect(color.className).toContain('bg-[var(--picker-surface)]');

@@ -226,61 +226,60 @@
     >
       {#if colors.length > 0 || icons.length > 0}
         <!--
-          Цвет и иконка — единый блок оформления. У палитр нет рамок, а фон общий,
-          поэтому они стоят друг под другом внутри одного блока без промежутка:
-          стык фонов не виден, и выбор цвета с выбором иконки читается одним
-          блоком, а не двумя соседними.
-
-          Кнопки сброса стоят отдельной колонкой справа от блока: сброс — действие
-          над всем выбором, а не часть палитры, поэтому у него нет фона палитры и
-          он не входит в плашку оформления. Крестик, а не круговое обновление:
-          обновление читается как загрузка.
+          Цвет и иконка — единый блок оформления: палитры стоят друг под другом
+          без промежутка, поэтому стык их фонов не виден и выбор читается одним
+          блоком. Палитры разной высоты, поэтому кнопка сброса живёт в строке
+          своей палитры и тянется на её высоту: её верх и низ совпадают с краями
+          блока, который она снимает, и видно, к чему она относится. Крестик, а не
+          круговое обновление: обновление читается как загрузка.
         -->
-        <div class="flex items-stretch gap-1">
-          <div class="flex flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)]">
-            {#if colors.length > 0}
+        <div class="flex flex-col">
+          {#if colors.length > 0}
+            <div class="flex items-stretch gap-1">
               <ColorPicker
                 colors={swatches}
                 onpick={pickColor}
                 ariaLabel={colorsLabel ?? t('app.color.choose')}
                 testIdPrefix="menu-color"
+                class={icons.length > 0 ? 'rounded-b-none' : ''}
               />
-            {/if}
-            {#if icons.length > 0}
+              {#if oncolorreset}
+                <button
+                  type="button"
+                  class="flex w-9 shrink-0 cursor-pointer items-center justify-center self-stretch rounded-[var(--radius)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  title={colorResetLabel}
+                  aria-label={colorResetLabel}
+                  data-testid="menu-color-reset"
+                  onclick={resetColor}
+                >
+                  <Icon name="close" class="h-4 w-4" />
+                </button>
+              {/if}
+            </div>
+          {/if}
+          {#if icons.length > 0}
+            <div class="flex items-stretch gap-1">
               <IconPicker
                 icons={iconSwatches}
                 onpick={pickIcon}
                 ariaLabel={iconsLabel ?? t('app.icon.choose')}
                 testIdPrefix="menu-icon"
+                class={colors.length > 0 ? 'rounded-t-none' : ''}
               />
-            {/if}
-          </div>
-          <div class="flex flex-col justify-center gap-1">
-            {#if colors.length > 0 && oncolorreset}
-              <button
-                type="button"
-                class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
-                title={colorResetLabel}
-                aria-label={colorResetLabel}
-                data-testid="menu-color-reset"
-                onclick={resetColor}
-              >
-                <Icon name="close" class="h-4 w-4" />
-              </button>
-            {/if}
-            {#if icons.length > 0 && oniconreset}
-              <button
-                type="button"
-                class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
-                title={iconResetLabel}
-                aria-label={iconResetLabel}
-                data-testid="menu-icon-reset"
-                onclick={resetIcon}
-              >
-                <Icon name="close" class="h-4 w-4" />
-              </button>
-            {/if}
-          </div>
+              {#if oniconreset}
+                <button
+                  type="button"
+                  class="flex w-9 shrink-0 cursor-pointer items-center justify-center self-stretch rounded-[var(--radius)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  title={iconResetLabel}
+                  aria-label={iconResetLabel}
+                  data-testid="menu-icon-reset"
+                  onclick={resetIcon}
+                >
+                  <Icon name="close" class="h-4 w-4" />
+                </button>
+              {/if}
+            </div>
+          {/if}
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
