@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import LibraryRail from './LibraryRail.svelte';
+import LibrarySwitcher from './LibrarySwitcher.svelte';
 import { invokeCommand, listenEvent } from '../../shared/app-bridge';
 import type { LibraryHistoryEntry } from './library-history';
 
@@ -26,9 +26,10 @@ function entry(overrides: Partial<LibraryHistoryEntry> = {}): LibraryHistoryEntr
   };
 }
 
-/** Пропсы панели. */
+/** Пропсы окна библиотек. */
 function railProps(overrides: Record<string, unknown> = {}) {
   return {
+    open: true,
     entries: [entry(), entry({ path: '/lib/other', bookCount: 7, addedAtMillis: 2 })],
     activePath: '/lib/demo',
     onOpen: vi.fn(),
@@ -46,9 +47,9 @@ beforeEach(() => {
   invoke.mockResolvedValue(null);
 });
 
-describe('панель библиотек', () => {
+describe('окно библиотек', () => {
   it('показывает библиотеки с числом книг и счётчиком поиска', async () => {
-    render(LibraryRail, { props: railProps() });
+    render(LibrarySwitcher, { props: railProps() });
 
     expect(screen.getAllByTestId('library-switcher-item')).toHaveLength(2);
     expect(screen.getByText('3 книги')).toBeTruthy();
@@ -64,7 +65,7 @@ describe('панель библиотек', () => {
 
   it('выбор строки открывает библиотеку по пути', async () => {
     const onOpen = vi.fn();
-    render(LibraryRail, { props: railProps({ onOpen }) });
+    render(LibrarySwitcher, { props: railProps({ onOpen }) });
 
     const row = screen
       .getAllByTestId('library-switcher-item')
@@ -74,8 +75,57 @@ describe('панель библиотек', () => {
     expect(onOpen).toHaveBeenCalledWith('/lib/other');
   });
 
+  it('закрывает окно выбором открытой библиотеки', async () => {
+    // Дефект: окно оставалось открытым после выбора, и его приходилось
+    // закрывать вручную. Выбор уже открытой библиотеки — ответ, ради которого
+    // окно открывали.
+    render(LibrarySwitcher, { props: railProps() });
+
+    const row = screen
+      .getAllByTestId('library-switcher-item')
+      .find((item) => item.textContent?.includes('demo')) as HTMLElement;
+    await fireEvent.click(within(row).getByTestId('library-open'));
+
+    await waitFor(() => expect(screen.queryByTestId('library-switcher-list')).toBeNull());
+  });
+
+  it('оставляет окно открытым, пока библиотека не открылась', () => {
+    // Дефект: окно закрывалось сразу после нажатия, и ошибка открытия
+    // оказывалась без места. Пока открытие не состоялось, список остаётся.
+    const onOpen = vi.fn();
+    render(LibrarySwitcher, { props: railProps({ onOpen }) });
+
+    const row = screen
+      .getAllByTestId('library-switcher-item')
+      .find((item) => item.textContent?.includes('other')) as HTMLElement;
+    void fireEvent.click(within(row).getByTestId('library-open'));
+
+    expect(onOpen).toHaveBeenCalledWith('/lib/other');
+    expect(screen.getByTestId('library-switcher-list')).toBeTruthy();
+  });
+
+  it('обязательное окно не закрывается без выбранной библиотеки', async () => {
+    // Дефект: пустой раздел ничего не показывает, и закрытое окно оставило бы
+    // человека ни с чем.
+    render(LibrarySwitcher, { props: railProps({ open: true, activePath: null, required: true }) });
+
+    expect(screen.queryByTestId('library-switcher-close')).toBeNull();
+  });
+
+  it('открывает свойства текущей библиотеки сразу, без списка', async () => {
+    // Кнопка свойств рядом с названием в шапке ведёт прямо в свойства.
+    const { component } = render(LibrarySwitcher, {
+      props: railProps({ open: false }),
+    });
+    component.showDetails();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('library-card').textContent).toContain('demo'),
+    );
+  });
+
   it('кнопка свойств открывает сведения вместо списка, возврат — обратно к списку', async () => {
-    render(LibraryRail, { props: railProps() });
+    render(LibrarySwitcher, { props: railProps() });
 
     const row = screen
       .getAllByTestId('library-switcher-item')
@@ -98,7 +148,7 @@ describe('панель библиотек', () => {
     // Дефект: у доступной библиотеки стояла подпись «загружена», и активную
     // нельзя было отличить от остальных. Метка называет состояние словом:
     // активно, доступно, недоступно — одинаково у проекта и библиотеки.
-    render(LibraryRail, {
+    render(LibrarySwitcher, {
       props: railProps({
         entries: [entry(), entry({ path: '/lib/other', bookCount: 7, available: false })],
       }),
@@ -122,7 +172,7 @@ describe('панель библиотек', () => {
       }
       return () => {};
     });
-    render(LibraryRail, { props: railProps({ openingPath: '/lib/other' }) });
+    render(LibrarySwitcher, { props: railProps({ openingPath: '/lib/other' }) });
 
     await waitFor(() => expect(onProgress).toBeTruthy());
     onProgress?.({ done: 3, total: 10, percent: 30 });
@@ -141,7 +191,7 @@ describe('панель библиотек', () => {
 
   it('сохраняет название библиотеки из формы оформления', async () => {
     const onChanged = vi.fn();
-    render(LibraryRail, { props: railProps({ onChanged }) });
+    render(LibrarySwitcher, { props: railProps({ onChanged }) });
 
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
     await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
@@ -170,7 +220,7 @@ describe('панель библиотек', () => {
       }
       return null;
     });
-    render(LibraryRail, { props: railProps({ onReleased, onChanged }) });
+    render(LibrarySwitcher, { props: railProps({ onReleased, onChanged }) });
 
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
     await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));

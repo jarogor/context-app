@@ -17,7 +17,7 @@
     PathField,
   } from '@context/ui';
   import BookPage from './BookPage.svelte';
-  import LibraryRail from './LibraryRail.svelte';
+  import LibrarySwitcher from './LibrarySwitcher.svelte';
   import {
     activeLibraryEntry,
     loadLibraryHistory,
@@ -36,7 +36,6 @@
   import { currentLocale, t } from '@context/i18n';
   import { invokeCommand, listenEvent, openDialog } from '../../shared/app-bridge';
   import { logEvent } from '../../shared/app-log';
-  import { NARROW_MAX_WIDTH } from '../../shared/breakpoints';
   import { lastSegment } from '../../shared/path';
   import {
     activeFilterCount,
@@ -154,57 +153,66 @@
   }
 
   /**
-   * Открыта ли панель библиотек.
+   * Открыто ли окно библиотек.
    *
-   * Без открытой библиотеки панель показана сразу, как панель проектов без
-   * проекта: список — единственное место, где библиотеку выбирают, и каталогу
-   * больше нечего показывать. С открытой библиотекой панель закрыта, как другие
-   * панели: книгам отдаётся всё место.
+   * Без открытой библиотеки окно открыто сразу, как окно проектов без проекта:
+   * выбирать нечего, кроме списка, и каталогу больше нечего показывать. Закрыть
+   * его в этом состоянии нельзя — за окном нет ни выбора, ни содержимого. С
+   * открытой библиотекой окно закрыто, и открывает его название в шапке.
    *
-   * Дальше состояние панели меняет только пользователь: выбор библиотеки,
-   * фильтры и смена ширины окна её не закрывают и не открывают. Панель,
-   * которую человек закрыл, не должна исчезать или появляться сама.
+   * Как только библиотека открыта, окно закрывается само: выбор — это ответ,
+   * ради которого его открывали.
    */
-  let railOpen = $state(untrack(() => initialActiveLibrary?.path == null));
-
-  /** Панель трогал пользователь: её состояние — его решение, не наше. */
-  let railTouched = $state(false);
+  let switcherOpen = $state(
+    untrack(() => initialActiveLibrary?.path == null && visible),
+  );
 
   /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
 
   /** Была ли библиотека открыта в прошлом кадре: по нему ловится появление. */
-  let previousSelected = $state(untrack(() => initialActiveLibrary?.path != null));
+  let hadLibrary = untrack(() => initialActiveLibrary?.path != null);
 
-  // Панель, открытая сама (библиотеки не было), уступает место каталогу, когда
-  // библиотека появилась снаружи — её открыли из другой части приложения.
-  // Панель, которую пользователь открыл или в которой работал, не закрывается.
-  // Выгрузка библиотеки панель не открывает: закрытую человеком панель нельзя
-  // показывать снова без его просьбы.
+  // Окно следует за появлением библиотеки, а не за каждым обновлением каталога:
+  // смена книг и фильтров открывает и закрывает каталог, но окно из-за них
+  // дёргаться не должно. Вернулись в раздел без библиотеки — окно открывается
+  // снова: выбирать нечего, кроме списка.
+  //
+  // Скрытый раздел окно не открывает: оно рисуется поверх всего приложения и
+  // перекрыло бы настройки.
   $effect(() => {
     const selected = librarySelected;
-    if (selected && !previousSelected && !railTouched) {
-      railOpen = false;
-    }
-    previousSelected = selected;
+    const shown = visible;
+    untrack(() => {
+      if (!shown) {
+        hadLibrary = selected;
+        return;
+      }
+      if (!selected) {
+        switcherOpen = true;
+      } else if (!hadLibrary) {
+        switcherOpen = false;
+      }
+      hadLibrary = selected;
+    });
   });
 
-  /** Узкая компоновка: панель библиотек накладная. */
-  let narrowWindow = $state(false);
+  /** Библиотека не открыта и раздел показан: окно выбора обязательное. */
+  const switcherRequired = $derived(!librarySelected && visible);
 
-  /** Записи истории открытых библиотек для панели. */
+  /** Окно библиотек: нужно для вызова страницы свойств. */
+  let switcher = $state<LibrarySwitcher | undefined>();
+
+  /** Записи истории открытых библиотек для окна. */
   let railEntries: LibraryHistoryEntry[] = $state([]);
 
-  /** Загружается ли история для панели. */
+  /** Загружается ли история для окна. */
   let railLoading = $state(false);
 
-  /** Путь библиотеки, свойства которой открыты в панели; `null` — список. */
+  /** Путь библиотеки, свойства которой открыты в окне; `null` — список. */
   let detailsPath: string | null = $state(null);
 
-  /** Показана ли панель: её открывает и закрывает кнопка, как другие панели. */
-  const showRail = $derived(railOpen);
-
-  /** Путь библиотеки, которую сейчас открывает панель (`null` — нет такой). */
+  /** Путь библиотеки, которую сейчас открывает окно (`null` — нет такой). */
   let railOpening = $state<string | null>(null);
 
   /** Идёт ли загрузка каталога, начатая выбором библиотеки в панели.
@@ -675,42 +683,28 @@
     }
   }
 
-  /** Открытие и закрытие панели библиотек.
+  /** Открытие окна библиотек по нажатию названия в шапке.
    *
-   * Кнопка стоит в шапке раздела, поэтому страница сообщает наружу о смене
-   * состояния. Открытие перечитывает историю: библиотеку могли добавить или
-   * убрать, пока каталог был открыт.
+   * Каждый вызов перечитывает историю: библиотеку могли добавить или убрать,
+   * пока каталог был открыт.
    */
-  function toggleRail() {
-    railOpen = !railOpen;
-    railTouched = true;
-    if (railOpen) {
-      // Панель библиотек и фильтры стоят слева: два списка рядом отнимали
-      // бы у книг половину ширины.
-      filtersOpen = false;
-      void loadRail();
-    }
+  function openSwitcher() {
+    switcherOpen = true;
+    void loadRail();
   }
 
-  /** Переключение панели из шапки раздела. */
-  export function toggleRailFromHeader() {
-    toggleRail();
-  }
-
-  /** Сообщение наружу об открытости панели: кнопка шапки следует за ней. */
+  /** Сообщение наружу об открытости окна: кнопка шапки следует за ним. */
   $effect(() => {
-    onRailChange?.(railOpen);
+    onRailChange?.(switcherOpen);
   });
 
-  /** Открытие библиотеки из панели: тот же путь, что у раздела библиотек. */
+  /** Открытие библиотеки из окна: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
-    // Выбор сделан в панели: она принадлежит пользователю и не закрывается.
-    railTouched = true;
     if (path === libraryRootUsed) {
       return;
     }
     railOpening = path;
-    // Свойства прежней библиотеки закрываются: панель показывает список.
+    // Свойства прежней библиотеки закрываются: окно показывает список.
     detailsPath = null;
     railError = null;
     try {
@@ -777,18 +771,23 @@
     openedBook = null;
   }
 
-  /** Показ свойств активной библиотеки в панели списка. */
+  /** Показ свойств активной библиотеки окном.
+   *
+   * Вызывается нажатием кнопки свойств рядом с названием в шапке: окно
+   * открывается сразу на свойствах текущей библиотеки.
+   */
   export function showDetails() {
     const path = libraryRootUsed || libraryRoot;
     if (!path) {
       return;
     }
     openedBook = null;
-    detailsPath = path;
-    // Свойства живут в панели: она открывается, чтобы их показать, и остаётся
-    // открытой до решения пользователя.
-    railOpen = true;
-    railTouched = true;
+    switcher?.showDetails();
+  }
+
+  /** Открытие окна библиотек по нажатию названия в шапке. */
+  export function openSwitcherFromHeader() {
+    openSwitcher();
   }
 
   /** Сообщение наружу об открытой книге: шапка называется ею. */
@@ -895,14 +894,6 @@
   }
 
   onMount(() => {
-    // Узкое окно: панель библиотек накладная и открывается кнопкой. Ширина окна
-    // только меняет её вид — закрытой или открытой её оставляет пользователь.
-    const narrowQuery = window.matchMedia(NARROW_MAX_WIDTH);
-    narrowWindow = narrowQuery.matches;
-    const onNarrowChange = (event: MediaQueryListEvent) => {
-      narrowWindow = event.matches;
-    };
-    narrowQuery.addEventListener('change', onNarrowChange);
     try {
       const stored = localStorage.getItem('library-view-mode');
       if (stored === 'grid' || stored === 'list') {
@@ -939,7 +930,6 @@
     void refreshProperties();
     return () => {
       clearTimeout(searchTimer);
-      narrowQuery.removeEventListener('change', onNarrowChange);
       unlisten?.();
     };
   });
@@ -987,27 +977,26 @@
   />
 {:else}
   <!--
-    Открытая панель библиотек стоит колонкой на всю высоту раздела: верхняя полоса с
-    названием библиотеки принадлежит оболочке и остаётся над обеими колонками,
-    а содержимое каталога — полоса управления, список и постраничность —
-    занимает место справа от панели.
+    Список библиотек живёт в окне: постоянной колонки нет, поэтому каталогу
+    отдаётся вся ширина, а окно открывается нажатием названия в шапке раздела.
   -->
   <div class="relative flex min-h-0 min-w-0 flex-1">
-    {#if showRail}
-      <LibraryRail
-        bind:detailsPath
-        entries={railEntries}
-        activePath={libraryRootUsed || libraryRoot || null}
-        openingPath={railOpening}
-        loading={railLoading}
-        error={railError}
-        overlay={narrowWindow}
-        onClose={() => (railOpen = false)}
-        onOpen={(path) => void openFromRail(path)}
-        onAdd={() => void openRailAdd()}
-        onChanged={() => void loadRail()}
-        onReleased={() => void onCatalogChanged(null)}
-      />
+    {#if visible}
+    <LibrarySwitcher
+      bind:this={switcher}
+      bind:open={switcherOpen}
+      required={switcherRequired}
+      bind:detailsPath
+      entries={railEntries}
+      activePath={libraryRootUsed || libraryRoot || null}
+      openingPath={railOpening}
+      loading={railLoading}
+      error={railError}
+      onOpen={(path: string) => void openFromRail(path)}
+      onAdd={() => void openRailAdd()}
+      onChanged={() => void loadRail()}
+      onReleased={() => void onCatalogChanged(null)}
+    />
     {/if}
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">

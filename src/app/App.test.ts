@@ -740,8 +740,8 @@ describe('текущий проект остаётся загруженным п
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
 
-    // Панель проектов открывается кнопкой: в ней и лежит список проектов.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
+    // Список проектов открывается названием проекта в шапке.
+    await fireEvent.click(screen.getByTestId('project-switcher-open'));
 
     /** Пункт списка проекта по имени. */
     const item = (name: string) =>
@@ -756,9 +756,9 @@ describe('текущий проект остаётся загруженным п
     await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
     expect(contentReads()).toBe(1);
 
-    // Выбор проекта панель не закрывает: список остаётся перед глазами, и
-    // другой проект открывается сразу из него.
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
+    // Выбор проекта закрывает окно: это ответ, ради которого его открывали.
+    // Другой проект открывается новым вызовом списка.
+    await fireEvent.click(screen.getByTestId('project-switcher-open'));
     await fireEvent.click(within(item('Другое')).getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(2));
   });
@@ -847,8 +847,10 @@ describe('комбинации клавиш в оболочке', () => {
   it('Escape закрывает настройки и из поля ввода: закрытие слоя разрешено в поле', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Поле берётся из панели проектов: она открывается кнопкой в шапке.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
+    // Поле берётся из списка вкладок: он открывается клавишей и стоит в
+    // области проекта, не перекрывая настройки модальным слоем.
+    await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
+    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     const field = document.querySelector('input');
     expect(field).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-settings'));

@@ -5,7 +5,7 @@
     Dialog,
     Icon,
     Input,
-    ManagePanel,
+    ManageDialog,
     NameDescriptionEditor,
     type MenuAction,
     type MenuColor,
@@ -50,13 +50,18 @@
   }
 
   /**
-   * Панель проектов внутри раздела.
+   * Окно проектов внутри раздела.
    *
-   * Постоянная колонка слева на всю высоту раздела, как панель библиотек: список
-   * проектов, поиск и создание. Свойства выбранного проекта открываются в этой
-   * же панели вместо списка, а возврат к списку — кнопкой вверху панели.
+   * Выбор проекта — редкое действие, поэтому постоянной колонки нет: список
+   * живёт в окне, которое открывается названием проекта в шапке. Свойства
+   * выбранного проекта открываются в этом же окне вместо списка, а возврат к
+   * списку — кнопкой вверху окна.
    */
   interface Props {
+    /** Открыто ли окно (двусторонняя привязка). */
+    open?: boolean;
+    /** Окно обязательное: пока проект не выбран, закрыть его нельзя. */
+    required?: boolean;
     /** Проекты в порядке отображения. */
     projects: ProjectRailItem[];
     /** Идентификатор текущего (открытого) проекта. */
@@ -71,13 +76,13 @@
     onRemove: (id: string) => void;
     /** Правка пользовательского оформления проекта. */
     onAppearance: (id: string, patch: ProjectAppearancePatch) => void;
-    /** Панель накладная (узкое окно): её можно закрыть. */
-    overlay?: boolean;
-    /** Закрытие накладной панели. */
+    /** Закрытие окна пользователем. */
     onClose?: () => void;
   }
 
   let {
+    open = $bindable(false),
+    required = false,
     projects,
     currentId,
     onCreate,
@@ -85,11 +90,10 @@
     onRename,
     onRemove,
     onAppearance,
-    overlay = false,
     onClose,
   }: Props = $props();
 
-  /** Проект, свойства которого открыты панелью; `null` — показан список. */
+  /** Проект, свойства которого открыты окном; `null` — показан список. */
   let detailsId: string | null = $state(null);
 
   /** Открыто ли поле создания проекта. */
@@ -104,7 +108,7 @@
   /** Поле оформления, которое правится диалогом. */
   let editingField = $state<'name' | 'description' | null>(null);
 
-  /** Проект, свойства которого открыты панелью. */
+  /** Проект, свойства которого открыты окном. */
   const selected = $derived(
     detailsId === null ? null : (projects.find((item) => item.id === detailsId) ?? null),
   );
@@ -162,6 +166,28 @@
     onCreate(name);
     newName = '';
     composerOpen = false;
+    open = false;
+  }
+
+  /**
+   * Открытие проекта из списка.
+   *
+   * Окно закрывается, когда проект действительно открылся: открытие идёт
+   * через оболочку и может не состояться. Уже открытый проект выбор просто
+   * закрывает — открывать заново нечего.
+   */
+  function selectProject(item: ProjectRailItem) {
+    if (item.id === currentId) {
+      open = false;
+      return;
+    }
+    onOpen(item.id);
+  }
+
+  /** Открытие окна сразу на свойствах текущего проекта. */
+  export function showDetails() {
+    detailsId = currentId;
+    open = true;
   }
 
   /** Скрытие поля создания без создания проекта. */
@@ -297,7 +323,7 @@
   /** Обработка действия проекта из меню. */
   function runProjectAction(item: ProjectRailItem, action: string) {
     if (action === 'open') {
-      onOpen(item.id);
+      selectProject(item);
     }
     if (action === 'rename') {
       startEditing('name');
@@ -315,9 +341,12 @@
   }
 </script>
 
-<ManagePanel
+<ManageDialog
+  bind:open
+  {required}
   testId="project-switcher"
   title={t('app.project.switcher.title')}
+  dialogLabel={t('app.project.switcher.dialog')}
   items={projects}
   key={(item) => item.id}
   label={(item) => item.name}
@@ -340,12 +369,11 @@
   iconsLabel={t('app.project.iconLabel')}
   onIconSelect={(item, icon) => onAppearance(item.id, { icon: normalizeProjectIcon(icon) })}
   onAction={runProjectAction}
-  onSelect={(item) => onOpen(item.id)}
+  onSelect={selectProject}
   onDetails={(item) => (detailsId = item.id)}
   propertiesTitle={t('app.project.properties')}
   bind:detailsId
   backLabel={t('app.project.switcher.backToList')}
-  {overlay}
   {onClose}
   onAdd={openComposer}
   addTitle={t('app.project.switcher.add')}
@@ -368,7 +396,7 @@
 >
   {#snippet afterSearch()}
     {#if composerOpen}
-      <div class="flex flex-none items-center gap-2 px-3 pb-2" data-testid="project-composer">
+      <div class="flex flex-none items-center gap-2" data-testid="project-composer">
         <Input
           bind:element={composerField}
           bind:value={newName}
@@ -472,7 +500,7 @@
       </section>
     </div>
   {/snippet}
-</ManagePanel>
+</ManageDialog>
 
 <Dialog
   open={editingField !== null}

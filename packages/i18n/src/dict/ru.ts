@@ -194,6 +194,8 @@ export const ru = {
   'app.project.defaultName': 'Проект',
 
   'app.project.switcher.title': 'Проекты',
+  'app.project.switcher.dialog': 'Выбор проекта',
+  'app.project.switcher.open': 'Открыть список проектов',
   'app.project.switcher.search': 'Поиск проекта',
   'app.project.switcher.notFound': 'Проектов не найдено.',
   'app.project.switcher.add': 'Создать проект',
@@ -201,7 +203,7 @@ export const ru = {
   'app.project.properties': 'Свойства проекта',
   'app.project.notSelected.title': 'Проект не выбран',
   'app.project.notSelected.description':
-    'Выберите проект в списке слева — его вкладки откроются здесь.',
+    'Выберите проект в окне выбора — его вкладки откроются здесь.',
   'app.project.create': 'Создать проект',
   'app.project.delete': 'Удалить',
   'app.project.empty.title': 'Проектов нет',
@@ -310,6 +312,8 @@ export const ru = {
   'app.library.libraries.properties': 'Свойства библиотеки',
   'app.library.libraries.backToList': 'К списку библиотек',
   'app.library.switcher.title': 'Библиотеки',
+  'app.library.switcher.dialog': 'Выбор библиотеки',
+  'app.library.switcher.open': 'Открыть список библиотек',
   'app.library.switcher.search': 'Поиск библиотеки',
   'app.library.switcher.notFound': 'Библиотек не найдено.',
   'app.library.switcher.add': 'Добавить библиотеку',
@@ -400,7 +404,7 @@ export const ru = {
   'app.library.book.title': 'Страница книги',
   'app.library.empty.noLibrary.title': 'Библиотека не открыта',
   'app.library.empty.noLibrary.description':
-    'Выберите библиотеку в списке слева или добавьте новую.',
+    'Выберите библиотеку в окне выбора или добавьте новую.',
   'app.library.empty.noBooks.title': 'В библиотеке пока нет книг',
   'app.library.empty.noBooks.description':
     'Добавьте книги в папку библиотеки, и они появятся здесь.',

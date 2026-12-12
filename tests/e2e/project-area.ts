@@ -103,33 +103,29 @@ export async function enableOpenLastProject(page: Page) {
   });
 }
 
-/** Показ панели библиотек, если она закрыта: переключатель стоит в шапке. */
+/** Показ окна библиотек, если оно закрыто: его открывает название в шапке. */
 export async function ensureLibraryRail(page: Page) {
-  const rail = page.getByTestId('library-switcher');
-  if (
-    await rail
-      .isVisible()
-      .catch(() => false)
-  ) {
+  const switcher = page.getByTestId('library-switcher');
+  if (await switcher.isVisible().catch(() => false)) {
     return;
   }
-  await page.getByTestId('library-switcher-open').click();
-  await expect(rail).toBeVisible();
+  await page.getByTestId('app-context-name').click();
+  await expect(switcher).toBeVisible();
 }
 
-/** Показ панели проектов, если она закрыта.
+/** Показ окна проектов, если оно закрыто.
  *
- * Открытость берётся с кнопки панели (`aria-pressed`), а не с самой панели:
- * без выбранного проекта панель открыта сразу, а до её монтирования проверка
- * видимости не успевает ответить и кнопка закрывала бы уже открытую панель.
+ * Окно открывает название проекта в шапке. Без выбранного проекта оно открыто
+ * сразу и закрывать его нельзя, поэтому нажатие только проверяет состояние.
  */
 export async function ensureProjectRail(page: Page) {
   await expect(page.getByTestId('project-area')).toBeVisible();
-  const toggle = page.getByTestId('project-rail-toggle');
-  if ((await toggle.getAttribute('aria-pressed')) !== 'true') {
-    await toggle.click();
+  const switcher = page.getByTestId('project-switcher');
+  if (await switcher.isVisible().catch(() => false)) {
+    return;
   }
-  await expect(page.getByTestId('project-switcher')).toBeVisible();
+  await page.getByTestId('project-switcher-open').click();
+  await expect(switcher).toBeVisible();
 }
 
 /** Панель списка открытых вкладок. */
@@ -166,18 +162,17 @@ export async function hideBooksPanel(page: Page) {
   await expect(booksPanel(page)).toHaveCount(0);
 }
 
-/** Закрытие панели проектов кнопкой в полосе, если она открыта.
+/** Закрытие окна проектов, если оно открыто.
  *
- * Панель не закрывается сама: после выбора проекта её убирает пользователь.
- * Сценариям, которым нужен текст книги во всю ширину, приходится сделать это
- * явно — ровно так же, как человек.
+ * Выбор проекта закрывает окно сам; сценариям, которые открыли список и
+ * передумали, нужно закрыть его явно — как человек нажатием мимо окна.
  */
 export async function closeProjectRail(page: Page) {
-  const toggle = page.getByTestId('project-rail-toggle');
-  if ((await toggle.getAttribute('aria-pressed')) === 'true') {
-    await toggle.click();
+  const switcher = page.getByTestId('project-switcher');
+  if (await switcher.isVisible().catch(() => false)) {
+    await page.getByTestId('project-switcher-close').click();
   }
-  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+  await expect(switcher).toHaveCount(0);
 }
 
 /**
@@ -202,11 +197,8 @@ export async function openCurrentProject(page: Page) {
   ) {
     return;
   }
-  // Панель открыта без проекта сама; кнопка показывает её состояние, поэтому
-  // повторное нажатие закрыло бы уже открытый список.
-  if ((await page.getByTestId('project-rail-toggle').getAttribute('aria-pressed')) !== 'true') {
-    await page.getByTestId('project-rail-toggle').click();
-  }
+  // Окно выбора без проекта открыто само.
+  await ensureProjectRail(page);
   const open = page.getByTestId('project-open').first();
   await open.waitFor({ state: 'visible', timeout: 5000 });
   await open.click();

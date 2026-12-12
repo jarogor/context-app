@@ -139,13 +139,13 @@ test('панель заметок на телефоне закрывается �
   await expect(panel).toBeHidden();
 });
 
-test('поле создания в панели проектов не сдвигает поиск', async ({ page }) => {
+test('поле создания в окне проектов не сдвигает поиск', async ({ page }) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await expect(page.getByTestId('project-area')).toBeVisible();
 
-    // Панель проектов открывается кнопкой в шапке.
+    // Окно проектов открывается названием в шапке.
     await ensureProjectRail(page);
 
     const search = await page.getByPlaceholder('Поиск проекта').boundingBox();

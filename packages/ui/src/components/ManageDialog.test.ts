@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import ManagePanel from './ManagePanel.svelte';
+import ManageDialog from './ManageDialog.svelte';
 
-/** Элемент панели в тестах. */
+/** Элемент окна в тестах. */
 interface Item {
   /** Идентификатор. */
   id: string;
@@ -18,11 +18,13 @@ const detailText = createRawSnippet(() => ({
   render: () => '<span>данные</span>',
 }));
 
-/** Общие свойства панели: две сущности и заглушки обработчиков. */
-function panelProps(detailsId: string | null = null) {
+/** Общие свойства окна: две сущности и заглушки обработчиков. */
+function dialogProps(detailsId: string | null = null) {
   return {
-    testId: 'manage-panel',
+    open: true,
+    testId: 'manage-dialog',
     title: 'Проекты',
+    dialogLabel: 'Выбор проекта',
     items: [
       { id: 'a', name: 'Первое', description: 'Описание первого' },
       { id: 'b', name: 'Второе' },
@@ -46,16 +48,16 @@ function panelProps(detailsId: string | null = null) {
     cardNameTestId: 'card-name',
     cardDescriptionTestId: 'card-description',
     addTestId: 'add',
-    closeTestId: 'manage-panel-close',
+    closeTestId: 'manage-dialog-close',
     onAdd: vi.fn(),
     addTitle: 'Добавить',
     detailsId,
   };
 }
 
-describe('панель управления списком', () => {
+describe('окно управления списком', () => {
   it('показывает список и фильтрует его по названию', async () => {
-    render(ManagePanel, { props: panelProps() });
+    render(ManageDialog, { props: dialogProps() });
 
     expect(screen.getAllByTestId('item')).toHaveLength(2);
     await fireEvent.input(screen.getByPlaceholderText('Поиск'), {
@@ -65,9 +67,9 @@ describe('панель управления списком', () => {
     expect(screen.getByTestId('name').textContent).toContain('Второе');
   });
 
-  it('открывает свойства выбранной сущности на месте списка', async () => {
-    const props = panelProps('a');
-    render(ManagePanel, { props });
+  it('открывает свойства выбранной сущности на месте списка', () => {
+    const props = dialogProps('a');
+    render(ManageDialog, { props });
 
     expect(screen.getByTestId('card-name').textContent).toContain('Первое');
     expect(screen.getByTestId('card-description').textContent).toContain('Описание первого');
@@ -75,8 +77,8 @@ describe('панель управления списком', () => {
   });
 
   it('сообщает о выборе сущности и её свойств', async () => {
-    const props = panelProps();
-    render(ManagePanel, { props });
+    const props = dialogProps();
+    render(ManageDialog, { props });
 
     await fireEvent.click(screen.getAllByTestId('properties')[0]);
     expect(props.onDetails).toHaveBeenCalledWith(props.items[0]);
@@ -88,8 +90,8 @@ describe('панель управления списком', () => {
     // Дефект: свойства открывались кнопкой внутри общей кликабельной строки —
     // нажатие уводило в выбор сущности вплотную к значку сведений. Пункт —
     // две соседние клавиши, каждая нажимается отдельно.
-    const props = panelProps();
-    render(ManagePanel, { props });
+    const props = dialogProps();
+    render(ManageDialog, { props });
 
     const item = screen.getAllByTestId('item')[0];
     const open = within(item).getByTestId('open');
@@ -108,10 +110,10 @@ describe('панель управления списком', () => {
     // Дефект: недоступную библиотеку нельзя было ни открыть, ни посмотреть её
     // сведения — блок целиком вёл в ошибку. Выбор блокируется, свойства нет.
     const props = {
-      ...panelProps(),
+      ...dialogProps(),
       disabled: (item: Item) => item.id === 'b',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const item = screen.getAllByTestId('item')[1];
     expect(within(item).getByTestId('open').hasAttribute('disabled')).toBe(true);
@@ -126,10 +128,10 @@ describe('панель управления списком', () => {
     // Дефект: у недоступного пункта стояли сразу `cursor-pointer` и
     // `cursor-not-allowed`, и побеждал указатель — нажатие выглядело возможным.
     const props = {
-      ...panelProps(),
+      ...dialogProps(),
       disabled: (item: Item) => item.id === 'b',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const items = screen.getAllByTestId('open');
     expect(items[0].className).toContain('cursor-pointer');
@@ -142,12 +144,12 @@ describe('панель управления списком', () => {
     // Дефект: прогресс индексации рисовался отдельной полосой над списком и
     // был оторван от элемента. Теперь элемент сам заполняется своим цветом.
     const props = {
-      ...panelProps(),
+      ...dialogProps(),
       color: (item: Item) => (item.id === 'a' ? ('blue' as const) : undefined),
       progress: (item: Item) => (item.id === 'a' ? 40 : null),
       progressTestId: 'progress-fill',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const items = screen.getAllByTestId('item');
     expect(items[0].getAttribute('data-progress')).toBe('true');
@@ -162,10 +164,10 @@ describe('панель управления списком', () => {
     // отличить. Иконка стоит в строке перед названием, цвет остаётся на
     // кнопке свойств.
     const props = {
-      ...panelProps(),
+      ...dialogProps(),
       icon: (item: Item) => (item.id === 'a' ? ('star' as const) : undefined),
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const items = screen.getAllByTestId('item');
     const name = within(items[0]).getByTestId('name');
@@ -178,12 +180,12 @@ describe('панель управления списком', () => {
 
   it('красит иконку пункта цветом оформления, а значок свойств оставляет обычным', () => {
     const props = {
-      ...panelProps(),
+      ...dialogProps(),
       icon: (item: Item) => (item.id === 'a' ? ('star' as const) : undefined),
       color: (item: Item) => (item.id === 'a' ? ('green' as const) : undefined),
       active: (item: Item) => item.id === 'a',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const item = screen.getAllByTestId('item')[0];
     const name = within(item).getByTestId('name');
@@ -197,12 +199,12 @@ describe('панель управления списком', () => {
     expect(item.querySelector('svg[class*="text-\\[var(--primary)\\]"]')).toBeNull();
   });
 
-  it('помечает недоступную сущность неактивной в свойствах', async () => {
+  it('помечает недоступную сущность неактивной в свойствах', () => {
     const props = {
-      ...panelProps('b'),
+      ...dialogProps('b'),
       disabled: (item: Item) => item.id === 'b',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     // Блок названия — клавиша, и у недоступной сущности она выключена:
     // нажатие на неё не открывает сущность.
@@ -214,8 +216,8 @@ describe('панель управления списком', () => {
   it('открывает сущность нажатием на весь блок названия с описанием', async () => {
     // Дефект: заголовок свойств был подписью, и открыть сущность из свойств
     // можно было только отдельной кнопкой. Блок названия — клавиша открытия.
-    const props = panelProps('a');
-    render(ManagePanel, { props });
+    const props = dialogProps('a');
+    render(ManageDialog, { props });
 
     const card = screen.getByTestId('card');
     expect(card.getAttribute('role')).toBeNull();
@@ -228,13 +230,13 @@ describe('панель управления списком', () => {
 
   it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
     const props = {
-      ...panelProps('a'),
+      ...dialogProps('a'),
       status: () => 'active' as const,
       statusTestId: 'card-status-row',
       actions: () => [{ id: 'rename', label: 'Переименовать' }],
       actionsLabel: 'Действия',
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const row = screen.getByTestId('card-status-row');
     // Метка — подпись состояния словами, а не точка.
@@ -250,25 +252,25 @@ describe('панель управления списком', () => {
     const labels = { active: 'активно', available: 'доступно', unavailable: 'недоступно' };
     for (const state of states) {
       const props = {
-        ...panelProps('a'),
+        ...dialogProps('a'),
         status: () => state,
         statusTestId: 'card-status-row',
       };
-      const { unmount } = render(ManagePanel, { props });
+      const { unmount } = render(ManageDialog, { props });
       expect(screen.getByTestId('card-status-label').textContent?.trim()).toBe(labels[state]);
       unmount();
     }
   });
 
-  it('прижимает сведения свойств к нижнему краю панели', () => {
+  it('прижимает сведения свойств к нижнему краю окна', () => {
     // Дефект: сведения шли сразу под названием, и под ними оставалась пустая
     // полоса до низа панели. Блок сведений занимает остаток высоты снизу.
     const props = {
-      ...panelProps('a'),
+      ...dialogProps('a'),
       detailsTestId: 'card-details',
       details: detailText,
     };
-    render(ManagePanel, { props });
+    render(ManageDialog, { props });
 
     const details = screen.getByTestId('card-details');
     expect(details.className).toContain('mt-auto');
@@ -276,25 +278,44 @@ describe('панель управления списком', () => {
   });
 
   it('сообщает о пустом поиске и показывает кнопку создания', async () => {
-    const props = panelProps();
-    render(ManagePanel, { props });
+    const props = dialogProps();
+    render(ManageDialog, { props });
 
     await fireEvent.input(screen.getByPlaceholderText('Поиск'), {
       target: { value: 'нет такого' },
     });
-    expect(screen.getByTestId('manage-panel').textContent).toContain('Ничего не найдено.');
+    expect(screen.getByTestId('manage-dialog').textContent).toContain('Ничего не найдено.');
 
     await fireEvent.click(screen.getByTestId('add'));
     expect(props.onAdd).toHaveBeenCalled();
   });
 });
 
-describe('закрытие панели', () => {
-  it('кнопка закрытия сообщает потребителю и убирает свойства', async () => {
+describe('окно вместо панели', () => {
+  it('закрывается кнопкой закрытия и сообщает потребителю', async () => {
     const onClose = vi.fn();
-    render(ManagePanel, { props: { ...panelProps(), onClose } });
+    render(ManageDialog, { props: { ...dialogProps(), onClose } });
 
-    await fireEvent.click(screen.getByTestId('manage-panel-close'));
+    await fireEvent.click(screen.getByTestId('manage-dialog-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('без текущей сущности не показывает кнопку закрытия: выбор обязателен', () => {
+    // Дефект: пустой раздел ничего не показывает, и закрытое окно оставило бы
+    // человека ни с чем. Пока сущность не выбрана, окно обязательное.
+    render(ManageDialog, { props: { ...dialogProps(), required: true } });
+
+    expect(screen.queryByTestId('manage-dialog-close')).toBeNull();
+  });
+
+  it('при следующем открытии начинает снова со списка', async () => {
+    // Дефект: свойства, открытые в прошлый раз, оставались при повторном
+    // вызове окна. Каждый вызов — новый: список и пустой поиск.
+    const props = { ...dialogProps('a') };
+    const { rerender } = render(ManageDialog, { props: { ...props, open: false } });
+    await rerender({ ...props, open: true, detailsId: null });
+
+    expect(screen.queryByTestId('card-name')).toBeNull();
+    expect(screen.getAllByTestId('item')).toHaveLength(2);
   });
 });

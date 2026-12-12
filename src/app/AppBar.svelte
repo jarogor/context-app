@@ -33,10 +33,14 @@
     sectionIcon?: IconName;
     /** Цвет значка названного объекта: насыщенный образец его палитры. */
     sectionColor?: string;
-    /** Действие названия объекта (открывает его свойства). */
+    /** Действие названия объекта (открывает его список). */
     onSection?: () => void;
     /** Подсказка названия-действия. */
     sectionActionLabel?: string;
+    /** Действие кнопки свойств рядом с названием (открывает свойства объекта). */
+    onSectionDetails?: () => void;
+    /** Подсказка кнопки свойств. */
+    sectionDetailsLabel?: string;
     /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
     leading?: Snippet;
     /** Действия раздела справа: переключение вида, режимы. */
@@ -53,6 +57,8 @@
     sectionColor,
     onSection,
     sectionActionLabel,
+    onSectionDetails,
+    sectionDetailsLabel,
     leading,
     trailing,
   }: Props = $props();
@@ -114,19 +120,20 @@
       Название выбранного объекта — клавиша шапки: значок в его цвете и
       пользовательское имя. Значок просто окрашен цветом записи, без плашки:
       плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
-      свойств в списке панели. Нажатие открывает свойства объекта, поэтому
-      отдельная кнопка свойств рядом больше не нужна: шапка не повторяет одно
-      действие дважды. Открытая книга уточняет название после него.
+      свойств в списке. Нажатие открывает список объектов — так же выглядит
+      название проекта в его шапке, и выбор всегда под рукой. Рядом — кнопка
+      свойств: она открывает тот же список сразу на свойствах текущего объекта.
+      Открытая книга уточняет название после него.
     -->
     <span
-      class="flex min-w-0 items-center gap-1.5 role-caption text-[var(--muted-foreground)]"
+      class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
       data-testid="app-context"
       title={contextTitle}
     >
       <Button
         variant="panel"
         class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
-        title={sectionActionLabel ?? section}
+        title={section}
         ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"
         onclick={onSection}
@@ -138,6 +145,19 @@
         />
         <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
       </Button>
+      {#if onSectionDetails}
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-7 [&_svg]:size-4"
+          title={sectionDetailsLabel}
+          ariaLabel={sectionDetailsLabel}
+          testId="app-context-details"
+          onclick={onSectionDetails}
+        >
+          <Icon name="info" />
+        </Button>
+      {/if}
       {#if selection}
         {t('app.context.separator')}<span class="min-w-0 truncate font-semibold">{selection}</span>
       {/if}

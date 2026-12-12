@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import { ensureLibraryRail } from './project-area';
 
 /**
- * Панель библиотек в разделе.
+ * Окно библиотек в разделе.
  *
- * Открытый список библиотек — колонка слева на всю высоту раздела; книги,
- * фильтры и постраничность стоят справа от неё.
+ * Список библиотек — окно по центру: постоянной колонки нет, каталог занимает
+ * всю ширину раздела.
  */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -24,73 +24,86 @@ async function openCatalog(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('library-page')).toBeVisible();
 }
 
-test('список библиотек стоит колонкой и тянется на всю высоту раздела', async ({ page }) => {
+test('список библиотек стоит окном по центру и показывает число книг', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
   await ensureLibraryRail(page);
 
-  const rail = page.getByTestId('library-switcher');
-  await expect(rail).toBeVisible();
-  await expect(rail).toHaveAttribute('data-docked', 'true');
-  await expect(rail.getByTestId('library-switcher-item').first()).toContainText('3 книги');
+  const dialog = page.getByTestId('library-switcher');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('library-switcher-item').first()).toContainText('3 книги');
 
-  // Панель занимает высоту раздела от верхней полосы до нижнего края.
-  const railBox = await rail.boundingBox();
-  const pageBox = await page.getByTestId('library-page').boundingBox();
-  expect(railBox).not.toBeNull();
-  expect(pageBox).not.toBeNull();
-  expect(railBox!.y).toBeLessThanOrEqual(pageBox!.y + 1);
-  expect(railBox!.y + railBox!.height).toBeGreaterThanOrEqual(pageBox!.y + pageBox!.height - 1);
+  // Окно стоит по центру области раздела, а каталог под ним не сужается.
+  const center = await dialog.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const area = (el.parentElement as HTMLElement).getBoundingClientRect();
+    return {
+      dialog: box.x + box.width / 2,
+      area: area.x + area.width / 2,
+    };
+  });
+  expect(Math.abs(center.dialog - center.area)).toBeLessThanOrEqual(2);
 });
 
-test('список стоит слева от книг, а не поверх них', async ({ page }) => {
+test('окно библиотек не перекрывает каталог насовсем и закрывается мимо', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
   await ensureLibraryRail(page);
 
-  const rail = await page.getByTestId('library-switcher').boundingBox();
-  const grid = await page.getByTestId('library-grid').boundingBox();
-  expect(rail).not.toBeNull();
-  expect(grid).not.toBeNull();
-  // Книги начинаются правее списка: список не накрывает каталог.
-  expect(rail!.x + rail!.width).toBeLessThanOrEqual(grid!.x + 1);
+  const dialog = page.getByTestId('library-switcher');
+  await expect(dialog).toBeVisible();
+
+  // Нажатие мимо окна закрывает его: каталог остаётся открытым.
+  await page.mouse.click(5, 500);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('library-page')).toBeVisible();
+  await expect(page.getByTestId('library-not-selected')).toHaveCount(0);
 });
 
-test('фильтры стоят слева, постраничность — справа от панели', async ({ page }) => {
+test('фильтры и книги занимают всю ширину раздела', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
-  await ensureLibraryRail(page);
 
-  const rail = await page.getByTestId('library-switcher').boundingBox();
+  // Постоянной колонки списка больше нет: полоса управления стоит у левого
+  // края раздела, а не справа от панели.
   const controls = await page.getByTestId('library-controls').boundingBox();
-  expect(rail).not.toBeNull();
+  const pageBox = await page.getByTestId('library-page').boundingBox();
   expect(controls).not.toBeNull();
-  expect(controls!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width - 1);
+  expect(pageBox).not.toBeNull();
+  expect(Math.abs(controls!.x - pageBox!.x)).toBeLessThanOrEqual(24);
 
   await page.getByTestId('library-filters-open').click();
   const filters = page.getByTestId('library-filters');
   await expect(filters).toBeVisible();
   const panel = await filters.boundingBox();
-  // Панель фильтров — слева от списка книг.
   expect(panel!.x).toBeLessThanOrEqual(controls!.x + 1);
 });
 
-test('панель библиотек открывается и закрывается кнопкой', async ({ page }) => {
+test('окно библиотек открывается названием и закрывается мимо', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
-  await ensureLibraryRail(page);
 
-  const rail = page.getByTestId('library-switcher');
-  const toggle = page.getByTestId('library-switcher-open');
+  const dialog = page.getByTestId('library-switcher');
 
-  // Закрытие убирает панель и отдаёт место каталогу.
-  await rail.getByTestId('library-switcher-close').click();
-  await expect(rail).toHaveCount(0);
+  // Название библиотеки в шапке открывает список.
+  await page.getByTestId('app-context-name').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('library-switcher-item').first()).toBeVisible();
 
-  // Открытие возвращает список библиотек рядом с каталогом.
-  await toggle.click();
-  await expect(rail).toBeVisible();
-  await expect(rail.getByTestId('library-switcher-item').first()).toBeVisible();
+  // Мимо окна — закрытие, выбранная библиотека остаётся.
+  await page.mouse.click(5, 500);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('app-context-name')).toContainText('demo-library');
+});
+
+test('свойства библиотеки открываются кнопкой рядом с названием', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openCatalog(page);
+
+  await page.getByTestId('app-context-details').click();
+  await expect(page.getByTestId('library-card')).toBeVisible();
+  // Списка нет: окно открылось сразу на свойствах текущей библиотеки.
+  await expect(page.getByTestId('library-switcher-list')).toHaveCount(0);
 });
 
 test('поиск в списке библиотек сужает список библиотек', async ({ page }) => {

@@ -5,7 +5,7 @@
     Button,
     Dialog,
     Icon,
-    ManagePanel,
+    ManageDialog,
     NameDescriptionEditor,
     PathField,
     ErrorState,
@@ -34,13 +34,18 @@
   } from './library-history';
 
   /**
-   * Панель библиотек внутри раздела.
+   * Окно библиотек внутри раздела.
    *
-   * Постоянная колонка слева на всю высоту раздела: список библиотек, поиск и
-   * добавление. Свойства выбранной библиотеки открываются в этой же панели
-   * вместо списка, а возврат к списку — кнопкой вверху панели.
+   * Выбор библиотеки — редкое действие, поэтому постоянной колонки нет: список
+   * живёт в окне, которое открывается названием библиотеки в шапке. Свойства
+   * выбранной библиотеки открываются в этом же окне вместо списка, а возврат к
+   * списку — кнопкой вверху окна.
    */
   interface Props {
+    /** Открыто ли окно (двусторонняя привязка). */
+    open?: boolean;
+    /** Окно обязательное: пока библиотека не выбрана, закрыть его нельзя. */
+    required?: boolean;
     /** Записи истории открытых библиотек. */
     entries: LibraryHistoryEntry[];
     /** Путь активной (загруженной) библиотеки; `null` — библиотеки нет. */
@@ -59,15 +64,15 @@
     onChanged: () => void;
     /** Активная библиотека выгружена вместе с записью. */
     onReleased: () => void;
-    /** Ошибка открытия библиотеки: показывается в панели под поиском. */
+    /** Ошибка открытия библиотеки: показывается в окне под поиском. */
     error?: string | null;
-    /** Панель накладная (узкое окно): её можно закрыть. */
-    overlay?: boolean;
-    /** Закрытие накладной панели. */
+    /** Закрытие окна пользователем. */
     onClose?: () => void;
   }
 
   let {
+    open = $bindable(false),
+    required = false,
     entries,
     activePath,
     openingPath = null,
@@ -78,7 +83,6 @@
     onChanged,
     onReleased,
     error = null,
-    overlay = false,
     onClose,
   }: Props = $props();
 
@@ -87,6 +91,31 @@
 
   /** Идёт ли открытие библиотеки. */
   const opening = $derived(openingPath !== null);
+
+  /**
+   * Открытие библиотеки из списка.
+   *
+   * Окно закрывается, когда библиотека действительно открылась: загрузка
+   * асинхронна и может закончиться ошибкой. Тогда окно остаётся открытым с
+   * сообщением рядом со списком — человек видит, что выбранная библиотека не
+   * открылась, и может выбрать другую. Уже открытую библиотеку выбор просто
+   * закрывает: открывать заново нечего.
+   */
+  function selectLibrary(entry: LibraryHistoryEntry) {
+    if (entry.path === activePath) {
+      open = false;
+      return;
+    }
+    onOpen(entry.path);
+  }
+
+  /** Открытие окна сразу на свойствах текущей библиотеки. */
+  export function showDetails() {
+    if (activePath) {
+      detailsPath = activePath;
+      open = true;
+    }
+  }
 
   /** Пункты меню свойств библиотеки. */
   function entryActions(entry: LibraryHistoryEntry): MenuAction[] {
@@ -302,9 +331,12 @@
   });
 </script>
 
-<ManagePanel
+<ManageDialog
+  bind:open
+  {required}
   testId="library-switcher"
   title={t('app.library.switcher.title')}
+  dialogLabel={t('app.library.switcher.dialog')}
   items={entries}
   key={(entry) => entry.path}
   label={libraryLabel}
@@ -343,12 +375,11 @@
   onIconSelect={(entry, icon) =>
     void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
   onAction={runEntryAction}
-  onSelect={(entry) => onOpen(entry.path)}
+  onSelect={selectLibrary}
   onDetails={(entry) => (detailsPath = entry.path)}
   propertiesTitle={t('app.library.libraries.properties')}
   bind:detailsId={detailsPath}
   backLabel={t('app.library.libraries.backToList')}
-  {overlay}
   {onClose}
   onAdd={onAdd}
   addTitle={t('app.library.libraries.add')}
@@ -428,7 +459,7 @@
 
   {#snippet afterSearch()}
     {#if error}
-      <div class="flex flex-none flex-col px-3 pb-2">
+      <div class="flex flex-none flex-col">
         <ErrorState message={error} testId="library-rail-error" />
       </div>
     {/if}
@@ -445,7 +476,7 @@
       {t('app.library.switcher.add')}
     </Button>
   {/snippet}
-</ManagePanel>
+</ManageDialog>
 
 <Dialog
   open={editingEntry !== null && editingField !== null}

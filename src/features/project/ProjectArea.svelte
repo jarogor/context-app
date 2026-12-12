@@ -8,7 +8,7 @@
   import NotesPanel from '../notes/NotesPanel.svelte';
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
-  import ProjectRail from './ProjectRail.svelte';
+  import ProjectSwitcher from './ProjectSwitcher.svelte';
   import { Button, EmptyState, Icon } from '@context/ui';
   import type { IconName } from '@context/ui';
   import type { MessageKey } from '@context/i18n';
@@ -301,59 +301,70 @@
   let narrowWindow = $state(false);
 
   /**
-   * Открыта ли панель проектов.
+   * Открыто ли окно выбора проекта.
    *
-   * Без открытого проекта панель показана сразу: список — единственное место,
-   * где проект выбирают, и пустой области больше нечего показывать. С проектом
-   * панель закрыта, как другие панели: книге отдаётся всё место.
+   * Без открытого проекта окно открыто сразу: выбирать нечего, кроме списка, и
+   * пустой области больше нечего показывать. Закрыть его в этом состоянии
+   * нельзя — за окном нет ни выбора, ни содержимого. С проектом окно закрыто, и
+   * открывает его пользователь нажатием на название или на кнопку свойств.
    *
-   * Дальше состояние панели меняет только пользователь: выбор проекта, создание
-   * или переход к списку её не закрывают и не открывают. Закрытая панель не
-   * должна исчезать сама — человек вернётся к ней, когда захочет.
+   * Как только проект выбран, окно закрывается само: выбор — это ответ, ради
+   * которого его открывали.
    */
-  let railOpen = $state(untrack(() => project === null));
+  let switcherOpen = $state(untrack(() => project === null && visible));
 
-  /** Панель трогал пользователь: её состояние — его решение, не наше. */
-  let railTouched = $state(false);
+  /** Был ли проект в прошлом кадре: по нему ловится только появление. */
+  let hadProject = untrack(() => project !== null);
 
-  /** Идентификатор проекта прошлого кадра: по нему ловится появление проекта. */
-  let previousProjectId = $state(untrack(() => project?.id ?? null));
-
-  // Панель, открытая сама по себе (без проекта показывать было нечего),
-  // уступает место чтению, когда проект появился снаружи — например, его
-  // создало открытие книги. Панель, которую пользователь открыл или в которой
-  // работал, не закрывается: состояние этой панели принадлежит ему.
+  // Окно следует за появлением проекта, а не за каждым его обновлением:
+  // добавленная книга или новая вкладка тоже меняют проект, но окно из-за них
+  // закрываться не должно. Вернулись в раздел без проекта — окно открывается
+  // снова: выбирать по-прежнему нечего, кроме списка.
   //
-  // Возврат к «не выбран» панель не открывает: закрытую пользователем панель
-  // нельзя показывать снова без его просьбы.
+  // Скрытый раздел окно не открывает: оно рисуется поверх всего приложения, и
+  // обязательное окно скрытого раздела перекрыло бы настройки или библиотеку.
   $effect(() => {
-    const id = project?.id ?? null;
-    if (id !== null && previousProjectId === null && !railTouched) {
-      railOpen = false;
-    }
-    previousProjectId = id;
+    const hasProject = project !== null;
+    const shown = visible;
+    untrack(() => {
+      if (!shown) {
+        hadProject = hasProject;
+        return;
+      }
+      if (!hasProject) {
+        switcherOpen = true;
+      } else if (!hadProject) {
+        switcherOpen = false;
+      }
+      hadProject = hasProject;
+    });
   });
 
-  /** Показана ли панель проектов: её открывает и закрывает кнопка. */
-  const showRail = $derived(railOpen);
+  /** Проект не выбран и раздел показан: окно выбора обязательное. */
+  const switcherRequired = $derived(project === null && visible);
 
-  /** Создание проекта из панели: панель принадлежит пользователю и остаётся. */
-  function createFromRail(name: string) {
-    railTouched = true;
+  /** Создание проекта из окна: окно закрывается, проект сразу открыт. */
+  function createFromSwitcher(name: string) {
     onCreateProject(name);
   }
 
-  /** Открытие проекта из панели: панель остаётся открытой до решения пользователя. */
-  function openFromRail(id: string) {
-    railTouched = true;
+  /** Открытие проекта из окна: окно закрывается. */
+  function openFromSwitcher(id: string) {
     onOpenProject(id);
   }
 
-  /** Переключение панели проектов; на узком окне список закрывает чтение. */
-  function toggleRail() {
-    railOpen = !railOpen;
-    railTouched = true;
+  /** Открытие окна выбора проекта по нажатию названия. */
+  function openSwitcher() {
+    switcherOpen = true;
   }
+
+  /** Открытие окна сразу на свойствах текущего проекта. */
+  function openProjectProperties() {
+    switcher?.showDetails();
+  }
+
+  /** Окно проектов: нужно для вызова страницы свойств. */
+  let switcher = $state<ProjectSwitcher | undefined>();
 
   /** Будущий порядок вкладок во время переноса в панели; `null` — переноса нет. */
   let previewOrder = $state<readonly string[] | null>(null);
@@ -1047,9 +1058,8 @@
     -->
     <ActiveTabBar
       projectName={project?.name ?? null}
-      projectsToggle
-      projectsOpen={railOpen}
-      onToggleProjects={toggleRail}
+      onOpenProjects={openSwitcher}
+      onOpenProjectProperties={project ? openProjectProperties : undefined}
       {focusMode}
       {booksOpen}
       {notesOpen}
@@ -1107,43 +1117,38 @@
     {/if}
   {/if}
   <!--
-    Ряд под полосой: панель проектов слева (открытая по умолчанию без проекта
-    или кнопкой) и место чтения справа. Свойства проекта открываются в этой же
-    панели.
-
-    Ряд задаёт точку отсчёта для накладной панели: на узком окне она ложится
-    поверх этого ряда, а не всего раздела — полоса вкладок и меню остаются
-    доступны, и панель не уезжает под них.
+    Ряд под полосой — место чтения. Список проектов живёт в окне: постоянной
+    колонки нет, поэтому чтению отдаётся вся ширина, а окно открывается по
+    нажатию названия в шапке.
   -->
   <div class="relative flex min-h-0 min-w-0 flex-1">
   <!--
-    Панель проектов стоит колонкой слева на всю высоту ряда — список проектов,
-    поиск и создание. Открыта она без проекта (список — единственное место, где
-    проект выбирают) или по кнопке; дальше её состояние принадлежит
-    пользователю. Свойства проекта открываются в этой же панели, а чтение
-    занимает место справа.
+    Окно выбора проекта — не панель: выбор редкий, и колонка отнимала у книги
+    место. Без проекта окно обязательное (закрывать его некуда), с проектом —
+    открывается названием в шапке. Свойства проекта открываются в этом же окне.
   -->
-  {#if showRail}
-    <ProjectRail
-      projects={projects.map((item) => ({
-        id: item.id,
-        name: item.name,
-        createdAtMillis: item.createdAtMillis,
-        openedAtMillis: item.openedAtMillis,
-        bookPaths: item.tabs.map((tab) => tab.path),
-        description: item.description,
-        icon: item.icon,
-        color: item.color,
-      }))}
-      currentId={currentProjectId}
-      onCreate={createFromRail}
-      onOpen={openFromRail}
-      onRename={onRenameProject}
-      onRemove={onRemoveProject}
-      onAppearance={onEditProjectAppearance}
-      overlay={narrowWindow}
-      onClose={() => (railOpen = false)}
-    />
+  {#if visible}
+  <ProjectSwitcher
+    bind:this={switcher}
+    bind:open={switcherOpen}
+    required={switcherRequired}
+    projects={projects.map((item) => ({
+      id: item.id,
+      name: item.name,
+      createdAtMillis: item.createdAtMillis,
+      openedAtMillis: item.openedAtMillis,
+      bookPaths: item.tabs.map((tab) => tab.path),
+      description: item.description,
+      icon: item.icon,
+      color: item.color,
+    }))}
+    currentId={currentProjectId}
+    onCreate={createFromSwitcher}
+    onOpen={openFromSwitcher}
+    onRename={onRenameProject}
+    onRemove={onRemoveProject}
+    onAppearance={onEditProjectAppearance}
+  />
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}

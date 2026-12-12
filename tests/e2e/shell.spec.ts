@@ -127,8 +127,8 @@ test('при запуске раздел проектов открыт, но п�
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
   // Последний проект при запуске не открывается: пользователь выбирает его
-  // сам в панели, которая без выбранного проекта открыта всегда. Полоса одна
-  // и без проекта: кнопка панели и название раздела.
+  // сам в окне, которое без проекта открыто и обязательно. Полоса одна и без
+  // проекта: название раздела — клавиша списка.
   await expect(page.getByTestId('project-not-selected')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
@@ -136,8 +136,8 @@ test('при запуске раздел проектов открыт, но п�
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-open').first().click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  // Выбор проекта панель не закрывает: её состояние меняет только пользователь.
-  await expect(page.getByTestId('project-switcher')).toBeVisible();
+  // Выбор проекта закрывает окно: это ответ, ради которого его открывали.
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
 });
 
 test('закрытие настроек возвращает к проекту', async ({ page }) => {
@@ -282,7 +282,7 @@ test('раздел остаётся открытым при повторном �
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
 
-test('панель библиотек на узком окне накладная, на широком — колонка слева', async ({ page }) => {
+test('окно библиотек одно на узком и широком окне', async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -290,33 +290,30 @@ test('панель библиотек на узком окне накладна�
       },
     };
   });
-  // Узкое окно: панель открывается кнопкой и не даёт горизонтальной прокрутки.
-  await page.setViewportSize({ width: 600, height: 700 });
-  await page.goto('/');
-  await page.getByTestId('nav-library').click();
-  await expect(page.getByTestId('library-page')).toBeVisible();
-  await page.getByTestId('library-switcher-open').click();
-  await expect(page.getByTestId('library-switcher')).toBeVisible();
-  await expect(
-    page.getByTestId('library-switcher').getByPlaceholder('Поиск библиотеки'),
-  ).toBeVisible();
+  // Панелей больше нет: список — одно окно по центру на любой ширине.
+  for (const width of [600, 1400]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/');
+    await page.getByTestId('nav-library').click();
+    await expect(page.getByTestId('library-page')).toBeVisible();
 
-  const noHorizontalScroll = await page.evaluate(
-    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
-  );
-  expect(noHorizontalScroll).toBe(true);
+    await page.getByTestId('app-context-name').click();
+    const dialog = page.getByTestId('library-switcher');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByPlaceholder('Поиск библиотеки')).toBeVisible();
 
-  // Широкое окно: панель стоит колонкой слева от книг, а не над списком.
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await expect(page.getByTestId('library-switcher')).toBeVisible();
-  const rail = await page.getByTestId('library-switcher').boundingBox();
-  const grid = await page.getByTestId('library-grid').boundingBox();
-  const controls = await page.getByTestId('library-controls').boundingBox();
-  expect(rail).not.toBeNull();
-  expect(grid).not.toBeNull();
-  expect(controls).not.toBeNull();
-  expect(rail!.x + rail!.width).toBeLessThanOrEqual(grid!.x + 1);
-  expect(controls!.x).toBeGreaterThanOrEqual(rail!.x + rail!.width - 1);
+    // Окно по центру области раздела и не даёт горизонтальной прокрутки.
+    const center = await dialog.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const area = (el.parentElement as HTMLElement).getBoundingClientRect();
+      return { dialog: box.x + box.width / 2, area: area.x + area.width / 2 };
+    });
+    expect(Math.abs(center.dialog - center.area)).toBeLessThanOrEqual(2);
+    const noHorizontalScroll = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    );
+    expect(noHorizontalScroll, `ширина ${width}`).toBe(true);
+  }
 });
 
 test('реестр заметок и библиотеки используют общую полосу управления', async ({ page }) => {

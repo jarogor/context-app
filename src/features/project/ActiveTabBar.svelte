@@ -15,13 +15,11 @@
   interface Props {
     /** Имя открытого проекта; `null` — проект не выбран. */
     projectName: string | null;
-    /** Показывать ли кнопку панели проектов: на широком окне панель постоянна. */
-    projectsToggle?: boolean;
-    /** Открыта ли панель проектов (на узком окне). */
-    projectsOpen?: boolean;
-    /** Переключение панели проектов на узком окне. */
-    onToggleProjects?: () => void;
-    /** Открыта ли панель списка вкладок. */
+    /** Открыть список проектов (нажатие на название или на кнопку свойств). */
+    onOpenProjects: () => void;
+    /** Открыть свойства текущего проекта. */
+    onOpenProjectProperties?: () => void;
+    /** Открыта ли полоса списка вкладок. */
     booksOpen: boolean;
     /** Открыта ли панель заметок. */
     notesOpen: boolean;
@@ -45,9 +43,8 @@
 
   let {
     projectName,
-    projectsToggle = false,
-    projectsOpen = false,
-    onToggleProjects,
+    onOpenProjects,
+    onOpenProjectProperties,
     booksOpen,
     notesOpen,
     propertiesOpen,
@@ -59,52 +56,49 @@
     onToggleSearch,
     onToggleFocus,
   }: Props = $props();
-
 </script>
 
 <!--
-  Шапка проекта — одна строка: возврат, раздел с именем проекта, активная
-  вкладка, кнопки панелей и сосредоточенное чтение. Кнопки не меняют соседей:
-  состав ряда постоянен, поэтому нажатие ничего не сдвигает.
+  Шапка проекта — одна строка: название проекта, вкладки, действия над книгой и
+  сосредоточенное чтение. Список проектов открывается нажатием на название:
+  постоянной панели нет, и шапка остаётся единственным местом, где проект
+  выбирают. Кнопки не меняют соседей: состав ряда постоянен, поэтому нажатие
+  ничего не сдвигает.
 -->
 <div
   class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--panel)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start"
   data-testid="project-tabs"
 >
-  {#if projectsToggle}
-    <Button
-      variant="panel"
-      class="h-auto -ml-2 self-stretch px-3 tablet:px-6 large-tablet:-ml-3 max-large-tablet:col-start-1 max-large-tablet:row-start-1"
-      title={t('app.project.area.panel')}
-      ariaLabel={t('app.project.area.panel')}
-      ariaPressed={projectsOpen}
-      testId="project-rail-toggle"
-      onclick={() => onToggleProjects?.()}
-    >
-      <Icon name="project" />
-    </Button>
-  {/if}
-
   <!--
-    Без проекта полоса называет раздел на месте имени проекта. С открытым
-    проектом имя стоит после кнопки вкладок: слева — панель проектов, вкладки,
-    затем название проекта, справа — действия над книгой.
+    Без проекта полоса называет раздел на месте имени проекта. Название —
+    всегда клавиша: нажатие открывает список проектов, и без проекта это
+    единственный путь к выбору.
   -->
   {#if projectName === null}
     <span
-      class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1"
+      class="flex min-w-0 shrink-0 items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-1"
     >
-      <span class="min-w-0 truncate role-subtitle" data-testid="project-header-name">
-        {t('app.project.switcher.title')}
-      </span>
+      <Button
+        variant="panel"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        title={t('app.project.switcher.title')}
+        ariaLabel={t('app.project.switcher.open')}
+        testId="project-switcher-open"
+        onclick={onOpenProjects}
+      >
+        <Icon name="project" class="size-[calc(var(--spacing)*4)] shrink-0" />
+        <span class="min-w-0 truncate role-subtitle" data-testid="project-header-name">
+          {t('app.project.switcher.title')}
+        </span>
+      </Button>
     </span>
     <div class="min-w-0 flex-1"></div>
   {/if}
 
   {#if projectName !== null}
   <!--
-    Слева после панели проектов — кнопка списка вкладок. Порядок постоянен,
-    поэтому нажатие не переставляет соседей.
+    Слева в шапке — кнопка списка вкладок. Порядок постоянен, поэтому нажатие
+    не переставляет соседей.
   -->
   <div
     class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
@@ -126,16 +120,42 @@
 
   {#if projectName !== null}
     <!--
-      Название проекта стоит после кнопки вкладок: слева ряд
-      «панель проектов → вкладки → имя проекта».
+      Название проекта — клавиша списка проектов: так выглядит и библиотека в
+      своей шапке, и выбор проекта всегда под рукой. Рядом кнопка свойств: она
+      открывает тот же список сразу на свойствах текущего проекта.
     -->
     <span
-      class="flex min-w-0 shrink-0 items-center gap-1.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
-      title={projectName}
+      class="flex min-w-0 shrink-0 items-center gap-0.5 py-2.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
+      data-testid="project-header"
     >
-      <span class="min-w-0 max-w-[14rem] truncate role-subtitle" data-testid="project-header-name">
-        {projectName}
-      </span>
+      <Button
+        variant="panel"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        title={projectName}
+        ariaLabel={t('app.project.switcher.open')}
+        testId="project-switcher-open"
+        onclick={onOpenProjects}
+      >
+        <span
+          class="min-w-0 max-w-[14rem] truncate role-subtitle"
+          data-testid="project-header-name"
+        >
+          {projectName}
+        </span>
+      </Button>
+      {#if onOpenProjectProperties}
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-7 [&_svg]:size-4"
+          title={t('app.project.properties')}
+          ariaLabel={t('app.project.properties')}
+          testId="project-properties-show"
+          onclick={onOpenProjectProperties}
+        >
+          <Icon name="info" />
+        </Button>
+      {/if}
     </span>
     <!-- Растягивающийся промежуток: действия над книгой прижаты к правому краю. -->
     <div class="min-w-0 flex-1 max-large-tablet:hidden"></div>

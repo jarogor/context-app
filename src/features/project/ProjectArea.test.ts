@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import ProjectArea from './ProjectArea.svelte';
 import { normalizeNote, noteList } from '../notes/notes';
@@ -91,8 +91,8 @@ function projectProps(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('область проекта: панель и вкладки', () => {
-  it('без активного проекта сразу показывает панель проектов', () => {
+describe('область проекта: окно выбора и вкладки', () => {
+  it('без активного проекта сразу открывает окно выбора', () => {
     render(ProjectArea, {
       props: {
         project: null,
@@ -114,21 +114,20 @@ describe('область проекта: панель и вкладки', () => 
       },
     });
 
-    // Панель проектов открыта сразу: без проекта список — единственное место,
-    // где проект выбирают. Кнопка панели при этом есть в верхней полосе.
+    // Окно выбора открыто сразу: без проекта список — единственное место, где
+    // проект выбирают.
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
     expect(screen.getByTestId('project-item')).toBeTruthy();
-    expect(screen.getByTestId('project-rail-toggle')).toBeTruthy();
-    expect(screen.getByTestId('project-rail-toggle').getAttribute('aria-pressed')).toBe('true');
-    // Верхняя полоса одна и без проекта: кнопка панели и название раздела.
-    // Вкладок нет — приглашение выбрать проект.
+    // Верхняя полоса одна и без проекта: название раздела — клавиша списка.
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
     expect(screen.getByTestId('project-header-name').textContent).toBe('Проекты');
     expect(screen.queryByTestId('project-pane-head')).toBeNull();
     expect(screen.getByTestId('project-not-selected')).toBeTruthy();
   });
 
-  it('кнопка в верхней полосе закрывает и снова открывает панель без проекта', async () => {
+  it('окно выбора без проекта закрыть нельзя', async () => {
+    // Дефект: закрытое окно оставляло пустой раздел, где нечего выбрать и
+    // нечего показать. Пока проект не выбран, окно обязательное.
     render(ProjectArea, {
       props: {
         project: null,
@@ -150,125 +149,18 @@ describe('область проекта: панель и вкладки', () => 
       },
     });
 
-    // Панель открыта по умолчанию: кнопка её закрывает, а не открывает.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
-    expect(screen.queryByTestId('project-switcher')).toBeNull();
-
-    // Повторное нажатие возвращает список: без проекта это единственный путь
-    // к его вкладкам.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
-    expect(screen.getByTestId('project-item')).toBeTruthy();
-  });
-
-  it('сохраняет открытую пользователем панель при выборе проекта и возврате к выбору', async () => {
-    // Дефект: выбор проекта и возврат к «не выбран» закрывали и открывали
-    // панель сами. Панель, с которой работает человек, живёт до его закрытия.
-    const props = {
-      projects: [
-        {
-          id: 'ws-1',
-          name: 'Первое',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [] as never[],
-          activeTabId: null,
-        },
-      ],
-      currentProjectId: null,
-      booksOpen: false,
-      visible: true,
-      ...panels(),
-      ...handlers(),
-    };
-    const { rerender } = render(ProjectArea, { props: { ...props, project: null } });
-
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
-    // Пользователь закрыл и снова открыл панель: теперь это его решение.
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
-    await fireEvent.click(screen.getByTestId('project-rail-toggle'));
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
-
-    // Проект выбрали внутри панели: она остаётся открытой.
-    await rerender({
-      ...props,
-      currentProjectId: 'ws-1',
-      project: {
-        id: 'ws-1',
-        name: 'Первое',
-        createdAtMillis: 0,
-        openedAtMillis: 0,
-        tabs: [],
-        activeTabId: null,
-      },
-    });
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
-
-    // Вернулись к выбору проекта: панель по-прежнему открыта.
-    await rerender({ ...props, currentProjectId: null, project: null });
+    expect(screen.queryByTestId('project-switcher-close')).toBeNull();
+    await fireEvent.keyDown(screen.getByTestId('project-switcher'), { key: 'Escape' });
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
   });
 
-  it('уступает место чтению, когда проект появился снаружи у панели, открытой самой', async () => {
-    // Панель открылась сама: без проекта показывать было нечего. Проект
-    // появился снаружи (книгу открыли из библиотеки) — панель уходит, иначе на
-    // узком окне она накрыла бы только что открытую книгу.
-    const props = {
-      projects: [
-        {
-          id: 'ws-1',
-          name: 'Первое',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [] as never[],
-          activeTabId: null,
-        },
-      ],
-      currentProjectId: null,
-      booksOpen: false,
-      visible: true,
-      ...panels(),
-      ...handlers(),
-    };
-    const { rerender } = render(ProjectArea, { props: { ...props, project: null } });
-    expect(screen.getByTestId('project-switcher')).toBeTruthy();
-
-    await rerender({
-      ...props,
-      currentProjectId: 'ws-1',
-      project: {
-        id: 'ws-1',
-        name: 'Первое',
-        createdAtMillis: 0,
-        openedAtMillis: 0,
-        tabs: [],
-        activeTabId: null,
-      },
-    });
-    expect(screen.queryByTestId('project-switcher')).toBeNull();
-  });
-
-  it('не открывает закрытую панель сама при смене проекта', async () => {
-    const props = {
-      projects: [
-        {
-          id: 'ws-1',
-          name: 'Первое',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [] as never[],
-          activeTabId: null,
-        },
-      ],
-      currentProjectId: 'ws-1',
-      booksOpen: false,
-      visible: true,
-      ...panels(),
-      ...handlers(),
-    };
-    const { rerender } = render(ProjectArea, {
+  it('название проекта открывает список и закрывается выбором', async () => {
+    // Дефект: открыть список проекта было нечем — панель открывалась кнопкой,
+    // а название было подписью. Теперь название — та же клавиша, что у
+    // библиотеки, и выбор закрывает окно.
+    const onOpenProject = vi.fn();
+    render(ProjectArea, {
       props: {
-        ...props,
         project: {
           id: 'ws-1',
           name: 'Первое',
@@ -277,13 +169,139 @@ describe('область проекта: панель и вкладки', () => 
           tabs: [],
           activeTabId: null,
         },
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            createdAtMillis: 0,
+            openedAtMillis: 0,
+            tabs: [],
+            activeTabId: null,
+          },
+          {
+            id: 'ws-2',
+            name: 'Второе',
+            createdAtMillis: 0,
+            openedAtMillis: 0,
+            tabs: [],
+            activeTabId: null,
+          },
+        ],
+        currentProjectId: 'ws-1',
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+        onOpenProject,
       },
     });
 
-    // С проектом панель закрыта и сама не открывается даже при возврате к выбору.
     expect(screen.queryByTestId('project-switcher')).toBeNull();
-    await rerender({ ...props, currentProjectId: null, project: null });
-    expect(screen.queryByTestId('project-switcher')).toBeNull();
+    await fireEvent.click(screen.getByTestId('project-switcher-open'));
+    expect(screen.getByTestId('project-switcher-list')).toBeTruthy();
+
+    const other = screen
+      .getAllByTestId('project-item')
+      .find((item) => item.textContent?.includes('Второе')) as HTMLElement;
+    await fireEvent.click(within(other).getByTestId('project-open'));
+    expect(onOpenProject).toHaveBeenCalledWith('ws-2');
+
+    // Выбор уже открытого проекта — ответ: окно закрывается сразу.
+    const current = screen
+      .getAllByTestId('project-item')
+      .find((item) => item.textContent?.includes('Первое')) as HTMLElement;
+    await fireEvent.click(within(current).getByTestId('project-open'));
+    await waitFor(() => expect(screen.queryByTestId('project-switcher-list')).toBeNull());
+  });
+
+  it('кнопка свойств открывает список сразу на свойствах текущего проекта', async () => {
+    render(ProjectArea, {
+      props: {
+        project: {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [],
+          activeTabId: null,
+        },
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            createdAtMillis: 0,
+            openedAtMillis: 0,
+            tabs: [],
+            activeTabId: null,
+          },
+        ],
+        currentProjectId: 'ws-1',
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+      },
+    });
+
+    await fireEvent.click(screen.getByTestId('project-properties-show'));
+    await waitFor(() =>
+      expect(screen.getByTestId('project-card').textContent).toContain('Первое'),
+    );
+    // Списка нет: окно открылось на свойствах.
+    expect(screen.queryByTestId('project-switcher-list')).toBeNull();
+  });
+
+  it('окно закрывается выбором проекта и не открывается само при смене проекта', async () => {
+    const props = {
+      projects: [
+        {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [] as never[],
+          activeTabId: null,
+        },
+      ],
+      currentProjectId: null,
+      booksOpen: false,
+      visible: true,
+      ...panels(),
+      ...handlers(),
+    };
+    const { rerender } = render(ProjectArea, { props: { ...props, project: null } });
+
+    expect(screen.getByTestId('project-switcher')).toBeTruthy();
+
+    // Проект выбрали: окно закрылось само.
+    await rerender({
+      ...props,
+      currentProjectId: 'ws-1',
+      project: {
+        id: 'ws-1',
+        name: 'Первое',
+        createdAtMillis: 0,
+        openedAtMillis: 0,
+        tabs: [],
+        activeTabId: null,
+      },
+    });
+    await waitFor(() => expect(screen.queryByTestId('project-switcher-list')).toBeNull());
+
+    // Смена проекта окно не открывает: его открывает пользователь названием.
+    await rerender({
+      ...props,
+      currentProjectId: 'ws-1',
+      project: {
+        id: 'ws-1',
+        name: 'Первое',
+        createdAtMillis: 0,
+        openedAtMillis: 0,
+        tabs: [],
+        activeTabId: null,
+      },
+    });
+    expect(screen.queryByTestId('project-switcher-list')).toBeNull();
   });
 
   it('без проектов показывает подсказку создать проект', () => {

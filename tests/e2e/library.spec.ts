@@ -69,8 +69,8 @@ test('шапка называет активную библиотеку на е�
 test('шапка раздела: название библиотеки открывает свойства и возврат с книги', async ({
   page,
 }) => {
-  // Отдельной кнопки свойств в шапке больше нет: название библиотеки само
-  // открывает её свойства. Список стоит панелью слева постоянно.
+  // Название библиотеки открывает список, кнопка рядом — её свойства. Списка
+  // постоянной колонкой больше нет: он живёт в окне.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -79,8 +79,8 @@ test('шапка раздела: название библиотеки откр�
     const name = page.getByTestId('app-bar').getByTestId('app-context-name');
     await expect(name).toBeVisible();
     await expect(name).toContainText('demo-library');
-    await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
-    await expect(name).toHaveAttribute('aria-label', 'Свойства библиотеки');
+    await expect(name).toHaveAttribute('title', 'demo-library');
+    await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
     // Отдельной кнопки свойств нет ни в шапке, ни в полосе постраничности.
     await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
@@ -108,75 +108,52 @@ test('шапка раздела: название библиотеки откр�
   }
 });
 
-test('клавиша панели библиотек остаётся клавишей шапки и открытой', async ({ page }) => {
-  // Дефект: открытая панель переключала клавишу на обычную кнопку — она
-  // получала акцентную заливку и скругление и выбивалась из шапки. Клавиша
-  // панели во всех состояниях остаётся участком шапки.
+test('название библиотеки — клавиша шапки в покое и при открытом окне', async ({ page }) => {
+  // Дефект раньше: открытая панель превращала клавишу в обычную кнопку с
+  // акцентной заливкой. Теперь открытость показывает окно, а название в шапке
+  // остаётся тем же участком шапки в любом состоянии.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await showLibraryBookList(page);
 
-  const toggle = page.getByTestId('library-switcher-open');
-  const closed = await toggle.evaluate((el) => ({
+  const name = page.getByTestId('app-bar').getByTestId('app-context-name');
+  const closed = await name.evaluate((el) => ({
     radius: getComputedStyle(el).borderTopLeftRadius,
-    pressed: el.getAttribute('aria-pressed'),
   }));
-  expect(closed.pressed).toBe('false');
-  expect(closed.radius).toBe('0px');
+  expect(closed.radius).toBe('8px');
 
-  await toggle.click();
+  await name.click();
   await expect(page.getByTestId('library-switcher')).toBeVisible();
 
-  const open = await toggle.evaluate((el) => ({
+  const open = await name.evaluate((el) => ({
     radius: getComputedStyle(el).borderTopLeftRadius,
-    pressed: el.getAttribute('aria-pressed'),
   }));
-  expect(open.pressed).toBe('true');
-  expect(open.radius).toBe('0px');
+  expect(open.radius).toBe('8px');
 });
 
-test('клавиша панели и название библиотеки стоят в шапке друг за другом', async ({ page }) => {
-  // Самый левый участок шапки — переключатель панели библиотек, сразу за ним
-  // название библиотеки: оно само открывает свойства, отдельной кнопки свойств
-  // больше нет. Панель во всю высоту шапки читается её участком; название —
-  // клавиша шапки со значком в цвете библиотеки.
+test('кнопок открытия панелей в шапке больше нет', async ({ page }) => {
+  // Панели заменены окнами: постоянной кнопки-переключателя в шапке нет, а
+  // название библиотеки стоит первым её участком.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
-    const result = await page.evaluate(() => {
-      const panel = document.querySelector('[data-testid="library-switcher-open"]') as HTMLElement;
-      const name = document.querySelector('[data-testid="app-context-name"]') as HTMLElement;
-      const slot = document.querySelector('[data-testid="app-bar-leading"]') as HTMLElement;
-      const bar = document.querySelector('[data-testid="app-bar"]') as HTMLElement;
-      const panelBox = panel.getBoundingClientRect();
-      const nameBox = name.getBoundingClientRect();
-      const slotBox = slot.getBoundingClientRect();
-      const barBox = bar.getBoundingClientRect();
-      return {
-        panelSlotIndent: Math.round(panelBox.x - slotBox.x),
-        panelBarIndent: Math.round(panelBox.x - barBox.x),
-        nameIndent: Math.round(nameBox.x - panelBox.x - panelBox.width),
-        panelHeight: Math.round(panelBox.height),
-        barHeight: Math.round(barBox.height),
-        propertiesButton: document.querySelector('[data-testid="library-properties"]'),
-      };
-    });
+    // Кнопки панели библиотек и кнопки свойств в шапке нет: список открывает
+    // название, свойства — кнопка рядом с ним.
+    await expect(page.getByTestId('library-switcher-open')).toHaveCount(0);
+    await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
-    expect(result.panelSlotIndent, `окно ${width}: панель открывает слот шапки`).toBe(0);
-    // Название идёт сразу за панелью: между ними только зазор шапки.
-    expect(result.nameIndent, `окно ${width}: название сразу за панелью`).toBeLessThanOrEqual(16);
-    expect(result.panelHeight, `окно ${width}: панель во всю высоту шапки`).toBe(result.barHeight);
-    // Отдельной кнопки свойств нет: свойства открывает само название.
-    expect(result.propertiesButton, `окно ${width}: кнопки свойств нет`).toBeNull();
-    if (width >= 1024) {
-      expect(result.panelBarIndent, `окно ${width}: панель у края шапки`).toBe(0);
-    }
+    const name = await page.getByTestId('app-context-name').boundingBox();
+    const details = await page.getByTestId('app-context-details').boundingBox();
+    expect(name).not.toBeNull();
+    expect(details).not.toBeNull();
+    // Кнопка свойств идёт сразу за названием.
+    expect(Math.abs(details!.x - (name!.x + name!.width))).toBeLessThanOrEqual(8);
   }
 });
 
-test('название библиотеки показывает её оформление и открывает свойства', async ({ page }) => {
+test('название библиотеки показывает её оформление, а рядом кнопка свойств', async ({ page }) => {
   // Дефект: в шапке стояло имя каталога и отдельная кнопка свойств. Название
   // библиотеки — клавиша шапки: пользовательское имя, значок и цвет записи
   // истории, а нажатие открывает свойства активной библиотеки.
@@ -209,16 +186,19 @@ test('название библиотеки показывает её оформ
   const name = page.getByTestId('app-bar').getByTestId('app-context-name');
   await expect(name).toBeVisible();
   await expect(name).toContainText('Домашняя');
-  await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
+  await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
   // Значок окрашен цветом библиотеки, без плашки под ним: цвет — на самой
-  // иконке, как у значка свойств в списке панели.
+  // иконке, как у значка свойств в списке окна.
   const icon = name.locator('svg').first();
   await expect(icon).toBeVisible();
   const color = await icon.evaluate((el) => getComputedStyle(el).color);
   expect(color).toBe('rgb(0, 124, 228)');
-  const box = await icon.evaluate((el) => getComputedStyle(el.parentElement as Element).backgroundColor);
+  const box = await icon.evaluate(
+    (el) => getComputedStyle(el.parentElement as Element).backgroundColor,
+  );
   expect(box).toBe('rgba(0, 0, 0, 0)');
 
-  await name.click();
+  // Название открывает список, кнопка рядом — свойства этой библиотеки.
+  await page.getByTestId('app-context-details').click();
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });

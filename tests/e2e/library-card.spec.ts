@@ -39,12 +39,12 @@ async function showLibraryCard(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('library-card')).toBeVisible();
 }
 
-test('свойства библиотеки открываются в панели поверх списка, а не отдельной страницей', async ({
+test('свойства библиотеки открываются в окне поверх списка, а не отдельной страницей', async ({
   page,
 }) => {
   await showLibraryCard(page);
 
-  // Свойства стоят внутри той же панели: список заменён, каталог справа остаётся.
+  // Свойства стоят внутри того же окна: список заменён, каталог остаётся.
   const rail = page.getByTestId('library-switcher');
   await expect(rail.getByTestId('library-card')).toBeVisible();
   await expect(rail.getByTestId('library-switcher-list')).toHaveCount(0);
@@ -54,7 +54,7 @@ test('свойства библиотеки открываются в панел
   await expect(rail.getByTestId('library-card')).toContainText('Домашняя');
   await expect(rail.getByTestId('library-card-description')).toContainText('вечером');
 
-  // Возврат к списку — кнопкой вверху панели.
+  // Возврат к списку — кнопкой вверху окна.
   await rail.getByTestId('library-details-back').click();
   await expect(rail.getByTestId('library-switcher-list')).toBeVisible();
   await expect(rail.getByTestId('library-card')).toHaveCount(0);
@@ -77,8 +77,13 @@ test('название библиотеки в шапке открывает с�
   // открывает свойства активной библиотеки.
   const name = page.getByTestId('app-bar').getByTestId('app-context-name');
   await expect(name).toBeVisible();
-  await expect(name).toHaveAttribute('title', 'Свойства библиотеки');
-  await name.click();
+  // Название открывает список библиотек, а свойства — кнопка рядом с ним.
+  await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
+  await expect(page.getByTestId('app-context-details')).toHaveAttribute(
+    'title',
+    'Свойства библиотеки',
+  );
+  await page.getByTestId('app-context-details').click();
 
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });
@@ -267,7 +272,7 @@ test('сбой открытия библиотеки не показывает �
 
   await page.getByTestId('library-switcher-item').first().getByTestId('library-open').click();
 
-  // Сообщение стоит в панели, рядом со списком, и называет причину по-человечески.
+  // Сообщение стоит в окне, рядом со списком, и называет причину по-человечески.
   const message = page.getByTestId('library-rail-error');
   await expect(message).toBeVisible();
   await expect(message).toContainText('Не удалось открыть библиотеку');
@@ -275,6 +280,6 @@ test('сбой открытия библиотеки не показывает �
   await expect(
     page.getByText(/вызов плагина|runtime завершился|не является директорией/),
   ).toHaveCount(0);
-  // Панель не закрылась: выбор остался перед глазами.
+  // Окно не закрылось: выбор остался перед глазами.
   await expect(page.getByTestId('library-switcher')).toBeVisible();
 });

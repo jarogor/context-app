@@ -26,7 +26,7 @@ export { default as ErrorState } from './components/ErrorState.svelte';
 export { default as EmptyState } from './components/EmptyState.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
 export { default as SidePanel } from './components/SidePanel.svelte';
-export { default as ManagePanel } from './components/ManagePanel.svelte';
+export { default as ManageDialog } from './components/ManageDialog.svelte';
 export { default as FilterList } from './components/FilterList.svelte';
 export type { FilterListItem } from './components/FilterList.svelte';
 export { default as SegmentedControl } from './components/SegmentedControl.svelte';

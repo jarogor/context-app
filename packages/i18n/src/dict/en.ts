@@ -232,6 +232,8 @@ export const en: Dictionary = {
   'app.project.defaultName': 'Project',
 
   'app.project.switcher.title': 'Projects',
+  'app.project.switcher.dialog': 'Select a project',
+  'app.project.switcher.open': 'Open the project list',
   'app.project.switcher.search': 'Search projects',
   'app.project.switcher.notFound': 'No projects found.',
   'app.project.switcher.add': 'Create project',
@@ -239,7 +241,7 @@ export const en: Dictionary = {
   'app.project.properties': 'Project properties',
   'app.project.notSelected.title': 'No project selected',
   'app.project.notSelected.description':
-    'Pick a project in the list on the left — its tabs open here.',
+    'Pick a project in the selection window — its tabs open here.',
   'app.project.create': 'Create project',
   'app.project.delete': 'Delete',
   'app.project.empty.title': 'No projects',
@@ -338,6 +340,8 @@ export const en: Dictionary = {
   'app.library.libraries.properties': 'Library details',
   'app.library.libraries.backToList': 'Back to libraries',
   'app.library.switcher.title': 'Libraries',
+  'app.library.switcher.dialog': 'Select a library',
+  'app.library.switcher.open': 'Open the library list',
   'app.library.switcher.search': 'Library search',
   'app.library.switcher.notFound': 'No libraries found.',
   'app.library.switcher.add': 'Add library',
@@ -428,7 +432,7 @@ export const en: Dictionary = {
   'app.library.book.title': 'Book page',
   'app.library.empty.noLibrary.title': 'Library is not open',
   'app.library.empty.noLibrary.description':
-    'Pick a library from the list on the left or add a new one.',
+    'Pick a library in the selection window or add a new one.',
   'app.library.empty.noBooks.title': 'No books in the library yet',
   'app.library.empty.noBooks.description':
     'Add books to the library folder and they will appear here.',

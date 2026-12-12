@@ -334,37 +334,37 @@ test('полоса проекта одной высоты при открыто�
   }
 });
 
-test('панель проектов на узком окне накладная, на широком — колонка', async ({ page }) => {
-  await page.setViewportSize({ width: 600, height: 700 });
-  await page.goto('/');
-  await createProject(page, 'Первое');
+test('окно проектов по центру на любой ширине и не сдвигает полосу', async ({ page }) => {
+  // Дефект: список проектов был колонкой на широком окне и накладной панелью
+  // на узком, поэтому одно и то же действие выглядело по-разному. Теперь это
+  // одно окно по центру, и раскладка под ним не меняется.
+  for (const width of [600, 1400]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/');
+    await createProject(page, 'Первое');
 
-  // Кнопка панели есть на любой ширине; выбор проекта панель не закрывает —
-  // её закрывает пользователь.
-  await expect(page.getByTestId('project-switcher')).toBeVisible();
-  await expect(page.getByTestId('project-rail-toggle')).toBeVisible();
-  await page.getByTestId('project-rail-toggle').click();
-  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
-  await page.getByTestId('project-rail-toggle').click();
-  await expect(page.getByTestId('project-switcher')).toBeVisible();
-  const narrow = await page.evaluate(
-    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
-  );
-  expect(narrow).toBe(true);
+    const bar = await page.getByTestId('project-tabs').boundingBox();
+    await page.getByTestId('project-switcher-open').click();
+    const dialog = await page.getByTestId('project-switcher').boundingBox();
+    expect(dialog).not.toBeNull();
+    expect(bar).not.toBeNull();
 
-  // Широкое окно: открытая панель — колонка слева от области проекта.
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await page.goto('/');
-  await createProject(page, 'Первое');
-  await ensureRail(page);
-  await expect(page.getByTestId('project-rail-toggle')).toBeVisible();
+    // Окно стоит по центру области раздела, а не колонкой у края.
+    const center = await page.getByTestId('project-switcher').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const area = (el.parentElement as HTMLElement).getBoundingClientRect();
+      return { dialog: box.x + box.width / 2, area: area.x + area.width / 2 };
+    });
+    expect(Math.abs(center.dialog - center.area)).toBeLessThanOrEqual(2);
+    // Полоса проекта под окном не сдвинулась: окно не занимает места.
+    const after = await page.getByTestId('project-tabs').boundingBox();
+    expect(after).toEqual(bar);
 
-  const panel = await page.getByTestId('project-switcher').boundingBox();
-  const tabs = await page.getByTestId('project-tabs-layer').boundingBox();
-  expect(panel).not.toBeNull();
-  expect(tabs).not.toBeNull();
-  // Панель стоит слева от области проекта и не накрывает её.
-  expect(panel!.x + panel!.width).toBeLessThanOrEqual(tabs!.x + 1);
+    const narrow = await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+    );
+    expect(narrow, `ширина ${width}`).toBe(true);
+  }
 });
 
 test('поиск по проектам и счётчик в панели', async ({ page }) => {
@@ -384,23 +384,49 @@ test('поиск по проектам и счётчик в панели', async
   await expect(page.getByTestId('project-switcher-list')).toContainText('Проектов не найдено');
 });
 
-test('панель проектов открывается и закрывается кнопкой', async ({ page }) => {
+test('окно проектов открывается названием и закрывается мимо или выбором', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await createProject(page, 'Первое');
 
-  const rail = page.getByTestId('project-switcher');
-  const toggle = page.getByTestId('project-rail-toggle');
+  const dialog = page.getByTestId('project-switcher');
 
-  // Создание оставляет панель открытой: список не исчезает сам.
-  await expect(rail).toBeVisible();
+  // Создание закрывает окно: проект выбран, список больше не нужен.
+  await expect(dialog).toHaveCount(0);
 
-  // Кнопка закрывает и снова возвращает список проектов рядом с вкладками.
-  await toggle.click();
-  await expect(rail).toHaveCount(0);
-  await toggle.click();
-  await expect(rail).toBeVisible();
-  await expect(rail.getByTestId('project-item')).toHaveCount(1);
+  // Название проекта в шапке открывает список.
+  await page.getByTestId('project-switcher-open').click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('project-item')).toHaveCount(1);
+
+  // Нажатие мимо окна закрывает его, состояние остаётся: проект по-прежнему
+  // открыт, шапка называет его.
+  await page.mouse.click(5, 500);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('project-header-name')).toHaveText('Первое');
+
+  // Повторное открытие снова показывает список с активным проектом.
+  await page.getByTestId('project-switcher-open').click();
+  await expect(dialog.getByTestId('project-item')).toHaveAttribute('data-active', 'true');
+});
+
+test('окно проектов не помнит открытых свойств при следующем вызове', async ({ page }) => {
+  // Дефект: свойства, открытые в прошлый раз, оставались при повторном вызове.
+  // Каждый вызов — новый: список и пустой поиск.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await createProject(page, 'Первое');
+
+  await page.getByTestId('project-switcher-open').click();
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-card')).toBeVisible();
+
+  await page.mouse.click(5, 500);
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
+
+  await page.getByTestId('project-switcher-open').click();
+  await expect(page.getByTestId('project-switcher-list')).toBeVisible();
+  await expect(page.getByTestId('project-card')).toHaveCount(0);
 });
 
 test('свойства проекта: открытие кликом по названию и метка активности', async ({ page }) => {

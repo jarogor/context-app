@@ -52,10 +52,10 @@ test('выбор языка переводит интерфейс без пер�
   await expect(page.getByTestId('app-name')).toHaveAttribute('aria-label', 'Контекст');
 });
 
-test('даты в панели проектов следуют выбранному языку', async ({ page }) => {
+test('даты в окне проектов следуют выбранному языку', async ({ page }) => {
   await page.goto('/');
-  // Сведения проекта открываются в панели проектов: без выбранного проекта
-  // панель открыта сразу.
+  // Сведения проекта открываются в окне проектов: без выбранного проекта окно
+  // открыто сразу.
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-properties-open').click();
   // Время создания проекта в браузерных тестах фиксировано фикстурой.
@@ -67,5 +67,8 @@ test('даты в панели проектов следуют выбранно�
   await chooseLanguage(page, 'English');
   await page.getByLabel('Close settings').click();
 
-  await expect(date.first()).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+  // Окно не помнит прошлого вызова: после возврата из настроек оно снова
+  // начинается со списка, поэтому свойства открываются заново.
+  await page.getByTestId('project-properties-open').click();
+  await expect(page.getByTestId('project-meta').first()).toContainText(/\d{2}\/\d{2}\/\d{4}/);
 });

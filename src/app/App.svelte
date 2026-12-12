@@ -489,12 +489,9 @@
         resetBook: () => void;
         closeBook: () => void;
         showDetails: () => void;
-        toggleRailFromHeader: () => void;
+        openSwitcherFromHeader: () => void;
       }
     | undefined = $state();
-
-  /** Открыта ли панель библиотек: кнопка в шапке показывает её состояние. */
-  let libraryRailOpen = $state(false);
 
   /** Видна ли область проекта (с учётом модальных разделов). */
   const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
@@ -584,6 +581,7 @@
    * верхним закрывается именно последний открытый.
    */
   function dismissTop(): boolean {
+
     if (settingsOpen) {
       closeSettings();
       return true;
@@ -1739,30 +1737,18 @@
       sectionColor={libraryColor}
       onSection={
         librariesVisible && libraryContext && !libraryBookTitle
+          ? () => libraryPage?.openSwitcherFromHeader()
+          : undefined
+      }
+      sectionActionLabel={t('app.library.switcher.open')}
+      onSectionDetails={
+        librariesVisible && libraryContext && !libraryBookTitle
           ? () => libraryPage?.showDetails()
           : undefined
       }
-      sectionActionLabel={t('app.library.libraries.properties')}
+      sectionDetailsLabel={t('app.library.libraries.properties')}
     >
       {#snippet leading()}
-        <!--
-          Кнопки раздела стоят в левом краю шапки: переключатель панели — самый
-          левый, дальше название. Панель относится ко всему разделу, поэтому её
-          кнопка стоит в его шапке, а не в полосе управления каталогом.
-        -->
-        {#if librariesVisible && !libraryBookTitle}
-          <Button
-            variant="panel"
-            class="h-auto self-stretch px-3 tablet:px-6"
-            title={t('app.library.switcher.title')}
-            ariaLabel={t('app.library.switcher.title')}
-            ariaPressed={libraryRailOpen}
-            testId="library-switcher-open"
-            onclick={() => libraryPage?.toggleRailFromHeader()}
-          >
-            <Icon name="library" />
-          </Button>
-        {/if}
         <!--
           Возврат раздела стоит в шапке: она называет его, и здесь же находится
           выход на уровень выше. Со страницы книги — к её книгам.
@@ -1886,7 +1872,6 @@
             targetProjectName={project?.name ?? null}
             onOpenInProject={openBookInProject}
             onBookChange={(title) => (libraryBookTitle = title)}
-            onRailChange={(open) => (libraryRailOpen = open)}
             onActiveLibrary={(entry) => (libraryContext = entry)}
             addTargetName={addTargetProjectName}
             addedCount={addedToProjectCount}

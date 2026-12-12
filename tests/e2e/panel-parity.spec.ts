@@ -38,40 +38,35 @@ test.describe('общее оформление разделов', () => {
     expect(libraryBar).toBe(projectBar);
   });
 
-  test('кнопки открытия боковых панелей одинаковы', async ({ page }) => {
+  test('название раздела в шапке одинаково у проекта и библиотеки', async ({ page }) => {
+    // Панелей больше нет: список открывается названием раздела в шапке, и оно
+    // должно выглядеть одинаково в проекте и в библиотеке.
     await page.addInitScript((active) => {
       (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: { active_library: () => active },
       };
     }, ACTIVE_LIBRARY);
 
-    // Проект: клавиша панели во всю высоту полосы.
+    /** Оформление клавиши названия раздела. */
+    const measure = (testId: string) =>
+      page.getByTestId(testId).evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          h: Math.round(box.height),
+          radius: style.borderTopLeftRadius,
+          padding: `${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft}`,
+        };
+      });
+
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await ensureProjectRail(page);
-    await page.getByTestId('project-rail-toggle').click();
-    const project = await page.getByTestId('project-rail-toggle').evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return {
-        h: Math.round(box.height),
-        radius: style.borderTopLeftRadius,
-        padding: `${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft}`,
-      };
-    });
+    const project = await measure('project-switcher-open');
 
-    // Библиотека: та же клавиша, то же место шапки.
     await page.getByTestId('nav-library').click();
     await ensureLibraryRail(page);
-    const library = await page.getByTestId('library-switcher-open').evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return {
-        h: Math.round(box.height),
-        radius: style.borderTopLeftRadius,
-        padding: `${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft}`,
-      };
-    });
+    const library = await measure('app-context-name');
 
     expect(library).toEqual(project);
   });
@@ -115,7 +110,7 @@ test.describe('общее оформление разделов', () => {
   });
 });
 
-test('сведения в свойствах стоят у нижнего края панели', async ({ page }) => {
+test('сведения в свойствах стоят у нижнего края окна', async ({ page }) => {
   // Дефект: сведения шли сразу под названием, и в свойствах оставалась пустая
   // полоса под ними. Данные о сущности прижаты к низу панели — одинаково у
   // проекта и у библиотеки.
@@ -175,7 +170,9 @@ test('сведения в свойствах стоят у нижнего кра
     };
   });
 
+  // Сведения прижаты к низу окна у обоих разделов. Высота окна зависит от
+  // числа книг в свойствах, поэтому общее у них — то, что сведения стоят
+  // вплотную к нижнему краю, а не одинаковый низ окна.
   expect(project.gap).toBeLessThanOrEqual(1);
   expect(library.gap).toBeLessThanOrEqual(1);
-  expect(library.panelBottom).toBe(project.panelBottom);
 });

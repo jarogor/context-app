@@ -29,9 +29,9 @@ test.beforeEach(async ({ page }) => {
 
 test('меню проекта как меню библиотеки', async ({ page }) => {
   await page.goto('/');
-  // Без выбранного проекта панель проектов открыта сразу.
+  // Без выбранного проекта окно проектов открыто сразу.
   await expect(page.getByTestId('project-switcher')).toBeVisible();
-  // Меню проекта стоит в шапке его свойств: их открывают строкой панели.
+  // Меню проекта стоит в шапке его свойств: их открывают строкой окна.
   await page.getByTestId('project-properties-open').click();
   await expect(page.getByTestId('project-card')).toBeVisible();
 
@@ -52,9 +52,9 @@ test('меню проекта как меню библиотеки', async ({ pa
   const projectMenu = await measure('Действия с проектом');
 
   await page.getByTestId('nav-library').click();
-  // Меню действий живёт на шапке свойств библиотеки в панели слева; свойства
-  // открывает название библиотеки в шапке раздела.
-  await page.getByTestId('app-context-name').click();
+  // Меню действий живёт на шапке свойств библиотеки в окне; свойства открывает
+  // кнопка рядом с названием библиотеки в шапке раздела.
+  await page.getByTestId('app-context-details').click();
   await expect(page.getByTestId('library-card')).toBeVisible();
   const libraryMenu = await measure('Действия с библиотекой');
   console.log('БИБЛИОТЕКА:', JSON.stringify(libraryMenu));

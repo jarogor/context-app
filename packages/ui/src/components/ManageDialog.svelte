@@ -3,6 +3,7 @@
   import { t } from '@context/i18n';
   import Icon, { type IconName } from './Icon.svelte';
   import Button from './Button.svelte';
+  import Dialog from './Dialog.svelte';
   import SearchField from './SearchField.svelte';
   import Spinner from './Spinner.svelte';
   import ActionMenu, { type MenuAction, type MenuColor, type MenuIcon } from './ActionMenu.svelte';
@@ -11,20 +12,43 @@
   import { accentFill, ACCENT_COLOR_SWATCHES, type AccentColor } from '../accent';
 
   /**
-   * Панель раздела со списком сущностей и их свойствами.
+   * Окно раздела со списком сущностей и их свойствами.
    *
-   * Одинаково устроена у библиотек и проектов: колонка слева (на узком окне —
-   * накладная), которую открывает и закрывает кнопка, как остальные панели.
-   * Внутри — шапка с названием раздела, поиск, список и переход к свойствам
-   * выбранной сущности на месте списка. Свойства рисует потребитель своим
-   * содержимым (`details`), а шапку свойств — общий компонент: возврат к списку,
-   * залитый цветом оформления заголовок и меню действий.
+   * Заменяет боковую панель: выбор проекта или библиотеки — редкое действие, и
+   * постоянная колонка отнимала место у содержимого. Окно открывается по
+   * нажатию названия раздела в шапке, стоит по центру и закрывается выбором
+   * сущности либо нажатием мимо него.
+   *
+   * Состояния окно не хранит: каждый вызов начинается со списка и пустого
+   * поиска, даже если в прошлый раз были открыты свойства. Закрытие ничего не
+   * меняет — выбранная сущность остаётся выбранной.
+   *
+   * У пустого раздела выбирать нечего, кроме списка: такое окно обязательное —
+   * пока сущность не выбрана, оно не закрывается ни нажатием мимо, ни Escape.
+   *
+   * Свойства рисует потребитель своим содержимым (`details`), а шапку свойств —
+   * общий компонент: возврат к списку, залитый цветом оформления заголовок и
+   * меню действий.
    */
   interface Props {
-    /** Метка панели для тестов. */
+    /** Открытость окна (двусторонняя привязка). */
+    open?: boolean;
+    /** Окно обязательное: пока сущность не выбрана, закрыть его нельзя. */
+    required?: boolean;
+    /** Закрытие окна пользователем. */
+    onClose?: () => void;
+    /** Метка окна для тестов. */
     testId: string;
     /** Название раздела в шапке списка. */
     title: string;
+    /**
+     * Имя окна для экранного диктора.
+     *
+     * Отличается от заголовка списка: «Проекты» — и заголовок, и название
+     * раздела в меню, поэтому окну нужно своё имя, чтобы объявление не
+     * путалось с кнопкой раздела.
+     */
+    dialogLabel: string;
     /** Совпадение сущности поисковому запросу; по умолчанию — по названию. */
     matches?: (item: T, query: string) => boolean;
     /** Подсказка поля поиска. */
@@ -33,10 +57,6 @@
     notFoundText: string;
     /** Текст во время загрузки; пустая строка — загрузки нет. */
     loadingText?: string;
-    /** Накладная панель (узкое окно): можно закрыть. */
-    overlay?: boolean;
-    /** Закрытие накладной панели. */
-    onClose?: () => void;
     /** Кнопка создания в шапке списка; отсутствует — создания нет. */
     onAdd?: () => void;
     /** Подпись кнопки создания. */
@@ -142,14 +162,16 @@
   }
 
   let {
+    open = $bindable(false),
+    required = false,
+    onClose,
     testId,
     title,
+    dialogLabel,
     matches,
     searchPlaceholder,
     notFoundText,
     loadingText = '',
-    overlay = false,
-    onClose,
     onAdd,
     addTitle,
     addBusy = false,
@@ -222,6 +244,17 @@
     detailsId === null ? null : (items.find((item) => key(item) === detailsId) ?? null),
   );
 
+  // Каждое закрытие обнуляет окно: список, пустой поиск, никаких свойств.
+  // Следующее открытие начинается с того, что задал потребитель, — обычный
+  // вызов показывает список, кнопка свойств сразу открывает свойства.
+  $effect(() => {
+    if (open) {
+      return;
+    }
+    query = '';
+    detailsId = null;
+  });
+
   /** Подпись состояния по умолчанию: одна для проектов и библиотек. */
   function defaultStatusLabel(_item: T, status: EntityStatus): string {
     return t(`app.entity.status.${status}`);
@@ -232,41 +265,87 @@
     detailsId = null;
   }
 
-  /** Закрытие панели: свойства закрываются вместе с ней. */
-  function closePanel() {
-    detailsId = null;
+  /** Закрытие окна. */
+  function closeDialog() {
     onClose?.();
   }
 </script>
 
-<aside
-  class="flex h-full w-[var(--notes-panel-width)] min-w-0 flex-none flex-col bg-[var(--panel)] {overlay
-    ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] w-full shadow-overlay'
-    : ''}"
-  data-testid={testId}
-  data-docked={overlay ? undefined : 'true'}
+<Dialog
+  bind:open
+  testId={testId}
+  title={dialogLabel}
+  modal={false}
+  contained
+  dismissible={!required}
+  showClose={false}
+  class="max-h-[85dvh] min-h-[min(18rem,85dvh)] w-[min(34rem,calc(100vw_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-surface:var(--overlay-surface)] tablet:p-0"
+  onOpenChange={(next) => !next && onClose?.()}
 >
+  {#snippet header()}
+    {#if selected}
+      <!--
+        Возврат к списку — клавиша во всю ширину окна: свойства открываются на
+        месте списка, и верхняя полоса целиком возвращает обратно.
+      -->
+      <Button
+        variant="panel"
+        class="h-auto min-h-[var(--panel-header-height)] w-full justify-start gap-2 px-4"
+        title={backLabel}
+        ariaLabel={backLabel}
+        testId={backTestId}
+        onclick={backToList}
+      >
+        <Icon name="chevron-left" />
+        {backLabel}
+      </Button>
+    {:else}
+      <div class="flex flex-none items-center gap-2 px-4 pt-4">
+        <span class="role-title">{title}</span>
+        <span class="role-caption text-[var(--muted-foreground)]">{items.length}</span>
+        <div class="grow"></div>
+        <!--
+          Порядок постоянен и повторяет другие списки: главное действие раздела
+          (создание) — правее, закрытие — крайним справа, где его и ждут.
+        -->
+        {#if onAdd}
+          <Button
+            variant="ghost"
+            size="icon"
+            title={addTitle}
+            ariaLabel={addTitle}
+            testId={addTestId}
+            disabled={addBusy || addDisabled}
+            onclick={onAdd}
+          >
+            {#if addBusy}
+              <Spinner class="h-4 w-4" />
+            {:else}
+              <Icon name="plus" />
+            {/if}
+          </Button>
+        {/if}
+        {#if !required}
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('app.sidePanel.close')}
+            ariaLabel={t('app.sidePanel.close')}
+            testId={closeTestId}
+            onclick={closeDialog}
+          >
+            <Icon name="close" />
+          </Button>
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+
   {#if selected}
     <!--
-      Возврат к списку — клавиша панели во всю её ширину: свойства открываются
-      на месте списка, и верхняя полоса целиком возвращает обратно.
-    -->
-    <Button
-      variant="panel"
-      class="h-auto min-h-[var(--panel-header-height)] w-full justify-start gap-2 px-3"
-      title={backLabel}
-      ariaLabel={backLabel}
-      testId={backTestId}
-      onclick={backToList}
-    >
-      <Icon name="chevron-left" />
-      {backLabel}
-    </Button>
-
-    <!--
-      Свойства — не карточка поверх панели, а её собственное содержимое: полоса
-      названия во всю ширину панели заливается цветом оформления, под ней —
-      полоса состояния и меню, а сведения прижаты к низу панели.
+      Свойства — не карточка поверх окна, а его собственное содержимое: полоса
+      названия во всю ширину заливается цветом оформления, под ней — полоса
+      состояния и меню, а сведения прижаты к низу окна.
 
       Название с описанием — клавиша открытия сущности: нажатие на весь блок
       открывает проект или библиотеку, как строка списка. Меню действий стоит
@@ -276,7 +355,7 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-3 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
           : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))]'}"
         style={cardStyle?.(selected) ?? ''}
@@ -317,16 +396,13 @@
           состояния, а не точка: состояние названо словом.
         -->
         <div
-          class="flex flex-none items-center gap-2 px-3 py-2"
+          class="flex flex-none items-center gap-2 px-4 py-2"
           data-testid={statusTestId}
         >
           {#if status}
             {@const current = status(selected)}
             <span class="flex min-w-0 items-center gap-1.5" data-testid="card-status">
-              <Badge
-                variant={entityStatusVariant(current)}
-                testId="card-status-label"
-              >
+              <Badge variant={entityStatusVariant(current)} testId="card-status-label">
                 {(statusLabel ?? defaultStatusLabel)(selected, current)}
               </Badge>
               {#if statusAside}
@@ -355,7 +431,7 @@
 
       {#if detailsContent}
         <!--
-          Сведения стоят у нижнего края панели: название, метка и меню остаются
+          Сведения стоят у нижнего края окна: название, метка и меню остаются
           сверху, а данные о сущности читаются снизу вверх, как в остальных
           панелях. `mt-auto` прижимает блок к низу, поэтому при коротких
           сведениях под ними не остаётся пустой полосы.
@@ -366,50 +442,11 @@
       {/if}
     </div>
   {:else}
-    <div class="flex flex-none items-center gap-2 px-3 pt-3 pb-2">
-      <span class="role-title">{title}</span>
-      <span class="role-caption text-[var(--muted-foreground)]">{items.length}</span>
-      <div class="grow"></div>
-      <!--
-        Порядок постоянен и повторяет другие панели: главное действие раздела
-        (создание) — левее, закрытие — крайним справа, где его и ждут.
-      -->
-      {#if onAdd}
-        <Button
-          variant="ghost"
-          size="icon"
-          title={addTitle}
-          ariaLabel={addTitle}
-          testId={addTestId}
-          disabled={addBusy || addDisabled}
-          onclick={onAdd}
-        >
-          {#if addBusy}
-            <Spinner class="h-4 w-4" />
-          {:else}
-            <Icon name="plus" />
-          {/if}
-        </Button>
-      {/if}
-      {#if onClose}
-        <Button
-          variant="ghost"
-          size="icon"
-          title={t('app.sidePanel.close')}
-          ariaLabel={t('app.sidePanel.close')}
-          testId={closeTestId}
-          onclick={closePanel}
-        >
-          <Icon name="close" />
-        </Button>
-      {/if}
-    </div>
-
     {#if beforeSearch}
-      {@render beforeSearch()}
+      <div class="flex-none px-4">{@render beforeSearch()}</div>
     {/if}
 
-    <div class="flex-none px-3 pb-2">
+    <div class="flex-none px-4">
       <SearchField
         bind:value={query}
         placeholder={searchPlaceholder}
@@ -422,11 +459,11 @@
     </div>
 
     {#if afterSearch}
-      {@render afterSearch()}
+      <div class="flex-none px-4">{@render afterSearch()}</div>
     {/if}
 
     <ul
-      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2 pb-2"
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2"
       data-testid={listTestId}
     >
       {#each visible as item (key(item))}
@@ -439,7 +476,7 @@
           Пункт списка — одна плашка из двух клавиш: выбор сущности слева и
           её свойства справа. Клавиши примыкают друг к другу и выглядят одним
           элементом: у правой нет своей подложки, цвет ей даёт плашка. Цвет
-          оформления живёт на иконке перед названием, как в шапке панели.
+          оформления живёт на иконке перед названием, как в шапке свойств.
           У недоступной сущности левая клавиша не нажимается, а свойства
           открываются всегда — сведения о ней должны читаться и тогда, когда
           открыть её нельзя.
@@ -519,9 +556,7 @@
     </ul>
 
     {#if footer}
-      <div class="flex-none p-2">
-        {@render footer()}
-      </div>
+      <div class="flex-none px-4 pb-4">{@render footer()}</div>
     {/if}
   {/if}
-</aside>
+</Dialog>
