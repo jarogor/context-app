@@ -85,8 +85,8 @@ test('окно библиотек открывается названием и �
 
   const dialog = page.getByTestId('library-switcher');
 
-  // Список библиотек открывает кнопка-меню в шапке.
-  await page.getByTestId('app-context-menu').click();
+  // Список библиотек открывает название в шапке.
+  await page.getByTestId('app-context-name').click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('library-switcher-item').first()).toBeVisible();
 
@@ -96,11 +96,12 @@ test('окно библиотек открывается названием и �
   await expect(page.getByTestId('app-context-name')).toContainText('demo-library');
 });
 
-test('свойства библиотеки открываются названием', async ({ page }) => {
+test('свойства библиотеки открываются значком внутри окна', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
 
   await page.getByTestId('app-context-name').click();
+  await page.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-card')).toBeVisible();
   // Списка нет: окно открылось сразу на свойствах текущей библиотеки.
   await expect(page.getByTestId('library-switcher-list')).toHaveCount(0);

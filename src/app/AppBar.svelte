@@ -37,10 +37,6 @@
     onSection?: () => void;
     /** Подсказка названия-действия. */
     sectionActionLabel?: string;
-    /** Действие кнопки свойств рядом с названием (открывает свойства объекта). */
-    onSectionDetails?: () => void;
-    /** Подсказка кнопки свойств. */
-    sectionDetailsLabel?: string;
     /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
     leading?: Snippet;
     /** Действия раздела справа: переключение вида, режимы. */
@@ -57,8 +53,6 @@
     sectionColor,
     onSection,
     sectionActionLabel,
-    onSectionDetails,
-    sectionDetailsLabel,
     leading,
     trailing,
   }: Props = $props();
@@ -117,36 +111,25 @@
   -->
   {#if onSection}
     <!--
-      Кнопка-меню перед названием открывает список объектов: она показывает,
-      что рядом есть из чего выбирать. Само название открывает свойства
-      текущего объекта: чаще всего от него нужно именно это. Открытая книга
-      уточняет название после него.
+      Название выбранного объекта — клавиша шапки: значок в его цвете и
+      пользовательское имя. Значок просто окрашен цветом записи, без плашки:
+      плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
+      свойств в списке. Нажатие открывает список объектов — и выбор всегда под
+      рукой. Свойства — внутри этого же окна, значком в строке списка.
+      Открытая книга уточняет название после него.
     -->
     <span
       class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
       data-testid="app-context"
       title={contextTitle}
     >
-      {#if onSection}
-        <Button
-          variant="ghost"
-          size="icon"
-          class="size-7 [&_svg]:size-4"
-          title={sectionActionLabel}
-          ariaLabel={sectionActionLabel}
-          testId="app-context-menu"
-          onclick={onSection}
-        >
-          <Icon name="menu" />
-        </Button>
-      {/if}
       <Button
         variant="panel"
         class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
         title={section}
-        ariaLabel={sectionDetailsLabel ?? section}
+        ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"
-        onclick={onSectionDetails}
+        onclick={onSection}
       >
         <Icon
           name={sectionIcon ?? 'library'}

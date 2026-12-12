@@ -15,10 +15,8 @@
   interface Props {
     /** Имя открытого проекта; `null` — проект не выбран. */
     projectName: string | null;
-    /** Открыть список проектов (нажатие на название или на кнопку свойств). */
+    /** Открыть список проектов: название проекта — его клавиша. */
     onOpenProjects: () => void;
-    /** Открыть свойства текущего проекта. */
-    onOpenProjectProperties?: () => void;
     /** Открыта ли полоса списка вкладок. */
     booksOpen: boolean;
     /** Открыта ли панель заметок. */
@@ -44,7 +42,6 @@
   let {
     projectName,
     onOpenProjects,
-    onOpenProjectProperties,
     booksOpen,
     notesOpen,
     propertiesOpen,
@@ -120,42 +117,29 @@
 
   {#if projectName !== null}
     <!--
-      Название проекта открывает его свойства: чаще всего от проекта нужно
-      именно это. Список проектов открывает кнопка-меню перед названием —
-      она показывает, как переключиться на другой проект.
+      Название проекта — клавиша списка проектов: так же выглядит и библиотека
+      в своей шапке, и выбор проекта всегда под рукой. Свойства проекта
+      открываются внутри этого же окна — значком в строке списка.
     -->
     <span
       class="flex min-w-0 shrink-0 items-center gap-0.5 py-2.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
       data-testid="project-header"
     >
       <Button
-        variant="ghost"
-        size="icon"
-        class="size-7 [&_svg]:size-4"
-        title={t('app.project.switcher.title')}
+        variant="panel"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        title={projectName}
         ariaLabel={t('app.project.switcher.open')}
         testId="project-switcher-open"
         onclick={onOpenProjects}
       >
-        <Icon name="menu" />
-      </Button>
-      {#if onOpenProjectProperties}
-        <Button
-          variant="panel"
-          class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
-          title={projectName}
-          ariaLabel={t('app.project.properties')}
-          testId="project-properties-show"
-          onclick={onOpenProjectProperties}
+        <span
+          class="min-w-0 max-w-[14rem] truncate role-subtitle"
+          data-testid="project-header-name"
         >
-          <span
-            class="min-w-0 max-w-[14rem] truncate role-subtitle"
-            data-testid="project-header-name"
-          >
-            {projectName}
-          </span>
-        </Button>
-      {/if}
+          {projectName}
+        </span>
+      </Button>
     </span>
     <!-- Растягивающийся промежуток: действия над книгой прижаты к правому краю. -->
     <div class="min-w-0 flex-1 max-large-tablet:hidden"></div>

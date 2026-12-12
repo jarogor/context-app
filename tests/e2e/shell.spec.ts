@@ -297,7 +297,7 @@ test('окно библиотек одно на узком и широком о�
     await page.getByTestId('nav-library').click();
     await expect(page.getByTestId('library-page')).toBeVisible();
 
-    await page.getByTestId('app-context-menu').click();
+    await page.getByTestId('app-context-name').click();
     const dialog = page.getByTestId('library-switcher');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByPlaceholder('Поиск библиотеки')).toBeVisible();

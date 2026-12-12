@@ -73,16 +73,13 @@ test('название библиотеки в шапке открывает с�
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Название библиотеки само открывает свойства активной библиотеки, а список
-  // открывает кнопка-меню перед ним.
+  // Название библиотеки открывает список, а свойства активной библиотеки —
+  // значок в строке списка внутри того же окна.
   const name = page.getByTestId('app-bar').getByTestId('app-context-name');
   await expect(name).toBeVisible();
-  await expect(name).toHaveAttribute('aria-label', 'Свойства библиотеки');
-  await expect(page.getByTestId('app-context-menu')).toHaveAttribute(
-    'title',
-    'Открыть список библиотек',
-  );
+  await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
   await name.click();
+  await page.getByTestId('library-properties-open').click();
 
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });

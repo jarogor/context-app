@@ -1741,12 +1741,6 @@
           : undefined
       }
       sectionActionLabel={t('app.library.switcher.open')}
-      onSectionDetails={
-        librariesVisible && libraryContext && !libraryBookTitle
-          ? () => libraryPage?.showDetails()
-          : undefined
-      }
-      sectionDetailsLabel={t('app.library.libraries.properties')}
     >
       {#snippet leading()}
         <!--

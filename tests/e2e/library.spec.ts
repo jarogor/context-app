@@ -80,7 +80,7 @@ test('шапка раздела: название библиотеки откр�
     await expect(name).toBeVisible();
     await expect(name).toContainText('demo-library');
     await expect(name).toHaveAttribute('title', 'demo-library');
-    await expect(name).toHaveAttribute('aria-label', 'Свойства библиотеки');
+    await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
     // Отдельной кнопки свойств нет ни в шапке, ни в полосе постраничности.
     await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
@@ -139,17 +139,16 @@ test('кнопок открытия панелей в шапке больше н
     await page.goto('/');
     await showLibraryBookList(page);
 
-    // Кнопки панели библиотек и кнопки свойств в шапке нет: список открывает
-    // кнопка-меню, свойства — само название.
+    // Кнопок открытия панелей в шапке нет: список открывает название, а
+    // свойства живут внутри окна.
     await expect(page.getByTestId('library-switcher-open')).toHaveCount(0);
     await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
-    const name = await page.getByTestId('app-context-name').boundingBox();
-    const menu = await page.getByTestId('app-context-menu').boundingBox();
-    expect(name).not.toBeNull();
-    expect(menu).not.toBeNull();
-    // Кнопка-меню идёт сразу перед названием.
-    expect(Math.abs(menu!.x + menu!.width - name!.x)).toBeLessThanOrEqual(8);
+    // Название — первый участок контекста: перед ним нет кнопки-меню.
+    const first = await page
+      .getByTestId('app-context')
+      .evaluate((el) => el.firstElementChild?.getAttribute('data-testid'));
+    expect(first).toBe('app-context-name');
   }
 });
 
@@ -186,7 +185,7 @@ test('название библиотеки показывает её оформ
   const name = page.getByTestId('app-bar').getByTestId('app-context-name');
   await expect(name).toBeVisible();
   await expect(name).toContainText('Домашняя');
-  await expect(name).toHaveAttribute('aria-label', 'Свойства библиотеки');
+  await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
   // Значок окрашен цветом библиотеки, без плашки под ним: цвет — на самой
   // иконке, как у значка свойств в списке окна.
   const icon = name.locator('svg').first();
@@ -198,7 +197,8 @@ test('название библиотеки показывает её оформ
   );
   expect(box).toBe('rgba(0, 0, 0, 0)');
 
-  // Название открывает свойства этой библиотеки.
+  // Название открывает список, свойства — значок строки списка.
   await page.getByTestId('app-context-name').click();
+  await page.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();
 });

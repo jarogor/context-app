@@ -53,8 +53,9 @@ test('меню проекта как меню библиотеки', async ({ pa
 
   await page.getByTestId('nav-library').click();
   // Меню действий живёт на шапке свойств библиотеки в окне; свойства открывает
-  // название библиотеки в шапке раздела.
+  // значок строки списка, а список — название в шапке раздела.
   await page.getByTestId('app-context-name').click();
+  await page.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-card')).toBeVisible();
   const libraryMenu = await measure('Действия с библиотекой');
   console.log('БИБЛИОТЕКА:', JSON.stringify(libraryMenu));

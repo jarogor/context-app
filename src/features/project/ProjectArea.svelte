@@ -358,11 +358,6 @@
     switcherOpen = true;
   }
 
-  /** Открытие окна сразу на свойствах текущего проекта. */
-  function openProjectProperties() {
-    switcher?.showDetails();
-  }
-
   /** Окно проектов: нужно для вызова страницы свойств. */
   let switcher = $state<ProjectSwitcher | undefined>();
 
@@ -1059,7 +1054,6 @@
     <ActiveTabBar
       projectName={project?.name ?? null}
       onOpenProjects={openSwitcher}
-      onOpenProjectProperties={project ? openProjectProperties : undefined}
       {focusMode}
       {booksOpen}
       {notesOpen}
