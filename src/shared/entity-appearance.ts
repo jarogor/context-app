@@ -102,5 +102,9 @@ export function entityPanelStyle(color: EntityColor | undefined): string {
   const hover = entityColorFill(color, { strength: 'soft' });
   const ink = entityColorText(color, { strength: 'tint' });
   const inkSelected = entityColorText(color, { strength: 'active' });
-  return `--row-fill: ${fill}; --row-fill-selected: ${selected}; --row-fill-hover: ${hover}; --row-ink: ${ink}; --row-ink-selected: ${inkSelected}; --meta-ink: ${ink}; --meta-strong-ink: ${ink};`;
+  // Наведение заливается другой ступенью, поэтому и подпись берётся для неё:
+  // чернила выбранной заливки на тихой не читаются — тёмные на тёмной ступени
+  // тёмной стороны и светлые на светлой ступени светлой.
+  const inkHover = entityColorText(color, { strength: 'soft' });
+  return `--row-fill: ${fill}; --row-fill-selected: ${selected}; --row-fill-hover: ${hover}; --row-ink: ${ink}; --row-ink-selected: ${inkSelected}; --row-ink-hover: ${inkHover}; --meta-ink: ${ink}; --meta-strong-ink: ${ink};`;
 }

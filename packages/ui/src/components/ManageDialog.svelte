@@ -422,7 +422,7 @@
         type="button"
         class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))] hover:text-[var(--row-ink-hover,var(--surface-selected-foreground))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}

@@ -31,6 +31,9 @@ describe('оформление проекта', () => {
     // Панель заливается цветом проекта и берёт свою пару чернил, как вкладка.
     expect(style).toContain('--row-fill-selected: var(--accent-fill-blue-active');
     expect(style).toContain('--row-ink-selected: var(--accent-ink-blue-active');
+    // Наведение — своя ступень заливки, и подпись берётся для неё, а не для
+    // выбранной: иначе при наведении текст сливался с фоном.
+    expect(style).toContain('--row-ink-hover: var(--accent-ink-blue-soft');
   });
 
   it('предлагает общие с библиотеками образцы иконок и цветов', () => {

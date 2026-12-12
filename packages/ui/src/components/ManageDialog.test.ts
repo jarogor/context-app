@@ -229,6 +229,24 @@ describe('окно управления списком', () => {
     expect(props.onSelect).toHaveBeenCalledWith(props.items[0]);
   });
 
+  it('перекрашивает подпись при наведении, чтобы не сливалась с заливкой', () => {
+    // Дефект: карточка при наведении меняла фон, но подпись оставалась от
+    // выбранной заливки и сливалась с ней — на светлой стороне тёмная, на
+    // тёмной светлая, а заливка наведения другая.
+    render(ManageDialog, {
+      props: {
+        ...dialogProps('a'),
+        cardStyle: () => '--row-ink-selected: #23180a; --row-ink-hover: #f7f3ec',
+      },
+    });
+
+    const card = screen.getByTestId('card');
+    // Наведение задаёт подпись для заливки наведения, а не для выбранной.
+    expect(card.className).toContain('hover:text-[var(--row-ink-hover');
+    // И без оформления сущности подпись наведения — пара к заливке наведения.
+    expect(card.className).toContain('var(--surface-selected-foreground)');
+  });
+
   it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
     const props = {
       ...dialogProps('a'),
