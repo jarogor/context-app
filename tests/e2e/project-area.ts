@@ -46,6 +46,17 @@ export async function openProjectArea(page: Page) {
  * её выбирают строкой панели.
  */
 export async function showLibraryBookList(page: Page) {
+  // Открытое окно библиотек закрывается клавишей Escape: клик мимо окна до
+  // навигации не доходит, а закрывает только само окно.
+  if (
+    await page
+      .getByTestId('library-switcher')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('library-switcher')).toHaveCount(0);
+  }
   await page.getByTestId('nav-library').click();
   const books = page.getByTestId('library-page');
   await expect(books).toBeVisible();
@@ -169,10 +180,14 @@ export async function hideBooksPanel(page: Page) {
  */
 export async function closeProjectRail(page: Page) {
   const switcher = page.getByTestId('project-switcher');
-  if (await switcher.isVisible().catch(() => false)) {
-    await page.getByTestId('project-switcher-close').click();
+  // Выбор проекта закрывает окно сам. Если оно уже уходит, нажимать в нём
+  // нечего: сначала ждём закрытия, и только потом закрываем клавишей.
+  try {
+    await expect(switcher).toHaveCount(0, { timeout: 2000 });
+  } catch {
+    await page.keyboard.press('Escape');
+    await expect(switcher).toHaveCount(0);
   }
-  await expect(switcher).toHaveCount(0);
 }
 
 /**

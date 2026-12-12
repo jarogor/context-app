@@ -481,6 +481,7 @@
 <Dialog
   open={editingEntry !== null && editingField !== null}
   title={editingDialog.title}
+  nested
   onOpenChange={(next) => !next && cancelEditing()}
 >
   {#if editingField}

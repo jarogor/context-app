@@ -308,6 +308,88 @@ describe('окно вместо панели', () => {
     expect(screen.queryByTestId('manage-dialog-close')).toBeNull();
   });
 
+  it('закрывает окно нажатием мимо него', async () => {
+    // Дефект: клик мимо окна не закрывал его, а срабатывал в приложении под
+    // окном. Нажатие мимо окна только закрывает окно.
+    render(ManageDialog, { props: dialogProps() });
+
+    // Подложка окна — затемнённый фон: нажатие по нему закрывает окно и никуда
+    // больше не уходит.
+    const overlay = document.querySelector('[data-dialog-overlay]') as HTMLElement;
+    expect(overlay).toBeTruthy();
+    const content = screen.getByTestId('manage-dialog');
+    content.getBoundingClientRect = () =>
+      ({
+        x: 100,
+        y: 100,
+        left: 100,
+        top: 100,
+        right: 600,
+        bottom: 500,
+        width: 500,
+        height: 400,
+      }) as DOMRect;
+    overlay.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
+
+    await vi.waitFor(() => expect(screen.queryByTestId('manage-dialog')).toBeNull());
+  });
+
+  it('не закрывает окно нажатием внутри него', async () => {
+    render(ManageDialog, { props: dialogProps() });
+
+    const dialog = screen.getByTestId('manage-dialog');
+    await fireEvent.pointerDown(dialog);
+
+    expect(screen.getByTestId('manage-dialog')).toBeTruthy();
+  });
+
+  it('возврат к списку — своя клавиша, а не вся шапка свойств', async () => {
+    // Дефект: возврат занимал всю верхнюю полосу, и промах по ней или по
+    // крестику рядом уводил назад. Шапка не нажимается: возвращает только
+    // клавиша.
+    const props = dialogProps('a');
+    render(ManageDialog, { props });
+
+    const back = screen.getByTestId('back');
+    expect(back.className).not.toContain('w-full');
+    // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
+    expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
+
+    await fireEvent.click(back);
+    expect(screen.getAllByTestId('item')).toHaveLength(2);
+  });
+
+  it('активная строка не меняет фон при наведении', async () => {
+    // Дефект: активная строка подсвечивалась наведением, как обычная, а её
+    // подпись сливалась с новым фоном. Активный пункт уже выбран — наведение
+    // на нём ничего не значит.
+    render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
+
+    const active = screen.getAllByTestId('item')[0];
+    expect(active.getAttribute('data-active')).toBe('true');
+    expect(active.className).not.toContain('hover:bg-[var(--list-item-hover)]');
+
+    const other = screen.getAllByTestId('item')[1];
+    expect(other.className).toContain('hover:bg-[var(--list-item-hover)]');
+  });
+
+  it('значок свойств на активной строке красится подписью выбора', () => {
+    // Дефект: значок свойств на выбранной строке оставался цветом меты и
+    // сливался с акцентной заливкой. Цвет берётся из подписи строки.
+    render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
+
+    const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
+    expect(properties.className).toContain('text-[var(--meta-strong-ink');
+  });
+
   it('при следующем открытии начинает снова со списка', async () => {
     // Дефект: свойства, открытые в прошлый раз, оставались при повторном
     // вызове окна. Каждый вызов — новый: список и пустой поиск.

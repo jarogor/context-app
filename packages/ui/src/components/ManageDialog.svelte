@@ -23,8 +23,9 @@
    * поиска, даже если в прошлый раз были открыты свойства. Закрытие ничего не
    * меняет — выбранная сущность остаётся выбранной.
    *
-   * У пустого раздела выбирать нечего, кроме списка: такое окно обязательное —
-   * пока сущность не выбрана, оно не закрывается ни нажатием мимо, ни Escape.
+   * У пустого раздела выбирать нечего, кроме списка: такое окно обязательное.
+   * Пока сущность не выбрана, оно не закрывается — за ним пусто, и закрытие
+   * оставило бы человека ни с чем.
    *
    * Свойства рисует потребитель своим содержимым (`details`), а шапку свойств —
    * общий компонент: возврат к списку, залитый цветом оформления заголовок и
@@ -265,40 +266,73 @@
     detailsId = null;
   }
 
-  /** Закрытие окна. */
+  /**
+   * Закрытие окна крестиком.
+   *
+   * `open` — двусторонняя привязка: окно закрывает себя само, а потребитель
+   * узнаёт об этом через неё. Обратный вызов `onClose` только сообщает о
+   * закрытии, и полагаться на него одного нельзя: потребитель может его не
+   * передать, и крестик тогда молча ничего не делал бы.
+   */
   function closeDialog() {
+    open = false;
     onClose?.();
   }
 </script>
 
+<!--
+  Окно раздела модальное: фон затемняется, и нажатие мимо окна закрывает его, не
+  доходя до содержимого под ним. Список проектов и библиотек стоит выше книги и
+  каталога, поэтому клик по затемнению не может, например, открыть книгу под
+  окном.
+
+  Без выбранной сущности окно обязательное: за ним пусто, и закрывать его некуда,
+  пока выбор не сделан. Оно затемняет только область своего раздела, чтобы из
+  него можно было уйти в другой раздел.
+-->
 <Dialog
   bind:open
   testId={testId}
   title={dialogLabel}
-  modal={false}
-  contained
-  dismissible={!required}
+  modal={!required}
+  contained={required}
   showClose={false}
-  class="max-h-[85dvh] min-h-[min(18rem,85dvh)] w-[min(34rem,calc(100vw_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-surface:var(--overlay-surface)] tablet:p-0"
+  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:color-mix(in_oklab,var(--foreground)_8%,var(--overlay-surface))] [--list-item-surface:var(--overlay-surface)] tablet:p-0"
   onOpenChange={(next) => !next && onClose?.()}
 >
   {#snippet header()}
     {#if selected}
       <!--
-        Возврат к списку — клавиша во всю ширину окна: свойства открываются на
-        месте списка, и верхняя полоса целиком возвращает обратно.
+        Возврат к списку — своя клавиша, а не вся полоса: полоса целиком больше
+        не нажимается, поэтому промах по ней ничего не меняет. Закрытие окна
+        стоит рядом, справа, и не попадает в возврат.
       -->
-      <Button
-        variant="panel"
-        class="h-auto min-h-[var(--panel-header-height)] w-full justify-start gap-2 px-4"
-        title={backLabel}
-        ariaLabel={backLabel}
-        testId={backTestId}
-        onclick={backToList}
-      >
-        <Icon name="chevron-left" />
-        {backLabel}
-      </Button>
+      <div class="flex flex-none items-center gap-2 px-4 pt-4">
+        <Button
+          variant="panel"
+          class="h-auto min-h-8 rounded-[var(--radius)] px-2"
+          title={backLabel}
+          ariaLabel={backLabel}
+          testId={backTestId}
+          onclick={backToList}
+        >
+          <Icon name="chevron-left" />
+          {backLabel}
+        </Button>
+        <div class="grow"></div>
+        {#if !required}
+          <Button
+            variant="ghost"
+            size="icon"
+            title={t('app.sidePanel.close')}
+            ariaLabel={t('app.sidePanel.close')}
+            testId={closeTestId}
+            onclick={closeDialog}
+          >
+            <Icon name="close" />
+          </Button>
+        {/if}
+      </div>
     {:else}
       <div class="flex flex-none items-center gap-2 px-4 pt-4">
         <span class="role-title">{title}</span>
@@ -482,9 +516,9 @@
           открыть её нельзя.
         -->
         <li
-          class="relative flex items-stretch rounded-[var(--radius)] transition-colors {isActive
+          class="relative flex items-stretch overflow-hidden rounded-[var(--radius)] transition-colors {isActive
             ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
-            : 'bg-[var(--list-item-surface)]'}"
+            : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
           data-progress={itemProgress === null ? undefined : 'true'}
@@ -507,7 +541,7 @@
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-l-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
               ? 'cursor-not-allowed opacity-60'
-              : 'cursor-pointer hover:bg-[var(--list-item-hover)]'}"
+              : 'cursor-pointer'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -541,7 +575,7 @@
               title={propertiesTitle}
               ariaLabel={propertiesTitle}
               testId={propertiesTestId}
-              class="h-full w-9 rounded-none rounded-r-[var(--radius)]"
+              class="h-full w-9 rounded-none rounded-r-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] hover:bg-transparent hover:text-[var(--meta-strong-ink,var(--foreground))]"
               onclick={() => onDetails(item)}
             >
               <Icon name="info" />

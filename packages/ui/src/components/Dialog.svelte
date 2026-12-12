@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
   import { cn } from '../utils';
+  import { centerDialog } from '../dialog-placement';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -15,30 +16,32 @@
     /** Метка окна для тестов. */
     testId?: string;
     /**
-     * Модальное окно: фон затемняется, нажатия мимо окна и Escape его закрывают.
+     * Модальное окно: фон затемняется на весь экран, нажатие мимо окна и Escape
+     * его закрывают, а клик под окном не срабатывает.
      *
-     * Немодальное окно — слой поверх содержимого, но не поверх приложения: фон
-     * не затемняется, а остальная оболочка остаётся доступной. Так устроено
-     * окно выбора раздела: из него можно уйти в другой раздел.
+     * Немодальное окно появляется только тогда, когда закрывать его нельзя:
+     * выбор ещё не сделан. Оно затемняет и перехватывает нажатия в области
+     * своего раздела, но не закрывает приложение целиком — из него можно уйти
+     * в другой раздел.
      */
     modal?: boolean;
     /**
-     * Окно стоит в области своего раздела, а не поверх всего приложения.
+     * Немодальное окно стоит в области своего раздела, а не поверх приложения.
      *
-     * Немодальное окно выбора появляется над содержимым раздела и не накрывает
-     * меню и полосы оболочки: из него можно уйти в другой раздел даже на низком
-     * окне, где центр экрана приходится на навигацию.
+     * Затемнение и перехват нажатий ограничены областью раздела: меню и полосы
+     * оболочки остаются доступными, поэтому обязательный выбор не запирает
+     * пользователя в одном разделе.
      */
     contained?: boolean;
-    /**
-     * Можно ли закрыть окно мимо него или по Escape.
-     *
-     * Некоторые окна требуют решения: пока выбор не сделан, закрывать их
-     * некуда — за окном нет ничего, что можно было бы показать.
-     */
-    dismissible?: boolean;
     /** Показывать ли встроенную кнопку закрытия (крестик). */
     showClose?: boolean;
+    /**
+     * Окно открылось из другого окна: форма правки — из списка.
+     *
+     * Такое окно рисуется ступенью выше, иначе оно оказалось бы под окном,
+     * из которого его открыли, и до него нельзя было бы добраться.
+     */
+    nested?: boolean;
     /**
      * Своя шапка вместо заголовка мелким кеглем.
      *
@@ -60,8 +63,8 @@
     testId,
     modal = true,
     contained = false,
-    dismissible = true,
     showClose = true,
+    nested = false,
     header,
     children,
     onOpenChange,
@@ -71,61 +74,64 @@
   const windowClass =
     'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-[var(--overlay-surface)] p-4 role-body text-[var(--popover-foreground)] outline-none tablet:p-5 shadow-overlay';
 
-  /** Обычное окно стоит по центру окна приложения. */
-  const fixedClass =
-    'fixed top-1/2 left-1/2 max-h-[85dvh] -translate-x-1/2 -translate-y-1/2 z-[var(--layer-dialog)]';
+  /**
+   * Обычное окно стоит по центру окна приложения.
+   *
+   * Центр считает `centerDialog` целыми пикселями: авто-поля и сдвиг
+   * `-translate-1/2` делили нечётный остаток пополам, окно вставало на
+   * половине пикселя, и текст в нём растеризовался размытым.
+   */
+  const fixedClass = 'fixed max-h-[85dvh]';
 
-  /** Закрытие по решению пользователя: мимо окна или клавишей Escape. */
-  function closeOnRequest() {
-    if (!dismissible) {
-      return;
-    }
-    open = false;
-    onOpenChange?.(false);
-  }
+  /** Слой окна: вложенное окно выше окна, из которого его открыли. */
+  const layerClass = $derived(
+    nested ? 'z-[var(--layer-dialog-nested)]' : 'z-[var(--layer-dialog)]',
+  );
+
+  /** Узел окна: по нему окно ставится на целый пиксель. */
+  let content = $state<HTMLElement | null>(null);
+
+  /** Верх окна, закреплённый при открытии: выросшее окно растёт вниз. */
+  let anchorTop = $state<number | null>(null);
 
   /**
-   * Нажатие мимо немодального окна.
+   * Привязка окна к целому пикселю.
    *
-   * Окно уходит так же, как выпадающий список: состояние приложения остаётся
-   * таким, каким сложилось на момент нажатия. Пока выбор не сделан, окно
-   * обязательное и мимо него не закрывается.
+   * Окно стоит по центру, и при нечётной разнице высот его верх приходится на
+   * половину пикселя. Дробная позиция растеризует подписи размыто, а
+   * скругления — с грязным краем. Место считается целыми пикселями, поэтому
+   * текст остаётся резким.
    *
-   * Слои, поднятые из самого окна (меню действий, форма правки), рисуются
-   * отдельным переносом, поэтому нажатие в них — не «мимо»: иначе меню исчезло
-   * бы раньше, чем сработает выбранный пункт.
+   * Верх закрепляется при открытии: когда содержимое вырастает (появляется поле
+   * создания), окно растёт вниз, а не переезжает целиком под курсором.
    */
-  function onDocumentPointerDown(event: PointerEvent) {
-    if (!open || !dismissible || modal) {
-      return;
-    }
-    const target = event.target as Element | null;
-    if (!target) {
-      return;
-    }
-    if (target.closest('[role="dialog"], [role="menu"], [data-bits-floating]')) {
-      return;
-    }
-    closeOnRequest();
-  }
-
-  /** Закрытие немодального окна клавишей Escape. */
-  function onDocumentKeyDown(event: KeyboardEvent) {
-    if (!open || event.key !== 'Escape') {
-      return;
-    }
-    closeOnRequest();
-  }
-
   $effect(() => {
-    if (modal || !open) {
+    const node = content;
+    if (!open || !node) {
+      anchorTop = null;
       return;
     }
-    document.addEventListener('pointerdown', onDocumentPointerDown);
-    document.addEventListener('keydown', onDocumentKeyDown);
+    const area = node.parentElement;
+    const place = () => {
+      const box = area?.getBoundingClientRect();
+      anchorTop = centerDialog(
+        node,
+        box?.width ?? window.innerWidth,
+        box?.height ?? window.innerHeight,
+        anchorTop,
+      );
+    };
+    place();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(node);
+    if (area) {
+      observer?.observe(area);
+    }
+    window.addEventListener('resize', place);
     return () => {
-      document.removeEventListener('pointerdown', onDocumentPointerDown);
-      document.removeEventListener('keydown', onDocumentKeyDown);
+      observer?.disconnect();
+      window.removeEventListener('resize', place);
     };
   });
 </script>
@@ -133,12 +139,11 @@
 {#if modal}
   <DialogPrimitive.Root bind:open onOpenChange={(value) => onOpenChange?.(value)}>
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay class="fixed inset-0 z-[var(--layer-dialog)] bg-black/40" />
+      <DialogPrimitive.Overlay class="fixed inset-0 bg-black/40 {layerClass}" />
       <DialogPrimitive.Content
-        interactOutsideBehavior={dismissible ? 'close' : 'ignore'}
-        escapeKeydownBehavior={dismissible ? 'close' : 'ignore'}
+        bind:ref={content}
         data-testid={testId}
-        class={cn(fixedClass, windowClass, className)}
+        class={cn(layerClass, fixedClass, windowClass, className)}
       >
         {#if header}
           <DialogPrimitive.Title class="sr-only">{title}</DialogPrimitive.Title>
@@ -147,7 +152,7 @@
           <DialogPrimitive.Title class="text-base font-semibold">{title}</DialogPrimitive.Title>
         {/if}
         {@render children()}
-        {#if showClose && dismissible}
+        {#if showClose}
           <DialogPrimitive.Close
             aria-label={t('app.modal.close')}
             class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
@@ -160,24 +165,26 @@
   </DialogPrimitive.Root>
 {:else}
   <!--
-    Немодальное окно — обычный слой над содержимым: фон не затемняется, нажатия
-    мимо него доходят до приложения. Поэтому из обязательного окна выбора можно
-    уйти в другой раздел, но само окно остаётся открытым, пока выбор не сделан.
+    Обязательное окно — слой в области раздела: фон затемнён, и нажатие мимо
+    окна до содержимого не доходит, но само окно не закрывается — выбора ещё
+    нет, за окном пусто. Нажатия в меню и полосах оболочки остаются доступными:
+    обязательный выбор не запирает пользователя в разделе.
   -->
   {#if open}
     <div
-      class="pointer-events-none z-[var(--layer-popup)] flex items-center justify-center p-4 {contained
+      class="z-[var(--layer-popup)] flex items-center justify-center bg-black/40 p-4 {contained
         ? 'absolute inset-0'
         : 'fixed inset-0'}"
       role="presentation"
     >
       <div
+        bind:this={content}
         role="dialog"
         aria-modal="false"
         aria-label={title}
         tabindex="-1"
         data-testid={testId}
-        class={cn(windowClass, 'pointer-events-auto', className)}
+        class={cn(windowClass, 'absolute', className)}
       >
         {#if header}
           <h2 class="sr-only">{title}</h2>
@@ -186,12 +193,15 @@
           <h2 class="text-base font-semibold">{title}</h2>
         {/if}
         {@render children()}
-        {#if showClose && dismissible}
+        {#if showClose}
           <button
             type="button"
             aria-label={t('app.modal.close')}
             class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
-            onclick={closeOnRequest}
+            onclick={() => {
+              open = false;
+              onOpenChange?.(false);
+            }}
           >
             <Icon name="close" />
           </button>
