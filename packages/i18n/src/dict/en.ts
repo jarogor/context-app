@@ -344,7 +344,6 @@ export const en: Dictionary = {
   'app.library.switcher.open': 'Open the library list',
   'app.library.switcher.search': 'Library search',
   'app.library.switcher.notFound': 'No libraries found.',
-  'app.library.switcher.add': 'Add library',
   'app.library.libraries.addName': 'Add a name',
   'app.library.libraries.editName': 'Edit the name',
   'app.library.libraries.addDescription': 'Add a description',

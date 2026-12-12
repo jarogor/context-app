@@ -464,18 +464,6 @@
       </div>
     {/if}
   {/snippet}
-
-  {#snippet footer()}
-    <Button
-      variant="secondary"
-      class="w-full justify-start"
-      testId="library-switcher-open-list"
-      onclick={onAdd}
-    >
-      <Icon name="folder" />
-      {t('app.library.switcher.add')}
-    </Button>
-  {/snippet}
 </ManageDialog>
 
 <Dialog

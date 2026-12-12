@@ -120,40 +120,40 @@
 
   {#if projectName !== null}
     <!--
-      Название проекта — клавиша списка проектов: так выглядит и библиотека в
-      своей шапке, и выбор проекта всегда под рукой. Рядом кнопка свойств: она
-      открывает тот же список сразу на свойствах текущего проекта.
+      Название проекта открывает его свойства: чаще всего от проекта нужно
+      именно это. Список проектов открывает кнопка-меню перед названием —
+      она показывает, как переключиться на другой проект.
     -->
     <span
       class="flex min-w-0 shrink-0 items-center gap-0.5 py-2.5 max-large-tablet:col-start-2 max-large-tablet:row-start-1 max-large-tablet:shrink"
       data-testid="project-header"
     >
       <Button
-        variant="panel"
-        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
-        title={projectName}
+        variant="ghost"
+        size="icon"
+        class="size-7 [&_svg]:size-4"
+        title={t('app.project.switcher.title')}
         ariaLabel={t('app.project.switcher.open')}
         testId="project-switcher-open"
         onclick={onOpenProjects}
       >
-        <span
-          class="min-w-0 max-w-[14rem] truncate role-subtitle"
-          data-testid="project-header-name"
-        >
-          {projectName}
-        </span>
+        <Icon name="menu" />
       </Button>
       {#if onOpenProjectProperties}
         <Button
-          variant="ghost"
-          size="icon"
-          class="size-7 [&_svg]:size-4"
-          title={t('app.project.properties')}
+          variant="panel"
+          class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
+          title={projectName}
           ariaLabel={t('app.project.properties')}
           testId="project-properties-show"
           onclick={onOpenProjectProperties}
         >
-          <Icon name="info" />
+          <span
+            class="min-w-0 max-w-[14rem] truncate role-subtitle"
+            data-testid="project-header-name"
+          >
+            {projectName}
+          </span>
         </Button>
       {/if}
     </span>

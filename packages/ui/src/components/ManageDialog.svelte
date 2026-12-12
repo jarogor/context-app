@@ -261,6 +261,25 @@
     return t(`app.entity.status.${status}`);
   }
 
+  /** Поле поиска: по нему Escape снимает фокус, а не закрывает окно. */
+  let searchField = $state<HTMLInputElement | undefined>(undefined);
+
+  /**
+   * Escape в поле поиска.
+   *
+   * Пока человек ищет, Escape означает «выйти из поиска», а не «закрыть
+   * окно»: нажатие снимает фокус с поля и не доходит до окна. Следующий
+   * Escape, когда поле уже не в фокусе, закрывает окно как обычно.
+   */
+  function onSearchKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    searchField?.blur();
+  }
+
   /** Возврат к списку. */
   function backToList() {
     detailsId = null;
@@ -489,6 +508,8 @@
         total={items.length}
         counterTestId={searchCounterTestId}
         clearable
+        bind:element={searchField}
+        onkeydown={onSearchKeydown}
       />
     </div>
 
@@ -497,7 +518,7 @@
     {/if}
 
     <ul
-      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-2"
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-4 pb-4"
       data-testid={listTestId}
     >
       {#each visible as item (key(item))}

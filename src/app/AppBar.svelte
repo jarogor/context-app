@@ -117,26 +117,36 @@
   -->
   {#if onSection}
     <!--
-      Название выбранного объекта — клавиша шапки: значок в его цвете и
-      пользовательское имя. Значок просто окрашен цветом записи, без плашки:
-      плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
-      свойств в списке. Нажатие открывает список объектов — так же выглядит
-      название проекта в его шапке, и выбор всегда под рукой. Рядом — кнопка
-      свойств: она открывает тот же список сразу на свойствах текущего объекта.
-      Открытая книга уточняет название после него.
+      Кнопка-меню перед названием открывает список объектов: она показывает,
+      что рядом есть из чего выбирать. Само название открывает свойства
+      текущего объекта: чаще всего от него нужно именно это. Открытая книга
+      уточняет название после него.
     -->
     <span
       class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
       data-testid="app-context"
       title={contextTitle}
     >
+      {#if onSection}
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-7 [&_svg]:size-4"
+          title={sectionActionLabel}
+          ariaLabel={sectionActionLabel}
+          testId="app-context-menu"
+          onclick={onSection}
+        >
+          <Icon name="menu" />
+        </Button>
+      {/if}
       <Button
         variant="panel"
         class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
         title={section}
-        ariaLabel={sectionActionLabel ?? section}
+        ariaLabel={sectionDetailsLabel ?? section}
         testId="app-context-name"
-        onclick={onSection}
+        onclick={onSectionDetails}
       >
         <Icon
           name={sectionIcon ?? 'library'}
@@ -145,19 +155,6 @@
         />
         <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
       </Button>
-      {#if onSectionDetails}
-        <Button
-          variant="ghost"
-          size="icon"
-          class="size-7 [&_svg]:size-4"
-          title={sectionDetailsLabel}
-          ariaLabel={sectionDetailsLabel}
-          testId="app-context-details"
-          onclick={onSectionDetails}
-        >
-          <Icon name="info" />
-        </Button>
-      {/if}
       {#if selection}
         {t('app.context.separator')}<span class="min-w-0 truncate font-semibold">{selection}</span>
       {/if}

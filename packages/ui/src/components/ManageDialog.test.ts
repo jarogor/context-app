@@ -48,6 +48,7 @@ function dialogProps(detailsId: string | null = null) {
     cardNameTestId: 'card-name',
     cardDescriptionTestId: 'card-description',
     addTestId: 'add',
+    listTestId: 'manage-dialog-list',
     closeTestId: 'manage-dialog-close',
     onAdd: vi.fn(),
     addTitle: 'Добавить',
@@ -416,6 +417,29 @@ describe('окно вместо панели', () => {
 
     const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
     expect(properties.className).toContain('text-[var(--meta-strong-ink');
+  });
+
+  it('Escape в поле поиска снимает фокус, а не закрывает окно', async () => {
+    // Дефект: Escape при курсоре в поиске закрывал окно, и человек терял
+    // список. Первый Escape выходит из поиска, второй — закрывает окно.
+    const onClose = vi.fn();
+    render(ManageDialog, { props: { ...dialogProps(), onClose } });
+
+    const search = screen.getByPlaceholderText('Поиск');
+    search.focus();
+    await fireEvent.keyDown(search, { key: 'Escape' });
+
+    expect(document.activeElement).not.toBe(search);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('manage-dialog')).toBeTruthy();
+  });
+
+  it('список не прижат к нижнему краю окна', () => {
+    // Дефект: у списка не было нижнего отступа, и последний пункт упирался в
+    // край окна. Отступ у окна одинаковый со всех сторон.
+    render(ManageDialog, { props: dialogProps() });
+
+    expect(screen.getByTestId('manage-dialog-list').className).toContain('pb-4');
   });
 
   it('при следующем открытии начинает снова со списка', async () => {

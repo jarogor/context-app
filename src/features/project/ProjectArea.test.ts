@@ -154,10 +154,9 @@ describe('область проекта: окно выбора и вкладки
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
   });
 
-  it('название проекта открывает список и закрывается выбором', async () => {
-    // Дефект: открыть список проекта было нечем — панель открывалась кнопкой,
-    // а название было подписью. Теперь название — та же клавиша, что у
-    // библиотеки, и выбор закрывает окно.
+  it('кнопка-меню открывает список, название — свойства', async () => {
+    // Название открывает свойства проекта, список — кнопка-меню перед ним.
+    // Выбор проекта закрывает окно.
     const onOpenProject = vi.fn();
     render(ProjectArea, {
       props: {
@@ -214,7 +213,7 @@ describe('область проекта: окно выбора и вкладки
     await waitFor(() => expect(screen.queryByTestId('project-switcher-list')).toBeNull());
   });
 
-  it('кнопка свойств открывает список сразу на свойствах текущего проекта', async () => {
+  it('название открывает список сразу на свойствах текущего проекта', async () => {
     render(ProjectArea, {
       props: {
         project: {
@@ -244,9 +243,7 @@ describe('область проекта: окно выбора и вкладки
     });
 
     await fireEvent.click(screen.getByTestId('project-properties-show'));
-    await waitFor(() =>
-      expect(screen.getByTestId('project-card').textContent).toContain('Первое'),
-    );
+    await waitFor(() => expect(screen.getByTestId('project-card').textContent).toContain('Первое'));
     // Списка нет: окно открылось на свойствах.
     expect(screen.queryByTestId('project-switcher-list')).toBeNull();
   });

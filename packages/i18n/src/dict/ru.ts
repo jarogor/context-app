@@ -316,7 +316,6 @@ export const ru = {
   'app.library.switcher.open': 'Открыть список библиотек',
   'app.library.switcher.search': 'Поиск библиотеки',
   'app.library.switcher.notFound': 'Библиотек не найдено.',
-  'app.library.switcher.add': 'Добавить библиотеку',
   'app.library.libraries.addName': 'Добавить название',
   'app.library.libraries.editName': 'Редактировать название',
   'app.library.libraries.addDescription': 'Добавить описание',

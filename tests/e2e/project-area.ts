@@ -114,13 +114,13 @@ export async function enableOpenLastProject(page: Page) {
   });
 }
 
-/** Показ окна библиотек, если оно закрыто: его открывает название в шапке. */
+/** Показ окна библиотек, если оно закрыто: его открывает кнопка-меню в шапке. */
 export async function ensureLibraryRail(page: Page) {
   const switcher = page.getByTestId('library-switcher');
   if (await switcher.isVisible().catch(() => false)) {
     return;
   }
-  await page.getByTestId('app-context-name').click();
+  await page.getByTestId('app-context-menu').click();
   await expect(switcher).toBeVisible();
 }
 
