@@ -358,10 +358,12 @@
 
   /* Палитра «Лён» по умолчанию, светлый набор. */
   --background: #eae5de;
-  /* Полоса под шапкой: ступень в тоне палитры. Разведена с фоном заметно
-   * сильнее прежнего: поиск, сортировка и переключатели стоят на ней и без
-   * этого сливались с подложкой. */
-  --app-bar-strip: #d1c5b7;
+  /* Полоса под шапкой: ступень в тоне палитры. От фона отличается едва — ровно
+   * настолько, чтобы полоса читалась полосой, — но не темнее самой карточки:
+   * полосы оболочки стоят вплотную к спискам и карточкам, и плотная ступень
+   * перетягивала на себя внимание. Светлее этой ступени полоса сливается с
+   * карточкой, и выбранная строка перестаёт отличаться от неактивной. */
+  --app-bar-strip: #e4dfd7;
   --foreground: #1e1b18;
   --card: #fffefc;
   --card-foreground: #1e1b18;
@@ -369,9 +371,9 @@
   --popover-foreground: #1e1b18;
   --primary: #145442;
   --primary-foreground: #faf8f6;
-  --secondary: #e1dad1;
+  --secondary: #f7f4ef;
   --secondary-foreground: #1e1b18;
-  --muted: #ddd5cb;
+  --muted: #f0eae3;
   --muted-foreground: #4c463e;
   --destructive: #811817;
   --destructive-foreground: #fcfaf7;
@@ -471,8 +473,8 @@
  * акцентом — характер палитры задан цветностью фона и акцента. */
 :root[data-palette='frost'] {
   --background: #e4ebff;
-  /* Полоса под шапкой: ступень в тоне палитры. */
-  --app-bar-strip: #bac7d8;
+  /* Полоса под шапкой: ступень в тоне палитры, не темнее самой карточки. */
+  --app-bar-strip: #dbe2f2;
   --foreground: #151a20;
   --card: #fdfeff;
   --card-foreground: #151a20;
@@ -482,9 +484,9 @@
    * светлый текст поверх заливки даёт контраст выше 10. */
   --primary: #0e398e;
   --primary-foreground: #f9fafc;
-  --secondary: #d3dce6;
+  --secondary: #f1f4f9;
   --secondary-foreground: #151a20;
-  --muted: #cdd6e3;
+  --muted: #e6ebf3;
   --muted-foreground: #3a4555;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
@@ -522,8 +524,8 @@
  * подключается атрибутом `data-palette='amber'`. */
 :root[data-palette='amber'] {
   --background: #f1e9d5;
-  /* Полоса под шапкой: ступень в тоне палитры. */
-  --app-bar-strip: #d8c0a7;
+  /* Полоса под шапкой: ступень в тоне палитры, не темнее самой карточки. */
+  --app-bar-strip: #ebe2cd;
   --foreground: #261f18;
   --card: #fffefd;
   --card-foreground: #261f18;
@@ -531,9 +533,9 @@
   --popover-foreground: #261f18;
   --primary: #913a02;
   --primary-foreground: #fdf9f6;
-  --secondary: #e8d7c5;
+  --secondary: #f8f4ee;
   --secondary-foreground: #261f18;
-  --muted: #e5d1bd;
+  --muted: #f2eadf;
   --muted-foreground: #514334;
   --destructive: #8d030c;
   --destructive-foreground: #fcfaf7;
@@ -578,8 +580,8 @@
  * цветом. */
 :root[data-palette='mist'] {
   --background: #ededef;
-  /* Полоса под шапкой: ступень в тоне палитры. */
-  --app-bar-strip: #c2c6cd;
+  /* Полоса под шапкой: ступень в тоне палитры, не темнее самой карточки. */
+  --app-bar-strip: #e4e4e7;
   --foreground: #191a1c;
   --card: #fefeff;
   --card-foreground: #191a1c;
@@ -587,9 +589,9 @@
   --popover-foreground: #191a1c;
   --primary: #373b41;
   --primary-foreground: #fbfcfc;
-  --secondary: #d9dbde;
+  --secondary: #f5f6f7;
   --secondary-foreground: #191a1c;
-  --muted: #d3d6d9;
+  --muted: #edeef0;
   --muted-foreground: #424548;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;

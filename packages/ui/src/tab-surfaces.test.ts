@@ -188,21 +188,24 @@ describe('ступени строк списков во всех наборах 
   });
 
   it('делает обводку наведения светлее строки в обеих сторонах темы', () => {
-    // Дефект: обводка считалась от цвета текста, и на светлой бумаге рисовался
-    // тёмный контур, споривший с выбором. Теперь она выводится из приподнятой
-    // поверхности палитры и в любом наборе светлее полосы, на которой стоит
-    // строка.
-    expect(declaration('tab-hover-line')).toContain('var(--overlay-surface)');
+    // Обводка выводится из приподнятой поверхности палитры, поэтому светлее
+    // полосы в любом наборе: строка отзывается на курсор светлым контуром, а не
+    // тёмным, который на светлой бумаге читался вторым текстом.
+    expect(declaration('tab-hover-line')).toBe(
+      'color-mix(in oklab, var(--overlay-surface) 80%, var(--panel))',
+    );
     for (const { name, block, dark } of themes) {
       const panel = color(block, 'app-bar-strip');
       const card = color(block, 'card');
       const foreground = color(block, 'foreground');
       const overlay = dark ? mix(foreground, card, 0.07) : card;
       const line = mix(overlay, panel, 0.8);
-      expect(luminance(line), `${name}: обводка светлее строки`).toBeGreaterThan(luminance(panel));
-      // Обводка тише выбранной строки: она лишь отзывается на курсор.
+      expect(luminance(line), `${name}: обводка светлее полосы`).toBeGreaterThan(luminance(panel));
+      // Обводка видна на полосе и остаётся тише выбранной строки: она лишь
+      // отзывается на курсор, а не повторяет выбор.
+      expect(contrast(line, panel), `${name}: обводка к полосе`).toBeGreaterThan(1.1);
       expect(contrast(line, panel), `${name}: обводка к полосе`).toBeLessThan(
-        contrast(overlay, panel),
+        contrast(overlay, panel) + 0.001,
       );
     }
   });
