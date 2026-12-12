@@ -251,6 +251,83 @@ describe('область проекта: окно выбора и вкладки
     expect(screen.queryByTestId('project-switcher-list')).toBeNull();
   });
 
+  it('в меню проекта есть только оформление и удаление, у пунктов есть иконки', async () => {
+    // Открытия проекта в меню нет: строку списка нажатие открывает само.
+    render(ProjectArea, {
+      props: {
+        project: {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [],
+          activeTabId: null,
+          description: 'Описание',
+        },
+        projects: [
+          {
+            id: 'ws-1',
+            name: 'Первое',
+            createdAtMillis: 0,
+            openedAtMillis: 0,
+            tabs: [],
+            activeTabId: null,
+            description: 'Описание',
+          },
+        ],
+        currentProjectId: 'ws-1',
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+      },
+    });
+
+    await fireEvent.click(screen.getByTestId('project-switcher-open'));
+    await fireEvent.click(screen.getByTestId('project-properties-open'));
+    await fireEvent.click(await screen.findByLabelText('Действия с проектом'));
+
+    const items = await screen.findAllByRole('menuitem');
+    const labels = items.map((item) => item.textContent?.trim());
+    expect(labels).not.toContain('Открыть проект');
+    // Каждый пункт несёт свой значок: меню читается по значкам, а не только по тексту.
+    for (const item of items) {
+      expect(item.querySelector('svg')).not.toBeNull();
+    }
+    expect(screen.getByRole('menuitem', { name: 'Удалить' }).querySelector('svg')).not.toBeNull();
+  });
+
+  it('название проекта и его иконка видны в шапке', () => {
+    render(ProjectArea, {
+      props: {
+        project: {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [],
+          activeTabId: null,
+          icon: 'star',
+          color: 'blue',
+        },
+        projects: [],
+        currentProjectId: 'ws-1',
+        booksOpen: false,
+        visible: true,
+        ...panels(),
+        ...handlers(),
+      },
+    });
+
+    const header = screen.getByTestId('project-header');
+    // Пользовательская иконка проекта, а не значок раздела: путь `star`, а не `project`.
+    const icon = header.querySelector('svg') as SVGElement;
+    expect(icon).not.toBeNull();
+    expect(icon.querySelector('path')?.getAttribute('d')).toContain('M12 3.6');
+    // Цвет проекта окрашивает значок; без цвета он берёт цвет темы.
+    expect(icon.getAttribute('style')).toContain('color:');
+  });
+
   it('окно закрывается выбором проекта и не открывается само при смене проекта', async () => {
     const props = {
       projects: [

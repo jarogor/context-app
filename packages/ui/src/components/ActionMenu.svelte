@@ -61,6 +61,7 @@
   import ColorPicker from './ColorPicker.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import IconPicker from './IconPicker.svelte';
+  import { menuActionIcon } from '../menu-icons';
 
   interface Props {
     /** Пункты меню. */
@@ -73,10 +74,18 @@
     oncolorselect?: (id: string) => void;
     /** Метка доступности строки цветов. */
     colorsLabel?: string;
+    /** Сброс выбранного цвета; без обработчика кнопки сброса нет. */
+    oncolorreset?: () => void;
+    /** Подпись кнопки сброса цвета. */
+    colorResetLabel?: string;
     /** Сетка выбора иконки над пунктами меню. */
     icons?: MenuIcon[];
     /** Обработчик выбора иконки. */
     oniconselect?: (id: string) => void;
+    /** Сброс выбранной иконки; без обработчика кнопки сброса нет. */
+    oniconreset?: () => void;
+    /** Подпись кнопки сброса иконки. */
+    iconResetLabel?: string;
     /** Метка доступности сетки иконок. */
     iconsLabel?: string;
     /** Метка доступности кнопки-триггера. */
@@ -112,9 +121,13 @@
     onselect,
     colors = [],
     oncolorselect,
+    oncolorreset,
+    colorResetLabel,
     colorsLabel,
     icons = [],
     oniconselect,
+    oniconreset,
+    iconResetLabel,
     iconsLabel,
     ariaLabel,
     title,
@@ -157,6 +170,16 @@
   function pickIcon(id: string): void {
     oniconselect?.(id);
     open = false;
+  }
+
+  /** Сброс цвета: значение снимается, меню остаётся открытым. */
+  function resetColor(): void {
+    oncolorreset?.();
+  }
+
+  /** Сброс иконки: значение снимается, меню остаётся открытым. */
+  function resetIcon(): void {
+    oniconreset?.();
   }
 
   /** Стили кнопки меню: тонкая рамка, как у прочих иконочных действий. */
@@ -213,6 +236,8 @@
             <ColorPicker
               colors={swatches}
               onpick={pickColor}
+              onreset={oncolorreset ? resetColor : undefined}
+              resetLabel={colorResetLabel}
               ariaLabel={colorsLabel ?? t('app.color.choose')}
               testIdPrefix="menu-color"
             />
@@ -221,6 +246,8 @@
             <IconPicker
               icons={iconSwatches}
               onpick={pickIcon}
+              onreset={oniconreset ? resetIcon : undefined}
+              resetLabel={iconResetLabel}
               ariaLabel={iconsLabel ?? t('app.icon.choose')}
               testIdPrefix="menu-icon"
             />
@@ -243,11 +270,13 @@
               'text-destructive data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive',
           )}
         >
-          {#if item.icon}
+          {#if menuActionIcon(item.id, item.icon)}
             <!-- Значок стоит слева в своей колонке: подписи пунктов выровнены
-                 друг по другу независимо от того, есть ли у пункта значок. -->
+                 друг по другу независимо от того, есть ли у пункта значок.
+                 Значок берётся из общего каталога по смыслу действия, поэтому
+                 одинаковые пункты в разных меню выглядят одинаково. -->
             <Icon
-              name={item.icon}
+              name={menuActionIcon(item.id, item.icon)!}
               class={cn(
                 'mr-2 size-4 shrink-0',
                 item.dangerIcon ? 'text-[var(--destructive)] opacity-100' : 'opacity-70',

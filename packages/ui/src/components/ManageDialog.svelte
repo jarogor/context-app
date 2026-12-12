@@ -115,12 +115,20 @@
     colorsLabel?: string;
     /** Обработчик выбора цвета. */
     onColorSelect?: (item: T, color: string) => void;
+    /** Сброс цвета оформления. */
+    onColorReset?: (item: T) => void;
+    /** Подпись кнопки сброса цвета. */
+    colorResetLabel?: string;
     /** Сетка выбора иконки в меню. */
     icons?: (item: T) => MenuIcon[];
     /** Подпись сетки иконок. */
     iconsLabel?: string;
     /** Обработчик выбора иконки. */
     onIconSelect?: (item: T, icon: string) => void;
+    /** Сброс иконки оформления. */
+    onIconReset?: (item: T) => void;
+    /** Подпись кнопки сброса иконки. */
+    iconResetLabel?: string;
     /** Обработчик выбора пункта меню действий. */
     onAction?: (item: T, action: string) => void;
     /** Открытие сущности (кнопка в строке и в свойствах). */
@@ -196,9 +204,13 @@
     colors,
     colorsLabel,
     onColorSelect,
+    onColorReset,
+    colorResetLabel,
     icons,
     iconsLabel,
     onIconSelect,
+    onIconReset,
+    iconResetLabel,
     onAction,
     onSelect,
     onDetails,
@@ -471,9 +483,13 @@
                 items={actions(selected)}
                 icons={icons?.(selected) ?? []}
                 oniconselect={(value) => onIconSelect?.(selected, value)}
+                oniconreset={onIconReset ? () => onIconReset(selected) : undefined}
+                iconResetLabel={iconResetLabel}
                 {iconsLabel}
                 colors={colors?.(selected) ?? []}
                 oncolorselect={(value) => onColorSelect?.(selected, value)}
+                oncolorreset={onColorReset ? () => onColorReset(selected) : undefined}
+                colorResetLabel={colorResetLabel}
                 {colorsLabel}
                 onselect={(action) => onAction?.(selected, action)}
               />

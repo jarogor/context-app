@@ -207,15 +207,31 @@
     }
   });
 
-  /** Пункты меню проекта: открытие, оформление и удаление. */
+  /** Пункты меню проекта: оформление и удаление.
+   *
+   * Открытие проекта в меню не нужно: строка списка открывает его сама.
+   * Оформление сбрасывается по частям — название и описание снимаются каждый
+   * своим пунктом, а цвет и иконка — кнопками рядом со своим выбором. Общий
+   * сброс снимает всё сразу.
+   */
   function projectActions(item: ProjectRailItem): MenuAction[] {
     const hasDescription = Boolean(item.description?.trim());
+    const customName = item.name.trim() !== t('app.project.defaultName');
     return [
-      { id: 'open', label: t('app.project.openProject') },
       { id: 'rename', label: t('app.project.editName') },
       {
         id: 'describe',
         label: hasDescription ? t('app.project.editDescription') : t('app.project.addDescription'),
+      },
+      {
+        id: 'reset-name',
+        label: t('app.project.resetName'),
+        disabled: !customName,
+      },
+      {
+        id: 'reset-description',
+        label: t('app.project.resetDescription'),
+        disabled: !hasDescription,
       },
       { id: 'reset', label: t('app.project.reset'), destructive: true },
       {
@@ -315,21 +331,19 @@
     cancelEditing();
   }
 
-  /** Сброс оформления: описание, иконка и цвет снимаются разом. */
-  function resetAppearance(item: ProjectRailItem) {
-    onAppearance(item.id, { description: undefined, icon: undefined, color: undefined });
-  }
-
   /** Обработка действия проекта из меню. */
   function runProjectAction(item: ProjectRailItem, action: string) {
-    if (action === 'open') {
-      selectProject(item);
-    }
     if (action === 'rename') {
       startEditing('name');
     }
     if (action === 'describe') {
       startEditing('description');
+    }
+    if (action === 'reset-name') {
+      onRename(item.id, t('app.project.defaultName'));
+    }
+    if (action === 'reset-description') {
+      onAppearance(item.id, { description: undefined });
     }
     if (action === 'reset') {
       resetAppearance(item);
@@ -338,6 +352,21 @@
       onRemove(item.id);
       detailsId = null;
     }
+  }
+
+  /** Сброс оформления: описание, иконка и цвет снимаются разом. */
+  function resetAppearance(item: ProjectRailItem) {
+    onAppearance(item.id, { description: undefined, icon: undefined, color: undefined });
+  }
+
+  /** Сброс цвета проекта: цвет снимается, иконка и подписи остаются. */
+  function resetProjectColor(item: ProjectRailItem) {
+    onAppearance(item.id, { color: undefined });
+  }
+
+  /** Сброс иконки проекта: иконка снимается, цвет и подписи остаются. */
+  function resetProjectIcon(item: ProjectRailItem) {
+    onAppearance(item.id, { icon: undefined });
   }
 </script>
 
@@ -365,9 +394,13 @@
   colors={colorOptions}
   colorsLabel={t('app.project.colorLabel')}
   onColorSelect={(item, color) => onAppearance(item.id, { color: normalizeProjectColor(color) })}
+  onColorReset={resetProjectColor}
+  colorResetLabel={t('app.project.resetColor')}
   icons={iconOptions}
   iconsLabel={t('app.project.iconLabel')}
   onIconSelect={(item, icon) => onAppearance(item.id, { icon: normalizeProjectIcon(icon) })}
+  onIconReset={resetProjectIcon}
+  iconResetLabel={t('app.project.resetIcon')}
   onAction={runProjectAction}
   onSelect={selectProject}
   onDetails={(item) => (detailsId = item.id)}

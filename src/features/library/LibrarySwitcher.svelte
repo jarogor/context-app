@@ -117,11 +117,17 @@
     }
   }
 
-  /** Пункты меню свойств библиотеки. */
+  /**
+   * Пункты меню свойств библиотеки.
+   *
+   * Открытия папки в меню нет: эта кнопка стоит в свойствах под сведениями.
+   * Оформление сбрасывается по частям — название и описание снимаются каждый
+   * своим пунктом, а цвет и иконка — кнопками рядом со своим выбором.
+   */
   function entryActions(entry: LibraryHistoryEntry): MenuAction[] {
     const hasName = Boolean(entry.name?.trim());
     const hasDescription = Boolean(entry.description?.trim());
-    const appearance: MenuAction[] = [
+    return [
       {
         id: 'rename',
         label: hasName ? t('app.library.libraries.editName') : t('app.library.libraries.addName'),
@@ -133,25 +139,16 @@
           : t('app.library.libraries.addDescription'),
       },
       {
-        id: 'reset',
-        label: t('app.library.libraries.reset'),
-        destructive: true,
+        id: 'reset-name',
+        label: t('app.library.libraries.resetName'),
+        disabled: !hasName,
       },
-    ];
-    if (!entry.available) {
-      return [
-        ...appearance,
-        {
-          id: 'forget',
-          label: t('app.library.libraries.forget'),
-          separatorBefore: true,
-          destructive: true,
-        },
-      ];
-    }
-    return [
-      { id: 'open-folder', label: t('app.library.libraries.openFolder') },
-      ...appearance,
+      {
+        id: 'reset-description',
+        label: t('app.library.libraries.resetDescription'),
+        disabled: !hasDescription,
+      },
+      { id: 'reset', label: t('app.library.libraries.reset'), destructive: true },
       {
         id: 'forget',
         label: t('app.library.libraries.forget'),
@@ -245,6 +242,16 @@
     });
   }
 
+  /** Сброс цвета библиотеки: цвет снимается, остальное оформление остаётся. */
+  function resetColor(path: string) {
+    void saveAppearance(path, { color: undefined });
+  }
+
+  /** Сброс иконки библиотеки: иконка снимается, остальное остаётся. */
+  function resetIcon(path: string) {
+    void saveAppearance(path, { icon: undefined });
+  }
+
   /** Начало правки текстового оформления библиотеки. */
   function startEditing(entry: LibraryHistoryEntry, field: 'name' | 'description') {
     editingEntry = entry;
@@ -298,14 +305,17 @@
 
   /** Выбор действия записи истории из меню свойств. */
   function runEntryAction(entry: LibraryHistoryEntry, action: string) {
-    if (action === 'open-folder') {
-      void openFolder(entry.path);
-    }
     if (action === 'rename') {
       startEditing(entry, 'name');
     }
     if (action === 'describe') {
       startEditing(entry, 'description');
+    }
+    if (action === 'reset-name') {
+      void saveAppearance(entry.path, { name: undefined });
+    }
+    if (action === 'reset-description') {
+      void saveAppearance(entry.path, { description: undefined });
     }
     if (action === 'reset') {
       resetAppearance(entry.path);
@@ -370,10 +380,14 @@
   colorsLabel={t('app.library.libraries.colorLabel')}
   onColorSelect={(entry, color) =>
     void saveAppearance(entry.path, { color: normalizeLibraryColor(color) })}
+  onColorReset={(entry) => resetColor(entry.path)}
+  colorResetLabel={t('app.library.libraries.resetColor')}
   icons={iconOptions}
   iconsLabel={t('app.library.libraries.iconLabel')}
   onIconSelect={(entry, icon) =>
     void saveAppearance(entry.path, { icon: normalizeLibraryIcon(icon) })}
+  onIconReset={(entry) => resetIcon(entry.path)}
+  iconResetLabel={t('app.library.libraries.resetIcon')}
   onAction={runEntryAction}
   onSelect={selectLibrary}
   onDetails={(entry) => (detailsPath = entry.path)}
@@ -452,7 +466,7 @@
         onclick={() => void openFolder(entry.path)}
       >
         <Icon name="folder" />
-        {t('app.library.libraries.openShort')}
+        {t('app.library.libraries.openFolder')}
       </Button>
     </div>
   {/snippet}

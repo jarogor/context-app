@@ -344,14 +344,12 @@
         label: set.hasBook
           ? t('app.notes.library.rebindBook')
           : t('app.notes.library.bindBook'),
-        icon: 'book',
         separatorBefore: true,
         disabled: fileState.loading,
       },
       {
         id: 'export',
         label: t('app.notes.library.export'),
-        icon: 'upload',
         disabled: fileState.loading,
       },
     ];

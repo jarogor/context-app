@@ -57,6 +57,45 @@ describe('ActionMenu', () => {
     expect(oncolorselect).toHaveBeenCalledWith('green');
   });
 
+  it('даёт пунктам иконки из общего каталога, а не только по месту', async () => {
+    // Иконка берётся по смыслу действия: «переименовать» — карандаш, «удалить» —
+    // корзина. Это одинаково во всех меню, поэтому здесь проверяется каталог.
+    render(ActionMenu, { props: { items: ITEMS, ariaLabel: 'Действия' } });
+
+    await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
+
+    const rename = screen.getByRole('menuitem', { name: 'Переименовать' });
+    const remove = screen.getByRole('menuitem', { name: 'Удалить' });
+    expect(rename.querySelector('svg')).not.toBeNull();
+    expect(remove.querySelector('svg')).not.toBeNull();
+    // Иконки пунктов разные: одинаковый значок у разных действий путает.
+    expect(rename.querySelector('svg path')?.getAttribute('d')).not.toBe(
+      remove.querySelector('svg path')?.getAttribute('d'),
+    );
+  });
+
+  it('сбрасывает цвет и иконку кнопками у палитр', async () => {
+    const oncolorreset = vi.fn();
+    const oniconreset = vi.fn();
+    render(ActionMenu, {
+      props: {
+        items: ITEMS,
+        ariaLabel: 'Действия',
+        colors: [{ id: 'green', label: 'зелёный', color: '#bbf7d0' }],
+        oncolorreset,
+        icons: [{ id: 'star', label: 'star' }],
+        oniconreset,
+      },
+    });
+
+    await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
+    await fireEvent.click(screen.getByTestId('menu-color-reset'));
+    await fireEvent.click(screen.getByTestId('menu-icon-reset'));
+
+    expect(oncolorreset).toHaveBeenCalledTimes(1);
+    expect(oniconreset).toHaveBeenCalledTimes(1);
+  });
+
   it('держит палитры цвета и иконок единым блоком без промежутка', async () => {
     render(ActionMenu, {
       props: {
@@ -71,10 +110,11 @@ describe('ActionMenu', () => {
 
     // У палитр одинаковый фон и нет рамок, поэтому они стоят друг под другом
     // внутри одного блока без зазора: стык фонов не виден, блок читается единым.
+    // Кнопки сброса стоят сбоку у каждой палитры и не разрывают этот блок.
     const color = screen.getByTestId('menu-color-picker');
     const icons = screen.getByTestId('menu-icon-picker');
-    const group = color.parentElement;
-    expect(group).toBe(icons.parentElement);
+    const group = color.parentElement?.parentElement;
+    expect(group).toBe(icons.parentElement?.parentElement);
     expect(group?.className).not.toContain('gap-');
     expect(group?.className).toContain('bg-[var(--card)]');
     // Фон палитры — самая светлая ступень палитры: на ней цветные образцы

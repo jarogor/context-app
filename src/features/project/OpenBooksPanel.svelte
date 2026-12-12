@@ -298,20 +298,18 @@
       {
         id: 'rename',
         label: hasName ? t('app.project.area.tab.editName') : t('app.project.area.tab.addName'),
-        icon: 'tag',
       },
       {
         id: 'describe',
         label: hasDescription
           ? t('app.project.area.tab.editDescription')
           : t('app.project.area.tab.addDescription'),
-        icon: 'text',
       },
-      { id: 'duplicate', label: t('app.project.area.tab.duplicate'), icon: 'duplicate', disabled: openBlocked },
-      { id: 'external', label: t('app.project.area.tab.openExternal'), icon: 'external-link' },
-      { id: 'copyPath', label: t('app.project.area.tab.copyPath'), icon: 'copy' },
-      { id: 'reset', label: t('app.project.area.tab.reset'), icon: 'refresh', destructive: true },
-      { id: 'close', label: t('app.project.area.tab.close'), icon: 'close', destructive: true },
+      { id: 'duplicate', label: t('app.project.area.tab.duplicate'), disabled: openBlocked },
+      { id: 'external', label: t('app.project.area.tab.openExternal') },
+      { id: 'copyPath', label: t('app.project.area.tab.copyPath') },
+      { id: 'reset', label: t('app.project.area.tab.reset'), destructive: true },
+      { id: 'close', label: t('app.project.area.tab.close'), destructive: true },
     ];
   }
 

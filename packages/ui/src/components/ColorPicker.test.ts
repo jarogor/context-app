@@ -113,4 +113,28 @@ describe('ColorPicker', () => {
     // Контур спорил бы с обводкой всплывающего меню, внутри которого палитра живёт.
     expect(picker.className).not.toContain('border');
   });
+
+  it('сбрасывает цвет отдельной кнопкой сбоку от палитры', async () => {
+    const onreset = vi.fn();
+    render(ColorPicker, {
+      props: { colors: COLORS, onpick: vi.fn(), onreset, resetLabel: 'Сбросить цвет' },
+    });
+
+    const reset = screen.getByTestId('color-reset');
+    expect(reset.getAttribute('title')).toBe('Сбросить цвет');
+    // Сброс стоит рядом с палитрой, а не строкой меню: он относится ко всему выбору.
+    expect(reset.parentElement).toBe(screen.getByTestId('color-picker').parentElement);
+    // Высота кнопки сброса равна высоте палитры — ряд не разъезжается.
+    expect(reset.className).toContain('size-9');
+
+    await fireEvent.click(reset);
+
+    expect(onreset).toHaveBeenCalledTimes(1);
+  });
+
+  it('не показывает сброс без обработчика', () => {
+    render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
+
+    expect(screen.queryByTestId('color-reset')).toBeNull();
+  });
 });

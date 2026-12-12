@@ -40,6 +40,7 @@ export { TAB_ICON_NAMES } from './components/Icon.svelte';
 export { default as IconButton } from './components/IconButton.svelte';
 export type { IconButtonAction } from './components/IconButton.svelte';
 export { default as ActionMenu } from './components/ActionMenu.svelte';
+export { MENU_ACTION_ICONS, menuActionIcon } from './menu-icons';
 export type { MenuAction, MenuColor, MenuIcon, MenuMark } from './components/ActionMenu.svelte';
 export { default as ColorPicker } from './components/ColorPicker.svelte';
 export type { ColorSwatch } from './components/ColorPicker.svelte';

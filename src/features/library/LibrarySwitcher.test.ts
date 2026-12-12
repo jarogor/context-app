@@ -119,9 +119,7 @@ describe('окно библиотек', () => {
     });
     component.showDetails();
 
-    await waitFor(() =>
-      expect(screen.getByTestId('library-card').textContent).toContain('demo'),
-    );
+    await waitFor(() => expect(screen.getByTestId('library-card').textContent).toContain('demo'));
   });
 
   it('кнопка свойств открывает сведения вместо списка, возврат — обратно к списку', async () => {
@@ -209,6 +207,105 @@ describe('окно библиотек', () => {
       ),
     );
     expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('сбрасывает название и описание отдельными пунктами меню', async () => {
+    // Сброс оформления по частям: название снимается одним пунктом, описание —
+    // другим, и каждое поле не трогает остальные.
+    invoke.mockClear();
+    render(LibrarySwitcher, {
+      props: railProps({
+        entries: [
+          entry({ name: 'Домашняя', description: 'Описание', icon: 'star', color: 'blue' }),
+        ],
+      }),
+    });
+
+    await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
+    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Сбросить название' }));
+
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        'library_history_appearance',
+        expect.objectContaining({
+          path: '/lib/demo',
+          name: null,
+          description: 'Описание',
+          icon: 'star',
+          color: 'blue',
+        }),
+      ),
+    );
+
+    // Второй сброс снимает только описание: остальные поля он не трогает.
+    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Сбросить описание' }));
+
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        'library_history_appearance',
+        expect.objectContaining({
+          path: '/lib/demo',
+          description: null,
+          icon: 'star',
+          color: 'blue',
+        }),
+      ),
+    );
+  });
+
+  it('сбрасывает цвет и иконку кнопками рядом с палитрами', async () => {
+    invoke.mockClear();
+    render(LibrarySwitcher, {
+      props: railProps({
+        entries: [
+          entry({ name: 'Домашняя', description: 'Описание', icon: 'star', color: 'blue' }),
+        ],
+      }),
+    });
+
+    await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
+    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
+
+    await fireEvent.click(await screen.findByTestId('menu-color-reset'));
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        'library_history_appearance',
+        expect.objectContaining({
+          path: '/lib/demo',
+          name: 'Домашняя',
+          description: 'Описание',
+          icon: 'star',
+          color: null,
+        }),
+      ),
+    );
+
+    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
+    await fireEvent.click(await screen.findByTestId('menu-icon-reset'));
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith(
+        'library_history_appearance',
+        expect.objectContaining({
+          path: '/lib/demo',
+          name: 'Домашняя',
+          description: 'Описание',
+          icon: null,
+          color: 'blue',
+        }),
+      ),
+    );
+  });
+
+  it('не показывает в меню открытие папки: оно стоит кнопкой в свойствах', async () => {
+    render(LibrarySwitcher, { props: railProps() });
+
+    await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
+    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
+
+    expect(screen.queryByRole('menuitem', { name: 'Открыть папку' })).toBeNull();
+    expect(screen.getByTestId('library-card-folder').textContent).toContain('Открыть папку');
   });
 
   it('сообщает об освобождении активной библиотеки при её удалении', async () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { Button, Icon } from '@context/ui';
+  import { Button, Icon, type IconName } from '@context/ui';
   import { hotkeyHint } from '../hotkeys/registry';
 
   /**
@@ -15,6 +15,10 @@
   interface Props {
     /** Имя открытого проекта; `null` — проект не выбран. */
     projectName: string | null;
+    /** Иконка оформления проекта; без значения — значок раздела. */
+    projectIcon?: IconName;
+    /** Насыщенный цвет значка проекта; без значения — цвет темы. */
+    projectColor?: string;
     /** Открыть список проектов: название проекта — его клавиша. */
     onOpenProjects: () => void;
     /** Открыта ли полоса списка вкладок. */
@@ -41,6 +45,8 @@
 
   let {
     projectName,
+    projectIcon,
+    projectColor,
     onOpenProjects,
     booksOpen,
     notesOpen,
@@ -133,6 +139,11 @@
         testId="project-switcher-open"
         onclick={onOpenProjects}
       >
+        <Icon
+          name={projectIcon ?? 'project'}
+          class="size-[calc(var(--spacing)*4)] shrink-0"
+          style={projectColor ? `color: ${projectColor}` : undefined}
+        />
         <span
           class="min-w-0 max-w-[14rem] truncate role-subtitle"
           data-testid="project-header-name"

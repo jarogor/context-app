@@ -9,6 +9,7 @@
   import BookBar from '../reader/BookBar.svelte';
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectSwitcher from './ProjectSwitcher.svelte';
+  import { PROJECT_COLOR_SWATCHES } from './project-appearance';
   import { Button, EmptyState, Icon } from '@context/ui';
   import type { IconName } from '@context/ui';
   import type { MessageKey } from '@context/i18n';
@@ -342,6 +343,11 @@
 
   /** Проект не выбран и раздел показан: окно выбора обязательное. */
   const switcherRequired = $derived(project === null && visible);
+
+  /** Насыщенный образец цвета проекта для значка в шапке. */
+  const projectSwatch = $derived(
+    project?.color ? PROJECT_COLOR_SWATCHES[project.color] : undefined,
+  );
 
   /** Создание проекта из окна: окно закрывается, проект сразу открыт. */
   function createFromSwitcher(name: string) {
@@ -1053,6 +1059,8 @@
     -->
     <ActiveTabBar
       projectName={project?.name ?? null}
+      projectIcon={project?.icon}
+      projectColor={projectSwatch}
       onOpenProjects={openSwitcher}
       {focusMode}
       {booksOpen}
