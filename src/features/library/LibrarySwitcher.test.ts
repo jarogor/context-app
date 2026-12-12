@@ -209,52 +209,6 @@ describe('окно библиотек', () => {
     expect(onChanged).toHaveBeenCalled();
   });
 
-  it('сбрасывает название и описание отдельными пунктами меню', async () => {
-    // Сброс оформления по частям: название снимается одним пунктом, описание —
-    // другим, и каждое поле не трогает остальные.
-    invoke.mockClear();
-    render(LibrarySwitcher, {
-      props: railProps({
-        entries: [
-          entry({ name: 'Домашняя', description: 'Описание', icon: 'star', color: 'blue' }),
-        ],
-      }),
-    });
-
-    await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
-    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
-    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Сбросить название' }));
-
-    await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(
-        'library_history_appearance',
-        expect.objectContaining({
-          path: '/lib/demo',
-          name: null,
-          description: 'Описание',
-          icon: 'star',
-          color: 'blue',
-        }),
-      ),
-    );
-
-    // Второй сброс снимает только описание: остальные поля он не трогает.
-    await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
-    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Сбросить описание' }));
-
-    await waitFor(() =>
-      expect(invoke).toHaveBeenCalledWith(
-        'library_history_appearance',
-        expect.objectContaining({
-          path: '/lib/demo',
-          description: null,
-          icon: 'star',
-          color: 'blue',
-        }),
-      ),
-    );
-  });
-
   it('сбрасывает цвет и иконку кнопками рядом с палитрами', async () => {
     invoke.mockClear();
     render(LibrarySwitcher, {
@@ -306,6 +260,8 @@ describe('окно библиотек', () => {
 
     expect(screen.queryByRole('menuitem', { name: 'Открыть папку' })).toBeNull();
     expect(screen.getByTestId('library-card-folder').textContent).toContain('Открыть папку');
+    // Удаление записи названо прямо: «Убрать из списка» не говорило, откуда и что.
+    expect(screen.getByRole('menuitem', { name: 'Удалить' })).toBeTruthy();
   });
 
   it('сообщает об освобождении активной библиотеки при её удалении', async () => {
@@ -321,7 +277,7 @@ describe('окно библиотек', () => {
 
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
     await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
-    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Убрать из списка' }));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Удалить' }));
 
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('library_history_forget', {

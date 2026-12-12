@@ -43,26 +43,4 @@ describe('IconPicker', () => {
     // Контур спорил бы с обводкой всплывающего меню, внутри которого сетка живёт.
     expect(picker.className).not.toContain('border');
   });
-
-  it('сбрасывает иконку отдельной кнопкой сбоку от сетки', async () => {
-    const onreset = vi.fn();
-    render(IconPicker, {
-      props: { icons: ICONS, onpick: vi.fn(), onreset, resetLabel: 'Сбросить иконку' },
-    });
-
-    const reset = screen.getByTestId('icon-reset');
-    expect(reset.getAttribute('title')).toBe('Сбросить иконку');
-    // Сброс стоит рядом с сеткой, а не внутри неё: он относится ко всему выбору.
-    expect(reset.parentElement).toBe(screen.getByTestId('icon-picker').parentElement);
-
-    await fireEvent.click(reset);
-
-    expect(onreset).toHaveBeenCalledTimes(1);
-  });
-
-  it('не показывает сброс без обработчика', () => {
-    render(IconPicker, { props: { icons: ICONS, onpick: vi.fn() } });
-
-    expect(screen.queryByTestId('icon-reset')).toBeNull();
-  });
 });

@@ -14,8 +14,6 @@ export const MENU_ACTION_ICONS: Record<string, IconName> = {
   rename: 'pencil',
   describe: 'text',
   reset: 'refresh',
-  'reset-name': 'refresh',
-  'reset-description': 'refresh',
   // Действия над сущностью.
   delete: 'trash',
   forget: 'trash',

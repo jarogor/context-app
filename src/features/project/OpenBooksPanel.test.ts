@@ -369,7 +369,7 @@ describe('панель открытых книг: правка оформлен�
     expect((screen.getByLabelText('Название вкладки') as HTMLInputElement).value).toBe('Имя');
   });
 
-  it('очистка поля снимает свойство', async () => {
+  it('удаление значения кнопкой формы снимает свойство', async () => {
     const base = handlers();
     render(OpenBooksPanel, {
       props: { tabs: [tab('t1', { name: 'Имя' })], activeTabId: 't1', ...base },
@@ -377,7 +377,7 @@ describe('панель открытых книг: правка оформлен�
 
     await fireEvent.click(screen.getByLabelText('Оформление вкладки'));
     await fireEvent.click(await screen.findByRole('menuitem', { name: 'Редактировать название' }));
-    await fireEvent.click(screen.getByLabelText('Очистить поле'));
+    await fireEvent.click(screen.getByLabelText('Удалить название'));
 
     expect(base.onEditAppearance).toHaveBeenCalledWith('t1', { name: undefined });
   });

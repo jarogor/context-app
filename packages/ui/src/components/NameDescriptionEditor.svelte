@@ -33,6 +33,17 @@
 
   let { label, value, multiline = false, testId, onSave, onCancel }: Props = $props();
 
+  /**
+   * Подпись кнопки удаления значения.
+   *
+   * Кнопка не очищает поле, а снимает сохранённое свойство: после нажатия
+   * название или описание исчезает сразу и без возможности вернуть его из формы.
+   * Поэтому подпись называет удаление, а не «очистку».
+   */
+  const removeLabel = $derived(
+    multiline ? t('app.action.deleteDescription') : t('app.action.deleteName'),
+  );
+
   /** Черновик поля: до подтверждения сохранённое значение не меняется.
    *
    * Значение берётся при создании формы: вызывающая сторона создаёт новый
@@ -100,8 +111,8 @@
   <div class="flex items-center justify-between gap-2">
     <IconButton
       action="delete"
-      title={t('app.action.clear')}
-      ariaLabel={t('app.action.clearField')}
+      title={removeLabel}
+      ariaLabel={removeLabel}
       disabled={!draft}
       onclick={clear}
     />

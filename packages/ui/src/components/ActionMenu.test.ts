@@ -89,8 +89,16 @@ describe('ActionMenu', () => {
     });
 
     await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
-    await fireEvent.click(screen.getByTestId('menu-color-reset'));
-    await fireEvent.click(screen.getByTestId('menu-icon-reset'));
+
+    const colorReset = screen.getByTestId('menu-color-reset');
+    const iconReset = screen.getByTestId('menu-icon-reset');
+    // Кнопки сброса стоят вне плашки палитр: у них нет её фона.
+    const plate = screen.getByTestId('menu-color-picker').parentElement;
+    expect(plate?.contains(colorReset)).toBe(false);
+    expect(plate?.contains(iconReset)).toBe(false);
+
+    await fireEvent.click(colorReset);
+    await fireEvent.click(iconReset);
 
     expect(oncolorreset).toHaveBeenCalledTimes(1);
     expect(oniconreset).toHaveBeenCalledTimes(1);
@@ -110,11 +118,11 @@ describe('ActionMenu', () => {
 
     // У палитр одинаковый фон и нет рамок, поэтому они стоят друг под другом
     // внутри одного блока без зазора: стык фонов не виден, блок читается единым.
-    // Кнопки сброса стоят сбоку у каждой палитры и не разрывают этот блок.
+    // Кнопки сброса стоят отдельной колонкой вне этого блока.
     const color = screen.getByTestId('menu-color-picker');
     const icons = screen.getByTestId('menu-icon-picker');
-    const group = color.parentElement?.parentElement;
-    expect(group).toBe(icons.parentElement?.parentElement);
+    const group = color.parentElement;
+    expect(group).toBe(icons.parentElement);
     expect(group?.className).not.toContain('gap-');
     expect(group?.className).toContain('bg-[var(--card)]');
     // Фон палитры — самая светлая ступень палитры: на ней цветные образцы

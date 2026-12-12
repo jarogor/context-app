@@ -210,28 +210,16 @@
   /** Пункты меню проекта: оформление и удаление.
    *
    * Открытие проекта в меню не нужно: строка списка открывает его сама.
-   * Оформление сбрасывается по частям — название и описание снимаются каждый
-   * своим пунктом, а цвет и иконка — кнопками рядом со своим выбором. Общий
-   * сброс снимает всё сразу.
+   * Название и описание снимаются в своих формах правки, цвет и иконка —
+   * кнопками сброса рядом с выбором. Общий сброс снимает всё оформление сразу.
    */
   function projectActions(item: ProjectRailItem): MenuAction[] {
     const hasDescription = Boolean(item.description?.trim());
-    const customName = item.name.trim() !== t('app.project.defaultName');
     return [
       { id: 'rename', label: t('app.project.editName') },
       {
         id: 'describe',
         label: hasDescription ? t('app.project.editDescription') : t('app.project.addDescription'),
-      },
-      {
-        id: 'reset-name',
-        label: t('app.project.resetName'),
-        disabled: !customName,
-      },
-      {
-        id: 'reset-description',
-        label: t('app.project.resetDescription'),
-        disabled: !hasDescription,
       },
       { id: 'reset', label: t('app.project.reset'), destructive: true },
       {
@@ -338,12 +326,6 @@
     }
     if (action === 'describe') {
       startEditing('description');
-    }
-    if (action === 'reset-name') {
-      onRename(item.id, t('app.project.defaultName'));
-    }
-    if (action === 'reset-description') {
-      onAppearance(item.id, { description: undefined });
     }
     if (action === 'reset') {
       resetAppearance(item);

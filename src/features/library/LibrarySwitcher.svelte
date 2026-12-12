@@ -121,8 +121,8 @@
    * Пункты меню свойств библиотеки.
    *
    * Открытия папки в меню нет: эта кнопка стоит в свойствах под сведениями.
-   * Оформление сбрасывается по частям — название и описание снимаются каждый
-   * своим пунктом, а цвет и иконка — кнопками рядом со своим выбором.
+   * Название и описание снимаются в своих формах правки, цвет и иконка —
+   * кнопками сброса рядом с выбором. Общий сброс снимает всё оформление сразу.
    */
   function entryActions(entry: LibraryHistoryEntry): MenuAction[] {
     const hasName = Boolean(entry.name?.trim());
@@ -138,20 +138,10 @@
           ? t('app.library.libraries.editDescription')
           : t('app.library.libraries.addDescription'),
       },
-      {
-        id: 'reset-name',
-        label: t('app.library.libraries.resetName'),
-        disabled: !hasName,
-      },
-      {
-        id: 'reset-description',
-        label: t('app.library.libraries.resetDescription'),
-        disabled: !hasDescription,
-      },
       { id: 'reset', label: t('app.library.libraries.reset'), destructive: true },
       {
         id: 'forget',
-        label: t('app.library.libraries.forget'),
+        label: t('app.action.delete'),
         separatorBefore: true,
         destructive: true,
       },
@@ -310,12 +300,6 @@
     }
     if (action === 'describe') {
       startEditing(entry, 'description');
-    }
-    if (action === 'reset-name') {
-      void saveAppearance(entry.path, { name: undefined });
-    }
-    if (action === 'reset-description') {
-      void saveAppearance(entry.path, { description: undefined });
     }
     if (action === 'reset') {
       resetAppearance(entry.path);
