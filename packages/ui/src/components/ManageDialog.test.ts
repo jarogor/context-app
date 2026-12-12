@@ -373,12 +373,40 @@ describe('окно вместо панели', () => {
     // на нём ничего не значит.
     render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
 
-    const active = screen.getAllByTestId('item')[0];
+    const [active, other] = screen.getAllByTestId('item');
     expect(active.getAttribute('data-active')).toBe('true');
-    expect(active.className).not.toContain('hover:bg-[var(--list-item-hover)]');
 
-    const other = screen.getAllByTestId('item')[1];
-    expect(other.className).toContain('hover:bg-[var(--list-item-hover)]');
+    const activeOpen = within(active).getByTestId('open');
+    expect(activeOpen.className).not.toContain('hover:bg-[var(--list-item-hover)]');
+    const activeProperties = within(active).getByTestId('properties');
+    expect(activeProperties.className).not.toContain('hover:bg-[var(--list-item-hover)]');
+
+    const otherOpen = within(other).getByTestId('open');
+    expect(otherOpen.className).toContain('hover:bg-[var(--list-item-hover)]');
+  });
+
+  it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {
+    // Дефект: наведение строки смешивало две зоны, и строка вела себя одной
+    // кнопкой. Выбор и свойства — две соседние клавиши, каждая нажимается
+    // отдельно и подсвечивается только под курсором.
+    const props = dialogProps();
+    render(ManageDialog, { props });
+
+    const item = screen.getAllByTestId('item')[0];
+    const open = within(item).getByTestId('open');
+    const properties = within(item).getByTestId('properties');
+
+    expect(open.contains(properties)).toBe(false);
+    expect(properties.contains(open)).toBe(false);
+    expect(within(item).getAllByRole('button')).toHaveLength(2);
+
+    await fireEvent.click(properties);
+    expect(props.onDetails).toHaveBeenCalledWith(props.items[0]);
+    expect(props.onSelect).not.toHaveBeenCalled();
+
+    await fireEvent.click(open);
+    expect(props.onSelect).toHaveBeenCalledWith(props.items[0]);
+    expect(props.onDetails).toHaveBeenCalledTimes(1);
   });
 
   it('значок свойств на активной строке красится подписью выбора', () => {

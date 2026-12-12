@@ -507,18 +507,18 @@
         {@const itemIcon = icon?.(item)}
         {@const itemProgress = progress?.(item) ?? null}
         <!--
-          Пункт списка — одна плашка из двух клавиш: выбор сущности слева и
-          её свойства справа. Клавиши примыкают друг к другу и выглядят одним
-          элементом: у правой нет своей подложки, цвет ей даёт плашка. Цвет
-          оформления живёт на иконке перед названием, как в шапке свойств.
+          Пункт списка — две отдельные клавиши: выбор сущности слева и её
+          свойства справа. У каждой своя плашка, своё скругление и своя
+          подсветка, между ними стоит зазор — это две кнопки, а не одна полоса.
+          Цвет оформления живёт на иконке перед названием, как в шапке свойств.
           У недоступной сущности левая клавиша не нажимается, а свойства
           открываются всегда — сведения о ней должны читаться и тогда, когда
           открыть её нельзя.
         -->
         <li
-          class="relative flex items-stretch overflow-hidden rounded-[var(--radius)] transition-colors {isActive
-            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
-            : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
+          class="relative flex items-stretch gap-1 {isActive
+            ? 'text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
+            : ''}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
           data-progress={itemProgress === null ? undefined : 'true'}
@@ -529,7 +529,7 @@
               занятость и её долю своим цветом, а не отдельной полосой.
             -->
             <span
-              class="pointer-events-none absolute inset-y-0 left-0 rounded-l-[var(--radius)] transition-[width] duration-200"
+              class="pointer-events-none absolute inset-y-0 left-0 rounded-[var(--radius)] transition-[width] duration-200"
               style="width: {Math.max(0, Math.min(100, itemProgress))}%; background: {itemColor
                 ? accentFill(itemColor, { strength: 'soft' })
                 : 'var(--primary-soft)'}"
@@ -537,11 +537,20 @@
               aria-hidden="true"
             ></span>
           {/if}
+          <!--
+            Выбор сущности — своя кнопка со своей плашкой. Рядом стоит
+            отдельная кнопка свойств, и ни на выбранной, ни на обычной строке
+            они не выглядят одной полосой.
+          -->
           <button
             type="button"
-            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-l-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isDisabled
+            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
+              ? 'bg-[var(--surface-selected)]'
+              : 'bg-[var(--list-item-surface)]'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
-              : 'cursor-pointer'}"
+              : isActive
+                ? 'cursor-pointer'
+                : 'cursor-pointer hover:bg-[var(--list-item-hover)]'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -568,19 +577,23 @@
               </span>
             </span>
           </button>
-          <span class="relative flex shrink-0 rounded-r-[var(--radius)]">
-            <Button
-              variant="ghost"
-              size="icon"
-              title={propertiesTitle}
-              ariaLabel={propertiesTitle}
-              testId={propertiesTestId}
-              class="h-full w-9 rounded-none rounded-r-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] hover:bg-transparent hover:text-[var(--meta-strong-ink,var(--foreground))]"
-              onclick={() => onDetails(item)}
-            >
-              <Icon name="info" />
-            </Button>
-          </span>
+          <!--
+            Свойства — отдельная кнопка рядом с выбором: своя плашка, своя
+            подсветка и своё скругление. Она не часть строки выбора.
+          -->
+          <Button
+            variant="ghost"
+            size="icon"
+            title={propertiesTitle}
+            ariaLabel={propertiesTitle}
+            testId={propertiesTestId}
+            class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] {isActive
+              ? 'bg-[var(--surface-selected)]'
+              : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
+            onclick={() => onDetails(item)}
+          >
+            <Icon name="info" />
+          </Button>
         </li>
       {:else}
         <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">
