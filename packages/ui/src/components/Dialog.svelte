@@ -91,9 +91,6 @@
   /** Узел окна: по нему окно ставится на целый пиксель. */
   let content = $state<HTMLElement | null>(null);
 
-  /** Верх окна, закреплённый при открытии: выросшее окно растёт вниз. */
-  let anchorTop = $state<number | null>(null);
-
   /**
    * Предел высоты окна в долях от окна приложения.
    *
@@ -113,13 +110,12 @@
    * скругления — с грязным краем. Место считается целыми пикселями, поэтому
    * текст остаётся резким.
    *
-   * Верх закрепляется при открытии: когда содержимое вырастает (появляется поле
-   * создания), окно растёт вниз, а не переезжает целиком под курсором.
+   * Окно центрируется при любом изменении размера, поэтому выросшее содержимое
+   * растягивает его в обе стороны, а не сдвигает вниз.
    */
   $effect(() => {
     const node = content;
     if (!open || !node) {
-      anchorTop = null;
       return;
     }
     const area = node.parentElement;
@@ -128,11 +124,10 @@
       // Окно на `fixed` позиционируется от окна приложения, а не от родителя:
       // у портала родителем оказывается `body`, и его высота меньше окна.
       const fixed = getComputedStyle(node).position === 'fixed';
-      anchorTop = centerDialog(
+      centerDialog(
         node,
         fixed ? window.innerWidth : (box?.width ?? window.innerWidth),
         fixed ? window.innerHeight : (box?.height ?? window.innerHeight),
-        anchorTop,
         maxHeightShare * window.innerHeight,
       );
     };

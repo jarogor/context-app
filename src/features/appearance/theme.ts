@@ -22,6 +22,7 @@ import {
   type UnsubscribeTheme,
 } from '@context/ui';
 import { invokeCommand } from '../../shared/app-bridge';
+import { syncWindowBackground } from '../../shared/window';
 
 /** Секция настроек с оформлением и режимом интерфейса. */
 export const INTERFACE_SETTINGS_SECTION = 'app.interface';
@@ -150,11 +151,16 @@ let currentUnsubscribe: UnsubscribeTheme | null = null;
 export function applyAppThemeTracked(preference: unknown): void {
   currentUnsubscribe?.();
   currentUnsubscribe = applyAppTheme(preference);
+  // Смена стороны темы меняет фон интерфейса: окно подстраивается, чтобы полоса
+  // при изменении размера была того же цвета, а не прежней стороны.
+  void syncWindowBackground();
 }
 
 /** Применение палитры оформления к документу. */
 export function applyAppPalette(palette: unknown, root?: HTMLElement): void {
   applyPalette(normalizePaletteId(palette), root);
+  // Палитра задаёт свой фон: окно следует за ним так же, как за стороной темы.
+  void syncWindowBackground();
 }
 
 /** Применение темы области чтения к корню документа.

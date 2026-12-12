@@ -74,7 +74,7 @@ describe('ActionMenu', () => {
     );
   });
 
-  it('сбрасывает цвет и иконку кнопками у палитр', async () => {
+  it('ставит кнопку сброса в плашку своей палитры', async () => {
     const oncolorreset = vi.fn();
     const oniconreset = vi.fn();
     render(ActionMenu, {
@@ -92,12 +92,12 @@ describe('ActionMenu', () => {
 
     const colorReset = screen.getByTestId('menu-color-reset');
     const iconReset = screen.getByTestId('menu-icon-reset');
-    // Кнопка сброса стоит в строке своей палитры, а не напротив середины блока:
-    // у палитр разная высота, и общая колонка читалась непонятно.
+    // Кнопка стоит в строке своей палитры: цвет отдельно, иконки отдельно.
     expect(colorReset.parentElement).toBe(screen.getByTestId('menu-color-picker').parentElement);
     expect(iconReset.parentElement).toBe(screen.getByTestId('menu-icon-picker').parentElement);
-    // Своего фона палитры у кнопки нет: она не часть плашки выбора.
-    expect(colorReset.className).not.toContain('bg-[var(--picker-surface)]');
+    // Фон плашки у выбора оформления один: его задаёт строка палитры, в которой
+    // стоят и образцы, и кнопка сброса.
+    expect(colorReset.parentElement?.className).toContain('bg-[var(--picker-surface)]');
 
     await fireEvent.click(colorReset);
     await fireEvent.click(iconReset);
@@ -126,10 +126,10 @@ describe('ActionMenu', () => {
     const iconRow = icons.parentElement;
     expect(colorRow?.parentElement).toBe(iconRow?.parentElement);
     expect(colorRow?.parentElement?.className).not.toContain('gap-');
-    expect(color.className).toContain('rounded-b-none');
-    expect(icons.className).toContain('rounded-t-none');
+    expect(colorRow?.className).toContain('rounded-b-none');
+    expect(iconRow?.className).toContain('rounded-t-none');
     // Фон палитры — самая светлая ступень палитры: на ней цветные образцы
     // держат контраст, а на сером фоне страницы светлые оттенки сливались.
-    expect(color.className).toContain('bg-[var(--picker-surface)]');
+    expect(colorRow?.className).toContain('bg-[var(--picker-surface)]');
   });
 });

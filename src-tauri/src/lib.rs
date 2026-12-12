@@ -181,6 +181,7 @@ pub fn run() {
             commands::window_open_tabs_limit,
             commands::window_pane_limit,
             commands::show_window,
+            commands::window_background_set,
             commands::reader_formats,
             commands::reader_plugin_for_format,
             commands::reader_viewer,

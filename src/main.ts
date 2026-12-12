@@ -2,7 +2,7 @@ import { mount } from 'svelte';
 import './app/app.css';
 import Root from './app/Root.svelte';
 import { applyAppPalette, applyAppTheme, readBootAppearance } from './features/appearance/theme';
-import { showAppWindow } from './shared/window';
+import { showAppWindow, syncWindowBackground } from './shared/window';
 import { DEFAULT_PALETTE } from '@context/ui';
 
 // До первого кадра применяется сохранённое оформление (зеркало из
@@ -27,5 +27,9 @@ const app = mount(Root, {
 // применённая сторона темы: фон окна совпадёт с экраном загрузки, и показ окна
 // не «переключит» сторону (см. `show_window` в ядре).
 void showAppWindow(document.documentElement.dataset.theme ?? 'system');
+
+// Фон окна совпадает с фоном интерфейса: полоса, видимая при изменении размера,
+// пока webview перерисовывает содержимое, не мелькает цветом окна по умолчанию.
+void syncWindowBackground();
 
 export default app;

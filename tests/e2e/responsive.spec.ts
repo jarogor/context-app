@@ -139,7 +139,9 @@ test('панель заметок на телефоне закрывается �
   await expect(panel).toBeHidden();
 });
 
-test('поле создания в окне проектов не сдвигает поиск', async ({ page }) => {
+test('поле создания в окне проектов оказывается под поиском и окно остаётся по центру', async ({
+  page,
+}) => {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -151,15 +153,30 @@ test('поле создания в окне проектов не сдвигае
     const search = await page.getByPlaceholder('Поиск проекта').boundingBox();
     expect(search, `поиск ${width}`).not.toBeNull();
 
-    // Появление поля создания не переставляет поиск: оно встаёт под ним,
-    // поэтому основание поля поиска остаётся на месте.
+    // Поле создания встаёт под поиском, а окно растёт в обе стороны: выросшее
+    // окно остаётся по центру области, а не сползает вниз.
     await page.getByTestId('project-switcher-add').click();
     const field = await page.getByPlaceholder('Новый проект').boundingBox();
-    const searchAfter = await page.getByPlaceholder('Поиск проекта').boundingBox();
     expect(field, `поле ${width}`).not.toBeNull();
-    expect(searchAfter, `поиск после ${width}`).not.toBeNull();
-    expect(Math.abs(searchAfter!.y - search!.y), `поиск ${width}`).toBeLessThan(2);
     expect(field!.y).toBeGreaterThan(search!.y);
+
+    const gaps = async () =>
+      page.getByTestId('project-switcher').evaluate((el) => {
+        const area = (el.parentElement as HTMLElement).getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return {
+          top: Math.round(box.top - area.top),
+          bottom: Math.round(area.bottom - box.bottom),
+        };
+      });
+    // Рост окна заканчивается после пересчёта размера, поэтому центрирование
+    // проверяется повтором: первый кадр ещё несёт прежнюю высоту.
+    await expect
+      .poll(async () => {
+        const gapsNow = await gaps();
+        return Math.abs(gapsNow.top - gapsNow.bottom);
+      }, `центр ${width}`)
+      .toBeLessThanOrEqual(1);
   }
 });
 
