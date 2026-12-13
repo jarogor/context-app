@@ -6,13 +6,11 @@ import {
   markPage,
   normalizeSearchText,
   resetSearchTexts,
-  SEARCH_ACTIVE_CLASS,
-  SEARCH_HIT_CLASS,
-  SEARCH_LAYER_CLASS,
   searchBook,
   searchSession,
   stepSearch,
 } from './search';
+import { searchBandsOf } from './notes';
 import { state } from './state';
 
 /** Отрисованная страница с текстовым слоем из слов. */
@@ -168,9 +166,11 @@ describe('поиск в модуле рисования PDF', () => {
       { page: 1, ordinal: 2 },
       { page: 2, ordinal: 0 },
     ]);
-    // Фрагмент показывает место вхождения, а не только счётчик.
+    // Фрагмент — куски текста книги с отмеченным совпадением: регистр книги
+    // сохранён, а найденное отмечено для показа в панели.
     expect(searchSession.previews).toHaveLength(searchSession.hits.length);
-    expect(searchSession.previews[0]).toContain('кот');
+    expect(searchSession.previews[0].map((piece) => piece.text).join('')).toContain('Кот');
+    expect(searchSession.previews[0].find((piece) => piece.match)?.text).toBe('Кот');
 
     // Граница слова отсекает вхождения внутри других слов.
     await searchBook('кот', { wholeWord: true });
@@ -182,7 +182,7 @@ describe('поиск в модуле рисования PDF', () => {
     // Точный регистр отсекает «Кот» с заглавной буквы.
     await searchBook('кот', { caseSensitive: true, wholeWord: true });
     expect(searchSession.hits).toEqual([{ page: 1, ordinal: 0 }]);
-    expect(searchSession.previews[0]).toContain('кот');
+    expect(searchSession.previews[0].find((piece) => piece.match)?.text).toBe('кот');
   });
 
   it('подсвечивает только выбранное вхождение и переходит по кругу', () => {
@@ -195,28 +195,29 @@ describe('поиск в модуле рисования PDF', () => {
     // Пока место не выбрано, страница чистая: вся книга не размечается.
     searchSession.index = null;
     markPage(pageEl);
-    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
+    expect(searchBandsOf(pageEl)).toHaveLength(0);
 
     searchSession.index = 0;
     markPage(pageEl);
-    // Подсветка — отдельный слой над растром, а не разметка в прозрачном
-    // текстовом слое: иначе заливка ложилась плёнкой поверх букв и мутила текст.
-    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeTruthy();
+    // Подсветка — тон в растре страницы, а не слой над текстом: заливка слоем
+    // гасила буквы, и найденное место становилось нечитаемым. Разметки в
+    // прозрачном текстовом слое тоже нет.
+    expect(searchBandsOf(pageEl)).toHaveLength(1);
+    expect(searchBandsOf(pageEl)[0].active).toBe(true);
+    expect(pageEl.dataset.searchActive).toBe('true');
     expect(pageEl.querySelector(`.${TEXT_LAYER_CLASS} mark`)).toBeNull();
-    expect(pageEl.querySelectorAll(`.${SEARCH_HIT_CLASS}`)).toHaveLength(1);
 
     stepSearch(1);
     expect(searchSession.index).toBe(1);
-    expect(pageEl.querySelectorAll(`.${SEARCH_ACTIVE_CLASS}`)).toHaveLength(1);
-
     stepSearch(1);
     expect(searchSession.index).toBe(0);
     stepSearch(-1);
     expect(searchSession.index).toBe(1);
 
-    // Снятие подсветки убирает слой и не трогает текст страницы.
+    // Снятие подсветки возвращает растр к чистому кадру и не трогает текст.
     clearSearchMarks();
-    expect(document.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
+    expect(searchBandsOf(pageEl)).toHaveLength(0);
+    expect(pageEl.dataset.searchActive).toBeUndefined();
     expect(pagesEl.textContent).toBe('словоислово');
 
     // Без вхождений переход ничего не делает.

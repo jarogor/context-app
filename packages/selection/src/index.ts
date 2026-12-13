@@ -281,3 +281,6 @@ export function fillBands(
     layer.append(el);
   });
 }
+
+export { clearBands, tintPaper } from './tint';
+export type { TintBox, TintColor, TintScale } from './tint';

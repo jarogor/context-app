@@ -167,7 +167,10 @@ describe('протокол проекта: разбор сообщений', () 
           query: 'слово',
           total: '17',
           index: '2',
-          hits: ['…слово…', '…слово ещё…'],
+          hits: [
+            [{ text: '…', match: false }, { text: 'слово', match: true }],
+            [{ text: 'слово', match: true }, { text: ' ещё…', match: false }],
+          ],
           places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
         }),
         TOOL,
@@ -179,7 +182,10 @@ describe('протокол проекта: разбор сообщений', () 
         total: 17,
         index: 2,
         truncated: false,
-        hits: ['…слово…', '…слово ещё…'],
+        hits: [
+          [{ text: '…', match: false }, { text: 'слово', match: true }],
+          [{ text: 'слово', match: true }, { text: ' ещё…', match: false }],
+        ],
         places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
       },
     });

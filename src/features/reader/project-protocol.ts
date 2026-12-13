@@ -125,11 +125,22 @@ export interface ProjectSearch {
   index: number | null;
   /** Найдено больше вхождений, чем модуль готов показать. */
   truncated?: boolean;
-  /** Фрагменты вхождений в порядке чтения (для списка панели). */
-  hits?: string[];
+  /** Фрагменты вхождений в порядке чтения: куски текста с отмеченным совпадением. */
+  hits?: ProjectSearchPreview[];
   /** Места вхождений в книге в порядке чтения (для списка панели). */
   places?: ProjectSearchPlace[];
 }
+
+/** Кусок фрагмента: текст книги и признак совпадения. */
+export interface ProjectSearchPreviewPiece {
+  /** Текст куска как в книге. */
+  text: string;
+  /** Кусок — само найденное совпадение. */
+  match: boolean;
+}
+
+/** Фрагмент вхождения для списка панели. */
+export type ProjectSearchPreview = ProjectSearchPreviewPiece[];
 
 /** Обозначение места вхождения в книге.
  *
@@ -141,6 +152,22 @@ export interface ProjectSearchPlace {
   page: number | null;
   /** Доля книги в процентах; `null` — она не считается. */
   percent: number | null;
+}
+
+/** Разбор фрагментов: неполный фрагмент даёт пустой список кусков. */
+function normalizeSearchPreviews(value: unknown): ProjectSearchPreview[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item) => {
+    if (!Array.isArray(item)) {
+      return [];
+    }
+    return item.map((piece) => {
+      const record = (piece ?? {}) as { text?: unknown; match?: unknown };
+      return { text: String(record.text ?? ''), match: record.match === true };
+    });
+  });
 }
 
 /** Разбор мест вхождений: неполное место даёт пустое обозначение. */
@@ -440,7 +467,7 @@ export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMes
           total: Math.trunc(total),
           index: index !== null && Number.isFinite(index) ? Math.trunc(index) : null,
           truncated: value.truncated === true,
-          hits: Array.isArray(value.hits) ? value.hits.map((hit) => String(hit ?? '')) : [],
+          hits: normalizeSearchPreviews(value.hits),
           places: normalizeSearchPlaces(value.places),
         },
       };

@@ -40,10 +40,25 @@ describe('поиск в книге текучего формата', () => {
     expect(normalizeQuery('  Искомое  Слово ', true)).toBe('Искомое Слово');
   });
 
-  it('фрагмент вхождения показывает место в тексте главы', () => {
+  it('фрагмент вхождения — куски текста книги с отмеченным совпадением', () => {
     const result = searchChapterText('Первый абзац книги. Второй абзац книги.', 'абзац', 0);
     expect(result.hits).toHaveLength(2);
-    expect(result.hits[0].preview).toContain('Первый абзац книги');
-    expect(result.hits[1].preview).toContain('Второй абзац книги');
+    // Текст кусков — как в книге: регистр и знаки сохранены.
+    expect(result.hits[0].preview.map((piece) => piece.text).join('')).toContain(
+      'Первый абзац книги',
+    );
+    // Само совпадение отмечено отдельным куском.
+    expect(result.hits[0].preview.find((piece) => piece.match)?.text).toBe('абзац');
+    expect(result.hits[1].preview.map((piece) => piece.text).join('')).toContain(
+      'Второй абзац книги',
+    );
+  });
+
+  it('фрагмент разводит слипшиеся слова на стыке блоков', () => {
+    // Текст главы собирается из узлов подряд: заголовок и абзац слипались в
+    // «Глава 1Первый абзац». Фрагмент это разводит, а поиск не меняется.
+    const result = searchChapterText('Глава 1Первый абзац книги.', 'абзац', 0);
+    const text = result.hits[0].preview.map((piece) => piece.text).join('');
+    expect(text).toContain('Глава 1 Первый абзац книги');
   });
 });

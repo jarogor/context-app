@@ -31,6 +31,7 @@
     withSearchIndex,
     type SearchOptions,
     type SearchPlace,
+    type SearchPreview,
     type SearchState,
   } from './search-state';
   import { createSearchScheduler, SEARCH_MIN_LENGTH } from './search-scheduler';
@@ -148,7 +149,7 @@
     /** Строгость поиска: точный регистр и границы слова. */
     searchOptions: SearchOptions;
     /** Фрагменты найденных вхождений текущей книги (для списка панели). */
-    searchHits: string[];
+    searchHits: SearchPreview[];
     /** Места найденных вхождений текущей книги (для списка панели). */
     searchPlaces: SearchPlace[];
     /** Идёт ли поиск. */
@@ -308,7 +309,7 @@
   /** Строгость поиска: точный регистр и границы слова. */
   let searchOptions: SearchOptions = $state({ ...DEFAULT_SEARCH_OPTIONS });
   /** Фрагменты найденных вхождений этой книги: их переиспользует панель. */
-  let searchHits: string[] = $state([]);
+  let searchHits: SearchPreview[] = $state([]);
   /** Места найденных вхождений этой книги: страница или доля книги. */
   let searchPlaces: SearchPlace[] = $state([]);
   /** Свойства открытого файла: содержание, закладки, превью и пометки. */

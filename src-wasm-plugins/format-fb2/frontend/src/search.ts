@@ -22,6 +22,17 @@
  */
 export const SEARCH_LIMIT = 500;
 
+/** Кусок фрагмента: текст книги и признак совпадения. */
+export interface SearchPreviewPiece {
+    /** Текст куска как в книге. */
+    text: string;
+    /** Кусок — само найденное совпадение. */
+    match: boolean;
+}
+
+/** Фрагмент вхождения для списка панели. */
+export type SearchPreview = SearchPreviewPiece[];
+
 /** Вхождение запроса в тексте книги. */
 export interface SearchHit {
     /** Индекс главы книги. */
@@ -30,8 +41,8 @@ export interface SearchHit {
     start: number;
     /** Смещение конца в символах внутри главы. */
     end: number;
-    /** Фрагмент текста вокруг вхождения для показа в панели. */
-    preview: string;
+    /** Фрагмент вокруг вхождения для показа в панели: куски с отмеченным совпадением. */
+    preview: SearchPreview;
 }
 
 /** Результат поиска по книге. */
@@ -139,12 +150,40 @@ export function isWordBoundary(text: string, start: number, end: number): boolea
     return !isWord(text[start - 1]) && !isWord(text[end]);
 }
 
-/** Фрагмент вокруг вхождения: пробелы сжаты, края помечены многоточием. */
-function previewOf(raw: string, start: number, end: number): string {
+/** Фрагмент вокруг вхождения: куски исходного текста с отмеченным совпадением.
+ *
+ * Текст берётся из книги как есть — с его регистром и знаками: по приведённому
+ * к нижнему регистру огрызку читатель не узнаёт место в книге. Совпадение
+ * отмечено отдельным куском, чтобы панель показала его на месте.
+ */
+/** Текст фрагмента в читаемом виде.
+ *
+ * Текст главы собирается из узлов подряд, и на стыке блоков (заголовок и
+ * абзац) слова слипались: «Глава 1Первый абзац». Пробел на стыке ставится по
+ * виду текста — перед заглавной буквой после строчной, цифры или знака конца
+ * фразы. На поиск это не влияет: сравнение идёт по своему тексту с картой
+ * смещений, а здесь только показ.
+ */
+function readablePreview(text: string): string {
+    return text
+        .replace(/\s+/g, ' ')
+        .replace(/([a-zа-яё0-9.,;:!?)»])([A-ZА-ЯЁ])/gu, '$1 $2');
+}
+
+function previewOf(raw: string, start: number, end: number): SearchPreview {
     const from = Math.max(0, start - PREVIEW_RADIUS);
     const to = Math.min(raw.length, end + PREVIEW_RADIUS);
-    const text = raw.slice(from, to).replace(/\s+/g, ' ').trim();
-    return `${from > 0 ? '…' : ''}${text}${to < raw.length ? '…' : ''}`;
+    const pieces: SearchPreview = [];
+    const before = readablePreview(raw.slice(from, start));
+    if (before.trim()) {
+        pieces.push({ text: `${from > 0 ? '…' : ''}${before}`, match: false });
+    }
+    pieces.push({ text: raw.slice(start, end), match: true });
+    const after = readablePreview(raw.slice(end, to));
+    if (after.trim()) {
+        pieces.push({ text: `${after}${to < raw.length ? '…' : ''}`, match: false });
+    }
+    return pieces;
 }
 
 /** Все вхождения запроса в приведённом тексте (индексы начал).

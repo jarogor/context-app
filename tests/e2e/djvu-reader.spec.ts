@@ -192,7 +192,7 @@ test('поиск по книге DjVu: находит текст, показыв
   // Счётчик и список мест приходят от плагина; страница не размечается и не
   // прокручивается, пока читатель не выбрал место.
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
-  await expect(content(page).locator('.search-layer')).toHaveCount(0);
+  await expect(content(page).locator('.page[data-search-active="true"]')).toHaveCount(0);
   const matches = page.getByTestId('search-panel').getByTestId('search-match');
   await expect(matches.first()).toBeVisible();
   // У страничной книги место — номер страницы.
@@ -201,7 +201,9 @@ test('поиск по книге DjVu: находит текст, показыв
   // Переход по строке списка подсвечивает выбранное место: отдельный слой
   // полос над растром, а не разметка в прозрачном текстовом слое.
   await matches.first().getByTestId('search-match-open').click();
-  await expect(content(page).locator('.search-layer .search-hit-active')).toHaveCount(1);
+  // Подсветка — тон в растре страницы, а не слой над текстом.
+  await expect(content(page).locator('.page[data-search-active="true"]')).toHaveCount(1);
+  expect(await content(page).locator('.search-layer').count()).toBe(0);
 });
 
 test('масштаб меняет размер страницы DjVu, не сбрасывая номер', async ({ page }) => {

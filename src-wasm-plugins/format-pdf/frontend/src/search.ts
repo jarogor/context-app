@@ -10,20 +10,14 @@
  * `span`. Подсветка строится по тому же тексту и раскладывается обратно по
  * узлам слоя, поэтому счётчик и подсветка не расходятся.
  */
-import { PAGE_CLASS, TEXT_LAYER_CLASS, pagesEl, overlayOf, viewer } from './dom';
+import { PAGE_CLASS, TEXT_LAYER_CLASS, pagesEl, viewer } from './dom';
 import { tileByLine } from './lines';
 import { gotoPage } from './navigation';
+import { clearSearchBands, drawNotes, setSearchBands, type SearchBand } from './notes';
 import { post } from './protocol';
 import { fractionRect } from './selection';
 import { state } from './state';
 import type { Rect } from './types';
-
-/** Класс слоя подсветки поиска на странице. */
-export const SEARCH_LAYER_CLASS = 'search-layer';
-/** Класс полосы найденного поиском. */
-export const SEARCH_HIT_CLASS = 'search-hit';
-/** Класс полосы вхождения, к которому ведёт переход. */
-export const SEARCH_ACTIVE_CLASS = 'search-hit-active';
 
 /** Предел числа вхождений, между которыми можно переходить. */
 export const SEARCH_LIMIT = 500;
@@ -45,6 +39,17 @@ export interface SearchHit {
   ordinal: number;
 }
 
+/** Кусок фрагмента: текст книги и признак совпадения. */
+export interface SearchPreviewPiece {
+  /** Текст куска как в книге. */
+  text: string;
+  /** Кусок — само найденное совпадение. */
+  match: boolean;
+}
+
+/** Фрагмент вхождения для списка панели. */
+export type SearchPreview = SearchPreviewPiece[];
+
 /** Параметры поиска: строгость. */
 export interface SearchOptions {
   /** Учитывать регистр букв. */
@@ -61,8 +66,8 @@ export interface SearchSession {
   caseSensitive: boolean;
   /** Искать слово целиком. */
   wholeWord: boolean;
-  /** Фрагменты вхождений в порядке чтения (для списка панели). */
-  previews: string[];
+  /** Фрагменты вхождений в порядке чтения: куски текста с отмеченным совпадением. */
+  previews: SearchPreview[];
   /** Найденные вхождения в порядке чтения. */
   hits: SearchHit[];
   /** Номер вхождения, к которому ведёт переход. */
@@ -87,14 +92,24 @@ export const searchSession: SearchSession = {
 
 /** Тексты страниц по номеру (1-based): разбор страницы один раз на книгу.
  *
- * Ключ помнит регистр приведения: при точном регистре нужен другой текст
- * страницы, и прежний из кэша не годится.
+ * Хранится текст как есть, без приведения регистра: фрагмент для списка панели
+ * показывает настоящий вид книги, а не приведённый к нижнему регистру.
  */
-const pageTexts = new Map<string, string>();
+const pageTexts = new Map<number, string>();
 
-/** Ключ кэша текста страницы: номер и регистр приведения. */
-function pageTextKey(page: number, caseSensitive: boolean): string {
-  return `${page}:${caseSensitive ? 'exact' : 'folded'}`;
+/** Приведение текста к виду сравнения с картой его символов в исходный текст. */
+function foldText(raw: string, caseSensitive: boolean): { text: string; offsets: number[] } {
+  let text = '';
+  const offsets: number[] = [];
+  for (let index = 0; index < raw.length; index += 1) {
+    const character = raw[index];
+    const mapped = caseSensitive ? character : character.toLowerCase();
+    for (let shift = 0; shift < mapped.length; shift += 1) {
+      text += mapped[shift];
+      offsets.push(index);
+    }
+  }
+  return { text, offsets };
 }
 
 /** Приведение текста к виду сравнения: серии пробелов — один пробел.
@@ -153,9 +168,22 @@ function layerLines(pageEl: HTMLElement): string[] {
   return lines;
 }
 
+/** Непрерывный текст страницы как есть: без приведения регистра.
+ *
+ * Пробельные серии сводятся к одному пробелу, но буквы остаются своего вида:
+ * фрагмент для списка панели показывает настоящий текст книги.
+ */
+function rawTextOf(lines: string[]): string {
+  return lines
+    .filter((line) => line.trim().length > 0)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Текст страницы: из кэша, из отрисованной страницы или из документа. */
-async function pageText(page: number, caseSensitive = false): Promise<string> {
-  const cached = pageTexts.get(pageTextKey(page, caseSensitive));
+async function pageText(page: number): Promise<string> {
+  const cached = pageTexts.get(page);
   if (cached !== undefined) {
     return cached;
   }
@@ -164,8 +192,8 @@ async function pageText(page: number, caseSensitive = false): Promise<string> {
     | null;
   const fromDom = pageEl ? layerLines(pageEl) : [];
   if (fromDom.length > 0) {
-    const text = pageTextOf(fromDom, caseSensitive);
-    pageTexts.set(pageTextKey(page, caseSensitive), text);
+    const text = rawTextOf(fromDom);
+    pageTexts.set(page, text);
     return text;
   }
   const doc = state.doc;
@@ -174,34 +202,70 @@ async function pageText(page: number, caseSensitive = false): Promise<string> {
   }
   try {
     const content = await doc.getPage(page).then((target) => target.getTextContent());
-    const text = pageTextOf(
-      content.items.map((item) => ('str' in item ? item.str : '')),
-      caseSensitive,
-    );
-    pageTexts.set(pageTextKey(page, caseSensitive), text);
+    const text = rawTextOf(content.items.map((item) => ('str' in item ? item.str : '')));
+    pageTexts.set(page, text);
     return text;
   } catch (error) {
     return '';
   }
 }
 
-/** Число вхождений запроса в тексте. */
-function countHits(text: string, needle: string, wholeWord = false): number {
-  if (!needle || !text) {
-    return 0;
+/** Вхождения запроса в тексте страницы: начало и конец в исходном тексте. */
+function pageOccurrences(
+  raw: string,
+  needle: string,
+  caseSensitive: boolean,
+  wholeWord: boolean,
+): Array<{ start: number; end: number }> {
+  const folded = foldText(raw, caseSensitive);
+  const found: Array<{ start: number; end: number }> = [];
+  if (!needle) {
+    return found;
   }
-  let count = 0;
   let from = 0;
   for (;;) {
-    const at = text.indexOf(needle, from);
+    const at = folded.text.indexOf(needle, from);
     if (at < 0) {
-      return count;
+      return found;
     }
-    if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
-      count += 1;
+    if (!wholeWord || isWordBoundary(folded.text, at, at + needle.length)) {
+      const last = Math.min(at + needle.length - 1, folded.offsets.length - 1);
+      found.push({
+        start: folded.offsets[at] ?? 0,
+        end: (folded.offsets[last] ?? 0) + 1,
+      });
     }
     from = at + Math.max(1, needle.length);
   }
+}
+
+/** Длина фрагмента вокруг вхождения с каждой стороны, в символах. */
+const PREVIEW_RADIUS = 60;
+
+/** Фрагмент вокруг вхождения: куски текста с отмеченным совпадением.
+ *
+ * Текст берётся из книги как есть — с его регистром и знаками. Совпадение
+ * отмечено отдельным куском, чтобы панель показала его на месте и подсветила:
+ * по приведённому к нижнему регистру огрызку читатель не узнаёт место в книге.
+ */
+function previewOf(
+  raw: string,
+  start: number,
+  end: number,
+): SearchPreview {
+  const from = Math.max(0, start - PREVIEW_RADIUS);
+  const to = Math.min(raw.length, end + PREVIEW_RADIUS);
+  const pieces: SearchPreview = [];
+  const before = raw.slice(from, start);
+  if (before) {
+    pieces.push({ text: `${from > 0 ? '…' : ''}${before}`, match: false });
+  }
+  pieces.push({ text: raw.slice(start, end), match: true });
+  const after = raw.slice(end, to);
+  if (after) {
+    pieces.push({ text: `${after}${to < raw.length ? '…' : ''}`, match: false });
+  }
+  return pieces;
 }
 
 /** Сообщение приложению о состоянии поиска. */
@@ -264,22 +328,23 @@ export async function searchBook(
   }
   for (let from = 0; from < order.length; from += SEARCH_CONCURRENCY) {
     const pages = order.slice(from, from + SEARCH_CONCURRENCY);
-    const texts = await Promise.all(pages.map((page) => pageText(page, caseSensitive)));
+    const texts = await Promise.all(pages.map((page) => pageText(page)));
     if (epoch !== searchSession.epoch) {
       return;
     }
     const found: SearchHit[] = [];
-    const previews: string[] = [];
+    const previews: SearchPreview[] = [];
     for (let offset = 0; offset < pages.length; offset += 1) {
       const page = pages[offset];
-      const count = countHits(texts[offset], needle, wholeWord);
-      for (let ordinal = 0; ordinal < count; ordinal += 1) {
+      const occurrences = pageOccurrences(texts[offset], needle, caseSensitive, wholeWord);
+      for (let ordinal = 0; ordinal < occurrences.length; ordinal += 1) {
         if (searchSession.hits.length + found.length >= SEARCH_LIMIT) {
           searchSession.truncated = true;
           break;
         }
+        const occurrence = occurrences[ordinal];
         found.push({ page, ordinal });
-        previews.push(previewOf(texts[offset], needle, ordinal, wholeWord));
+        previews.push(previewOf(texts[offset], occurrence.start, occurrence.end));
       }
       if (searchSession.truncated) {
         break;
@@ -310,36 +375,11 @@ export async function searchBook(
   // Фрагменты переставляются вместе с ними: иначе строка списка панели
   // показывала бы текст другого вхождения.
   const ordered = searchSession.hits
-    .map((hit, index) => ({ hit, preview: searchSession.previews[index] ?? '' }))
+    .map((hit, index) => ({ hit, preview: searchSession.previews[index] ?? [] }))
     .sort((first, second) => first.hit.page - second.hit.page || first.hit.ordinal - second.hit.ordinal);
   searchSession.hits = ordered.map((item) => item.hit);
   searchSession.previews = ordered.map((item) => item.preview);
   reportSearch();
-}
-
-/** Длина фрагмента вокруг вхождения с каждой стороны, в символах. */
-const PREVIEW_RADIUS = 60;
-
-/** Фрагмент вокруг вхождения с указанным порядковым номером. */
-function previewOf(text: string, needle: string, ordinal: number, wholeWord: boolean): string {
-  let from = 0;
-  let at = -1;
-  for (let seen = 0; seen <= ordinal; seen += 1) {
-    for (;;) {
-      at = text.indexOf(needle, from);
-      if (at < 0) {
-        return '';
-      }
-      from = at + Math.max(1, needle.length);
-      if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
-        break;
-      }
-    }
-  }
-  const start = Math.max(0, at - PREVIEW_RADIUS);
-  const end = Math.min(text.length, at + needle.length + PREVIEW_RADIUS);
-  const fragment = text.slice(start, end).trim();
-  return `${start > 0 ? '…' : ''}${fragment}${end < text.length ? '…' : ''}`;
 }
 
 /** Переход к вхождению по номеру: список панели адресует вхождения напрямую. */
@@ -375,11 +415,10 @@ export function stepSearch(delta: 1 | -1): void {
   goToHit(searchSession.hits[next]);
 }
 
-/** Прокрутка к странице вхождения и показ его подсветки.
+/** Переход к вхождению: показ страницы и прокрутка к найденному месту.
  *
  * Страница может быть ещё не отрисована: тогда прокрутка к ней запускает её
- * отрисовку, а подсветка встаёт после появления текстового слоя. Без прокрутки
- * найденное на невидимой странице не подсвечивается, и переход молча пропадал.
+ * отрисовку, а подсветка встаёт после появления текстового слоя.
  */
 function goToHit(hit: SearchHit, attempt = 0): void {
   const pageEl = pagesEl.querySelector(`.${PAGE_CLASS}[data-page="${hit.page}"]`) as
@@ -392,10 +431,15 @@ function goToHit(hit: SearchHit, attempt = 0): void {
     }
     return;
   }
-  const marks = pageEl.querySelectorAll(`.${SEARCH_HIT_CLASS}[data-ordinal="${hit.ordinal}"]`);
-  if (marks.length === 0) {
+  const needle = normalizeSearchText(searchSession.query, searchSession.caseSensitive);
+  const found = needle
+    ? pageHitRects(pageEl, needle, searchSession.wholeWord).find(
+        (item) => item.ordinal === hit.ordinal,
+      )
+    : undefined;
+  if (!found) {
     if (attempt === 0) {
-      // Прокрутка к странице запускает её отрисовку: без неё подсветки не будет.
+      // Прокрутка к странице запускает её отрисовку: без неё координат нет.
       gotoPage(hit.page);
     }
     if (attempt < 40) {
@@ -403,24 +447,25 @@ function goToHit(hit: SearchHit, attempt = 0): void {
     }
     return;
   }
-  for (const mark of Array.from(document.querySelectorAll(`.${SEARCH_ACTIVE_CLASS}`))) {
-    mark.classList.remove(SEARCH_ACTIVE_CLASS);
+  const pageBounds = pageEl.getBoundingClientRect();
+  const first = tileByLine(found.rects).merged[0];
+  if (!first) {
+    return;
   }
-  for (const mark of Array.from(marks)) {
-    mark.classList.add(SEARCH_ACTIVE_CLASS);
-  }
-  const active = marks[0] as HTMLElement;
-  const viewerBounds = viewer.getBoundingClientRect();
-  const bounds = active.getBoundingClientRect();
+  const bounds = pageBounds.top + first.y * pageBounds.height;
   // Найденное ставится на строку ниже верха области: над ним остаётся
   // контекст соседних строк.
-  viewer.scrollTop += bounds.top - viewerBounds.top - Math.round(bounds.height);
+  const viewerBounds = viewer.getBoundingClientRect();
+  viewer.scrollTop += bounds - viewerBounds.top - Math.round(first.height * pageBounds.height);
 }
 
-/** Снятие подсветки поиска во всём документе. */
+/** Снятие подсветки поиска: растр страниц возвращается к чистому кадру. */
 export function clearSearchMarks(): void {
-  for (const layer of Array.from(document.querySelectorAll(`.${SEARCH_LAYER_CLASS}`))) {
-    layer.remove();
+  for (const pageEl of Array.from(pagesEl.querySelectorAll<HTMLElement>('.page'))) {
+    delete pageEl.dataset.searchActive;
+  }
+  for (const change of clearSearchBands()) {
+    drawNotes(change.pageEl, state.notes, change.region);
   }
 }
 
@@ -533,49 +578,42 @@ function pageHitRects(
   return result;
 }
 
-/** Подсветка выбранного вхождения на странице отдельным слоем над растром.
+/**
+ * Показ выбранного вхождения на странице.
  *
  * Подсвечивается только то вхождение, к которому читатель перешёл из списка:
  * разметка всего найденного закрывала бы книгу сплошными полосами, а поиск —
- * это список мест, а не разметка текста.
+ * это список мест, а не разметка текста. Тон ложится в растр страницы (только
+ * на бумагу), поэтому буквы под подсветкой остаются своего цвета и чёткими.
  */
 export function markPage(pageEl: HTMLElement): void {
-  // Прежняя подсветка снимается: иначе слои складывались бы и затемняли текст.
-  for (const stale of Array.from(pageEl.querySelectorAll(`.${SEARCH_LAYER_CLASS}`))) {
-    stale.remove();
-  }
   const needle = normalizeSearchText(searchSession.query, searchSession.caseSensitive);
-  if (!needle || searchSession.index === null) {
-    return;
-  }
-  const hit = searchSession.hits[searchSession.index];
-  if (!hit || Number(pageEl.dataset.page) !== hit.page) {
-    return;
-  }
-  const overlay = overlayOf(pageEl);
-  if (!overlay) {
+  const hit = searchSession.index === null ? null : searchSession.hits[searchSession.index];
+  if (!needle || !hit || Number(pageEl.dataset.page) !== hit.page) {
+    delete pageEl.dataset.searchActive;
+    for (const change of setSearchBands(pageEl, null)) {
+      drawNotes(change.pageEl, state.notes, change.region);
+    }
     return;
   }
   const found = pageHitRects(pageEl, needle, searchSession.wholeWord).find(
     (item) => item.ordinal === hit.ordinal,
   );
   if (!found) {
+    delete pageEl.dataset.searchActive;
+    for (const change of setSearchBands(pageEl, null)) {
+      drawNotes(change.pageEl, state.notes, change.region);
+    }
     return;
   }
-  const layer = document.createElement('div');
-  layer.className = SEARCH_LAYER_CLASS;
-  for (const rect of tileByLine(found.rects).merged) {
-    const band = document.createElement('div');
-    band.className = `${SEARCH_HIT_CLASS} ${SEARCH_ACTIVE_CLASS}`;
-    band.dataset.ordinal = String(found.ordinal);
-    band.style.left = rect.x * 100 + '%';
-    band.style.top = rect.y * 100 + '%';
-    band.style.width = rect.width * 100 + '%';
-    band.style.height = rect.height * 100 + '%';
-    layer.append(band);
+  const bands: SearchBand[] = tileByLine(found.rects).merged.map((rect) => ({
+    rect,
+    active: true,
+  }));
+  pageEl.dataset.searchActive = 'true';
+  for (const change of setSearchBands(pageEl, bands)) {
+    drawNotes(change.pageEl, state.notes, change.region);
   }
-  // Слой лежит под наложением заметок, но над растром и текстовым слоем.
-  overlay.before(layer);
 }
 
 /** Подсветка выбранного вхождения на всех отрисованных страницах. */

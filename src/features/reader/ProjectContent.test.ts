@@ -218,7 +218,7 @@ describe('ProjectContent: тема области чтения', () => {
             query: 'слово',
             total: 1,
             index: 0,
-            hits: ['…слово…'],
+            hits: [[{ text: '…', match: false }, { text: 'слово', match: true }]],
             places: [{ page: 4, percent: null }],
           },
         },
@@ -230,7 +230,7 @@ describe('ProjectContent: тема области чтения', () => {
       total: 1,
       index: 0,
       truncated: false,
-      hits: ['…слово…'],
+      hits: [[{ text: '…', match: false }, { text: 'слово', match: true }]],
       places: [{ page: 4, percent: null }],
     });
   });

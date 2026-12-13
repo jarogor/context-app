@@ -501,37 +501,12 @@ test('поиск по книге PDF: находит текст, показыв�
     .first()
     .click();
   await expect.poll(async () => page.getByLabel('Текущая страница').inputValue()).toBe('90');
-  const layer = content(page).locator('.search-layer');
-  await expect(layer.locator('.search-hit-active')).toHaveCount(1);
+  // Подсветка живёт в растре страницы: слоя над текстом нет, иначе заливка
+  // гасила бы буквы. Страница помечена признаком показанного вхождения.
+  const page1 = content(page).locator('.page[data-search-active="true"]');
+  await expect(page1).toHaveCount(1);
+  expect(await content(page).locator('.search-layer').count()).toBe(0);
   expect(await content(page).locator('.textLayer mark').count()).toBe(0);
-  // Полосы смешиваются с растром наложением и текст не закрывают.
-  const blend = await layer.evaluate((el) => getComputedStyle(el as HTMLElement).mixBlendMode);
-  expect(blend).toBe('multiply');
-  const activeColor = await layer
-    .locator('.search-hit-active')
-    .first()
-    .evaluate((el) => getComputedStyle(el as HTMLElement).backgroundColor);
-  // Заливка полупрозрачна: выделение показывает место, а не закрывает текст.
-  const alpha = Number((activeColor.match(/[\d.]+/g) ?? [])[3] ?? 1);
-  expect(alpha).toBeLessThan(0.8);
-
-  // В тёмной теме подсветка другого оттенка и наложения: жёлтая сливалась с
-  // цветом текста по светлоте.
-  await page
-    .getByTestId('book-bar')
-    .getByRole('button', { name: 'Тёмная тема области чтения' })
-    .click();
-  await expect
-    .poll(async () => layer.evaluate((el) => getComputedStyle(el as HTMLElement).mixBlendMode))
-    .toBe('screen');
-  // В тёмной теме тон — синий: синий канал выше красного, в отличие от
-  // жёлтого в светлой.
-  const darkColor = await layer
-    .locator('.search-hit')
-    .first()
-    .evaluate((el) => getComputedStyle(el as HTMLElement).backgroundColor);
-  const channels = (darkColor.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-  expect(channels[2]).toBeGreaterThan(channels[0]);
 
   // Интерфейс живой после поиска: масштаб отвечает сразу.
   const zoom = page.getByTestId('reader-zoom');

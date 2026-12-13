@@ -7,13 +7,11 @@ import {
   normalizeSearchText,
   pageTextOf,
   resetSearchTexts,
-  SEARCH_ACTIVE_CLASS,
-  SEARCH_HIT_CLASS,
-  SEARCH_LAYER_CLASS,
   searchBook,
   searchSession,
   stepSearch,
 } from './search';
+import { searchBandsOf } from './notes';
 import { state } from './state';
 
 /** Отрисованная страница с текстовым слоем из слов. */
@@ -88,7 +86,9 @@ describe('поиск в модуле рисования DjVu', () => {
     // Поиск не выбирает место сам: список показывает панель, книга не двигается.
     expect(searchSession.index).toBeNull();
     expect(normalizeSearchText(' Искомое \n Слово ')).toBe('искомое слово');
-    expect(pageTextOf(['Искомое', ' ', 'слово'])).toBe('искомое слово');
+    // Текст страницы хранится как в книге: регистр не ломается, фрагмент
+    // списка показывает настоящий вид текста.
+    expect(pageTextOf(['Искомое', ' ', 'слово'])).toBe('Искомое слово');
   });
 
   it('переходит по кругу, подсвечивает выбранное и снимает подсветку', async () => {
@@ -100,7 +100,7 @@ describe('поиск в модуле рисования DjVu', () => {
     expect(searchSession.hits).toHaveLength(2);
     expect(searchSession.index).toBeNull();
     markPage(pageEl);
-    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
+    expect(searchBandsOf(pageEl)).toHaveLength(0);
 
     // Без выбранного места «вперёд» ведёт к первому вхождению.
     stepSearch(1);
@@ -110,19 +110,19 @@ describe('поиск в модуле рисования DjVu', () => {
     stepSearch(-1);
     expect(searchSession.index).toBe(0);
 
-    // Подсветка — отдельный слой над растром, а не разметка в прозрачном
-    // текстовом слое: иначе заливка ложилась плёнкой поверх букв и мутила текст.
+    // Подсветка — тон в растре страницы, а не слой над текстом: заливка слоем
+    // гасила буквы, и найденное место становилось нечитаемым. Разметки в
+    // прозрачном текстовом слое тоже нет.
     searchSession.query = 'слово';
     markPage(pageEl);
-    expect(pageEl.querySelector(`.${SEARCH_ACTIVE_CLASS}`)?.getAttribute('data-ordinal')).toBe(
-      '0',
-    );
-    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeTruthy();
+    expect(searchBandsOf(pageEl)).toHaveLength(1);
+    expect(searchBandsOf(pageEl)[0].active).toBe(true);
+    expect(pageEl.dataset.searchActive).toBe('true');
     expect(pageEl.querySelector(`.${TEXT_LAYER_CLASS} mark`)).toBeNull();
-    expect(document.querySelectorAll(`.${SEARCH_HIT_CLASS}`).length).toBeGreaterThan(0);
-    // Снятие подсветки убирает слой и не трогает текст страницы.
+    // Снятие подсветки возвращает растр к чистому кадру и не трогает текст.
     clearSearchMarks();
-    expect(document.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
+    expect(searchBandsOf(pageEl)).toHaveLength(0);
+    expect(pageEl.dataset.searchActive).toBeUndefined();
     expect(pagesEl.textContent).toBe('словоислово');
 
     // Пустой запрос снимает результат; без вхождений переход ничего не делает.

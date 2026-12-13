@@ -5,6 +5,7 @@
     SearchMatch,
     SearchOptions,
     SearchPlace,
+    SearchPreview,
     SearchScope,
     SearchState,
   } from '../reader/search-state';
@@ -71,6 +72,11 @@
     onSelectMatch?.(match, index);
   }
 
+  /** Текст фрагмента одной строкой: для подсказки строки. */
+  function previewText(preview: SearchPreview): string {
+    return preview.map((piece) => piece.text).join('').replace(/\s+/g, ' ').trim();
+  }
+
   /** Подпись места: «стр. 12» у страничной книги, «45 %» у текучей. */
   function placeLabel(place: SearchPlace): string {
     if (place.page !== null) {
@@ -129,13 +135,23 @@
           разделяются фоном и наведением, а не контуром.
         -->
         <li
-          class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)]"
+          class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] {index ===
+          matchIndex
+            ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+            : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}"
           data-testid="search-match"
+          data-active={index === matchIndex ? 'true' : 'false'}
         >
+          <!--
+            Текущая строка помечается той же ступенью, что активная вкладка в
+            списке: выбор — не отдельное действие, а место, к которому ведёт
+            переход, и акцент палитры здесь был бы громче самой книги.
+          -->
           <ListRow
             selected={index === matchIndex}
             buttonTestId="search-match-open"
-            title={match.preview}
+            title={previewText(match.preview)}
+            style="--row-fill: transparent; --row-fill-selected: transparent; --row-ink: var(--tab-inactive-foreground); --row-ink-selected: var(--tab-active-foreground);"
             onclick={() => selectMatchAt(match, index)}
           >
             {#snippet titleContent()}
@@ -156,9 +172,18 @@
               >
             {/snippet}
             {#snippet meta()}
+              <!--
+                Фрагмент показывается как в книге: тем же регистром, знаками и
+                словами вокруг. Найденное место отмечено подложкой — по нему
+                видно, что именно совпало, не открывая вкладку.
+              -->
               <span
                 class="line-clamp-2 min-w-0 break-words role-caption text-[var(--muted-foreground)]"
-                data-testid="search-match-preview">{match.preview}</span
+                data-testid="search-match-preview"
+                >{#each match.preview as piece, pieceIndex (pieceIndex)}{#if piece.match}<mark
+                      class="rounded-[2px] bg-[var(--surface-selected-soft)] px-0.5 text-[var(--foreground)]"
+                      data-testid="search-match-hit">{piece.text}</mark
+                    >{:else}{piece.text}{/if}{/each}</span
               >
             {/snippet}
           </ListRow>

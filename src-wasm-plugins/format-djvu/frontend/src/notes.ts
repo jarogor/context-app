@@ -18,6 +18,7 @@ import { tileLineRects } from './lines';
 import { TEXT_LAYER_CLASS } from './dom';
 import { state, type RenderedEntry } from './state';
 import { highlightPair, parseCssColor, parseTone } from './theme';
+import { tintPaper } from '@context/selection';
 import { isFlashHidden, isFraming } from './flash';
 import type { NoteAnchor, Rect, Rgb, ShapeGeometry, ViewerNote } from './types';
 
@@ -129,6 +130,85 @@ export function setSelectionBands(pageEl: HTMLElement, bands: Rect[] | null): Ba
   const touched = [...current, ...next];
   changed.unshift({ pageEl, region: touched.length > 0 ? unionOf(touched) : null });
   return changed;
+}
+
+/** Полосы найденного поиском по страницам, в долях страницы.
+ *
+ * Заливка рисуется в растре страницы, как и живое выделение: полоса слоем над
+ * текстом гасит буквы, а поиск должен показывать место, а не закрывать его.
+ */
+const searchBands = new Map<HTMLElement, SearchBand[]>();
+
+/** Полоса найденного: место в долях страницы и признак выбранного вхождения. */
+export interface SearchBand {
+  /** Прямоугольник в долях страницы. */
+  rect: Rect;
+  /** Вхождение, к которому ведёт переход: тон плотнее. */
+  active: boolean;
+}
+
+/** Полосы найденного страницы. */
+export function searchBandsOf(pageEl: HTMLElement): SearchBand[] {
+  return searchBands.get(pageEl) ?? [];
+}
+
+/** Запись полос найденного страницы.
+ *
+ * Возвращает страницы, чей растр нужно перерисовать: подсветка живёт в растре.
+ */
+export function setSearchBands(pageEl: HTMLElement, bands: SearchBand[] | null): BandsChange[] {
+  const changed: BandsChange[] = [];
+  for (const other of [...searchBands.keys()]) {
+    if (other !== pageEl) {
+      const stale = searchBands.get(other) ?? [];
+      searchBands.delete(other);
+      if (stale.length > 0) {
+        changed.push({ pageEl: other, region: unionOf(stale.map((band) => band.rect)) });
+      }
+    }
+  }
+  const current = searchBands.get(pageEl) ?? [];
+  const next = bands ?? [];
+  if (sameSearchBands(current, next)) {
+    return changed;
+  }
+  if (next.length === 0) {
+    searchBands.delete(pageEl);
+  } else {
+    searchBands.set(pageEl, next);
+  }
+  const touched = [...current, ...next].map((band) => band.rect);
+  changed.unshift({ pageEl, region: touched.length > 0 ? unionOf(touched) : null });
+  return changed;
+}
+
+/** Снятие полос найденного со всех страниц и их прежние участки. */
+export function clearSearchBands(): BandsChange[] {
+  const pages: BandsChange[] = [];
+  for (const [pageEl, bands] of searchBands) {
+    if (bands.length > 0) {
+      pages.push({ pageEl, region: unionOf(bands.map((band) => band.rect)) });
+    }
+  }
+  searchBands.clear();
+  return pages;
+}
+
+/** Совпадают ли полосы найденного: тогда растр не перерисовывается. */
+function sameSearchBands(left: SearchBand[], right: SearchBand[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  return left.every((band, index) => {
+    const other = right[index];
+    return (
+      band.active === other.active &&
+      band.rect.x === other.rect.x &&
+      band.rect.y === other.rect.y &&
+      band.rect.width === other.rect.width &&
+      band.rect.height === other.rect.height
+    );
+  });
 }
 
 /** Снятие полос живого выделения со всех страниц и их прежние участки. */
@@ -252,6 +332,21 @@ function paintHighlights(
   const offsetX = -entry.info.x * ratioX;
   const offsetY = -entry.info.y * ratioY;
 
+  /* Шкала тона: на светлой стороне бумага белая, на тёмной — цвета темы;
+     чернила на тёмной стороне светлее бумаги. Общая для выделения и найденного:
+     обе подсветки ложатся только на бумагу. */
+  const darkSide = state.readerTheme === 'dark';
+  const paperLuminance = darkSide
+    ? 0.299 * state.pageColors.paper.r +
+      0.587 * state.pageColors.paper.g +
+      0.114 * state.pageColors.paper.b
+    : 255;
+  const inkLuminance = darkSide
+    ? 0.299 * state.pageColors.ink.r +
+      0.587 * state.pageColors.ink.g +
+      0.114 * state.pageColors.ink.b
+    : 0;
+
   /* Живое выделение — первым слоем, заметки поверх. Заливка рисуется здесь, в
      растре: полоса слоем над текстом ложится плёнкой на буквы, и текст мутнеет.
      Тон ложится на бумагу, а чернила остаются ровно своего цвета: полупрозрачная
@@ -260,19 +355,6 @@ function paintHighlights(
   const selection = selectionBandsOf(pageEl);
   if (selection.length > 0) {
     const tone = parseCssColor(selectionColor());
-    /* Шкала тона: на светлой стороне бумага белая, на тёмной — цвета темы;
-       чернила на тёмной стороне светлее бумаги. */
-    const dark = state.readerTheme === 'dark';
-    const paperLuminance = dark
-      ? 0.299 * state.pageColors.paper.r +
-        0.587 * state.pageColors.paper.g +
-        0.114 * state.pageColors.paper.b
-      : 255;
-    const inkLuminance = dark
-      ? 0.299 * state.pageColors.ink.r +
-        0.587 * state.pageColors.ink.g +
-        0.114 * state.pageColors.ink.b
-      : 0;
     if (tone) {
       /* Каждая полоса тонируется отдельно: объединение полос захватило бы
          промежуток между абзацами, и выделение закрасило бы пустое место.
@@ -296,6 +378,36 @@ function paintHighlights(
         );
         paintSelectionTint(context, box, tone, tone.a, paperLuminance, inkLuminance);
       }
+    }
+  }
+
+  /* Найденное поиском — тем же способом: тон ложится только на бумагу, и
+     буквы под подсветкой остаются своего цвета. Полоса слоем над текстом
+     гасила его, и найденное место становилось нечитаемым. */
+  const search = searchBandsOf(pageEl);
+  if (search.length > 0) {
+    for (const band of search) {
+      const tone = searchTone(band.active);
+      if (!tone) {
+        continue;
+      }
+      const box = canvasBox(band.rect, canvas, pageEl, entry);
+      if (!box) {
+        continue;
+      }
+      context.clearRect(box.x, box.y, box.width, box.height);
+      context.drawImage(
+        entry.base(),
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+      );
+      tintPaper(context, box, tone, tone.a, { paper: paperLuminance, ink: inkLuminance });
     }
   }
 
@@ -444,6 +556,14 @@ function paintSelectionTint(
     data[offset + 2] = Math.round(data[offset + 2] + (tone.b - data[offset + 2]) * weight);
   }
   context.putImageData(image, box.x, box.y);
+}
+
+/** Тон найденного поиском: из темы, отдельный для выбранного вхождения. */
+function searchTone(active: boolean): ReturnType<typeof parseCssColor> {
+  const value = getComputedStyle(document.documentElement)
+    .getPropertyValue(active ? '--reader-search-active' : '--reader-search')
+    .trim();
+  return parseCssColor(value || (active ? 'rgba(236, 196, 66, 0.7)' : 'rgba(236, 196, 66, 0.55)'));
 }
 
 /** Цвет живой полосы выделения: токен темы или запасной тон. */
