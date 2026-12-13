@@ -116,6 +116,31 @@ test('вкладка встаёт рядом с опорной и делит ш�
   expect(left.width).toBeGreaterThan(200);
 });
 
+test('подпись о числе областей называет вкладки и не липнет к кнопке', async ({ page }) => {
+  await projectWithTabs(page);
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+  await expect(visiblePanes(page)).toHaveCount(2);
+
+  const metrics = await page.evaluate(() => {
+    const label = document.querySelector('[data-testid="book-bar-panes"]') as HTMLElement;
+    const lead = document.querySelector('[data-testid="book-bar-lead"]') as HTMLElement;
+    const labelBox = label.getBoundingClientRect();
+    const leadBox = lead.getBoundingClientRect();
+    return {
+      text: label.textContent?.trim() ?? '',
+      gap: Math.round(labelBox.left - leadBox.right),
+    };
+  });
+
+  // Подпись называет то, что видно внизу: вкладки, а не области и не панели.
+  expect(metrics.text).toBe('2 вкладки');
+  // От переключателя раскладки подпись отделена: вплотную она читалась его
+  // подписью, а не отдельной строкой.
+  expect(metrics.gap).toBeGreaterThanOrEqual(8);
+});
+
 test('вкладка встаёт друг под другом и делит высоту', async ({ page }) => {
   await projectWithTabs(page);
 

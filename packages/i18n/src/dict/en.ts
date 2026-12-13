@@ -660,10 +660,10 @@ export const en: Dictionary = {
   'app.reader.searchShort': 'Search in the book',
 
   'app.bookBar.panes': {
-    one: '{count} pane',
-    few: '{count} panes',
-    many: '{count} panes',
-    other: '{count} panes',
+    one: '{count} tab',
+    few: '{count} tabs',
+    many: '{count} tabs',
+    other: '{count} tabs',
   },
   'app.bookBar.label': 'Reading controls',
   'app.bookBar.more': 'More actions',

@@ -164,8 +164,15 @@
     </span>
   {/if}
   {#if paneCount > 1}
-    <!-- Несколько областей чтения: подпись говорит, сколько их видно. -->
-    <span class="shrink-0 role-caption text-[var(--muted-foreground)]" data-testid="book-bar-panes">
+    <!--
+      Несколько областей чтения: подпись говорит, сколько вкладок видно. Слева
+      она отделена от переключателя раскладки: вплотную текст читался подписью
+      самой кнопки, а не отдельной строкой.
+    -->
+    <span
+      class="ml-1.5 shrink-0 role-caption text-[var(--muted-foreground)]"
+      data-testid="book-bar-panes"
+    >
       {t('app.bookBar.panes', { count: paneCount })}
     </span>
   {/if}

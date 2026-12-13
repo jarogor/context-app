@@ -639,10 +639,10 @@ export const ru = {
   'app.reader.searchShort': 'Поиск по книге',
 
   'app.bookBar.panes': {
-    one: '{count} панель',
-    few: '{count} панели',
-    many: '{count} панелей',
-    other: '{count} панели',
+    one: '{count} вкладка',
+    few: '{count} вкладки',
+    many: '{count} вкладок',
+    other: '{count} вкладки',
   },
   'app.bookBar.label': 'Управление чтением',
   'app.bookBar.more': 'Ещё действия',
