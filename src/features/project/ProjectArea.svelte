@@ -1341,33 +1341,28 @@
 <div class="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="project-area">
   <!--
     Верхняя полоса раздела идёт во всю ширину — над панелью проектов и чтением,
-    как шапка библиотек над её панелью. У открытого проекта здесь шапка вкладок,
-    у невыбранного — кнопка панели: место кнопки не зависит от того, открыта
-    панель или нет.
+    как шапка библиотек над её панелью. Шапка одна для открытого проекта и для
+    его отсутствия и в сосредоточенном чтении остаётся: название проекта
+    называет место работы, а выход из режима стоит там же, где режим включают.
+    Остальные действия в этом режиме шапка не показывает (см. `ActiveTabBar`).
   -->
-  {#if !focusMode}
-    <!--
-      Шапка одна для открытого проекта и для его отсутствия: без проекта она
-      показывает кнопку панели и название раздела, с проектом — его имя и
-      вкладки. Отдельной полосы пустого состояния нет.
-    -->
-    <ActiveTabBar
-      projectName={project?.name ?? null}
-      projectIcon={project?.icon}
-      projectColor={projectSwatch}
-      onOpenProjects={openSwitcher}
-      {focusMode}
-      {booksOpen}
-      {notesOpen}
-      {propertiesOpen}
-      onToggleFocus={onToggleFocus}
-      onToggleBooks={onToggleBooks}
-      onToggleNotes={onToggleNotes}
-      onToggleProperties={() => onToggleProperties?.()}
-      searchOpen={searchOpen}
-      onToggleSearch={toggleSearchInDock}
-    />
-    {#if project}
+  <ActiveTabBar
+    projectName={project?.name ?? null}
+    projectIcon={project?.icon}
+    projectColor={projectSwatch}
+    onOpenProjects={openSwitcher}
+    {focusMode}
+    {booksOpen}
+    {notesOpen}
+    {propertiesOpen}
+    onToggleFocus={onToggleFocus}
+    onToggleBooks={onToggleBooks}
+    onToggleNotes={onToggleNotes}
+    onToggleProperties={() => onToggleProperties?.()}
+    searchOpen={searchOpen}
+    onToggleSearch={toggleSearchInDock}
+  />
+  {#if project && !focusMode}
     <!--
       На телефоне и планшете вкладки идут полосой под шапкой: список вкладок
       на узком окне не помещается рядом с книгой, а переключаться между ними
@@ -1411,7 +1406,6 @@
       </button>
     </div>
     {/if}
-  {/if}
   <!--
     Ряд под полосой — место чтения. Список проектов живёт в окне: постоянной
     колонки нет, поэтому чтению отдаётся вся ширина, а окно открывается по
@@ -1877,26 +1871,6 @@
             {/if}
           {/snippet}
         </BookBar>
-      {/if}
-      <!--
-        Выход из сосредоточенного чтения — единственный элемент поверх книги.
-        Кнопка плавающая и стоит у нижнего края: она не занимает строку и не
-        спорит с инструментами заметок в верхнем углу.
-      -->
-      {#if focusMode && onToggleFocus}
-        <div class="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center">
-          <Button
-            variant="primary"
-            class="pointer-events-auto shadow-overlay"
-            title={t('app.project.area.focusExit')}
-            ariaLabel={t('app.project.area.focusExit')}
-            testId="project-focus-exit"
-            onclick={onToggleFocus}
-          >
-            <Icon name="focus" />
-            {t('app.project.area.focusExitShort')}
-          </Button>
-        </div>
       {/if}
     </div>
     </div>

@@ -69,7 +69,9 @@
   ничего не сдвигает.
 -->
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--panel)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start"
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--panel)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
+    ? 'max-large-tablet:h-[var(--context-bar-height)] max-large-tablet:grid-rows-1'
+    : ''}"
   data-testid="project-tabs"
 >
   <!--
@@ -98,10 +100,11 @@
     <div class="min-w-0 flex-1"></div>
   {/if}
 
-  {#if projectName !== null}
+  {#if projectName !== null && !focusMode}
   <!--
     Слева в шапке — кнопка списка вкладок. Порядок постоянен, поэтому нажатие
-    не переставляет соседей.
+    не переставляет соседей. В сосредоточенном чтении списка вкладок нет: режим
+    оставляет книгу, название проекта и выход из него.
   -->
   <div
     class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
@@ -162,47 +165,57 @@
     сосредоточенное чтение. Шапка стоит над областью чтения, поэтому действия
     над книгой собраны рядом с ней. Название вкладки в шапке не повторяется: оно
     живёт полосой внутри области чтения.
+
+    В сосредоточенном чтении остаётся только выход: остальные действия над
+    книгой открывают панели, а режим их не показывает.
   -->
   <div
     class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
     data-testid="project-tabs-actions"
   >
-    <Button
-      variant={notesOpen ? 'primary' : 'ghost'}
-      size="icon"
-      title={hotkeyHint('project.notes', t('app.project.area.notes'))}
-      ariaLabel={t('app.project.area.notes')}
-      ariaPressed={notesOpen}
-      testId="project-notes-toggle"
-      onclick={onToggleNotes}
-    >
-      <Icon name="note" />
-    </Button>
-    <Button
-      variant={propertiesOpen ? 'primary' : 'ghost'}
-      size="icon"
-      title={hotkeyHint('project.properties', t('app.project.area.properties'))}
-      ariaLabel={t('app.project.area.properties')}
-      ariaPressed={propertiesOpen}
-      testId="project-properties-toggle"
-      onclick={onToggleProperties}
-    >
-      <Icon name="book" />
-    </Button>
-    {#if onToggleSearch}
+    {#if !focusMode}
       <Button
+        variant={notesOpen ? 'primary' : 'ghost'}
         size="icon"
-        variant={searchOpen ? 'primary' : 'ghost'}
-        title={hotkeyHint('reader.search', t('app.reader.searchShort'))}
-        ariaLabel={t('app.reader.searchShort')}
-        ariaPressed={searchOpen}
-        testId="reader-search-toggle"
-        onclick={onToggleSearch}
+        title={hotkeyHint('project.notes', t('app.project.area.notes'))}
+        ariaLabel={t('app.project.area.notes')}
+        ariaPressed={notesOpen}
+        testId="project-notes-toggle"
+        onclick={onToggleNotes}
       >
-        <Icon name="search" />
+        <Icon name="note" />
       </Button>
+      <Button
+        variant={propertiesOpen ? 'primary' : 'ghost'}
+        size="icon"
+        title={hotkeyHint('project.properties', t('app.project.area.properties'))}
+        ariaLabel={t('app.project.area.properties')}
+        ariaPressed={propertiesOpen}
+        testId="project-properties-toggle"
+        onclick={onToggleProperties}
+      >
+        <Icon name="book" />
+      </Button>
+      {#if onToggleSearch}
+        <Button
+          size="icon"
+          variant={searchOpen ? 'primary' : 'ghost'}
+          title={hotkeyHint('reader.search', t('app.reader.searchShort'))}
+          ariaLabel={t('app.reader.searchShort')}
+          ariaPressed={searchOpen}
+          testId="reader-search-toggle"
+          onclick={onToggleSearch}
+        >
+          <Icon name="search" />
+        </Button>
+      {/if}
     {/if}
     {#if onToggleFocus}
+      <!--
+        Кнопка одна на оба состояния: в сосредоточенном чтении это выход, и он
+        стоит на месте, где режим включают. Акцент показывает, что режим
+        включён, а не отделяет выход от прочих действий.
+      -->
       <Button
         variant={focusMode ? 'primary' : 'ghost'}
         size="icon"
@@ -212,7 +225,7 @@
         )}
         ariaLabel={focusMode ? t('app.project.area.focusExit') : t('app.project.area.focus')}
         ariaPressed={focusMode}
-        testId="project-focus-toggle"
+        testId={focusMode ? 'project-focus-exit' : 'project-focus-toggle'}
         onclick={onToggleFocus}
       >
         <Icon name="focus" />

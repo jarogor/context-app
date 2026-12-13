@@ -103,12 +103,18 @@ test('сосредоточенное чтение скрывает хром и �
 
   await page.getByRole('button', { name: 'Сосредоточенное чтение' }).click();
 
-  // Хром скрыт целиком: меню разделов, шапка проекта и строка книги уходят,
-  // поверх книги остаётся только выход из режима.
+  // Хром скрыт: меню разделов и строка книги уходят, а шапка остаётся —
+  // с названием проекта и выходом из режима на месте прежней кнопки.
   await expect(page.getByTestId('section-nav')).toHaveCount(0);
-  await expect(page.getByTestId('project-tabs')).toHaveCount(0);
+  await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-header-name')).toBeVisible();
   await expect(page.getByTestId('book-bar')).toHaveCount(0);
   await expect(page.getByTestId('project-focus-exit')).toBeVisible();
+  // Действия, открывающие панели, в режиме не показываются.
+  await expect(page.getByTestId('project-notes-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('project-properties-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('project-books-toggle')).toHaveCount(0);
+  await expect(page.getByTestId('reader-search-toggle')).toHaveCount(0);
   // Книга остаётся открытой: содержимое на месте.
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').getByText('Получено'),
