@@ -354,4 +354,23 @@ describe('панель заметок-цитат', () => {
     await fireEvent.click(screen.getByRole('menuitem', { name: 'Удалить' }));
     expect(onRemoveSet).toHaveBeenCalledWith('ns-1');
   });
+
+  it('отвечает на курсор заливкой пункта меню, без обводки', () => {
+    // Дефект: строка заметки под курсором рисовала контур — светлый был блёклым,
+    // тёмный грязным. Наведение берёт ту же заливку, что пункт контекстного меню,
+    // и одинаково с строкой вкладки.
+    render(NotesPanel, {
+      props: {
+        items: items({ id: '1', quote: 'Мысль', percent: 1, created_at_millis: 1 }),
+        sets: [],
+        activeSetId: null,
+        hasBook: true,
+        selectedId: null,
+      },
+    });
+
+    const row = screen.getByTestId('notes-item');
+    expect(row.className).toContain('hover:bg-[var(--control-surface)]');
+    expect(row.className).not.toContain('outline');
+  });
 });

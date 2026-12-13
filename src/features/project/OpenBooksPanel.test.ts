@@ -201,14 +201,12 @@ describe('панель открытых книг: оформление', () => {
     });
 
     // Неактивная строка — та, что отзывается на курсор: у выбранной вкладки
-    // обводка не нужна, она и так стоит на своей поверхности.
+    // своей подсветки не нужно, она и так стоит на своей поверхности.
     const row = screen.getAllByTestId('open-books-item')[1];
-    // Фон строки под курсором не меняется: смена заливки вспыхивала плашкой и
-    // спорила с выбранной вкладкой. Отзывается тусклая обводка.
-    expect(row.className).not.toContain('hover:bg-');
-    expect(row.className).toContain('hover:outline-1');
-    expect(row.className).toContain('hover:-outline-offset-1');
-    expect(row.className).toContain('hover:outline-[var(--tab-hover-line)]');
+    // Наведение — та же заливка, что у пункта контекстного меню; обводки нет:
+    // контур выглядел блёклым в светлой стороне и грязным в тёмной.
+    expect(row.className).toContain('hover:bg-[var(--control-surface)]');
+    expect(row.className).not.toContain('outline');
   });
 
   it('оставляет строку одинаковой у цветной и нецветной вкладки', () => {
