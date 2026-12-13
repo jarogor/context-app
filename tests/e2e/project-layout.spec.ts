@@ -397,7 +397,7 @@ test('шапка области одной высоты в раскладке и
 
 test('шапка и содержимое области — два блока со своими скруглениями', async ({ page }) => {
   // Шапка и книга читаются двумя самостоятельными блоками: у каждого свои
-  // скруглённые углы по всему периметру, и они прижаты друг к другу без зазора.
+  // скруглённые углы по всему периметру, и между ними узкий зазор.
   await projectWithTabs(page);
   await page.getByTestId('project-layout-single').click();
 
@@ -431,8 +431,10 @@ test('шапка и содержимое области — два блока с
   for (const value of [...metrics.stripRadius, ...metrics.pageRadius]) {
     expect(value).toBeGreaterThan(0);
   }
-  // Блоки прижаты друг к другу: между ними нет зазора.
-  expect(metrics.gap).toBe(0);
+  // Между шапкой и книгой есть зазор: в светлых наборах они одного тона, и без
+  // него вкладка сливалась с областью чтения.
+  expect(metrics.gap).toBeGreaterThanOrEqual(1);
+  expect(metrics.gap).toBeLessThanOrEqual(4);
   // И они одной ширины: шапка не выступает за содержимое.
   expect(metrics.widths[0]).toBe(metrics.widths[1]);
 });
