@@ -4,6 +4,7 @@ import { pagesEl, TEXT_LAYER_CLASS } from './dom';
 import {
   clearSearchMarks,
   markPage,
+  markRenderedPages,
   normalizeSearchText,
   pageTextOf,
   resetSearchTexts,
@@ -131,5 +132,34 @@ describe('поиск в модуле рисования DjVu', () => {
     expect(searchSession.index).toBeNull();
     stepSearch(1);
     expect(searchSession.index).toBeNull();
+  });
+
+  it('показ обходит все страницы и не снимает подсветку соседней', () => {
+    // Две отрисованные страницы: показ обходит их по порядку, и раньше заход на
+    // вторую снимал полосу, только что поставленную на первой. Читатель видел
+    // подсветку мельком, а дальше место оставалось чистым.
+    const first = page(1, ['слово']);
+    const second = page(2, ['слово']);
+    searchSession.query = 'слово';
+    searchSession.hits = [
+      { page: 1, ordinal: 0 },
+      { page: 2, ordinal: 0 },
+    ];
+    searchSession.index = 0;
+
+    markRenderedPages();
+    expect(searchBandsOf(first)).toHaveLength(1);
+    expect(searchBandsOf(second)).toHaveLength(0);
+    expect(first.dataset.searchActive).toBe('true');
+    expect(second.dataset.searchActive).toBeUndefined();
+
+    // Переход ко второму вхождению переносит подсветку: прежняя страница
+    // очищается, новая получает полосу, и обе остаются в согласии с выбором.
+    searchSession.index = 1;
+    markRenderedPages();
+    expect(searchBandsOf(first)).toHaveLength(0);
+    expect(searchBandsOf(second)).toHaveLength(1);
+    expect(first.dataset.searchActive).toBeUndefined();
+    expect(second.dataset.searchActive).toBe('true');
   });
 });

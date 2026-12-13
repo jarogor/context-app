@@ -154,19 +154,16 @@ export function searchBandsOf(pageEl: HTMLElement): SearchBand[] {
 
 /** Запись полос найденного страницы.
  *
- * Возвращает страницы, чей растр нужно перерисовать: подсветка живёт в растре.
+ * Возвращает страницы, чей растр нужно перерисовать: подсветка живёт в растре,
+ * поэтому её изменение — причина перерисовать кадр.
+ *
+ * Полосы других страниц не снимаются: показ обходит все отрисованные страницы
+ * (см. `markRenderedPages`), и снятие чужих полос при каждом заходе убирало
+ * подсветку с той страницы, куда читатель только что перешёл. Снимает полосы
+ * страницы тот, кто её обходит.
  */
 export function setSearchBands(pageEl: HTMLElement, bands: SearchBand[] | null): BandsChange[] {
   const changed: BandsChange[] = [];
-  for (const other of [...searchBands.keys()]) {
-    if (other !== pageEl) {
-      const stale = searchBands.get(other) ?? [];
-      searchBands.delete(other);
-      if (stale.length > 0) {
-        changed.push({ pageEl: other, region: unionOf(stale.map((band) => band.rect)) });
-      }
-    }
-  }
   const current = searchBands.get(pageEl) ?? [];
   const next = bands ?? [];
   if (sameSearchBands(current, next)) {
