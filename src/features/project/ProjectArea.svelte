@@ -54,7 +54,14 @@
   import ReaderFontToggle from '../reader/ReaderFontToggle.svelte';
   import type { QuoteAnchor } from '../reader/reader/anchor';
   import type { NoteColor } from '../notes/notes';
-  import { EMPTY_SEARCH_STATE } from '../reader/search-state';
+  import {
+    EMPTY_SEARCH_STATE,
+    DEFAULT_SEARCH_OPTIONS,
+    EMPTY_SEARCH_PLACE,
+    stepMatchIndex,
+  } from '../reader/search-state';
+  import type { SearchMatch, SearchOptions, SearchScope, SearchState } from '../reader/search-state';
+  import { createSearchScheduler, SEARCH_MIN_LENGTH } from '../reader/search-scheduler';
   import { hotkeys } from '../hotkeys';
   import {
     DEFAULT_READER_FONT,
@@ -753,12 +760,31 @@
     onFlowingChange?.(flowingBook);
   });
 
+  /** Искала ли книга этот запрос с этой строгостью: повторно не спрашиваем. */
+  function searchAnswered(tabId: string, query: string, options: SearchOptions): boolean {
+    const footer = footerByTab[tabId];
+    return (
+      footer !== undefined &&
+      !footer.searchBusy &&
+      footer.searchQuery.trim() === query.trim() &&
+      footer.searchOptions.caseSensitive === options.caseSensitive &&
+      footer.searchOptions.wholeWord === options.wholeWord
+    );
+  }
+
   /** Регистрация читалки вкладки и снятие её при размонтировании. */
   function registerReader(tabId: string, reader: TabReader | null) {
-    if (reader) {
-      readers.set(tabId, reader);
-    } else {
+    if (!reader) {
       readers.delete(tabId);
+      return;
+    }
+    readers.set(tabId, reader);
+    // Вкладка смонтировалась уже после запроса (поиск по всем книгам открывает
+    // их сам) — новая книга сразу получает тот же запрос.
+    if (searchScope === 'all' && searchAllQuery.trim().length >= SEARCH_MIN_LENGTH) {
+      if (!searchAnswered(tabId, searchAllQuery, allSearchOptions)) {
+        reader.runFooterSearch(searchAllQuery.trim(), allSearchOptions);
+      }
     }
   }
 
@@ -788,6 +814,117 @@
     }
   }
 
+  /** Где ищет панель: в открытой книге или во всех вкладках проекта. */
+  let searchScope: SearchScope = $state<SearchScope>('book');
+  /** Запрос поиска по всем книгам: он общий для панели, а не для вкладки. */
+  let searchAllQuery = $state('');
+  /** Строгость поиска по всем книгам: у каждой вкладки будет та же. */
+  let allSearchOptions: SearchOptions = $state({ ...DEFAULT_SEARCH_OPTIONS });
+  /** Номер выбранного совпадения списка всех книг. */
+  let allMatchIndex: number | null = $state<number | null>(null);
+
+  /** Планировщик поиска по всем книгам: запрос выполняется после затишья. */
+  const allSearchScheduler = createSearchScheduler({
+    run: (query) => runAllSearch(query),
+    onReset: () => runAllSearch(''),
+  });
+
+  /**
+   * Совпадения всех вкладок в порядке вкладок проекта.
+   *
+   * Каждая читалка публикует фрагменты своей книги в снимке нижней панели;
+   * список собирается из снимков, а не из ответов по одной вкладке: так
+   * результат приходит по мере готовности книг и не ждёт самую медленную.
+   * Снимок, оставшийся от прежнего запроса или прежней строгости, не берётся:
+   * он показывал бы не то, что ищут сейчас.
+   */
+  const listMatches = $derived.by(() => {
+    if (searchScope === 'book') {
+      // Поиск в книге тоже показывает список мест: страницу не прокручиваем,
+      // место выбирает читатель строкой списка.
+      if (!tab || !activeFooter) {
+        return [] as SearchMatch[];
+      }
+      return activeFooter.searchHits.map((preview, index) => ({
+        tabId: tab.id,
+        title: tabStripLabel(tab),
+        preview,
+        place: activeFooter.searchPlaces[index] ?? EMPTY_SEARCH_PLACE,
+        index,
+      }));
+    }
+    const result: SearchMatch[] = [];
+    for (const item of project?.tabs ?? []) {
+      const footer = footerByTab[item.id];
+      const hits = footer?.searchHits ?? [];
+      const stale =
+        footer === undefined ||
+        footer.searchQuery.trim() !== searchAllQuery.trim() ||
+        footer.searchOptions.caseSensitive !== allSearchOptions.caseSensitive ||
+        footer.searchOptions.wholeWord !== allSearchOptions.wholeWord;
+      if (stale) {
+        continue;
+      }
+      const places = footer.searchPlaces ?? [];
+      hits.forEach((preview, index) => {
+        result.push({
+          tabId: item.id,
+          // Вкладку называют так же, как на её полосе: одна книга может быть
+          // открыта несколько раз, и различить вкладки можно только по имени.
+          title: tabStripLabel(item),
+          preview,
+          place: places[index] ?? EMPTY_SEARCH_PLACE,
+          index,
+        });
+      });
+    }
+    return result;
+  });
+
+  /** Найдено ли в какой-то книге больше, чем она готова показать. */
+  const listMatchesTruncated = $derived(
+    searchScope === 'all' &&
+      (project?.tabs ?? []).some((item) => footerByTab[item.id]?.searchState.truncated === true),
+  );
+
+  /** Номер выбранного совпадения: в книге его знает она сама. */
+  const matchIndex = $derived(
+    searchScope === 'all' ? allMatchIndex : (activeFooter?.searchState.index ?? null),
+  );
+
+  /** Общее состояние поиска по всем книгам для панели. */
+  const allSearchState = $derived<SearchState>({
+    total: listMatches.length,
+    index: allMatchIndex,
+    // Обрезка хотя бы одной книги относится ко всему списку: найденного в ней
+    // больше, чем показывает предел модуля рисования.
+    truncated: listMatchesTruncated,
+  });
+
+  /** Идёт ли ещё поиск хотя бы в одной книге. */
+  const allSearchBusy = $derived(
+    searchScope === 'all' &&
+      (project?.tabs ?? []).some((item) => footerByTab[item.id]?.searchBusy === true),
+  );
+
+  /** Панель поиска показывает снимок выбранной области. */
+  const searchQuery = $derived(
+    searchScope === 'all' ? searchAllQuery : (activeFooter?.searchQuery ?? ''),
+  );
+  const searchState = $derived(
+    searchScope === 'all' ? allSearchState : (activeFooter?.searchState ?? EMPTY_SEARCH_STATE),
+  );
+  const searchBusy = $derived(
+    searchScope === 'all' ? allSearchBusy : (activeFooter?.searchBusy ?? false),
+  );
+  const searchError = $derived(
+    searchScope === 'all' ? null : (activeFooter?.searchError ?? null),
+  );
+  /** Строгость панели: в книге её хранит читалка, по всем книгам — оболочка. */
+  const searchOptions = $derived(
+    searchScope === 'all' ? allSearchOptions : (activeFooter?.searchOptions ?? DEFAULT_SEARCH_OPTIONS),
+  );
+
   /** Переключение панели поиска по книге.
    *
    * Поиск — отдельная панель, а не вкладка панели книги: это действие над
@@ -799,25 +936,175 @@
       return;
     }
     if (activeFooter?.searchOpen) {
-      readers.get(tab.id)?.closeFooterSearch();
+      closeBookSearch();
       return;
     }
     onOpenSearchPanel?.();
     readers.get(tab.id)?.openFooterSearch();
   }
 
-  /** Изменение запроса поиска активной вкладки. */
+  /** Изменение запроса поиска.
+   *
+   * В книге запрос уходит читалке, и она ищет сама. По всем книгам запрос
+   * распределяется по вкладкам проекта после затишья набора: иначе каждая
+   * буква запускала бы поиск во всех книгах сразу.
+   */
   function setSearchQuery(value: string) {
-    if (tab) {
-      readers.get(tab.id)?.setFooterSearchQuery(value);
+    if (searchScope === 'book') {
+      if (tab) {
+        readers.get(tab.id)?.setFooterSearchQuery(value);
+      }
+      return;
     }
+    searchAllQuery = value;
+    allMatchIndex = null;
+    allSearchScheduler.change(value);
   }
 
-  /** Переход к соседнему вхождению поиска активной вкладки. */
+  /** Переход к соседнему вхождению поиска. */
   function stepSearch(delta: 1 | -1) {
+    if (searchScope === 'all') {
+      stepAllSearch(delta);
+      return;
+    }
     if (tab) {
       readers.get(tab.id)?.stepFooterSearch(delta);
     }
+  }
+
+  /**
+   * Смена области поиска.
+   *
+   * При переходе к книгам запрос текущей вкладки становится общим: искать то
+   * же самое во всех вкладках — обычное продолжение поиска по книге. Обратный
+   * переход ничего не перезапускает: вкладка уже получила этот запрос.
+   */
+  function changeSearchScope(scope: SearchScope) {
+    if (scope === searchScope) {
+      return;
+    }
+    searchScope = scope;
+    allMatchIndex = null;
+    if (scope === 'all') {
+      searchAllQuery = activeFooter?.searchQuery ?? searchAllQuery;
+      allSearchScheduler.cancel();
+      runAllSearch(searchAllQuery);
+      return;
+    }
+    allSearchScheduler.cancel();
+    searchAllQuery = '';
+    // Подсветка соседних книг — рабочий слой поиска по проекту: в режиме
+    // одной книги она лишняя и снимается вместе с выходом из него.
+    for (const item of project?.tabs ?? []) {
+      if (item.id !== tab?.id) {
+        readers.get(item.id)?.closeFooterSearch();
+      }
+    }
+    // В режиме одной книги панель показывает запрос и найденное активной
+    // вкладки: общий выбор места сбрасывается вместе с прежним режимом.
+    allMatchIndex = null;
+  }
+
+  /** Смена строгости поиска: найденное переискивается с новыми уточнениями. */
+  function changeSearchOptions(next: SearchOptions) {
+    if (searchScope === 'all') {
+      allSearchOptions = next;
+      allSearchScheduler.cancel();
+      runAllSearch(searchAllQuery);
+      return;
+    }
+    if (tab) {
+      readers.get(tab.id)?.setFooterSearchOptions(next);
+    }
+  }
+
+  /**
+   * Поиск запроса во всех вкладках проекта.
+   *
+   * Каждая вкладка ищет у себя и публикует фрагменты в снимке нижней панели;
+   * список совпадений собирается из этих снимков. Так оболочка не держит текст
+   * книг: его знает только тот, кто владеет книгой.
+   */
+  function runAllSearch(query: string) {
+    const needle = query.trim();
+    for (const item of project?.tabs ?? []) {
+      const reader = readers.get(item.id);
+      if (!reader) {
+        continue;
+      }
+      // Поиск открыт во всех книгах: Escape и кнопка панели закрывают его в
+      // проекте, а активная вкладка при переходе не выглядит «без поиска».
+      reader.openFooterSearch();
+      // Книга уже искала этот запрос с этой строгостью: повторно не спрашиваем.
+      if (searchAnswered(item.id, needle, allSearchOptions)) {
+        continue;
+      }
+      reader.runFooterSearch(needle.length >= SEARCH_MIN_LENGTH ? needle : '', allSearchOptions);
+    }
+  }
+
+  /**
+   * Монтирование всех вкладок проекта при поиске по всем книгам.
+   *
+   * В раскладке смонтированы только открытые ранее вкладки; остальные книги не
+   * прочитаны, и искать в них нечем. Поиск по всем книгам открывает их все:
+   * иначе «во всех книгах» находило бы только то, что уже показано на экране.
+   */
+  $effect(() => {
+    if (searchScope !== 'all') {
+      return;
+    }
+    if (searchAllQuery.trim().length < SEARCH_MIN_LENGTH) {
+      return;
+    }
+    const ids = (project?.tabs ?? []).map((item) => item.id);
+    const missing = ids.filter((id) => !openedTabIds.includes(id));
+    if (missing.length > 0) {
+      openedTabIds = [...openedTabIds, ...missing];
+    }
+  });
+
+  /** Переход к соседнему совпадению списка всех книг. */
+  function stepAllSearch(delta: 1 | -1) {
+    const next = stepMatchIndex(listMatches.length, allMatchIndex, delta);
+    if (next === null) {
+      return;
+    }
+    selectMatch(listMatches[next], next);
+  }
+
+  /** Переход к совпадению списка: активация вкладки и переход к вхождению. */
+  function selectMatch(match: SearchMatch, index: number) {
+    allMatchIndex = searchScope === 'all' ? index : allMatchIndex;
+    if (project?.activeTabId !== match.tabId) {
+      onSelectTab(match.tabId);
+    }
+    // Поиск открывается и в книге совпадения: панель принадлежит проекту, а
+    // кнопка поиска в её строке должна быть нажата там, куда перешли.
+    readers.get(match.tabId)?.openFooterSearch();
+    readers.get(match.tabId)?.goToSearchHit(match.index);
+  }
+
+  /** Сброс области и общего запроса: панель снова начнёт с текущей книги. */
+  function resetSearchScope() {
+    allSearchScheduler.cancel();
+    searchScope = 'book';
+    searchAllQuery = '';
+    allMatchIndex = null;
+  }
+
+  /**
+   * Снятие поиска во всех вкладках проекта.
+   *
+   * Поиск по всем книгам оставляет подсветку в каждой книге, а панель у
+   * активной вкладки одна. Поэтому закрытие панели снимает его везде: иначе
+   * найденное осталось бы размеченным в соседних книгах без панели.
+   */
+  function closeAllSearch() {
+    for (const item of project?.tabs ?? []) {
+      readers.get(item.id)?.closeFooterSearch();
+    }
+    resetSearchScope();
   }
 
   /**
@@ -834,8 +1121,10 @@
       onOpenSearchPanel?.();
     }
     // Поиск закрылся в читалке (Escape или снятие запроса) — его панель уходит
-    // вместе с ним: панель показывает то, чего уже нет.
-    if (!open && searchWasOpen && searchOpen) {
+    // вместе с ним: панель показывает то, чего уже нет. Поиск по всем книгам
+    // закрывает панель сам: в нём открыт поиск каждой вкладки, и смена активной
+    // книги не должна его закрывать.
+    if (!open && searchWasOpen && searchOpen && searchScope !== 'all') {
       onCloseSearch?.();
     }
     searchWasOpen = open;
@@ -856,6 +1145,11 @@
    * остаётся нажатой при открытой чужой панели.
    */
   export function closeBookSearch() {
+    if (searchScope === 'all') {
+      closeAllSearch();
+      return;
+    }
+    resetSearchScope();
     if (tab) {
       readers.get(tab.id)?.closeFooterSearch();
     }
@@ -1469,12 +1763,19 @@
         -->
         {#if !focusMode && searchOpen}
           <SearchPanel
-            query={activeFooter?.searchQuery ?? ''}
-            state={activeFooter?.searchState ?? EMPTY_SEARCH_STATE}
-            busy={activeFooter?.searchBusy ?? false}
-            error={activeFooter?.searchError ?? null}
+            query={searchQuery}
+            state={searchState}
+            options={searchOptions}
+            scope={searchScope}
+            matches={listMatches}
+            {matchIndex}
+            busy={searchBusy}
+            error={searchError}
             onQuery={setSearchQuery}
             onStep={stepSearch}
+            onOptions={changeSearchOptions}
+            onScope={changeSearchScope}
+            onSelectMatch={selectMatch}
             onClose={() => (onCloseSearch ? onCloseSearch() : closeBookSearch())}
           />
         {:else if !focusMode && propertiesOpen}

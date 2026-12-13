@@ -121,9 +121,13 @@ describe('поиск в модуле рисования PDF', () => {
     expect(fetched[0]).toBe(20);
     expect(fetched.indexOf(1)).toBeGreaterThan(pages.length - 20);
     expect(searchSession.hits).toEqual([{ page: 20, ordinal: 0 }]);
-    expect(searchSession.index).toBe(0);
+    // Книга не двигается: найденное соберётся в список панели, а место
+    // выберет читатель. Перехода по поиску сам поиск не делает.
+    expect(searchSession.index).toBeNull();
     // Найденное сообщено приложению до конца разбора книги.
-    const firstFound = reported.find((item) => item.total > 0 && item.index === 0);
+    const firstFound = reported.find(
+      (item) => item.total > 0 && item.index === null,
+    );
     expect(firstFound).toBeDefined();
     expect(firstFound!.fetched).toBeLessThan(pages.length);
   });
@@ -141,7 +145,7 @@ describe('поиск в модуле рисования PDF', () => {
     expect(searchSession.hits).toHaveLength(0);
     await runAndCollect('  слово ');
     expect(searchSession.hits.map((hit) => hit.page)).toEqual([1, 2, 3]);
-    expect(searchSession.index).toBe(0);
+    expect(searchSession.index).toBeNull();
 
     // Пустой запрос снимает результат.
     await runAndCollect('   ');
@@ -149,21 +153,57 @@ describe('поиск в модуле рисования PDF', () => {
     expect(searchSession.index).toBeNull();
   });
 
-  it('подсвечивает найденное слоем над растром и переходит по кругу', () => {
+  it('учитывает точный регистр и границы слова, отдаёт фрагменты совпадений', async () => {
+    fakeDocument([
+      ['Кот', 'в', 'котором', 'кот'],
+      ['котёнок'],
+    ]);
+    state.currentPage = 1;
+
+    // Без уточнений поиск нестрогий: находятся и «котором», и «котёнок».
+    await runAndCollect('кот');
+    expect(searchSession.hits).toEqual([
+      { page: 1, ordinal: 0 },
+      { page: 1, ordinal: 1 },
+      { page: 1, ordinal: 2 },
+      { page: 2, ordinal: 0 },
+    ]);
+    // Фрагмент показывает место вхождения, а не только счётчик.
+    expect(searchSession.previews).toHaveLength(searchSession.hits.length);
+    expect(searchSession.previews[0]).toContain('кот');
+
+    // Граница слова отсекает вхождения внутри других слов.
+    await searchBook('кот', { wholeWord: true });
+    expect(searchSession.hits).toEqual([
+      { page: 1, ordinal: 0 },
+      { page: 1, ordinal: 1 },
+    ]);
+
+    // Точный регистр отсекает «Кот» с заглавной буквы.
+    await searchBook('кот', { caseSensitive: true, wholeWord: true });
+    expect(searchSession.hits).toEqual([{ page: 1, ordinal: 0 }]);
+    expect(searchSession.previews[0]).toContain('кот');
+  });
+
+  it('подсвечивает только выбранное вхождение и переходит по кругу', () => {
     const pageEl = page(1, ['слово', 'и', 'слово']);
     searchSession.query = 'слово';
-    markPage(pageEl);
     searchSession.hits = [
       { page: 1, ordinal: 0 },
       { page: 1, ordinal: 1 },
     ];
-    searchSession.index = 0;
+    // Пока место не выбрано, страница чистая: вся книга не размечается.
+    searchSession.index = null;
+    markPage(pageEl);
+    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
 
+    searchSession.index = 0;
+    markPage(pageEl);
     // Подсветка — отдельный слой над растром, а не разметка в прозрачном
     // текстовом слое: иначе заливка ложилась плёнкой поверх букв и мутила текст.
     expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeTruthy();
     expect(pageEl.querySelector(`.${TEXT_LAYER_CLASS} mark`)).toBeNull();
-    expect(pageEl.querySelectorAll(`.${SEARCH_HIT_CLASS}`).length).toBeGreaterThan(0);
+    expect(pageEl.querySelectorAll(`.${SEARCH_HIT_CLASS}`)).toHaveLength(1);
 
     stepSearch(1);
     expect(searchSession.index).toBe(1);

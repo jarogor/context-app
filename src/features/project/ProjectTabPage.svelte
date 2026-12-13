@@ -3,6 +3,7 @@
   import ReaderPage, { type FooterSnapshot } from '../reader/ReaderPage.svelte';
   import type { Note, NoteColor, NoteTool, ShapeKind } from '../notes/notes';
   import type { QuoteAnchor } from '../reader/reader/anchor';
+  import type { SearchOptions } from '../reader/search-state';
   import type { FilePropertiesSnapshot } from '../reader/file-properties';
   import type { FileAnnotation, FileBookmark, FileChapter } from '../reader/file-properties';
   import type { PaletteId, ReaderFontId, ReaderThemeId } from '@context/ui';
@@ -29,6 +30,12 @@
     closeFooterSearch: () => void;
     /** Изменение запроса поиска. */
     setFooterSearchQuery: (query: string) => void;
+    /** Изменение строгости поиска. */
+    setFooterSearchOptions: (options: SearchOptions) => void;
+    /** Немедленный поиск запроса с заданной строгостью. */
+    runFooterSearch: (query: string, options: SearchOptions) => void;
+    /** Переход к вхождению поиска по номеру. */
+    goToSearchHit: (index: number) => void;
     /** Переход к соседнему вхождению поиска. */
     stepFooterSearch: (delta: 1 | -1) => void;
     /** Переход к главе текучей книги из панели содержания. */

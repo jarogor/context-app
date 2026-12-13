@@ -231,14 +231,14 @@ test('переключатель меняет тему области чтени
   await expect(readerHtml).toHaveAttribute('data-reader-theme', 'light');
 });
 
-test('поиск по книге: своя панель, короткий запрос не ищется, найденное подсвечено', async ({
+test('поиск по книге: своя панель, короткий запрос не ищется, место выбирает список', async ({
   page,
 }) => {
   await openProject(page);
   await page.getByTestId('reader-search-toggle').click();
   const search = page.getByTestId('reader-search');
   const reader = page.frameLocator('iframe[title="Содержимое книги"]');
-  const field = search.getByRole('textbox', { name: 'Поиск по книге' });
+  const field = search.getByRole('textbox', { name: 'Что найти' });
 
   // Поиск — своя панель, а не раздел панели книги: книга остаётся видимой
   // рядом, а кнопка книги не зажигается вместе с поиском.
@@ -259,14 +259,21 @@ test('поиск по книге: своя панель, короткий зап
   }
   expect(prevBox.x - (fieldBox.x + fieldBox.width)).toBeLessThanOrEqual(16);
 
-  // Одна буква — не запрос: поиск не начинается, подсветки нет.
+  // Одна буква — не запрос: поиск не начинается, списка нет.
   await field.fill('т');
-  await expect(reader.locator('mark.context-search-hit')).toHaveCount(0);
+  await expect(page.getByTestId('search-panel').getByTestId('search-match')).toHaveCount(0);
 
-  // Ввод не замораживает интерфейс, а найденное подсвечено с активным местом.
+  // Поиск только собирает места: книга не двигается и текст не размечается.
+  const progressBefore = await page.getByTestId('book-bar').textContent();
   await field.fill('Глава');
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
-  await expect(reader.locator('mark.context-search-hit').first()).toBeVisible();
+  await expect(reader.locator('mark.context-search-hit')).toHaveCount(0);
+  expect(await page.getByTestId('book-bar').textContent()).toBe(progressBefore);
+
+  // Список найденного показывает книгу и фрагмент; переход делает он.
+  const matches = page.getByTestId('search-panel').getByTestId('search-match');
+  await expect(matches.first()).toBeVisible();
+  await matches.first().getByTestId('search-match-open').click();
   await expect(reader.locator('mark.context-search-hit-active')).toHaveCount(1);
 
   // Закрытие поиска снимает подсветку: она рабочий слой, а не заметка.

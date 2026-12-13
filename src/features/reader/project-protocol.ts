@@ -125,6 +125,38 @@ export interface ProjectSearch {
   index: number | null;
   /** Найдено больше вхождений, чем модуль готов показать. */
   truncated?: boolean;
+  /** Фрагменты вхождений в порядке чтения (для списка панели). */
+  hits?: string[];
+  /** Места вхождений в книге в порядке чтения (для списка панели). */
+  places?: ProjectSearchPlace[];
+}
+
+/** Обозначение места вхождения в книге.
+ *
+ * У страничной книги это номер страницы, у текучей — процент: страниц в ней
+ * нет, а доля книги так же говорит, где искать.
+ */
+export interface ProjectSearchPlace {
+  /** Номер страницы; `null` — у книги его нет. */
+  page: number | null;
+  /** Доля книги в процентах; `null` — она не считается. */
+  percent: number | null;
+}
+
+/** Разбор мест вхождений: неполное место даёт пустое обозначение. */
+function normalizeSearchPlaces(value: unknown): ProjectSearchPlace[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item) => {
+    const record = (item ?? {}) as { page?: unknown; percent?: unknown };
+    const page = Number(record.page);
+    const percent = Number(record.percent);
+    return {
+      page: record.page !== null && Number.isFinite(page) ? Math.trunc(page) : null,
+      percent: record.percent !== null && Number.isFinite(percent) ? percent : null,
+    };
+  });
 }
 
 /** Поиск, о котором сообщил модуль рисования. */
@@ -391,19 +423,25 @@ export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMes
           total?: unknown;
           index?: unknown;
           truncated?: unknown;
+          hits?: unknown;
+          places?: unknown;
         }) ?? {};
       const total = Number(value.total);
       if (!Number.isFinite(total) || total < 0) {
         return null;
       }
-      const index = Number(value.index);
+      // Перехода ещё нет, когда модуль присылает `null`: `Number(null)` дал бы
+      // ноль и выдавал бы первое вхождение за выбранное.
+      const index = value.index === null ? null : Number(value.index);
       return {
         type: 'search',
         value: {
           query: String(value.query ?? ''),
           total: Math.trunc(total),
-          index: Number.isFinite(index) ? Math.trunc(index) : null,
+          index: index !== null && Number.isFinite(index) ? Math.trunc(index) : null,
           truncated: value.truncated === true,
+          hits: Array.isArray(value.hits) ? value.hits.map((hit) => String(hit ?? '')) : [],
+          places: normalizeSearchPlaces(value.places),
         },
       };
     }

@@ -173,7 +173,7 @@ test('DjVu открывается плагином страницами с те�
   await expect(page.getByTestId('reader-page-count')).toHaveText('/ 1');
 });
 
-test('поиск по книге DjVu: находит текст и показывает найденное на странице', async ({ page }) => {
+test('поиск по книге DjVu: находит текст, показывает список и место по выбору', async ({ page }) => {
   await openDjvu(page);
 
   await page.getByTestId('reader-search-toggle').click();
@@ -187,13 +187,21 @@ test('поиск по книге DjVu: находит текст и показы
       ?.slice(0, 4) ?? '';
   expect(word.length).toBeGreaterThanOrEqual(2);
 
-  await search.getByRole('textbox', { name: 'Поиск по книге' }).fill(word);
+  await search.getByRole('textbox', { name: 'Что найти' }).fill(word);
 
-  // Счётчик приходит от плагина, найденное подсвечено на странице.
+  // Счётчик и список мест приходят от плагина; страница не размечается и не
+  // прокручивается, пока читатель не выбрал место.
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
-  // Найденное — отдельный слой полос над растром, а не разметка в прозрачном
-  // текстовом слое: заливка в нём ложилась плёнкой поверх букв.
-  await expect(content(page).locator('.search-layer .search-hit').first()).toBeAttached();
+  await expect(content(page).locator('.search-layer')).toHaveCount(0);
+  const matches = page.getByTestId('search-panel').getByTestId('search-match');
+  await expect(matches.first()).toBeVisible();
+  // У страничной книги место — номер страницы.
+  await expect(matches.first().getByTestId('search-match-place')).toHaveText(/стр\. \d+/);
+
+  // Переход по строке списка подсвечивает выбранное место: отдельный слой
+  // полос над растром, а не разметка в прозрачном текстовом слое.
+  await matches.first().getByTestId('search-match-open').click();
+  await expect(content(page).locator('.search-layer .search-hit-active')).toHaveCount(1);
 });
 
 test('масштаб меняет размер страницы DjVu, не сбрасывая номер', async ({ page }) => {

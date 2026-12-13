@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReaderSearchBar from './ReaderSearchBar.svelte';
 import { createSearchScheduler, SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH } from './search-scheduler';
-import { EMPTY_SEARCH_STATE, stepSearchIndex, withSearchIndex } from './search-state';
+import { EMPTY_SEARCH_STATE, stepMatchIndex, stepSearchIndex, withSearchIndex } from './search-state';
 
 describe('панель поиска, планировщик и состояние', () => {
   beforeEach(() => {
@@ -114,5 +114,50 @@ describe('панель поиска, планировщик и состояни�
     expect(stepSearchIndex({ total: 3, index: 0, truncated: false }, -1)).toBe(2);
     expect(withSearchIndex({ total: 2, index: null, truncated: false }, 1).index).toBe(1);
     expect(withSearchIndex({ total: 2, index: null, truncated: false }, null).index).toBeNull();
+  });
+
+  it('область поиска переключается между книгой и всеми книгами', async () => {
+    const onScope = vi.fn();
+    render(ReaderSearchBar, {
+      props: { query: 'слово', state: EMPTY_SEARCH_STATE, onScope },
+    });
+
+    // По умолчанию ищется текущая книга: это обычное продолжение чтения.
+    expect(
+      screen.getByTestId('reader-search-scope-book').getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByTestId('reader-search-scope-all').getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+
+    await fireEvent.click(screen.getByTestId('reader-search-scope-all'));
+    expect(onScope).toHaveBeenCalledWith('all');
+  });
+
+  it('строгость: две кнопки-переключателя, обе выключены по умолчанию', async () => {
+    const onOptions = vi.fn();
+    render(ReaderSearchBar, {
+      props: { query: 'слово', state: EMPTY_SEARCH_STATE, onOptions },
+    });
+
+    const caseButton = screen.getByTestId('reader-search-case');
+    const wordButton = screen.getByTestId('reader-search-whole-word');
+    // Пока уточнения не включены, поиск нестрогий — как в любом поле приложения.
+    expect(caseButton.getAttribute('aria-pressed')).toBe('false');
+    expect(wordButton.getAttribute('aria-pressed')).toBe('false');
+
+    await fireEvent.click(caseButton);
+    expect(onOptions).toHaveBeenCalledWith({ caseSensitive: true, wholeWord: false });
+    await fireEvent.click(wordButton);
+    expect(onOptions).toHaveBeenCalledWith({ caseSensitive: false, wholeWord: true });
+  });
+
+  it('переход по списку совпадений идёт по кругу', () => {
+    expect(stepMatchIndex(0, null, 1)).toBeNull();
+    expect(stepMatchIndex(4, null, 1)).toBe(0);
+    expect(stepMatchIndex(4, null, -1)).toBe(3);
+    expect(stepMatchIndex(4, 3, 1)).toBe(0);
+    expect(stepMatchIndex(4, 0, -1)).toBe(3);
+    expect(stepMatchIndex(4, 1, 1)).toBe(2);
   });
 });

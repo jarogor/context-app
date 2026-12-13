@@ -25,9 +25,12 @@
   import NoteTextEditor from './NoteTextEditor.svelte';
   import FootnoteMenu from '../notes/FootnoteMenu.svelte';
   import {
+    DEFAULT_SEARCH_OPTIONS,
     EMPTY_SEARCH_STATE,
     stepSearchIndex,
     withSearchIndex,
+    type SearchOptions,
+    type SearchPlace,
     type SearchState,
   } from './search-state';
   import { createSearchScheduler, SEARCH_MIN_LENGTH } from './search-scheduler';
@@ -142,6 +145,12 @@
     searchQuery: string;
     /** Состояние поиска: сколько найдено и к какому вхождению ведёт переход. */
     searchState: SearchState;
+    /** Строгость поиска: точный регистр и границы слова. */
+    searchOptions: SearchOptions;
+    /** Фрагменты найденных вхождений текущей книги (для списка панели). */
+    searchHits: string[];
+    /** Места найденных вхождений текущей книги (для списка панели). */
+    searchPlaces: SearchPlace[];
     /** Идёт ли поиск. */
     searchBusy: boolean;
     /** Ошибка поиска. */
@@ -236,7 +245,8 @@
         noteMenuAction: (noteId: string, action: 'move' | 'resize' | 'cancel') => void;
         clearSelection: () => void;
         closeFootnote: () => void;
-        search: (query: string) => void;
+        search: (query: string, options?: SearchOptions) => void;
+        gotoSearchHit: (index: number) => void;
         stepSearch: (delta: 1 | -1) => void;
         sendCommand: (id: string) => void;
         requestThumbs: (pages: number[], width: number) => void;
@@ -295,6 +305,12 @@
   let searchBusy = $state(false);
   /** Ошибка поиска. */
   let searchError: string | null = $state(null);
+  /** Строгость поиска: точный регистр и границы слова. */
+  let searchOptions: SearchOptions = $state({ ...DEFAULT_SEARCH_OPTIONS });
+  /** Фрагменты найденных вхождений этой книги: их переиспользует панель. */
+  let searchHits: string[] = $state([]);
+  /** Места найденных вхождений этой книги: страница или доля книги. */
+  let searchPlaces: SearchPlace[] = $state([]);
   /** Свойства открытого файла: содержание, закладки, превью и пометки. */
   let properties: FilePropertiesSnapshot = $state(emptyProperties());
   /** Пометки, показ которых включён на страницах. */
@@ -530,6 +546,8 @@
   /** Снятие результата поиска во всех видах содержимого. */
   function clearSearchResults() {
     searchState = EMPTY_SEARCH_STATE;
+    searchHits = [];
+    searchPlaces = [];
     searchBusy = false;
     projectContent?.search('');
   }
@@ -549,6 +567,22 @@
     searchScheduler.change(query);
   }
 
+  /**
+   * Изменение строгости поиска.
+   *
+   * Строгость меняет то, что найдено, а не только показ: запрос применяется
+   * заново, если он набран. Пустой запрос молчит — искать нечего.
+   */
+  function changeSearchOptions(next: SearchOptions) {
+    searchOptions = next;
+    const needle = searchQuery.trim();
+    if (needle.length < SEARCH_MIN_LENGTH) {
+      return;
+    }
+    searchScheduler.cancel();
+    applySearch(needle);
+  }
+
   /** Выполнение поиска по готовому запросу в области чтения формата. */
   function applySearch(needle: string) {
     if (projectContent) {
@@ -556,7 +590,9 @@
       // `search`: ответ несёт запрос, поэтому устаревший ответ не применяется.
       searchBusy = true;
       searchState = EMPTY_SEARCH_STATE;
-      projectContent.search(needle);
+      searchHits = [];
+      searchPlaces = [];
+      projectContent.search(needle, searchOptions);
       return;
     }
     // Область чтения ещё не готова: запрос применится, когда она появится.
@@ -585,11 +621,22 @@
       return;
     }
     searchBusy = false;
+    searchHits = result.hits ?? [];
+    searchPlaces = (result.places ?? []).map((place) => ({
+      page: place.page,
+      percent: place.percent,
+    }));
     searchState = {
       total: result.total,
       index: result.index,
       truncated: result.truncated === true,
     };
+  }
+
+  /** Переход к вхождению по номеру: так адресует вхождение список панели. */
+  export function goToSearchHit(index: number) {
+    searchState = withSearchIndex(searchState, index);
+    projectContent?.gotoSearchHit(index);
   }
 
   /** Применение текущего запроса, когда область чтения стала готова.
@@ -878,6 +925,9 @@
       searchOpen,
       searchQuery,
       searchState,
+      searchOptions,
+      searchHits,
+      searchPlaces,
       searchBusy,
       searchError,
     };
@@ -916,6 +966,30 @@
   /** Изменение запроса поиска из панели доки. */
   export function setFooterSearchQuery(query: string) {
     changeSearch(query);
+  }
+
+  /** Изменение строгости поиска из панели. */
+  export function setFooterSearchOptions(options: SearchOptions) {
+    changeSearchOptions(options);
+  }
+
+  /**
+   * Немедленный поиск запроса с заданной строгостью.
+   *
+   * Нужен поиску по всем книгам: запрос приходит уже набранным и с затишьем
+   * набора, поэтому здесь он применяется сразу, без собственной задержки.
+   */
+  export function runFooterSearch(query: string, options: SearchOptions) {
+    searchScheduler.cancel();
+    searchQuery = query;
+    searchError = null;
+    searchOptions = options;
+    const needle = query.trim();
+    if (needle.length < SEARCH_MIN_LENGTH) {
+      clearSearchResults();
+      return;
+    }
+    applySearch(needle);
   }
 
   /** Переход к соседнему вхождению из панели доки. */

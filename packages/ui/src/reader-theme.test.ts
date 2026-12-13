@@ -148,20 +148,23 @@ describe('readerThemeTokens', () => {
       const darkChannels = channels(dark.search);
       expect(darkChannels[2]).toBeGreaterThan(darkChannels[0]);
 
-      // Остальные вхождения видно на бумаге: бледный жёлтый (заметность около
-      // 15–20 единиц яркости) терялся, и находилось только текущее вхождение.
-      // Порог взят между ним и рабочим тоном (около 35–50).
-      expect(visibility(light.search, light.background)).toBeGreaterThan(30);
-      expect(visibility(dark.search, dark.background)).toBeGreaterThan(30);
-
-      // Текущее вхождение отличимо от остальных не только плотностью, но и
-      // цветом: на светлой бумаге плотный жёлтый и янтарный почти неразличимы.
-      const normal = overBackground(light.search, light.background);
-      const active = overBackground(light.searchActive, light.background);
-      const distance = Math.sqrt(
-        (normal[0] - active[0]) ** 2 + (normal[1] - active[1]) ** 2 + (normal[2] - active[2]) ** 2,
-      );
-      expect(distance).toBeGreaterThan(60);
+      // Найденное видно на бумаге, но заливка остаётся светлой: под ней
+      // читается текст. Размечается только выбранное место, и плотный тон
+      // сделал бы строку нечитаемой.
+      for (const tokens of [light, dark]) {
+        expect(visibility(tokens.search, tokens.background)).toBeGreaterThan(20);
+        expect(overBackground(tokens.search, tokens.background)).not.toEqual(
+          parseColor(tokens.background).slice(0, 3),
+        );
+        // Подсветка не спорит с цветом текста: контраст заливки и текста
+        // остаётся достаточным, иначе буквы пропадают на выделении.
+        const fill = overBackground(tokens.searchActive, tokens.background);
+        const ink = parseColor(tokens.text);
+        const distance = Math.sqrt(
+          (fill[0] - ink[0]) ** 2 + (fill[1] - ink[1]) ** 2 + (fill[2] - ink[2]) ** 2,
+        );
+        expect(distance).toBeGreaterThan(90);
+      }
     }
   });
 });

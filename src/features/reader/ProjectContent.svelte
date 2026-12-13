@@ -190,6 +190,9 @@
   let error = $state<string | null>(null);
   /** Последний запрос поиска: при готовности модуля он отправляется заново. */
   let pendingSearch = '';
+
+  /** Строгость последнего запроса: она тоже повторяется после готовности. */
+  let pendingSearchOptions = { caseSensitive: false, wholeWord: false };
   /** Область содержимого книги. */
   let frame: HTMLIFrameElement | undefined = $state();
   /** Фон области чтения: убирает белую вспышку до отрисовки содержимого. */
@@ -364,7 +367,10 @@
         // Поиск, запрошенный до готовности модуля, отправляется теперь: иначе
         // запрос, набранный во время загрузки книги, терялся.
         if (pendingSearch) {
-          post({ type: 'search', value: { query: pendingSearch } });
+          post({
+            type: 'search',
+            value: { query: pendingSearch, ...pendingSearchOptions },
+          });
         }
         break;
       case 'press':
@@ -566,13 +572,29 @@
     post({ type: 'note-menu-action', value: { noteId, action } });
   }
 
-  /** Запрос поиска по содержимому книги у модуля рисования. */
-  export function search(query: string) {
+  /** Запрос поиска по содержимому книги у модуля рисования.
+   *
+   * Строгость передаётся вместе с запросом: регистр и границы слова проверяет
+   * тот, кто владеет текстом книги, — оболочка текста не знает.
+   */
+  export function search(query: string, options?: { caseSensitive?: boolean; wholeWord?: boolean }) {
     pendingSearch = query;
+    pendingSearchOptions = {
+      caseSensitive: options?.caseSensitive === true,
+      wholeWord: options?.wholeWord === true,
+    };
     if (!ready) {
       return;
     }
-    post({ type: 'search', value: { query } });
+    post({ type: 'search', value: { query, ...pendingSearchOptions } });
+  }
+
+  /** Переход к вхождению поиска по номеру: список панели адресует его напрямую. */
+  export function gotoSearchHit(index: number) {
+    if (!ready) {
+      return;
+    }
+    post({ type: 'search-goto', value: { index } });
   }
 
   /** Переход к соседнему вхождению поиска по кругу. */

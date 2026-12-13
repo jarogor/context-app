@@ -114,6 +114,21 @@ export interface SearchMessage {
   value: {
     /** Запрос поиска; пустой запрос снимает результат. */
     query?: string;
+    /** Учитывать регистр букв. */
+    caseSensitive?: boolean;
+    /** Искать слово целиком. */
+    wholeWord?: boolean;
+  };
+}
+
+/** Переход к вхождению поиска по номеру. */
+export interface SearchGotoMessage {
+  /** Тип сообщения. */
+  type: 'search-goto';
+  /** Параметры перехода. */
+  value: {
+    /** Номер вхождения в порядке чтения. */
+    index?: number;
   };
 }
 
@@ -166,6 +181,7 @@ export type IncomingMessage =
   | ReaderThemeMessage
   | ShowMessage
   | SearchMessage
+  | SearchGotoMessage
   | SearchStepMessage
   | BindingsMessage
   | CommandMessage
@@ -233,11 +249,26 @@ export function parseIncoming(data: unknown): IncomingMessage | null {
       return { type: 'show' };
     case 'search': {
       const value = (raw.value && typeof raw.value === 'object' ? raw.value : {}) as SearchMessage['value'];
-      return { type: 'search', value: { query: String(value.query ?? '') } };
+      return {
+        type: 'search',
+        value: {
+          query: String(value.query ?? ''),
+          caseSensitive: value.caseSensitive === true,
+          wholeWord: value.wholeWord === true,
+        },
+      };
     }
     case 'search-step': {
       const value = (raw.value && typeof raw.value === 'object' ? raw.value : {}) as SearchStepMessage['value'];
       return { type: 'search-step', value: { delta: Number(value.delta) || 1 } };
+    }
+    case 'search-goto': {
+      const value = (raw.value && typeof raw.value === 'object' ? raw.value : {}) as SearchGotoMessage['value'];
+      const index = Number(value.index);
+      return {
+        type: 'search-goto',
+        value: { index: Number.isFinite(index) ? Math.trunc(index) : 0 },
+      };
     }
     case 'hotkey-bindings':
       return {

@@ -214,15 +214,24 @@ describe('ProjectContent: тема области чтения', () => {
         data: {
           channel: 'context-project',
           type: 'search',
-          value: { query: 'слово', total: 3, index: 0 },
+          value: {
+            query: 'слово',
+            total: 1,
+            index: 0,
+            hits: ['…слово…'],
+            places: [{ page: 4, percent: null }],
+          },
         },
       }),
     );
+    // Фрагменты нужны панели для списка совпадений: по ним видно место.
     expect(onSearch).toHaveBeenCalledWith({
       query: 'слово',
-      total: 3,
+      total: 1,
       index: 0,
       truncated: false,
+      hits: ['…слово…'],
+      places: [{ page: 4, percent: null }],
     });
   });
 });

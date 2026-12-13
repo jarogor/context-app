@@ -57,12 +57,27 @@ describe('parseIncoming', () => {
   it('разбирает запрос поиска и переход к вхождению', () => {
     expect(parseIncoming({ channel: CHANNEL, type: 'search', value: { query: 'слово' } })).toEqual({
       type: 'search',
-      value: { query: 'слово' },
+      value: { query: 'слово', caseSensitive: false, wholeWord: false },
+    });
+    // Строгость приходит теми же двумя уточнениями, что в редакторах кода.
+    expect(
+      parseIncoming({
+        channel: CHANNEL,
+        type: 'search',
+        value: { query: 'Слово', caseSensitive: true, wholeWord: true },
+      }),
+    ).toEqual({
+      type: 'search',
+      value: { query: 'Слово', caseSensitive: true, wholeWord: true },
     });
     expect(parseIncoming({ channel: CHANNEL, type: 'search' })).toEqual({
       type: 'search',
-      value: { query: '' },
+      value: { query: '', caseSensitive: false, wholeWord: false },
     });
+    // Переход по номеру: список панели адресует вхождение напрямую.
+    expect(
+      parseIncoming({ channel: CHANNEL, type: 'search-goto', value: { index: 3 } }),
+    ).toEqual({ type: 'search-goto', value: { index: 3 } });
     expect(parseIncoming({ channel: CHANNEL, type: 'search-step', value: { delta: -1 } })).toEqual({
       type: 'search-step',
       value: { delta: -1 },

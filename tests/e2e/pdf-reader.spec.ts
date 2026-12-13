@@ -465,7 +465,7 @@ test('PDF открывается плагином проекта страниц�
   await expect(page.getByTestId('reader-page-count')).toHaveText('/ 3');
 });
 
-test('поиск по книге PDF: находит текст, переходит по вхождениям и не тормозит', async ({
+test('поиск по книге PDF: находит текст, показывает список мест и не двигает книгу', async ({
   page,
 }) => {
   // Большая книга: поиск обязан начинать с текущей страницы и показывать
@@ -475,32 +475,45 @@ test('поиск по книге PDF: находит текст, переход�
   await page.getByTestId('reader-search-toggle').click();
   const search = page.getByTestId('reader-search');
   const started = Date.now();
-  await search.getByRole('textbox', { name: 'Поиск по книге' }).fill('Page 90');
+  await search.getByRole('textbox', { name: 'Что найти' }).fill('Page 90');
 
-  // Первое найденное показано быстро: страница вхождения и подсветка.
+  // Найденное приходит быстро, но книгу не двигает и не размечает: место
+  // выбирает читатель строкой списка в панели.
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
   expect(Date.now() - started).toBeLessThan(5000);
+  // Книга стоит там, где читатель её оставил: поиск место не выбирает.
+  await expect(page.getByLabel('Текущая страница')).toHaveValue('1');
+  await expect(content(page).locator('.search-layer')).toHaveCount(0);
+  await expect(
+    page.getByTestId('search-panel').getByTestId('search-match').first(),
+  ).toBeVisible();
+  // У страничной книги место — номер страницы: по нему видно, где искать.
+  await expect(
+    page.getByTestId('search-panel').getByTestId('search-match-place').first(),
+  ).toHaveText('стр. 90');
+
+  // Переход по строке списка открывает страницу вхождения и подсвечивает
+  // только его: найденное — отдельный слой полос над растром, а не разметка
+  // внутри прозрачного текстового слоя.
+  await page
+    .getByTestId('search-panel')
+    .getByTestId('search-match-open')
+    .first()
+    .click();
   await expect.poll(async () => page.getByLabel('Текущая страница').inputValue()).toBe('90');
-  // Найденное — отдельный слой полос над растром, а не разметка внутри
-  // прозрачного текстового слоя: заливка в нём ложилась плёнкой поверх букв.
   const layer = content(page).locator('.search-layer');
-  await expect(layer).toBeAttached();
-  await expect(layer.locator('.search-hit').first()).toBeAttached();
+  await expect(layer.locator('.search-hit-active')).toHaveCount(1);
   expect(await content(page).locator('.textLayer mark').count()).toBe(0);
   // Полосы смешиваются с растром наложением и текст не закрывают.
   const blend = await layer.evaluate((el) => getComputedStyle(el as HTMLElement).mixBlendMode);
   expect(blend).toBe('multiply');
-  // Активное вхождение отличается от остальных цветом, а не только
-  // плотностью: на светлой бумаге плотный жёлтый и янтарный неразличимы.
-  await expect(layer.locator('.search-hit-active').first()).toBeAttached();
   const activeColor = await layer
     .locator('.search-hit-active')
     .first()
     .evaluate((el) => getComputedStyle(el as HTMLElement).backgroundColor);
-  // Подсветка достаточно плотная, чтобы её было видно на бумаге: бледный тон
-  // терялся, и находилось только текущее вхождение.
+  // Заливка полупрозрачна: выделение показывает место, а не закрывает текст.
   const alpha = Number((activeColor.match(/[\d.]+/g) ?? [])[3] ?? 1);
-  expect(alpha).toBeGreaterThan(0.7);
+  expect(alpha).toBeLessThan(0.8);
 
   // В тёмной теме подсветка другого оттенка и наложения: жёлтая сливалась с
   // цветом текста по светлоте.

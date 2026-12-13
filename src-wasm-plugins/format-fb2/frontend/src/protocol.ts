@@ -90,8 +90,9 @@ export type IncomingMessage =
   | { type: 'show' }
   | { type: 'clear-selection' }
   | { type: 'footnote-close' }
-  | { type: 'search'; value: { query: string } }
+  | { type: 'search'; value: { query: string; caseSensitive?: boolean; wholeWord?: boolean } }
   | { type: 'search-step'; value: { delta: number } }
+  | { type: 'search-goto'; value: { index: number } }
   | { type: 'hotkey-bindings'; value: ViewerBinding[] }
   | { type: 'command'; value: { id: string } };
 
@@ -169,12 +170,30 @@ export function parseIncoming(data: unknown): IncomingMessage | null {
     case 'footnote-close':
       return { type: 'footnote-close' };
     case 'search': {
-      const value = (raw.value ?? {}) as { query?: unknown };
-      return { type: 'search', value: { query: String(value.query ?? '') } };
+      const value = (raw.value ?? {}) as {
+        query?: unknown;
+        caseSensitive?: unknown;
+        wholeWord?: unknown;
+      };
+      return {
+        type: 'search',
+        value: {
+          query: String(value.query ?? ''),
+          caseSensitive: value.caseSensitive === true,
+          wholeWord: value.wholeWord === true,
+        },
+      };
     }
     case 'search-step': {
       const value = (raw.value ?? {}) as { delta?: unknown };
       return { type: 'search-step', value: { delta: Number(value.delta) || 1 } };
+    }
+    case 'search-goto': {
+      const value = (raw.value ?? {}) as { index?: unknown };
+      const index = Number(value.index);
+      return Number.isFinite(index)
+        ? { type: 'search-goto', value: { index: Math.trunc(index) } }
+        : { type: 'search-goto', value: { index: 0 } };
     }
     case 'hotkey-bindings':
       return {

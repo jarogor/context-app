@@ -162,17 +162,54 @@ describe('протокол проекта: разбор сообщений', () 
 
   it('передаёт результат поиска по содержимому книги', () => {
     expect(
-      parseViewerMessage(message('search', { query: 'слово', total: '17', index: '2' }), TOOL),
+      parseViewerMessage(
+        message('search', {
+          query: 'слово',
+          total: '17',
+          index: '2',
+          hits: ['…слово…', '…слово ещё…'],
+          places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
+        }),
+        TOOL,
+      ),
     ).toEqual({
       type: 'search',
-      value: { query: 'слово', total: 17, index: 2, truncated: false },
+      value: {
+        query: 'слово',
+        total: 17,
+        index: 2,
+        truncated: false,
+        hits: ['…слово…', '…слово ещё…'],
+        places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
+      },
+    });
+    // Пока место не выбрано, перехода нет: `null` не превращается в ноль.
+    expect(
+      parseViewerMessage(message('search', { query: 'слово', total: 2, index: null }), TOOL),
+    ).toEqual({
+      type: 'search',
+      value: {
+        query: 'слово',
+        total: 2,
+        index: null,
+        truncated: false,
+        hits: [],
+        places: [],
+      },
     });
     // Обрезанный список и отсутствие перехода сохраняются как есть.
     expect(
       parseViewerMessage(message('search', { query: 'слово', total: 500, truncated: true }), TOOL),
     ).toEqual({
       type: 'search',
-      value: { query: 'слово', total: 500, index: null, truncated: true },
+      value: {
+        query: 'слово',
+        total: 500,
+        index: null,
+        truncated: true,
+        hits: [],
+        places: [],
+      },
     });
     // Без числа вхождений сообщение бессмысленно и отбрасывается.
     expect(parseViewerMessage(message('search', { query: 'слово' }), TOOL)).toBeNull();

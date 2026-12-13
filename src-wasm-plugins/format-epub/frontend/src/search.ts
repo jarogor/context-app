@@ -45,9 +45,17 @@ export interface SearchResult {
 /** Длина фрагмента вокруг вхождения с каждой стороны, в символах. */
 const PREVIEW_RADIUS = 60;
 
+/** Параметры поиска: строгость и регистр. */
+export interface SearchOptions {
+    /** Учитывать регистр букв. */
+    caseSensitive?: boolean;
+    /** Искать слово целиком, а не его часть внутри другого слова. */
+    wholeWord?: boolean;
+}
+
 /** Текст, приведённый к сравнимому виду, и карта его символов в исходный текст. */
 interface NormalizedText {
-    /** Текст без лишних пробелов, в нижнем регистре. */
+    /** Текст без лишних пробелов, в нижнем регистре (если регистр не важен). */
     text: string;
     /** Для каждого символа `text` — индекс исходного символа. */
     offsets: number[];
@@ -57,6 +65,8 @@ interface NormalizedText {
 interface NormalizedChapter extends NormalizedText {
     /** Исходный текст главы на момент нормализации. */
     raw: string;
+    /** С каким регистром приведён текст. */
+    caseSensitive: boolean;
 }
 
 /** Кэш нормализованного текста глав: набор запроса не пересобирает книгу.
@@ -74,7 +84,7 @@ const normalizedChapters = new WeakMap<Element, NormalizedChapter>();
  * найденное место обратно в смещения текста главы, по которым работает
  * подсветка.
  */
-function normalizeWithOffsets(raw: string): NormalizedText {
+function normalizeWithOffsets(raw: string, caseSensitive = false): NormalizedText {
     let text = '';
     const offsets: number[] = [];
     let pendingSpace = false;
@@ -89,29 +99,44 @@ function normalizeWithOffsets(raw: string): NormalizedText {
             offsets.push(index);
             pendingSpace = false;
         }
-        const lower = character.toLowerCase();
-        for (let shift = 0; shift < lower.length; shift += 1) {
-            text += lower[shift];
+        const mapped = caseSensitive ? character : character.toLowerCase();
+        for (let shift = 0; shift < mapped.length; shift += 1) {
+            text += mapped[shift];
             offsets.push(index);
         }
     }
     return { text, offsets };
 }
 
-/** Нормализованный текст главы (по кэшу, если глава не менялась). */
-function normalizedChapter(chapter: Element, raw: string): NormalizedChapter {
+/** Нормализованный текст главы (по кэшу, если глава не менялась).
+ *
+ * Ключ кэша помнит и регистр, с которым текст приведён: при поиске с точным
+ * регистром нужен другой текст главы, и брать прежний нельзя.
+ */
+function normalizedChapter(chapter: Element, raw: string, caseSensitive = false): NormalizedChapter {
     const cached = normalizedChapters.get(chapter);
-    if (cached && cached.raw === raw) {
+    if (cached && cached.raw === raw && cached.caseSensitive === caseSensitive) {
         return cached;
     }
-    const value: NormalizedChapter = { raw, ...normalizeWithOffsets(raw) };
+    const value: NormalizedChapter = {
+        raw,
+        caseSensitive,
+        ...normalizeWithOffsets(raw, caseSensitive),
+    };
     normalizedChapters.set(chapter, value);
     return value;
 }
 
 /** Приведение запроса к виду для сравнения. */
-export function normalizeQuery(query: string): string {
-    return normalizeWithOffsets(query).text;
+export function normalizeQuery(query: string, caseSensitive = false): string {
+    return normalizeWithOffsets(query, caseSensitive).text;
+}
+
+/** Признак границы слова вокруг найденного места. */
+export function isWordBoundary(text: string, start: number, end: number): boolean {
+    const isWord = (value: string | undefined): boolean =>
+        value !== undefined && /[\p{L}\p{N}_]/u.test(value);
+    return !isWord(text[start - 1]) && !isWord(text[end]);
 }
 
 /** Фрагмент вокруг вхождения: пробелы сжаты, края помечены многоточием. */
@@ -122,8 +147,12 @@ function previewOf(raw: string, start: number, end: number): string {
     return `${from > 0 ? '…' : ''}${text}${to < raw.length ? '…' : ''}`;
 }
 
-/** Все вхождения запроса в приведённом тексте (индексы начал). */
-function occurrences(text: string, needle: string): number[] {
+/** Все вхождения запроса в приведённом тексте (индексы начал).
+ *
+ * С границей слова вхождение внутри другого слова пропускается: иначе запрос
+ * «кот» находился бы в «который».
+ */
+function occurrences(text: string, needle: string, wholeWord = false): number[] {
     const found: number[] = [];
     if (!needle) {
         return found;
@@ -134,7 +163,9 @@ function occurrences(text: string, needle: string): number[] {
         if (at < 0) {
             return found;
         }
-        found.push(at);
+        if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
+            found.push(at);
+        }
         from = at + Math.max(1, needle.length);
     }
 }
@@ -146,6 +177,7 @@ function hitsOfNormalized(
     needle: string,
     chapter: number,
     limit: number,
+    wholeWord = false,
 ): { hits: SearchHit[]; truncated: boolean } {
     const hits: SearchHit[] = [];
     if (!needle || limit <= 0) {
@@ -153,7 +185,7 @@ function hitsOfNormalized(
     }
     const { text, offsets } = normalized;
     let truncated = false;
-    for (const at of occurrences(text, needle)) {
+    for (const at of occurrences(text, needle, wholeWord)) {
         if (hits.length >= limit) {
             truncated = true;
             break;
@@ -176,12 +208,20 @@ export function searchChapterText(
     query: string,
     chapter: number,
     limit: number = SEARCH_LIMIT,
+    options: SearchOptions = {},
 ): { hits: SearchHit[]; truncated: boolean } {
-    const needle = normalizeQuery(query);
+    const needle = normalizeQuery(query, options.caseSensitive === true);
     if (!needle || limit <= 0) {
         return { hits: [], truncated: false };
     }
-    return hitsOfNormalized(normalizeWithOffsets(raw), raw, needle, chapter, limit);
+    return hitsOfNormalized(
+        normalizeWithOffsets(raw, options.caseSensitive === true),
+        raw,
+        needle,
+        chapter,
+        limit,
+        options.wholeWord === true,
+    );
 }
 
 /** Поиск по разделам глав документа книги.
@@ -194,8 +234,11 @@ export function searchBook(
     query: string,
     textOf: (chapter: Element) => string | null,
     limit: number = SEARCH_LIMIT,
+    options: SearchOptions = {},
 ): SearchResult {
-    const needle = normalizeQuery(query);
+    const caseSensitive = options.caseSensitive === true;
+    const wholeWord = options.wholeWord === true;
+    const needle = normalizeQuery(query, caseSensitive);
     const hits: SearchHit[] = [];
     let truncated = false;
     if (!needle) {
@@ -212,11 +255,12 @@ export function searchBook(
         }
         const index = Number((chapter as HTMLElement).dataset.chapter ?? '0');
         const result = hitsOfNormalized(
-            normalizedChapter(chapter, raw),
+            normalizedChapter(chapter, raw, caseSensitive),
             raw,
             needle,
             Number.isFinite(index) ? index : 0,
             limit - hits.length,
+            wholeWord,
         );
         hits.push(...result.hits);
         truncated = truncated || result.truncated;

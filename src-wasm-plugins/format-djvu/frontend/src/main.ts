@@ -37,7 +37,7 @@ import { LIST_PADDING_TOP, PAGE_GAP, pageAtOffset } from './list';
 import { applyReaderTheme } from './theme';
 import { state } from './state';
 import { clampTextSelection, endTextSelection } from './text-selection';
-import { resetSearchTexts, searchBook, stepSearch } from './search';
+import { gotoSearchHit, resetSearchTexts, searchBook, stepSearch } from './search';
 import { setViewerLocale, viewerText } from './locale';
 import { readBookmarksFromBytes } from './bookmarks';
 import { resolveBookmarkNames } from './bookmark-names';
@@ -262,7 +262,13 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       repaintDirtyPages();
       break;
     case 'search':
-      await searchBook(message.value.query ?? '');
+      await searchBook(message.value.query ?? '', {
+        caseSensitive: message.value.caseSensitive,
+        wholeWord: message.value.wholeWord,
+      });
+      break;
+    case 'search-goto':
+      gotoSearchHit(message.value.index ?? 0);
       break;
     case 'search-step':
       stepSearch(message.value.delta === -1 ? -1 : 1);

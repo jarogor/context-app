@@ -1,15 +1,21 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { SidePanel } from '@context/ui';
-  import type { SearchState } from '../reader/search-state';
+  import { ListRow, SidePanel } from '@context/ui';
+  import type {
+    SearchMatch,
+    SearchOptions,
+    SearchPlace,
+    SearchScope,
+    SearchState,
+  } from '../reader/search-state';
   import ReaderSearchBar from '../reader/ReaderSearchBar.svelte';
 
-  /** Панель поиска по книге.
+  /** Панель поиска.
    *
    * Отдельная панель, а не вкладка панели книги: поиск — самостоятельное
    * действие над книгой, и его кнопка на панели вкладки не должна зажигать
-   * заодно кнопку книги. Здесь же он будет расширяться — например, поиском по
-   * всем книгам, — не задевая разделы файла.
+   * заодно кнопку книги. Здесь он ищет и в открытой книге, и во всех вкладках
+   * проекта, не задевая разделы файла.
    */
 
   interface Props {
@@ -17,6 +23,14 @@
     query?: string;
     /** Состояние поиска: сколько найдено и к какому вхождению ведёт переход. */
     state: SearchState;
+    /** Строгость поиска: точный регистр и границы слова. */
+    options?: SearchOptions;
+    /** Где искать: в открытой книге или во всех вкладках проекта. */
+    scope?: SearchScope;
+    /** Совпадения для списка: у поиска по всем книгам в нём несколько книг. */
+    matches?: readonly SearchMatch[];
+    /** Номер выбранного совпадения в списке. */
+    matchIndex?: number | null;
     /** Идёт ли поиск. */
     busy?: boolean;
     /** Ошибка поиска. */
@@ -25,6 +39,12 @@
     onQuery?: (value: string) => void;
     /** Переход к соседнему вхождению. */
     onStep?: (delta: 1 | -1) => void;
+    /** Изменение строгости поиска. */
+    onOptions?: (options: SearchOptions) => void;
+    /** Смена области поиска. */
+    onScope?: (scope: SearchScope) => void;
+    /** Переход к выбранному совпадению из списка. */
+    onSelectMatch?: (match: SearchMatch, index: number) => void;
     /** Закрытие панели. */
     onClose?: () => void;
   }
@@ -32,16 +52,39 @@
   let {
     query = '',
     state,
+    options = { caseSensitive: false, wholeWord: false },
+    scope = 'book',
+    matches = [],
+    matchIndex = null,
     busy = false,
     error = null,
     onQuery,
     onStep,
+    onOptions,
+    onScope,
+    onSelectMatch,
     onClose,
   }: Props = $props();
+
+  /** Переход к совпадению по его месту в списке. */
+  function selectMatchAt(match: SearchMatch, index: number): void {
+    onSelectMatch?.(match, index);
+  }
+
+  /** Подпись места: «стр. 12» у страничной книги, «45 %» у текучей. */
+  function placeLabel(place: SearchPlace): string {
+    if (place.page !== null) {
+      return t('app.search.match.page', { page: place.page });
+    }
+    if (place.percent !== null) {
+      return t('app.search.match.percent', { percent: Math.round(place.percent) });
+    }
+    return '';
+  }
 </script>
 
 <SidePanel
-  title={t('app.reader.searchShort')}
+  title={t('app.search.title')}
   testId="search-panel"
   side="right"
   showSearch={false}
@@ -50,9 +93,77 @@
   {onClose}
 >
   <!--
-    Поле поиска — тот же компонент, что и раньше: лупа и очистка уже в нём,
-    счётчик и переходы — ниже. Панель только держит его и не дублирует логику
-    поиска: ищет область чтения.
+    Поле поиска — общий компонент: лупа и очистка уже в нём, счётчик и
+    переходы — ниже. Панель только держит его и не дублирует логику поиска:
+    ищет область чтения или сами вкладки. Своих отступов у него нет: поле
+    несёт их само, как и в панелях списков.
   -->
-  <ReaderSearchBar {query} {state} {busy} {error} {onQuery} {onStep} />
+  <ReaderSearchBar
+    {query}
+    {state}
+    {options}
+    {scope}
+    {busy}
+    {error}
+    {onQuery}
+    {onStep}
+    {onOptions}
+    {onScope}
+  />
+
+  {#if matches.length > 0}
+    <!--
+      Список найденного — главное, что показывает панель: книгу не прокручиваем
+      и текст не размечаем, пока читатель не выбрал место. Книгу называет
+      строка, фрагмент показывает место; нажатие открывает вкладку и переходит
+      к вхождению.
+    -->
+    <ul
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-2"
+      data-testid="search-matches"
+    >
+      {#each matches as match, index (match.tabId + ':' + match.index)}
+        <!--
+          Строка списка оформлена как строка списка вкладок: скругление и
+          заливка по всей строке. Своей обводки у неё нет — списки в приложении
+          разделяются фоном и наведением, а не контуром.
+        -->
+        <li
+          class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)]"
+          data-testid="search-match"
+        >
+          <ListRow
+            selected={index === matchIndex}
+            buttonTestId="search-match-open"
+            title={match.preview}
+            onclick={() => selectMatchAt(match, index)}
+          >
+            {#snippet titleContent()}
+              <span class="min-w-0 truncate role-body" data-testid="search-match-book"
+                >{match.title}</span
+              >
+            {/snippet}
+            {#snippet trailing()}
+              <!--
+                Место в книге стоит справа от названия: у страничной книги это
+                номер страницы, у текучей — процент. По нему видно, где искать,
+                не открывая вкладку.
+              -->
+              <span
+                class="shrink-0 whitespace-nowrap tabular-nums role-caption text-[var(--muted-foreground)]"
+                data-testid="search-match-place"
+                >{placeLabel(match.place)}</span
+              >
+            {/snippet}
+            {#snippet meta()}
+              <span
+                class="line-clamp-2 min-w-0 break-words role-caption text-[var(--muted-foreground)]"
+                data-testid="search-match-preview">{match.preview}</span
+              >
+            {/snippet}
+          </ListRow>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </SidePanel>

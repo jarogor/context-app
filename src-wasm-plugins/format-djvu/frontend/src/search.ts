@@ -47,10 +47,24 @@ export interface SearchHit {
   ordinal: number;
 }
 
+/** Параметры поиска: строгость. */
+export interface SearchOptions {
+  /** Учитывать регистр букв. */
+  caseSensitive?: boolean;
+  /** Искать слово целиком, а не его часть внутри другого слова. */
+  wholeWord?: boolean;
+}
+
 /** Текущее состояние поиска модуля. */
 export interface SearchSession {
   /** Запрос поиска. */
   query: string;
+  /** Учитывать регистр букв. */
+  caseSensitive: boolean;
+  /** Искать слово целиком. */
+  wholeWord: boolean;
+  /** Фрагменты вхождений в порядке чтения (для списка панели). */
+  previews: string[];
   /** Найденные вхождения в порядке чтения. */
   hits: SearchHit[];
   /** Номер вхождения, к которому ведёт переход. */
@@ -64,29 +78,57 @@ export interface SearchSession {
 /** Текущее состояние поиска. */
 export const searchSession: SearchSession = {
   query: '',
+  caseSensitive: false,
+  wholeWord: false,
+  previews: [],
   hits: [],
   index: null,
   truncated: false,
   epoch: 0,
 };
 
-/** Текст страниц по номеру (1-based): разбор страницы один раз на книгу. */
-const pageTexts = new Map<number, string>();
+/** Тексты страниц по номеру (1-based): разбор страницы один раз на книгу.
+ *
+ * Ключ помнит регистр приведения: при точном регистре нужен другой текст
+ * страницы, и прежний из кэша не годится.
+ */
+const pageTexts = new Map<string, string>();
 
-/** Приведение текста к виду сравнения: серии пробелов — один пробел. */
-export function normalizeSearchText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim().toLowerCase();
+/** Ключ кэша текста страницы: номер и регистр приведения. */
+function pageTextKey(page: number, caseSensitive: boolean): string {
+  return `${page}:${caseSensitive ? 'exact' : 'folded'}`;
+}
+
+/** Приведение текста к виду сравнения: серии пробелов — один пробел.
+ *
+ * Регистр приводится, только если он не важен: при точном регистре текст
+ * остаётся как есть, иначе сравнение находило бы не то.
+ */
+export function normalizeSearchText(value: string, caseSensitive = false): string {
+  const text = value.replace(/\s+/g, ' ').trim();
+  return caseSensitive ? text : text.toLowerCase();
 }
 
 /** Непрерывный текст из строк (зон): слова склеиваются через пробел. */
-export function pageTextOf(lines: string[]): string {
-  return normalizeSearchText(lines.filter((line) => line.trim().length > 0).join(' '));
+export function pageTextOf(lines: string[], caseSensitive = false): string {
+  return normalizeSearchText(
+    lines.filter((line) => line.trim().length > 0).join(' '),
+    caseSensitive,
+  );
+}
+
+/** Признак границы слова вокруг найденного места. */
+export function isWordBoundary(text: string, start: number, end: number): boolean {
+  const isWord = (value: string | undefined): boolean =>
+    value !== undefined && /[\p{L}\p{N}_]/u.test(value);
+  return !isWord(text[start - 1]) && !isWord(text[end]);
 }
 
 /** Сброс кэша текстов страниц (новая книга). */
 export function resetSearchTexts(): void {
   pageTexts.clear();
   searchSession.query = '';
+  searchSession.previews = [];
   searchSession.hits = [];
   searchSession.index = null;
   searchSession.truncated = false;
@@ -94,17 +136,20 @@ export function resetSearchTexts(): void {
   clearSearchMarks();
 }
 
-/** Текст страницы: из кэша, из отрисованного слоя или из зон движка. */
-function pageText(page: number): string {
-  const cached = pageTexts.get(page);
+/** Текст страницы: из кэша, из отрисованного слоя или из зон движка.
+ *
+ * Ключ кэша помнит регистр: при точном регистре нужен другой текст страницы.
+ */
+function pageText(page: number, caseSensitive = false): string {
+  const cached = pageTexts.get(pageTextKey(page, caseSensitive));
   if (cached !== undefined) {
     return cached;
   }
   const layer = pagesEl.querySelector(`[data-page="${page}"] .${TEXT_LAYER_CLASS}`);
   const fromDom = layerNodes(layer).map((item) => item.text);
   if (fromDom.some((line) => line.trim())) {
-    const text = pageTextOf(fromDom);
-    pageTexts.set(page, text);
+    const text = pageTextOf(fromDom, caseSensitive);
+    pageTexts.set(pageTextKey(page, caseSensitive), text);
     return text;
   }
   const doc = state.doc;
@@ -116,8 +161,11 @@ function pageText(page: number): string {
     if (!zones) {
       return '';
     }
-    const text = pageTextOf(parseTextZones(zones).map((zone) => zone.t));
-    pageTexts.set(page, text);
+    const text = pageTextOf(
+      parseTextZones(zones).map((zone) => zone.t),
+      caseSensitive,
+    );
+    pageTexts.set(pageTextKey(page, caseSensitive), text);
     return text;
   } catch (error) {
     return '';
@@ -125,7 +173,7 @@ function pageText(page: number): string {
 }
 
 /** Число вхождений запроса в тексте. */
-function countHits(text: string, needle: string): number {
+function countHits(text: string, needle: string, wholeWord = false): number {
   if (!needle || !text) {
     return 0;
   }
@@ -136,9 +184,48 @@ function countHits(text: string, needle: string): number {
     if (at < 0) {
       return count;
     }
-    count += 1;
+    if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
+      count += 1;
+    }
     from = at + Math.max(1, needle.length);
   }
+}
+
+/** Длина фрагмента вокруг вхождения с каждой стороны, в символах. */
+const PREVIEW_RADIUS = 60;
+
+/** Фрагмент вокруг вхождения с указанным порядковым номером. */
+function previewOf(text: string, needle: string, ordinal: number, wholeWord: boolean): string {
+  let from = 0;
+  let at = -1;
+  for (let seen = 0; seen <= ordinal; seen += 1) {
+    for (;;) {
+      at = text.indexOf(needle, from);
+      if (at < 0) {
+        return '';
+      }
+      from = at + Math.max(1, needle.length);
+      if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
+        break;
+      }
+    }
+  }
+  const start = Math.max(0, at - PREVIEW_RADIUS);
+  const end = Math.min(text.length, at + needle.length + PREVIEW_RADIUS);
+  const fragment = text.slice(start, end).trim();
+  return `${start > 0 ? '…' : ''}${fragment}${end < text.length ? '…' : ''}`;
+}
+
+/** Переход к вхождению по номеру: список панели адресует вхождения напрямую. */
+export function gotoSearchHit(index: number): void {
+  if (searchSession.hits.length === 0) {
+    return;
+  }
+  const next = Math.max(0, Math.min(searchSession.hits.length - 1, index));
+  searchSession.index = next;
+  markRenderedPages();
+  reportSearch();
+  goToHit(searchSession.hits[next]);
 }
 
 /** Сообщение приложению о состоянии поиска. */
@@ -150,6 +237,10 @@ function reportSearch(): void {
       total: searchSession.hits.length,
       index: searchSession.index,
       truncated: searchSession.truncated,
+      // Фрагменты и места нужны панели поиска: по ним видно, куда ведёт
+      // вхождение и где оно находится в книге.
+      hits: searchSession.previews,
+      places: searchSession.hits.map((hit) => ({ page: hit.page, percent: null })),
     },
   });
 }
@@ -165,12 +256,20 @@ function reportSearch(): void {
  * главный поток и заморозил чтение. Между порциями управление отдаётся
  * браузеру, а состояние поиска публикуется — панель не ждёт конца.
  */
-export async function searchBook(query: string): Promise<void> {
-  const needle = normalizeSearchText(query);
+export async function searchBook(
+  query: string,
+  options: SearchOptions = {},
+): Promise<void> {
+  const caseSensitive = options.caseSensitive === true;
+  const wholeWord = options.wholeWord === true;
+  const needle = normalizeSearchText(query, caseSensitive);
   searchSession.epoch += 1;
   const epoch = searchSession.epoch;
   searchSession.query = query;
+  searchSession.caseSensitive = caseSensitive;
+  searchSession.wholeWord = wholeWord;
   searchSession.hits = [];
+  searchSession.previews = [];
   searchSession.index = null;
   searchSession.truncated = false;
   clearSearchMarks();
@@ -182,13 +281,15 @@ export async function searchBook(query: string): Promise<void> {
     if (epoch !== searchSession.epoch) {
       return;
     }
-    const count = countHits(pageText(page), needle);
+    const text = pageText(page, caseSensitive);
+    const count = countHits(text, needle, wholeWord);
     for (let ordinal = 0; ordinal < count; ordinal += 1) {
       if (searchSession.hits.length >= SEARCH_LIMIT) {
         searchSession.truncated = true;
         break;
       }
       searchSession.hits.push({ page, ordinal });
+      searchSession.previews.push(previewOf(text, needle, ordinal, wholeWord));
     }
     if (searchSession.truncated) {
       break;
@@ -204,12 +305,10 @@ export async function searchBook(query: string): Promise<void> {
   if (epoch !== searchSession.epoch) {
     return;
   }
-  searchSession.index = searchSession.hits.length > 0 ? 0 : null;
-  markRenderedPages();
+  // Выбранного вхождения пока нет: позиция чтения не меняется, а список мест
+  // показывает панель. Переход делает только выбор строки списка.
+  searchSession.index = null;
   reportSearch();
-  if (searchSession.index !== null) {
-    goToHit(searchSession.hits[searchSession.index]);
-  }
 }
 
 /** Переход к соседнему вхождению поиска по кругу. */
@@ -292,6 +391,7 @@ function layerNodes(root: Element | null): Array<{ node: Text; text: string }> {
 function pageHitRects(
   pageEl: HTMLElement,
   needle: string,
+  wholeWord = false,
 ): Array<{ ordinal: number; rects: Rect[] }> {
   const layer = pageEl.querySelector(`.${TEXT_LAYER_CLASS}`);
   if (!layer) {
@@ -319,7 +419,7 @@ function pageHitRects(
         }
         continue;
       }
-      text += character.toLowerCase();
+      text += searchSession.caseSensitive ? character : character.toLowerCase();
       map.push({ node: item.node, offset: index });
     }
   }
@@ -330,7 +430,9 @@ function pageHitRects(
     if (at < 0) {
       break;
     }
-    starts.push(at);
+    if (!wholeWord || isWordBoundary(text, at, at + needle.length)) {
+      starts.push(at);
+    }
     from = at + Math.max(1, needle.length);
   }
   const pageBounds = pageEl.getBoundingClientRect();
@@ -370,45 +472,46 @@ function pageHitRects(
   return result;
 }
 
-/** Подсветка всех вхождений запроса на странице отдельным слоем над растром. */
+/** Подсветка выбранного вхождения на странице отдельным слоем над растром.
+ *
+ * Подсвечивается только то вхождение, к которому читатель перешёл из списка:
+ * разметка всего найденного закрывала бы книгу сплошными полосами, а поиск —
+ * это список мест, а не разметка текста.
+ */
 export function markPage(pageEl: HTMLElement): void {
-  const needle = normalizeSearchText(searchSession.query);
-  if (!needle) {
-    return;
-  }
   // Прежняя подсветка снимается: иначе слои складывались бы и затемняли текст.
   for (const stale of Array.from(pageEl.querySelectorAll(`.${SEARCH_LAYER_CLASS}`))) {
     stale.remove();
+  }
+  const needle = normalizeSearchText(searchSession.query, searchSession.caseSensitive);
+  if (!needle || searchSession.index === null) {
+    return;
+  }
+  const activeHit = searchSession.hits[searchSession.index];
+  if (!activeHit || Number(pageEl.dataset.page) !== activeHit.page) {
+    return;
   }
   const overlay = overlayOf(pageEl);
   if (!overlay) {
     return;
   }
-  const hits = pageHitRects(pageEl, needle);
-  if (hits.length === 0) {
+  const found = pageHitRects(pageEl, needle, searchSession.wholeWord).find(
+    (hit) => hit.ordinal === activeHit.ordinal,
+  );
+  if (!found) {
     return;
   }
   const layer = document.createElement('div');
   layer.className = SEARCH_LAYER_CLASS;
-  const activeHit =
-    searchSession.index === null ? null : searchSession.hits[searchSession.index] ?? null;
-  const pageNumber = Number(pageEl.dataset.page);
-  for (const hit of hits) {
-    // Полосы приводятся к межстрочному шагу, как у заметки: полоса идёт по
-    // всей строке, а не по рамке глифов, и щелей между строками нет.
-    for (const rect of tileByLine(hit.rects).merged) {
-      const band = document.createElement('div');
-      band.className =
-        activeHit && activeHit.page === pageNumber && activeHit.ordinal === hit.ordinal
-          ? `${SEARCH_HIT_CLASS} ${SEARCH_ACTIVE_CLASS}`
-          : SEARCH_HIT_CLASS;
-      band.dataset.ordinal = String(hit.ordinal);
-      band.style.left = rect.x * 100 + '%';
-      band.style.top = rect.y * 100 + '%';
-      band.style.width = rect.width * 100 + '%';
-      band.style.height = rect.height * 100 + '%';
-      layer.append(band);
-    }
+  for (const rect of tileByLine(found.rects).merged) {
+    const band = document.createElement('div');
+    band.className = `${SEARCH_HIT_CLASS} ${SEARCH_ACTIVE_CLASS}`;
+    band.dataset.ordinal = String(found.ordinal);
+    band.style.left = rect.x * 100 + '%';
+    band.style.top = rect.y * 100 + '%';
+    band.style.width = rect.width * 100 + '%';
+    band.style.height = rect.height * 100 + '%';
+    layer.append(band);
   }
   // Слой лежит под наложением заметок, но над растром и текстовым слоем.
   overlay.before(layer);

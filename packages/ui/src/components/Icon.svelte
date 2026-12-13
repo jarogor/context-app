@@ -67,6 +67,8 @@
     | 'show'
     | 'hide'
     | 'external-link'
+    | 'case-sensitive'
+    | 'whole-word'
     | 'info';
 
   /** Иконки, предлагаемые для оформления вкладки проекта.
@@ -274,6 +276,16 @@
   {:else if name === 'external-link'}
     <path d="M18 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5.5" />
     <path d="M14 3h7v7M21 3l-9 9" />
+  {:else if name === 'case-sensitive'}
+    <!-- Точный регистр: буквы «Aа» одной высоты. -->
+    <path d="M3 17 7.2 7l4.2 10M4.6 13.4h5.2" />
+    <circle cx="17" cy="14.2" r="3.6" />
+    <path d="M20.6 10.6v7.2" />
+  {:else if name === 'whole-word'}
+    <!-- Границы слова: буква между двумя чертами — слово целиком. -->
+    <path d="M4 5v14M20 5v14" />
+    <circle cx="12" cy="13.1" r="3.3" />
+    <path d="M15.3 9.8v6.6" />
   {:else if name === 'info'}
     <circle cx="12" cy="12" r="9" />
     <path d="M12 11v6M12 7.5v.5" />

@@ -39,9 +39,8 @@ import {
   clearSearchHighlights,
   highlightSearchHits,
   SEARCH_ACTIVE_CLASS,
-  SEARCH_CLASS,
 } from './search-mark';
-import { searchBook, type SearchHit } from './search';
+import { searchBook, type SearchHit, type SearchOptions } from './search';
 import { setViewerLocale, viewerText } from './locale';
 import { NOTE_CLASS, FOOTNOTE_FLASH_CLASS } from './document';
 import { flashNote } from './flash';
@@ -268,85 +267,130 @@ function gotoChapter(index: number): void {
   reportProgress();
 }
 
-/** Подсветка найденных вхождений. */
+/** Подсветка выбранного вхождения поиска.
+ *
+ * Размечается только то вхождение, к которому читатель перешёл из списка:
+ * поиск — это список мест в панели, а не разметка всего текста книги.
+ */
 function highlightSearch(): void {
   const doc = bookDocument();
   clearSearchHighlights(doc);
   const active = state.activeHit === null ? null : state.hits[state.activeHit];
-  for (const section of chapterSections()) {
-    const chapter = Number((section as HTMLElement).dataset.chapter ?? '0');
-    const hits = state.hits.filter((hit) => hit.chapter === chapter);
-    if (hits.length === 0) {
-      continue;
-    }
-    highlightSearchHits(section, hits, active && active.chapter === chapter ? active.start : null);
+  if (!active) {
+    return;
+  }
+  const section = chapterSection(active.chapter);
+  if (section) {
+    highlightSearchHits(section, [active], active.start);
   }
 }
 
+/** Переход к вхождению и показ его на странице. */
+function selectSearchHit(next: number): void {
+  state.activeHit = next;
+  highlightSearch();
+  const hit = state.hits[next];
+  const section = chapterSection(hit.chapter);
+  const active = section?.querySelector(`mark.${SEARCH_ACTIVE_CLASS}`);
+  if (!active) {
+    return;
+  }
+  const target = active.getBoundingClientRect().top + scrollRoot().scrollTop;
+  scrollToTarget(target, 120);
+}
+
+/** Отправка состояния поиска панели. */
+function reportSearch(): void {
+  post({
+    type: 'search',
+    value: {
+      query: state.query,
+      total: state.hits.length,
+      index: state.activeHit,
+      truncated: false,
+      hits: state.hits.map((hit) => hit.preview),
+      places: state.hits.map((hit) => ({ page: null, percent: hitPercent(hit) })),
+    },
+  });
+}
+
 /** Поиск по книге. */
-function searchBookContent(query: string): void {
+function searchBookContent(query: string, options: SearchOptions = {}): void {
   state.query = query.trim();
   if (!state.query) {
     state.hits = [];
     state.activeHit = null;
     clearSearchHighlights(bookDocument());
-    post({ type: 'search', value: { query: '', total: 0, index: null } });
+    post({ type: 'search', value: { query: '', total: 0, index: null, hits: [], places: [] } });
     return;
   }
-  const result = searchBook(chapterSections(), state.query, chapterTextOf);
+  const result = searchBook(chapterSections(), state.query, chapterTextOf, undefined, options);
   state.hits = result.hits;
-  state.activeHit = result.hits.length > 0 ? 0 : null;
+  // Выбранного вхождения пока нет: позиция чтения не меняется, а список мест
+  // показывает панель. Переход делает только выбор строки списка.
+  state.activeHit = null;
   highlightSearch();
   post({
     type: 'search',
     value: {
       query: state.query,
       total: result.hits.length,
-      index: state.activeHit,
+      index: null,
       truncated: result.truncated,
+      // Фрагменты и места нужны панели поиска: по ним видно, куда ведёт
+      // вхождение и где оно находится в книге.
+      hits: result.hits.map((hit) => hit.preview),
+      places: result.hits.map((hit) => ({ page: null, percent: hitPercent(hit) })),
     },
   });
 }
 
-/** Переход к вхождению поиска. */
+/**
+ * Доля книги, на которой стоит вхождение, в процентах.
+ *
+ * У текучей книги страниц нет: место в ней — доля прочитанного. Считается по
+ * тексту книги, а не по геометрии: скрытая вкладка не имеет размеров, и
+ * процент по высоте у неё вышел бы нулевым — а поиск по всем книгам ищет и
+ * в скрытых.
+ */
+function hitPercent(hit: SearchHit): number | null {
+  let total = 0;
+  let before = 0;
+  for (const section of chapterSections()) {
+    const chapter = Number((section as HTMLElement).dataset.chapter ?? '-1');
+    const raw = chapterTextOf(section) ?? '';
+    if (chapter < hit.chapter) {
+      before += raw.length;
+    }
+    total += raw.length;
+  }
+  if (total <= 0) {
+    return null;
+  }
+  return Math.max(0, Math.min(100, ((before + hit.start) / total) * 100));
+}
+
+/** Переход к вхождению по номеру: список панели адресует вхождения напрямую. */
+function gotoSearchHit(index: number): void {
+  if (state.hits.length === 0) {
+    return;
+  }
+  const next = Math.max(0, Math.min(state.hits.length - 1, index));
+  selectSearchHit(next);
+  reportSearch();
+}
+
+/** Переход к соседнему вхождению поиска. */
 function stepSearch(delta: number): void {
   if (state.hits.length === 0) {
     return;
   }
   const next =
     state.activeHit === null
-      ? 0
+      ? (delta > 0 ? 0 : state.hits.length - 1)
       : (state.activeHit + delta + state.hits.length) % state.hits.length;
-  state.activeHit = next;
-  const doc = bookDocument();
-  for (const mark of Array.from(doc.querySelectorAll<HTMLElement>(`mark.${SEARCH_CLASS}`))) {
-    mark.classList.remove(SEARCH_ACTIVE_CLASS);
-  }
-  const hit = state.hits[next];
-  const section = chapterSection(hit.chapter);
-  if (section) {
-    for (const mark of Array.from(
-      section.querySelectorAll<HTMLElement>(`mark.${SEARCH_CLASS}`),
-    )) {
-      if (mark.dataset.start === String(hit.start)) {
-        mark.classList.add(SEARCH_ACTIVE_CLASS);
-      }
-    }
-    const active = section.querySelector(`mark.${SEARCH_ACTIVE_CLASS}`);
-    if (active) {
-      const target = active.getBoundingClientRect().top + scrollRoot().scrollTop;
-      scrollToTarget(target, 120);
-    }
-  }
-  post({
-    type: 'search',
-    value: {
-      query: state.query,
-      total: state.hits.length,
-      index: next,
-      truncated: false,
-    },
-  });
+  selectSearchHit(next);
+  reportSearch();
 }
 
 /** Отчёт о позиции чтения. */
@@ -513,7 +557,13 @@ function handleMessage(event: MessageEvent): void {
       break;
     }
     case 'search':
-      searchBookContent(message.value.query);
+      searchBookContent(message.value.query, {
+        caseSensitive: message.value.caseSensitive,
+        wholeWord: message.value.wholeWord,
+      });
+      break;
+    case 'search-goto':
+      gotoSearchHit(message.value.index);
       break;
     case 'search-step':
       stepSearch(message.value.delta < 0 ? -1 : 1);

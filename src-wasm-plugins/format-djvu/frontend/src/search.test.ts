@@ -85,20 +85,26 @@ describe('поиск в модуле рисования DjVu', () => {
       { page: 1, ordinal: 0 },
       { page: 2, ordinal: 0 },
     ]);
-    expect(searchSession.index).toBe(0);
+    // Поиск не выбирает место сам: список показывает панель, книга не двигается.
+    expect(searchSession.index).toBeNull();
     expect(normalizeSearchText(' Искомое \n Слово ')).toBe('искомое слово');
     expect(pageTextOf(['Искомое', ' ', 'слово'])).toBe('искомое слово');
   });
 
-  it('переходит по кругу, показывает первое вхождение и снимает подсветку', () => {
+  it('переходит по кругу, подсвечивает выбранное и снимает подсветку', async () => {
     const pageEl = page(1, ['слово', 'и', 'слово']);
     fakeDocument([['слово', 'и', 'слово']]);
-    searchBook('слово');
+    await searchBook('слово');
 
-    // Первое найденное показано сразу, а не только после перехода: у полосы
-    // в слое подсветки есть номер вхождения.
+    // Поиск только собирает места: ни подсветки, ни перехода по книге нет.
     expect(searchSession.hits).toHaveLength(2);
+    expect(searchSession.index).toBeNull();
+    markPage(pageEl);
+    expect(pageEl.querySelector(`.${SEARCH_LAYER_CLASS}`)).toBeNull();
 
+    // Без выбранного места «вперёд» ведёт к первому вхождению.
+    stepSearch(1);
+    expect(searchSession.index).toBe(0);
     stepSearch(1);
     expect(searchSession.index).toBe(1);
     stepSearch(-1);
