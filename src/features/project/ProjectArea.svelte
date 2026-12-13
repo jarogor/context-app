@@ -1333,7 +1333,7 @@
                       data-testid="project-pane-head"
                       onclick={() => onSelectTab(item.id)}>
                       <span
-                        class="flex size-5 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums {item.color
+                        class="flex size-5 shrink-0 items-center justify-center rounded-full role-caption font-medium tabular-nums {item.color
                           ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
                           : 'opacity-70'}">
                         {tabNumber(item.id)}

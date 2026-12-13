@@ -322,6 +322,11 @@ test('номер вкладки — круглая метка с равными 
       close: box(close),
       strip: box(strip),
       numberRadius: Number.parseFloat(numberStyle.borderTopLeftRadius),
+      numberFont: Number.parseFloat(numberStyle.fontSize),
+      labelFont: Number.parseFloat(
+        getComputedStyle(head.querySelector('[data-testid="project-tab"]') as HTMLElement)
+          .fontSize,
+      ),
       padding: {
         top: Number.parseFloat(style.paddingTop),
         right: Number.parseFloat(style.paddingRight),
@@ -334,6 +339,10 @@ test('номер вкладки — круглая метка с равными 
   // Номер — круглая метка.
   expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
   expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
+  // Кегль номера — как у подписи вкладки и у номера в списке: номер это
+  // служебная метка строки, а не её заголовок, и крупнее подписи он не читается.
+  expect(metrics.numberFont).toBeGreaterThan(0);
+  expect(metrics.numberFont).toBeLessThanOrEqual(metrics.labelFont);
   // Отступ полосы со всех сторон одинаковый.
   expect(metrics.padding.right).toBe(metrics.padding.left);
   expect(metrics.padding.top).toBe(metrics.padding.bottom);
