@@ -169,8 +169,8 @@ describe('раздел «Заметки» в оболочке', () => {
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     const registry = screen.getByTestId('notes-library');
     const section = within(registry).getByTestId('notes-library-set');
-    await fireEvent.click(within(section).getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Показать заметки'));
+    // Выбор строки сразу раскрывает её заметки: отдельного пункта меню нет.
+    await fireEvent.click(within(section).getByTestId('notes-library-set-toggle'));
     expect(within(section).getByTestId('notes-library-set-empty')).toBeTruthy();
   });
 

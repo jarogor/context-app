@@ -1258,7 +1258,7 @@ test('заметки разных книг остаются в своих обл
   await expect(firstPaneMarks.first()).toBeVisible();
 });
 
-test('реестр заметок раскрывает заметки набора пунктом меню', async ({ page }) => {
+test('реестр заметок раскрывает заметки набора нажатием по строке', async ({ page }) => {
   await page.goto('/');
   // Заметка в первой книге создаёт набор с именем книги.
   await noteInBook(page, 'Демо-книга', 'Первый абзац книги.');
@@ -1274,13 +1274,20 @@ test('реестр заметок раскрывает заметки набор
   await expect(sets.filter({ hasText: 'demo-3.epub' })).toHaveCount(1);
   await expect(page.getByTestId('notes-library-notes')).toHaveCount(0);
 
-  // Раскрытие заметок — пунктом меню: клик по набору открывает выбор проекта.
+  // Выбор строки сам раскрывает заметки и открывает панель проекта: отдельного
+  // пункта меню «Показать заметки» больше нет.
   const first = sets.filter({ hasText: 'demo-1.epub' });
-  await first.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
+  await first.getByTestId('notes-library-set-toggle').click();
   const notes = first.getByTestId('notes-library-notes');
-  await expect(notes.getByTestId('notes-item-link')).toContainText('Первый абзац книги.');
+  await expect(notes.getByTestId('notes-item')).toContainText('Первый абзац книги.');
   await expect(notes.getByTestId('notes-item-type')).toHaveText('Цитата');
+  // Заметка в раскрытом наборе не кликабельна: это чтение, а не переход.
+  await expect(notes.getByTestId('notes-item-link')).toHaveCount(0);
+  await expect(page.getByTestId('notes-set-panel')).toBeVisible();
+
+  // Повторное нажатие по выбранной строке сворачивает заметки.
+  await first.getByTestId('notes-library-set-toggle').click();
+  await expect(page.getByTestId('notes-library-notes')).toHaveCount(0);
 });
 
 test('реестр заметок находит записи глобальным поиском', async ({ page }) => {
@@ -1316,16 +1323,16 @@ test('реестр заметок ведёт к книге и заметке', a
   await expect(panel).toBeVisible();
   await expect(registry).toBeVisible();
 
-  // Заметку можно выбрать заранее: она откроется в выбранном проекте.
-  await registry.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
-  await registry.getByTestId('notes-item-link').click();
+  // Выбор строки раскрыл заметки; переход открывает набор целиком.
+  await expect(registry.getByTestId('notes-library-notes')).toBeVisible();
   // Единственное место уже в истории — выбираем его оттуда.
   await panel.getByTestId('notes-set-history-item').first().click();
 
   await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
-  await expect(page.getByTestId('notes-item')).toHaveAttribute('data-selected', 'true');
+  // Открывается набор целиком: заметку в реестре не выбирают, её находят в книге.
+  await expect(page.getByTestId('notes-item')).toHaveCount(1);
+  await expect(page.getByTestId('notes-item-link')).toContainText('Второй абзац книги.');
 });
 
 test('место открытия набора хранится в реестре приложения', async ({ page }) => {
@@ -1404,16 +1411,14 @@ test('реестр заметок переключает набор уже от�
 
   await openNotesRegistry(page);
   const second = page.getByTestId('notes-library-set').filter({ hasText: 'Второй' });
-  await second.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
-  await second.getByTestId('notes-item-link').click();
+  await second.getByTestId('notes-library-set-toggle').click();
+  await expect(second.getByTestId('notes-item')).toContainText('Второй абзац книги.');
   await page.getByTestId('notes-set-panel').getByTestId('notes-set-history-item').first().click();
 
-  // Книга и вкладка те же, но показан набор из реестра и выбрана его заметка.
+  // Книга и вкладка те же, но показан набор из реестра.
   await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
-  await expect(page.getByTestId('notes-item')).toHaveAttribute('data-selected', 'true');
   await expect(page.getByTestId('notes-item-link')).toContainText('Второй абзац книги.');
 });
 
@@ -1719,10 +1724,10 @@ test('набор заметок выгружается в переносимый
   await noteInBook(page, 'Демо-книга', 'Первый абзац книги.');
   await openNotesRegistry(page);
 
-  // Экспорт — пункт меню набора: файл пишет ядро по выбору пользователя.
+  // Экспорт — кнопка панели набора: файл пишет ядро по выбору пользователя.
   const set = page.getByTestId('notes-library-set').filter({ hasText: 'demo-1.epub' });
-  await set.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Экспорт' }).click();
+  await set.getByTestId('notes-library-set-toggle').click();
+  await page.getByTestId('notes-set-export').click();
 
   await page.waitForFunction(() => {
     const raw = window.localStorage.getItem('context-notes-files') ?? '{}';
@@ -1799,21 +1804,21 @@ test('импорт принимает набор без книги и позво
   // Надпись о книге выделена: без неё набор не открыть.
   await expect(page.getByTestId('notes-library-no-book')).toHaveText('Книга не указана');
   await expect(page.getByTestId('notes-library-no-book')).toHaveClass(/font-medium/);
-  await expect(page.getByTestId('notes-library-set-toggle')).toBeDisabled();
+  // Строка раскрывает заметки и панель: в панели — что сделать с книгой.
+  await expect(page.getByTestId('notes-library-set-toggle')).toBeEnabled();
 
   // Заметки набора видны и находятся поиском, как у любого набора.
   const imported = sets.filter({ hasText: 'Поделились' });
-  await imported.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Показать заметки' }).click();
-  await expect(imported.getByTestId('notes-item-link')).toContainText('Цитата из чужого набора.');
+  await imported.getByTestId('notes-library-set-toggle').click();
+  await expect(imported.getByTestId('notes-item')).toContainText('Цитата из чужого набора.');
+  await expect(page.getByTestId('notes-set-no-book')).toContainText('укажите книгу');
   const search = page.getByTestId('notes-library').getByPlaceholder('Поиск по заметкам');
   await search.fill('чужого набора');
   await expect(page.getByTestId('notes-library-set')).toHaveCount(1);
   await search.fill('');
 
-  // Привязка книги — пунктом меню: набор связывается с книгой этого хранилища.
-  await imported.getByLabel('Действия с набором заметок').click();
-  await page.getByRole('menuitem', { name: 'Указать книгу' }).click();
+  // Привязка книги — кнопкой панели: набор связывается с книгой этого хранилища.
+  await page.getByTestId('notes-set-bind').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('bind-set-name')).toContainText('Поделились');

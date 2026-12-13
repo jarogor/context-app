@@ -17,7 +17,6 @@
     SortControl,
     Spinner,
     createAsyncState,
-    type MenuAction,
     type MetaItem,
     type SortDirection,
   } from '@context/ui';
@@ -31,7 +30,6 @@
     pickBookFile,
     prepareNoteSetImport,
     type NoteSet,
-    type Note,
   } from '../notes/notes';
   import { bookChoices, type BookChoice } from '../library/library';
   import SetBookDialog, { type SetBookTarget } from './SetBookDialog.svelte';
@@ -59,10 +57,8 @@
     error?: string;
     /** Открыть набор в выбранном проекте. */
     onOpenSet?: (set: NoteSet, projectId: string) => void;
-    /** Открыть заметку набора в выбранном проекте. */
-    onOpenNote?: (set: NoteSet, note: Note, projectId: string) => void;
     /** Создать проект и открыть в нём набор. */
-    onCreateProject?: (set: NoteSet, name: string, note: Note | null) => void;
+    onCreateProject?: (set: NoteSet, name: string) => void;
   }
 
   let {
@@ -72,7 +68,6 @@
     loading = false,
     error = '',
     onOpenSet,
-    onOpenNote,
     onCreateProject,
   }: Props = $props();
 
@@ -105,9 +100,6 @@
 
   /** Показана ли панель на узком окне; на широком панель видна всегда. */
   let panelOpen = $state(true);
-
-  /** Заметка, которая откроется в выбранном проекте. */
-  let selectedNoteId = $state<string | null>(null);
 
   /** Запрос поиска проекта в панели. */
   let projectQuery = $state('');
@@ -160,8 +152,7 @@
   }
 
   /** Наборы после поиска, в выбранном порядке. */
-  const visibleSets = $derived.by(() => {
-    const factor = sortDirection === 'asc' ? 1 : -1;
+  const visibleSets = $derived.by(() => {    const factor = sortDirection === 'asc' ? 1 : -1;
     return [...view].sort((left, right) => {
       if (sortField === 'name') {
         return factor * left.name.localeCompare(right.name, currentLocale());
@@ -183,10 +174,13 @@
     view.reduce((sum, set) => sum + set.noteItems.length, 0),
   );
 
-  /** Сводка реестра: наборы, заметки и книги. */
+  /** Сводка реестра: заметки и книги.
+   *
+   * Число наборов уже показывает поле поиска («2 из 2»), поэтому в сводке его
+   * нет: повтор того же значения удлинял строку без нового сведения.
+   */
   const summary = $derived(
     [
-      t('app.notes.library.summarySets', { count: sets.length }),
       t('app.notes.library.summaryNotes', { count: totalNotes }),
       t('app.notes.library.summaryBooks', {
         count: new Set(view.filter((set) => set.hasBook).map((set) => set.bookKey)).size,
@@ -199,6 +193,9 @@
 
   /** Набор, для которого открыта панель. */
   const selectedSet = $derived(sets.find((set) => set.id === selectedSetId) ?? null);
+
+  /** Тот же набор в виде строки реестра: имя файла, заметки и наличие книги. */
+  const selectedView = $derived(view.find((set) => set.id === selectedSetId) ?? null);
 
   /** Показывать ли панель: на широком окне всегда, на узком — по выбору. */
   const showPanel = $derived(panelOpen || !narrowWindow);
@@ -264,32 +261,38 @@
     return searching || expandedIds.includes(id);
   }
 
-  /** Переключение раскрытия набора. */
-  function toggle(id: string) {
-    expandedIds = expandedIds.includes(id)
-      ? expandedIds.filter((candidate) => candidate !== id)
-      : [...expandedIds, id];
-  }
-
-  /** Открытие панели выбора проекта для набора; набор без книги не открывается. */
+  /** Выбор набора: раскрытие заметок и панель проекта — одно действие строки.
+   *
+   * Раскрытие больше не отдельный пункт меню: строка показывает свои заметки
+   * сразу, как только её выбрали. Повторное нажатие по уже выбранной строке
+   * сворачивает её — так заметки можно убрать, не выбирая другой набор.
+   *
+   * Набор без книги раскрывается так же: заметки принадлежат набору и читаются
+   * без книги. Панель выбора проекта для него не открывается — открывать нечего,
+   * а книгу указывают кнопкой рядом с названием.
+   */
   function selectSet(id: string) {
-    if (!bookBound(id)) {
+    const alreadyOpen = selectedSetId === id && expandedIds.includes(id);
+    if (alreadyOpen) {
+      expandedIds = expandedIds.filter((candidate) => candidate !== id);
       return;
     }
     selectedSetId = id;
-    selectedNoteId = null;
-    panelOpen = true;
     projectQuery = '';
     otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
+    // Раскрыт один набор: раскрытые заметки занимают место, и несколько
+    // раскрытых наборов отодвигали бы друг друга без пользы.
+    expandedIds = [id];
+    panelOpen = true;
   }
 
   /**
    * Открытие набора в проекте прямо из строки.
    *
-   * Если набор открывали раньше, он идёт туда же (история свежая первой) —
-   * это самый частый случай. Без истории открывается панель выбора проекта.
+   * Выбор строки уже раскрыл заметки и панель: здесь остаётся только переход,
+   * и он не срабатывает сам по себе — иначе выбор места был бы невозможен.
    */
   function openSet(set: (typeof view)[number]) {
     const target = sets.find((item) => item.id === set.id);
@@ -304,69 +307,26 @@
     selectSet(set.id);
   }
 
-  /** Выбор заметки: панель выбора проекта открывается для её набора. */
-  function selectNote(setId: string, note: Note) {
-    if (!bookBound(setId)) {
-      return;
-    }
-    selectedSetId = setId;
-    selectedNoteId = note.id;
-    panelOpen = true;
-    otherProjectsOpen = false;
-    creating = false;
-  }
-
-  /** Указана ли у набора книга: без неё набор нельзя открыть в проекте. */
-  function bookBound(setId: string): boolean {
-    return view.some((set) => set.id === setId && set.hasBook);
-  }
-
-  /** Закрытие панели; пользователь остаётся в реестре. */
+  /** Закрытие панели; пользователь остаётся в реестре.
+   *
+   * Закрывается и сама панель: на узком окне она накладная и закрывает список.
+   * Прежнее закрытие сбрасывало только набор, панель оставалась «открытой»,
+   * список под ней — скрытым, и страница оказывалась пустой.
+   */
   function closePanel() {
     selectedSetId = null;
-    selectedNoteId = null;
+    panelOpen = false;
     otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
   }
 
-  /** Пункты меню набора: заметки, книга и экспорт. */
-  function actionsFor(set: (typeof view)[number]): MenuAction[] {
-    return [
-      {
-        id: 'toggle',
-        label: isExpanded(set.id)
-          ? t('app.notes.library.hideNotes')
-          : t('app.notes.library.showNotes'),
-      },
-      {
-        id: 'bind',
-        label: set.hasBook
-          ? t('app.notes.library.rebindBook')
-          : t('app.notes.library.bindBook'),
-        separatorBefore: true,
-        disabled: fileState.loading,
-      },
-      {
-        id: 'export',
-        label: t('app.notes.library.export'),
-        disabled: fileState.loading,
-      },
-    ];
-  }
-
-  /** Выполнение пункта меню набора. */
-  function runSetAction(set: (typeof view)[number], action: string) {
-    if (action === 'export') {
-      void runExport(set);
-      return;
-    }
-    if (action === 'bind') {
-      void openBind(set);
-      return;
-    }
-    toggle(set.id);
-  }
+  /** Пункты порядка и действий больше не зависят от строки: меню набора нет.
+   *
+   * «Указать другую книгу» и «Экспорт» стоят в панели набора: это действия над
+   * выбранным набором, а не над любой строкой списка, и в контекстном меню
+   * каждой строки они были на виду у набора, который ещё не выбран.
+   */
 
   /** Экспорт набора в файл: содержимое готовит плагин, сохраняет ядро. */
   async function runExport(set: (typeof view)[number]) {
@@ -433,18 +393,13 @@
     booksError = '';
   }
 
-  /** Открытие набора (и выбранной заметки) в указанном месте. */
+  /** Открытие набора в указанном месте. */
   function chooseProject(projectId: string) {
     const set = selectedSet;
     if (!set) {
       return;
     }
-    const note = selectedNoteId ? set.notes.find((item) => item.id === selectedNoteId) ?? null : null;
-    if (note) {
-      onOpenNote?.(set, note, projectId);
-    } else {
-      onOpenSet?.(set, projectId);
-    }
+    onOpenSet?.(set, projectId);
   }
 
   /** Создание проекта для выбранного набора. */
@@ -454,8 +409,7 @@
     if (!set || !name) {
       return;
     }
-    const note = selectedNoteId ? set.notes.find((item) => item.id === selectedNoteId) ?? null : null;
-    onCreateProject?.(set, name, note);
+    onCreateProject?.(set, name);
   }
 
   /** Показ формы создания проекта. */
@@ -470,7 +424,13 @@
     newProjectName = '';
   }
 
-  /** Метаинформация набора: дата, файл книги и последний проект. */
+  /** Метаинформация набора: дата, проект и книга — каждое своей строкой.
+   *
+   * Значения разного смысла и в строке сливались в одно предложение: набор,
+   * который открывали в проекте и у книги, читался как одна длинная подпись.
+   * Столбиком видно сразу, что где, и строки не перескакивают при разной длине
+   * имени проекта и имени файла.
+   */
   function metaItems(set: (typeof view)[number]): MetaItem[] {
     const changed = formatDateTime(set.updatedAtMillis);
     const created = formatDateTime(set.createdAtMillis);
@@ -488,15 +448,6 @@
         title: t('app.notes.library.created', { date: created }),
       });
     }
-    items.push({
-      icon: 'book',
-      value: set.hasBook ? set.bookName : t('app.notes.library.noBook'),
-      title: set.hasBook ? set.bookName : t('app.notes.library.noBookHint'),
-      // Без книги набор не открыть: надпись выделена, чтобы это было видно сразу.
-      strong: !set.hasBook,
-      mono: set.hasBook,
-      testId: set.hasBook ? 'notes-library-book' : 'notes-library-no-book',
-    });
     const project = lastProjectName(set);
     if (project) {
       items.push({
@@ -506,6 +457,15 @@
         testId: 'notes-library-project',
       });
     }
+    items.push({
+      icon: 'book',
+      value: set.hasBook ? set.bookName : t('app.notes.library.noBook'),
+      title: set.hasBook ? set.bookName : t('app.notes.library.noBookHint'),
+      // Без книги набор не открыть: надпись выделена, чтобы это было видно сразу.
+      strong: !set.hasBook,
+      mono: set.hasBook,
+      testId: set.hasBook ? 'notes-library-book' : 'notes-library-no-book',
+    });
     return items;
   }
 </script>
@@ -513,7 +473,7 @@
   <PageShell
     testId="notes-library"
     title={t('app.notes.library.title')}
-    subtitle={summary}
+    subtitle={t('app.notes.library.hint')}
     panel
     panelOpen={showPanel}
     {loading}
@@ -523,12 +483,6 @@
     emptyTitle={query ? t('app.notes.library.notFound.title') : t('app.notes.library.empty.title')}
     emptyTestId="notes-library-empty"
   >
-    {#snippet actions()}
-      <p class="m-0 max-w-[46ch] role-caption text-[var(--muted-foreground)]">
-        {t('app.notes.library.hint')}
-      </p>
-    {/snippet}
-
     {#snippet loadingContent()}
       <div class="p-4" data-testid="notes-library-loading">
         <Skeleton rows={5} />
@@ -583,15 +537,17 @@
           class="min-w-0 flex-1 tablet:max-w-[22rem]"
         />
         {#if sets.length > 0}
-          <!-- Общее число заметок стоит рядом с поиском: оно про весь реестр,
-               а не про найденное по запросу. -->
-          <dl
-            class="flex flex-none items-center gap-1.5 role-caption text-[var(--muted-foreground)]"
-            data-testid="notes-total-counter"
+          <!--
+            Сводка стоит после поиска: она про весь реестр, а не про найденное.
+            Число наборов сюда не входит — его показывает поле поиска, и повтор
+            только удлинял строку.
+          -->
+          <p
+            class="m-0 flex-none role-caption text-[var(--muted-foreground)]"
+            data-testid="notes-summary"
           >
-            <dt>{t('app.notes.library.notes')}</dt>
-            <dd>{totalNotes}</dd>
-          </dl>
+            {summary}
+          </p>
         {/if}
         <!--
           Порядок всегда справа. На узком окне группа занимает всю ширину, но
@@ -623,21 +579,27 @@
       buttonTestId="notes-library-set-toggle"
       expanded={(set) => isExpanded(set.id)}
       selected={(set) => selectedSetId === set.id}
-      disabled={(set) => !set.hasBook}
       onSelect={(set) => selectSet(set.id)}
       metaItems={metaItems}
+      metaDirection="column"
       metaTestId="notes-library-set-meta"
-      actions={actionsFor}
-      actionsLabel={t('app.notes.library.actionsLabel')}
-      onAction={(set, action) => runSetAction(set, action)}
+      class="bg-[var(--panel)] p-2"
+      rowStyle={(set) =>
+        selectedSetId === set.id
+          ? '--row-fill-selected: var(--card); --row-ink-selected: var(--foreground); --row-fill-hover: var(--card); --row-ink-hover: var(--foreground)'
+          : '--row-fill: transparent; --row-fill-hover: var(--surface-hover)'}
     >
       {#snippet titleContent(set)}
-        <span
-          class="inline-flex size-5 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--background)] text-[var(--muted-foreground)] transition-transform"
-          class:text-[var(--primary)]={isExpanded(set.id)}
-          class:rotate-90={isExpanded(set.id)}
-        >
-          <Icon name="chevron-right" class="h-3.5 w-3.5" />
+        <!--
+          Стрелка — только признак раскрытия: своего цвета и подложки у неё нет,
+          меняется лишь направление. Плашка и акцент делали из неё подобие
+          кнопки, а раскрывает строка целиком.
+        -->
+        <span class="flex shrink-0 items-center" aria-hidden="true">
+          <Icon
+            name={isExpanded(set.id) ? 'chevron-down' : 'chevron-right'}
+            class="h-3.5 w-3.5"
+          />
         </span>
         <span class="min-w-0 flex-1 truncate role-title" data-testid="notes-library-set-name">
           {set.name}
@@ -676,23 +638,40 @@
       {#snippet body(set)}
         {#if isExpanded(set.id)}
           {#if set.noteItems.length === 0}
-            <p class="px-3 role-body text-[var(--muted-foreground)]" data-testid="notes-library-set-empty">
+            <!-- Пустой набор — та же область раскрытия: тот же тон, что у
+                 выбранной строки, иначе под ней появлялась полоса другого цвета. -->
+            <p
+              class="m-0 rounded-b-[var(--radius)] bg-[var(--card)] px-4 pb-3 role-body text-[var(--muted-foreground)]"
+              data-testid="notes-library-set-empty">
               {t('app.notes.library.noNotesInSet')}
             </p>
           {:else}
+            <!--
+              Область раскрытия — продолжение выбранной строки: тот же тон и
+              скругление только снизу, сверху оно не рисуется, чтобы не было
+              резкой границы со строкой.
+
+              Порядок ступеней — как у списка вкладок: подложка списка `--panel`,
+              выбранная строка и её раскрытие `--card`. Так выбранный набор
+              виден и на подложке списка, и внутри раскрытия заметки лежат на
+              углублённой `--panel`, а не сливаются с ним одним пятном.
+
+              Поля слева и справа одинаковые, высота ограничена.
+            -->
             <div
-              class="bg-[var(--surface-inset)] p-2 pl-4"
+              class="rounded-b-[var(--radius)] bg-[var(--card)] px-4 pt-1 pb-3"
               data-testid="notes-library-notes"
             >
-              <ul class="m-0 flex list-none flex-col gap-1 p-0">
-                {#each set.noteItems as item (item.note.id)}
-                  <NoteEntry
-                    {item}
-                    selected={selectedNoteId === item.note.id}
-                    onclick={(note) => selectNote(set.id, note)}
-                  />
-                {/each}
-              </ul>
+              <div
+                class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-[var(--radius)] bg-[var(--panel)] p-2"
+                data-testid="notes-library-notes-list"
+              >
+                <ul class="m-0 flex list-none flex-col gap-1 p-0">
+                  {#each set.noteItems as item (item.note.id)}
+                    <NoteEntry {item} static />
+                  {/each}
+                </ul>
+              </div>
             </div>
           {/if}
         {/if}
@@ -726,6 +705,21 @@
           onClose={closePanel}
           class="w-[var(--section-panel-width)] max-large-tablet:w-auto"
         >
+          {#snippet banner()}
+            <!--
+              Книга набора стоит выше поиска: поиск ищет проекты для этой книги,
+              и без неё непонятно, что именно открывается. Файл показан целиком,
+              потому что книг с одинаковым именем в разных папках бывает больше
+              одной.
+            -->
+            <code
+              class="block break-all rounded-[var(--radius)] bg-[var(--code-surface)] px-3 py-2 font-mono role-caption text-[var(--foreground)]"
+              data-testid="notes-set-book"
+            >
+              {bookFileName(selectedSet.bookKey)}
+            </code>
+          {/snippet}
+
           {#snippet search()}
             <Input
               bind:value={projectQuery}
@@ -737,13 +731,16 @@
           {/snippet}
 
           <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
-            <code
-              class="block break-all rounded-[var(--radius)] bg-[var(--code-surface)] px-2 py-1.5 font-mono role-caption text-[var(--foreground)]"
-              data-testid="notes-set-book"
-            >
-              {bookFileName(selectedSet.bookKey)}
-            </code>
-
+            {#if !selectedView?.hasBook}
+              <!--
+                У набора нет книги: открывать в проекте нечего, поэтому вместо
+                списка мест здесь сказано, что сделать. Книгу указывают кнопкой
+                внизу панели.
+              -->
+              <p class="m-0 role-body text-[var(--muted-foreground)]" data-testid="notes-set-no-book">
+                {t('app.notes.library.noBookHint')}
+              </p>
+            {:else}
             {#if filteredHistory.length > 0}
               <section class="flex flex-col gap-2">
                 <h3 class="role-subtitle text-[var(--muted-foreground)]">
@@ -830,8 +827,37 @@
                 {t('app.notes.library.noProjectsFound')}
               </p>
             {/if}
+            {/if}
 
             <div class="mt-auto flex flex-col gap-2 pt-3">
+              <!--
+                Действия над набором стоят в панели, а не в контекстном меню
+                строки: книга и файл — свойства выбранного набора, и менять их
+                логично там, где набор выбран. Обе кнопки одной ширины, порядок
+                постоянен: «указать книгу» — над «экспортом».
+              -->
+              <Button
+                variant="secondary"
+                class="w-full justify-start text-left"
+                disabled={fileState.loading}
+                testId="notes-set-bind"
+                onclick={() => selectedView && void openBind(selectedView)}
+              >
+                <Icon name="book" class="h-4 w-4" />
+                {selectedView?.hasBook
+                  ? t('app.notes.library.rebindBook')
+                  : t('app.notes.library.bindBook')}
+              </Button>
+              <Button
+                variant="secondary"
+                class="w-full justify-start text-left"
+                disabled={fileState.loading}
+                testId="notes-set-export"
+                onclick={() => selectedView && void runExport(selectedView)}
+              >
+                <Icon name="download" class="h-4 w-4" />
+                {t('app.notes.library.export')}
+              </Button>
               {#if creating}
                 <div class="flex items-center gap-2">
                   <Input

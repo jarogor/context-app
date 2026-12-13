@@ -503,12 +503,6 @@ export const ru = {
   'app.notes.library.openBook': 'Открыть книгу',
   'app.notes.library.loadFailed': 'Не удалось загрузить заметки: {error}',
   'app.notes.library.empty.title': 'Заметок пока нет',
-  'app.notes.library.summarySets': {
-    one: '{count} набор',
-    few: '{count} набора',
-    many: '{count} наборов',
-    other: '{count} набора',
-  },
   'app.notes.library.summaryNotes': {
     one: '{count} заметка',
     few: '{count} заметки',
@@ -523,14 +517,10 @@ export const ru = {
   },
   'app.notes.library.formatsHint':
     'Набор одинаков для EPUB, FB2, PDF и DjVu: цитата, текст, фигура. Импортированный набор привязывается к книге хранилища.',
-  'app.notes.library.hint':
-    'Один реестр поверх всех книг и форматов: набор принадлежит книге, а не файлу и не вкладке.',
+  'app.notes.library.hint': 'Реестр наборов заметок',
   'app.notes.library.openInProject': 'Открыть в проекте',
   'app.notes.library.empty.description': 'Выделите фрагмент текста в книге, чтобы создать заметку.',
   'app.notes.library.notFound.title': 'По запросу ничего не найдено',
-  'app.notes.library.sets': 'Наборов',
-  'app.notes.library.notes': 'Заметок',
-  'app.notes.library.actionsLabel': 'Действия с набором заметок',
   'app.notes.library.noNotesInSet': 'В наборе нет заметок.',
   'app.notes.library.changed': 'Изменён {date}',
   'app.notes.library.created': 'Создан {date}',
@@ -538,8 +528,6 @@ export const ru = {
   'app.notes.library.sort.label': 'Порядок наборов',
   'app.notes.library.sort.changed': 'По дате изменения',
   'app.notes.library.sort.name': 'По алфавиту',
-  'app.notes.library.showNotes': 'Показать заметки',
-  'app.notes.library.hideNotes': 'Скрыть заметки',
   'app.notes.library.import': 'Импорт',
   'app.notes.library.importHint': 'Импортировать набор заметок из файла',
   'app.notes.library.export': 'Экспорт',

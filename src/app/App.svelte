@@ -1300,17 +1300,12 @@
     openNotesSetInProject(set, null, projectId);
   }
 
-  /** Открытие заметки набора в выбранном проекте. */
-  function openNotesLibraryNote(set: NoteSet, note: Note, projectId: string) {
-    openNotesSetInProject(set, note.id, projectId);
-  }
-
   /** Создание проекта из панели реестра и открытие в нём набора. */
-  function createProjectForNotes(set: NoteSet, name: string, note: Note | null) {
+  function createProjectForNotes(set: NoteSet, name: string) {
     registry = createProject(registry, name);
     const id = registry.currentProjectId;
     if (id) {
-      openNotesSetInProject(set, note?.id ?? null, id);
+      openNotesSetInProject(set, null, id);
     }
   }
 
@@ -1782,7 +1777,6 @@
             loading={notesLibraryLoading}
             error={notesLibraryError}
             onOpenSet={openNotesLibrarySet}
-            onOpenNote={openNotesLibraryNote}
             onCreateProject={createProjectForNotes}
           />
         </div>

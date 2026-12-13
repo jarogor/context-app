@@ -40,16 +40,28 @@
   interface Props {
     /** Элементы метаинформации в порядке показа. */
     items: MetaItem[];
+    /**
+     * Раскладка элементов.
+     *
+     * `row` (по умолчанию) — одной строкой с переносом, как служебная подпись
+     * строки. `column` — каждый элемент своей строкой: там, где значений
+     * несколько и они разного смысла (дата, проект, книга), строка сливала бы
+     * их в одно предложение.
+     */
+    direction?: 'row' | 'column';
     /** Дополнительные классы. */
     class?: string;
   }
 
-  let { items, class: className = '' }: Props = $props();
+  let { items, direction = 'row', class: className = '' }: Props = $props();
 </script>
 
 <div
   class={cn(
-    'flex flex-wrap items-center gap-x-3 gap-y-1 role-caption text-[var(--meta-ink,var(--muted-foreground))]',
+    'flex role-caption text-[var(--meta-ink,var(--muted-foreground))]',
+    direction === 'column'
+      ? 'flex-col items-start gap-y-1'
+      : 'flex-wrap items-center gap-x-3 gap-y-1',
     className,
   )}
 >

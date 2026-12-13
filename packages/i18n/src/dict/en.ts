@@ -530,12 +530,6 @@ export const en: Dictionary = {
   'app.notes.library.openBook': 'Open book',
   'app.notes.library.loadFailed': 'Could not load notes: {error}',
   'app.notes.library.empty.title': 'No notes yet',
-  'app.notes.library.summarySets': {
-    one: '{count} set',
-    few: '{count} sets',
-    many: '{count} sets',
-    other: '{count} sets',
-  },
   'app.notes.library.summaryNotes': {
     one: '{count} note',
     few: '{count} notes',
@@ -550,14 +544,10 @@ export const en: Dictionary = {
   },
   'app.notes.library.formatsHint':
     'The same set for EPUB, FB2, PDF and DjVu: quote, text, shape. An imported set is bound to a book in the library.',
-  'app.notes.library.hint':
-    'One registry across every book and format: a set belongs to the book, not to the file or the tab.',
+  'app.notes.library.hint': 'Note set registry',
   'app.notes.library.openInProject': 'Open in project',
   'app.notes.library.empty.description': 'Select a text fragment in the book to create a note.',
   'app.notes.library.notFound.title': 'Nothing found for the query',
-  'app.notes.library.sets': 'Sets',
-  'app.notes.library.notes': 'Notes',
-  'app.notes.library.actionsLabel': 'Note set actions',
   'app.notes.library.noNotesInSet': 'No notes in the set.',
   'app.notes.library.changed': 'Changed {date}',
   'app.notes.library.created': 'Created {date}',
@@ -565,8 +555,6 @@ export const en: Dictionary = {
   'app.notes.library.sort.label': 'Set order',
   'app.notes.library.sort.changed': 'By change date',
   'app.notes.library.sort.name': 'Alphabetically',
-  'app.notes.library.showNotes': 'Show notes',
-  'app.notes.library.hideNotes': 'Hide notes',
   'app.notes.library.import': 'Import',
   'app.notes.library.importHint': 'Import a note set from a file',
   'app.notes.library.export': 'Export',

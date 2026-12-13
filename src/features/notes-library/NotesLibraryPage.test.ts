@@ -61,7 +61,7 @@ describe('библиотека заметок', () => {
     expect(screen.getByTestId('notes-library-empty').textContent).toContain('пока нет');
   });
 
-  it('ставит общее число заметок рядом с поиском по наборам', () => {
+  it('ставит краткую сводку после поиска, без повтора числа наборов', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -70,16 +70,27 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Счётчик найденного — внутри поля поиска, общее число заметок — рядом.
-    const search = screen.getByTestId('notes-filter-counter');
-    const total = screen.getByTestId('notes-total-counter');
-    expect(total.textContent).toContain('Заметок');
-    expect(total.textContent).toContain('2');
-    expect(search.closest('[data-search-field]')).toBeTruthy();
-    // Число заметок — не часть поля поиска: оно про весь реестр.
-    expect(search.closest('[data-search-field]')?.contains(total)).toBe(false);
-    expect(total.className).not.toContain('ml-auto');
-    expect(screen.queryByText('Наборов')).toBeNull();
+    // Счётчик найденного — внутри поля поиска, сводка — следующей строкой
+    // после него: она про весь реестр, а не про найденное. Наборов в сводке
+    // нет: их число уже показывает поле поиска.
+    const search = screen.getByTestId('notes-filter-counter').closest('[data-search-field]');
+    const summary = screen.getByTestId('notes-summary');
+    expect(summary.textContent).toBe('2 заметки · 2 книги');
+    expect(search).toBeTruthy();
+    expect(search?.contains(summary)).toBe(false);
+    expect(
+      search!.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('называет реестр в шапке на месте прежней статистики', () => {
+    render(NotesLibraryPage, {
+      props: { sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'Основные' })] },
+    });
+    const subtitle = screen.getByTestId('page-header').textContent ?? '';
+    expect(subtitle).toContain('Реестр наборов заметок');
+    // Статистики в шапке больше нет: она стоит после поиска.
+    expect(subtitle).not.toContain('·');
   });
 
   it('справа показывает кнопку импорта', async () => {
@@ -124,7 +135,7 @@ describe('библиотека заметок', () => {
     expect(choices).not.toHaveBeenCalled();
   });
 
-  it('помечает набор без книги и не даёт его открыть', async () => {
+  it('помечает набор без книги и не открывает для него панель проекта', async () => {
     const onOpenSet = vi.fn();
     render(NotesLibraryPage, {
       props: {
@@ -150,11 +161,15 @@ describe('библиотека заметок', () => {
       'Набор без книги: укажите книгу в меню набора',
     );
 
-    // Строка недоступна для открытия: панель выбора проекта не появляется.
+    // Строка раскрывает заметки — они принадлежат набору, а не книге.
     const row = screen.getByTestId('notes-library-set-toggle');
-    expect(row).toHaveProperty('disabled', true);
+    expect(row).toHaveProperty('disabled', false);
     await fireEvent.click(row);
-    expect(screen.queryByTestId('notes-set-panel')).toBeNull();
+    expect(screen.getByTestId('notes-library-notes')).toBeTruthy();
+    // Мест открытия у такого набора нет: вместо списка — что сделать.
+    const panel = screen.getByTestId('notes-set-panel');
+    expect(panel.querySelector('[data-testid="notes-set-no-book"]')).toBeTruthy();
+    expect(panel.querySelector('[data-testid="notes-set-project-item"]')).toBeNull();
     expect(onOpenSet).not.toHaveBeenCalled();
   });
 
@@ -172,9 +187,8 @@ describe('библиотека заметок', () => {
       },
     });
 
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Показать заметки'));
-    expect(screen.getByTestId('notes-item-link').textContent).toContain('цитата из файла');
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    expect(screen.getByTestId('notes-item').textContent).toContain('цитата из файла');
   });
 
   it('привязывает набор к книге, выбранной в диалоге', async () => {
@@ -187,8 +201,9 @@ describe('библиотека заметок', () => {
       },
     });
 
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click((await screen.findAllByText('Указать книгу'))[0]);
+    // Книгу указывают в панели набора: это действие над выбранным набором.
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-bind'));
 
     const book = await screen.findByTestId('bind-book-item');
     await fireEvent.click(book);
@@ -207,8 +222,8 @@ describe('библиотека заметок', () => {
       props: { sets: [set({ id: 'ns-1', book_key: '', name: 'Поделились' })] },
     });
 
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click((await screen.findAllByText('Указать книгу'))[0]);
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-bind'));
     await fireEvent.click(await screen.findByRole('button', { name: /Указать файл книги/ }));
 
     expect(bindBook.mock.calls[0][1]).toEqual({ key: '/моя/книга.epub', title: '' });
@@ -219,18 +234,18 @@ describe('библиотека заметок', () => {
       props: { sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'Основные' })] },
     });
 
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    expect(await screen.findByText('Указать другую книгу')).toBeTruthy();
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    expect(screen.getByTestId('notes-set-bind').textContent).toContain('Указать другую книгу');
   });
 
-  it('экспортирует набор пунктом меню вместе с именем файла книги', async () => {
+  it('экспортирует набор из панели вместе с именем файла книги', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'Основные' })],
       },
     });
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Экспорт'));
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    await fireEvent.click(screen.getByTestId('notes-set-export'));
     expect(exportSet).toHaveBeenCalledTimes(1);
     expect(exportSet).toHaveBeenCalledWith('ns-1', 'a.pdf');
   });
@@ -275,7 +290,7 @@ describe('библиотека заметок', () => {
     expect(screen.getByTestId('notes-library-project').textContent).toBe('Второе');
   });
 
-  it('раскрывает заметки набором пунктом меню', async () => {
+  it('раскрывает и сворачивает заметки нажатием по строке набора', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -290,14 +305,11 @@ describe('библиотека заметок', () => {
     });
 
     expect(screen.queryByTestId('notes-library-notes')).toBeNull();
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Показать заметки'));
-    expect(
-      within(screen.getByTestId('notes-library-set')).getByTestId('notes-item-link'),
-    ).toBeTruthy();
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    expect(within(screen.getByTestId('notes-library-set')).getByTestId('notes-item')).toBeTruthy();
 
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Скрыть заметки'));
+    // Повторное нажатие по выбранной строке сворачивает заметки.
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     expect(screen.queryByTestId('notes-library-notes')).toBeNull();
   });
 
@@ -361,8 +373,8 @@ describe('библиотека заметок', () => {
     expect(onOpenSet.mock.calls[0][1]).toBe('ws-1');
   });
 
-  it('запоминает выбранную заметку и открывает её в выбранном проекте', async () => {
-    const onOpenNote = vi.fn();
+  it('заметки набора только читаются: нажатие по строке открывает набор целиком', async () => {
+    const onOpenSet = vi.fn();
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -374,18 +386,20 @@ describe('библиотека заметок', () => {
           }),
         ],
         projects: [{ id: 'ws-1', name: 'Первое' }],
-        onOpenNote,
+        onOpenSet,
       },
     });
-    await fireEvent.click(screen.getByLabelText('Действия с набором заметок'));
-    await fireEvent.click(await screen.findByText('Показать заметки'));
-    await fireEvent.click(screen.getByTestId('notes-item-link'));
-    expect(screen.getByTestId('notes-item').getAttribute('data-selected')).toBe('true');
+
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    // Заметка в раскрытом наборе — не кнопка: она не обещает перехода.
+    const entry = screen.getByTestId('notes-item');
+    expect(entry.querySelector('[data-testid="notes-item-link"]')).toBeNull();
+    expect(entry.getAttribute('data-selected')).toBe('false');
+
     await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-project-item'));
-    expect(onOpenNote).toHaveBeenCalledTimes(1);
-    expect(onOpenNote.mock.calls[0][1].id).toBe('n1');
-    expect(onOpenNote.mock.calls[0][2]).toBe('ws-1');
+    expect(onOpenSet).toHaveBeenCalledTimes(1);
+    expect(onOpenSet.mock.calls[0][1]).toBe('ws-1');
   });
 
   it('показывает форму создания только по кнопке и создаёт проект', async () => {
@@ -407,7 +421,6 @@ describe('библиотека заметок', () => {
     await fireEvent.click(screen.getByLabelText('Создать'));
     expect(onCreateProject).toHaveBeenCalledTimes(1);
     expect(onCreateProject.mock.calls[0][1]).toBe('Новое');
-    expect(onCreateProject.mock.calls[0][2]).toBeNull();
   });
 
   it('фильтрует проекты поиском панели', async () => {
@@ -428,6 +441,105 @@ describe('библиотека заметок', () => {
     const items = screen.getAllByTestId('notes-set-project-item');
     expect(items).toHaveLength(1);
     expect(items[0].textContent).toContain('Бета');
+  });
+
+  it('после закрытия панели на узком окне список остаётся на месте', async () => {
+    // Дефект: закрытие сбрасывало только выбранный набор, а панель оставалась
+    // «открытой». На узком окне она накладная и закрывает список, поэтому
+    // страница оказывалась пустой: шапка и меню, а между ними ничего.
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('63.99rem'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      render(NotesLibraryPage, {
+        props: {
+          sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })],
+          projects: [{ id: 'ws-1', name: 'Первое' }],
+        },
+      });
+      await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+      expect(screen.getByTestId('notes-set-panel')).toBeTruthy();
+      await fireEvent.click(screen.getByTestId('side-panel-close'));
+      expect(screen.queryByTestId('notes-set-panel')).toBeNull();
+      // Список наборов виден, а не спрятан под панелью.
+      expect(screen.getByTestId('notes-library-set')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.getByTestId('page-content').className).not.toContain('invisible'),
+      );
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('стрелка раскрытия без подложки и цвета: меняется только направление', async () => {
+    render(NotesLibraryPage, {
+      props: { sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' })] },
+    });
+    const arrow = () =>
+      screen.getByTestId('notes-library-set-toggle').querySelector('svg') as SVGElement;
+    const closedShape = arrow().innerHTML;
+    // Стрелка — не кнопка и не плашка: от диктора она скрыта, своей подложки и
+    // акцентного цвета у неё нет.
+    expect(arrow().getAttribute('aria-hidden')).toBe('true');
+    expect(arrow().className.baseVal ?? '').not.toContain('text-[var(--primary)]');
+    expect(arrow().closest('[aria-hidden="true"] > span')).toBeNull();
+
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    // Раскрытый набор — другая стрелка: направление вниз вместо вправо.
+    expect(arrow().innerHTML).not.toBe(closedShape);
+    expect(arrow().className.baseVal ?? '').not.toContain('rotate');
+  });
+
+  it('раскрытие в тон выбранной строки, а заметки внутри — на своей ступени', async () => {
+    render(NotesLibraryPage, {
+      props: {
+        sets: [
+          set({
+            id: 'ns-1',
+            book_key: '/a.pdf',
+            name: 'A',
+            notes: [{ id: 'n1', quote: 'цитата' }],
+          }),
+        ],
+      },
+    });
+    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    const notes = screen.getByTestId('notes-library-notes');
+    const list = screen.getByTestId('notes-library-notes-list');
+    // Область раскрытия — продолжение выбранной строки: та же ступень карточки
+    // и скругление только снизу, чтобы не было резкой границы.
+    expect(notes.className).toContain('bg-[var(--card)]');
+    expect(notes.className).toContain('rounded-b-[var(--radius)]');
+    // Заметки лежат на углублённой ступени: если красить одним тоном и область,
+    // и список, выбранный набор сливается с содержимым в одно пятно.
+    expect(list.className).toContain('bg-[var(--panel)]');
+    expect(list.className).not.toBe(notes.className);
+  });
+
+  it('подложка списка — полоса, выбранный набор — карточка', () => {
+    render(NotesLibraryPage, {
+      props: {
+        sets: [
+          set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' }),
+          set({ id: 'ns-2', book_key: '/b.pdf', name: 'B' }),
+        ],
+      },
+    });
+    // Подложка списка — `--panel`: выбранная карточка на ней видна в любой
+    // палитре. `--muted` здесь не годится: в светлых наборах он совпадает с
+    // фоном страницы, и выбор пропадал.
+    // Подложка списка — общий контейнер `EntityList` (родитель строк набора).
+    const row = screen.getAllByTestId('notes-library-set')[0];
+    const list = row.parentElement as HTMLElement;
+    expect(list.className).toContain('bg-[var(--panel)]');
   });
 
   it('закрывает панель и оставляет реестр', async () => {

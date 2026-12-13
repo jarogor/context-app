@@ -20,6 +20,8 @@
     titleContent: Snippet<[T]>;
     /** Метаинформация пункта из общего `MetaList`. */
     metaItems?: (item: T) => MetaItem[];
+    /** Раскладка метаинформации: строкой (по умолчанию) или столбиком. */
+    metaDirection?: 'row' | 'column';
     /** Метка для тестов у блока метаинформации. */
     metaTestId?: string;
     /** Содержимое в конце строки названия, перед действиями. */
@@ -81,6 +83,7 @@
     key,
     titleContent: title,
     metaItems,
+    metaDirection = 'row',
     metaTestId,
     trailing: trailingContent,
     actions: actionsFor,
@@ -125,8 +128,13 @@
 
     {#snippet meta()}
       {#if metaItems}
-        <span class="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid={metaTestId}>
-          <MetaList items={metaItems(item)} />
+        <span
+          class={metaDirection === 'column'
+            ? 'flex flex-col items-start'
+            : 'flex flex-wrap items-center gap-x-3 gap-y-1'}
+          data-testid={metaTestId}
+        >
+          <MetaList items={metaItems(item)} direction={metaDirection} />
         </span>
       {/if}
     {/snippet}
