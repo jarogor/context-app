@@ -479,9 +479,6 @@ export const ru = {
   'app.notes.panel.delete': 'Удалить',
   'app.notes.panel.colorLabel': 'Цвет заметки',
   'app.notes.panel.registry': 'Все наборы заметок',
-  'app.notes.panel.shared': 'Заметки книги «{book}»',
-  'app.notes.panel.sharedHint':
-    'Набор принадлежит книге, поэтому он общий для всех её вкладок и проектов.',
   'app.notes.sets.label': 'Набор заметок',
   'app.note.menu.copy': 'Копировать текст',
   'app.note.menu.resize': 'Изменить выделение',
@@ -496,7 +493,6 @@ export const ru = {
   'app.notes.sets.newName': 'Новое имя',
   'app.notes.sets.noSets': 'Наборов нет',
   'app.notes.sets.choose': 'Выберите набор',
-  'app.notes.sets.eyebrow': 'Набор',
   'app.notes.editor.titleLabel': 'Название заметки',
   'app.notes.editor.titlePlaceholder': 'Название',
   'app.notes.editor.commentPlaceholder': 'Комментарий',

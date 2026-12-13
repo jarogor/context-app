@@ -20,7 +20,7 @@
     type PaneDirection,
     type ProjectLayout,
   } from './project';
-  import { tabBookTitle, tabColorMark, tabStripLabel, tabTooltip } from './tab-appearance';
+  import { tabColorMark, tabStripLabel, tabTooltip } from './tab-appearance';
   import FilePropertiesPanel from '../reader/FilePropertiesPanel.svelte';
   import SearchPanel from '../reader/SearchPanel.svelte';
   import { emptyProperties } from '../reader/file-properties';
@@ -1522,7 +1522,6 @@
             onRenameSet={onRenameSet}
             onRemoveSet={onRemoveSet}
             onClose={onCloseNotes}
-            bookTitle={tab ? tabBookTitle(tab) : ''}
             onOpenRegistry={onOpenNotesRegistry}
           />
         {/if}

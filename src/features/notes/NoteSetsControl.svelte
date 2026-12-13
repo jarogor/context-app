@@ -185,7 +185,6 @@
       >
     </div>
   {:else}
-    <span class="role-eyebrow text-[var(--muted-foreground)]">{t('app.notes.sets.eyebrow')}</span>
     <div class="flex items-center gap-2">
       <Select
         value={activeSetId ?? ''}

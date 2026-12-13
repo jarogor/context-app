@@ -32,7 +32,9 @@ test('панель заметок стоит справа от книги и п�
   // Панель справа: левый край заметок не левее правого края книги.
   expect(reading!.x + reading!.width).toBeLessThanOrEqual(notes!.x + 1);
 
-  await expect(page.getByTestId('notes-panel-shared')).toContainText('Демо-книга');
+  // Подписи «заметки книги …» в панели нет: книгу называет полоса её области,
+  // а панель показывает только наборы и заметки.
+  await expect(page.getByTestId('notes-panel-shared')).toHaveCount(0);
 });
 
 test('из панели заметок открывается реестр всех наборов', async ({ page }) => {

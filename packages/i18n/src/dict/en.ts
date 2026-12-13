@@ -506,9 +506,6 @@ export const en: Dictionary = {
   'app.notes.panel.delete': 'Delete',
   'app.notes.panel.colorLabel': 'Note color',
   'app.notes.panel.registry': 'All note sets',
-  'app.notes.panel.shared': 'Notes of «{book}»',
-  'app.notes.panel.sharedHint':
-    'A set belongs to the book, so it is shared by all its tabs and projects.',
   'app.notes.sets.label': 'Note set',
   'app.note.menu.copy': 'Copy text',
   'app.note.menu.resize': 'Change selection',
@@ -522,7 +519,6 @@ export const en: Dictionary = {
   'app.notes.sets.nameLabel': 'Set name',
   'app.notes.sets.noSets': 'No sets',
   'app.notes.sets.choose': 'Choose a set',
-  'app.notes.sets.eyebrow': 'Set',
   'app.notes.sets.newName': 'New name',
   'app.notes.editor.titleLabel': 'Note name',
   'app.notes.editor.titlePlaceholder': 'Name',

@@ -47,8 +47,6 @@
     onRemoveSet?: (setId: string) => void;
     /** Закрытие панели (на узком окне панель перекрывает содержимое). */
     onClose?: () => void;
-    /** Название книги набора: подпись «заметки книги, общие для вкладок». */
-    bookTitle?: string;
     /** Переход в реестр заметок: все наборы всех книг. */
     onOpenRegistry?: () => void;
   }
@@ -69,7 +67,6 @@
     onRenameSet,
     onRemoveSet,
     onClose,
-    bookTitle = '',
     onOpenRegistry,
   }: Props = $props();
 
@@ -180,21 +177,6 @@
         clearable
       />
   {/snippet}
-
-  {#if hasBook && bookTitle}
-    <!--
-      Заметки принадлежат книге, а не вкладке: подпись объясняет, почему у
-      двух вкладок одной книги один и тот же список.
-    -->
-    <p
-      class="m-0 flex items-center gap-1.5 px-3 pb-1 role-caption text-[var(--muted-foreground)]"
-      title={t('app.notes.panel.sharedHint')}
-      data-testid="notes-panel-shared"
-    >
-      <Icon name="book" class="h-3.5 w-3.5 shrink-0" />
-      <span class="min-w-0 truncate">{t('app.notes.panel.shared', { book: bookTitle })}</span>
-    </p>
-  {/if}
 
   {#if !hasBook}
     <div class="p-4" data-testid="notes-panel-empty">
