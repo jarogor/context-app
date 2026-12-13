@@ -72,7 +72,13 @@
     }),
   );
 
-  /** Ширина колонки: подписи требуют места, иконки — нет. */
+  /** Ширина колонки: подписи требуют места, иконки — нет.
+   *
+   * Ширина меняется сразу, без перехода. Подписи и разметка кнопок меняются
+   * одним кадром вместе с ней; при анимации ширины подписи успевали исчезнуть
+   * на первом кадре, кнопки прыгали к центру ещё широкой колонки, и только
+   * потом панель доезжала до узкой — это читалось как два разных движения.
+   */
   const widthClass = $derived(collapsed ? 'w-14' : 'w-52');
 
   /** Классы кнопки меню: свёрнутая кнопка — квадрат по центру полосы. */
@@ -85,7 +91,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--card)] px-2 transition-[width] {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-[var(--card)] px-2 {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"

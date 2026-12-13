@@ -373,8 +373,7 @@ test('значок сворачивания стоит на линии знач�
   expect(collapse.top).toBe(neighbour.top);
 
   // Свёрнутое состояние: значок по центру полосы у всех кнопок, включая
-  // сворачивание. Колонка меняет ширину переходом, поэтому оба замера берутся
-  // в одном проходе после его завершения, а не по отдельности.
+  // сворачивание.
   await page.getByTestId('nav-collapse').click();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
 
@@ -385,6 +384,46 @@ test('значок сворачивания стоит на линии знач�
       return { left: collapse.left - neighbour.left, top: collapse.top - neighbour.top };
     })
     .toEqual({ left: 0, top: 0 });
+});
+
+test('подписи и ширина меню меняются одновременно, без отдельного движения панели', async ({
+  page,
+}) => {
+  // Дефект: ширина колонки шла переходом, а подписи исчезали в первом же кадре.
+  // Кнопки прыгали к центру ещё широкой панели, и только потом она доезжала —
+  // читалось как два разных движения. Теперь ширина меняется сразу, вместе с
+  // подписями: переход ширины у колонки не задан.
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto('/');
+  // Меню монтируется после готовности оболочки: до неё кнопок ещё нет.
+  await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
+
+  const measured = await page.evaluate(async () => {
+    const side = document.querySelector('[data-testid="side-nav"]') as HTMLElement;
+    const button = document.querySelector('[data-testid="nav-collapse"]') as HTMLElement;
+    const labelShown = () => (side.textContent ?? '').includes('Библиотеки');
+    const before = {
+      width: Math.round(side.getBoundingClientRect().width),
+      label: labelShown(),
+      transition: getComputedStyle(side).transitionProperty,
+    };
+    button.click();
+    // Один кадр после нажатия: переход ширины успел бы только начаться.
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    return {
+      before,
+      after: {
+        width: Math.round(side.getBoundingClientRect().width),
+        label: labelShown(),
+      },
+    };
+  });
+
+  expect(measured.before.label).toBe(true);
+  expect(measured.before.transition).not.toContain('width');
+  // В первом же кадре колонка уже узкая, и подписи уже скрыты.
+  expect(measured.after.label).toBe(false);
+  expect(measured.after.width).toBeLessThan(measured.before.width / 2);
 });
 
 test('левое меню держит разделы и действия внутри своих границ', async ({ page }) => {
