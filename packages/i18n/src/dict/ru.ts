@@ -78,8 +78,6 @@ export const ru = {
   'app.palette.amber.description': 'Тёплая контрастная палитра с янтарным акцентом',
   'app.palette.mist.description': 'Спокойная нейтральная палитра без цветного фона',
 
-  'app.settings.dirty': 'Есть несохранённые изменения',
-  'app.settings.saved': 'Все изменения сохранены',
   'app.settings.empty': 'Нет зарегистрированных настроек',
   'app.settings.changed': 'Изменено, не сохранено',
   'app.settings.unknownComponent': 'Неизвестный компонент: {type}',
@@ -274,7 +272,6 @@ export const ru = {
   'app.project.area.tab.copyPath': 'Скопировать путь',
   'app.project.area.tab.close': 'Закрыть вкладку',
   'app.project.area.tab.appearance': 'Оформление вкладки',
-  'app.project.area.activate': 'Открыть вкладку «{name}»',
   'app.project.area.tab.addName': 'Добавить название',
   'app.project.area.tab.editName': 'Редактировать название',
   'app.project.area.tab.addDescription': 'Добавить описание',

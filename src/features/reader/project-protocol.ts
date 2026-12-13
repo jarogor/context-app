@@ -168,6 +168,7 @@ export interface ProjectFootnote {
 /** Разобранное входящее сообщение модуля рисования. */
 export type ViewerMessage =
   | { type: 'ready' }
+  | { type: 'press' }
   | { type: 'capabilities'; value: ProjectCapabilities }
   | { type: 'state'; value: ProjectState }
   | { type: 'progress'; value: number }
@@ -223,6 +224,8 @@ export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMes
   switch (message.type) {
     case 'ready':
       return { type: 'ready' };
+    case 'press':
+      return { type: 'press' };
     case 'capabilities':
       return { type: 'capabilities', value: (message.value as ProjectCapabilities) ?? {} };
     case 'state': {

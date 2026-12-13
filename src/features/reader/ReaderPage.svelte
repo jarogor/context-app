@@ -105,6 +105,8 @@
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
     /** Снимок свойств открытого файла для панели проекта. */
     onProperties?: (snapshot: FilePropertiesSnapshot) => void;
+    /** Нажатие в книге: неактивная вкладка области становится активной. */
+    onPress?: () => void;
   }
 
   /**
@@ -169,6 +171,7 @@
     onAnnotationClick,
     onPlaceNote,
     onProperties,
+    onPress,
   }: Props = $props();
 
   /** Минимальный и максимальный масштаб текста в процентах. */
@@ -1357,6 +1360,7 @@
           // интерфейса: вкладка предлагает указать файл заново, как и при
           // нечитаемом формате, а не показывает техническую ошибку.
           onError={() => (unavailable = true)}
+          onPress={() => onPress?.()}
           onSearch={handleProjectSearch}
           onHotkey={(actionId) => hotkeys.handleViewerAction(actionId)}
           onBookmarks={(bookmarks) => {

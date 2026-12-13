@@ -330,7 +330,7 @@ async function closeSettings(page: import('@playwright/test').Page) {
 async function saveOpenTabsLimit(page: import('@playwright/test').Page, limit: number) {
   const settings = page.getByTestId('settings-page');
   await settings.getByLabel('Лимит открытых вкладок').fill(String(limit));
-  await settings.getByRole('button', { name: 'Сохранить' }).click();
+  await settings.getByTestId('settings-save').click();
 }
 
 test('при лимите, равном числу вкладок, открытие и дублирование заблокированы', async ({

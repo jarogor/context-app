@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIEWER_FILE_GLOBAL, VIEWER_FILES_GLOBAL, buildViewerDocument } from './viewer-bundle';
+import { PROJECT_CHANNEL } from './project-protocol';
 import type { ViewerFileContent } from './reader';
 
 /** Файлы модуля для тестов. */
@@ -34,5 +35,15 @@ describe('сборка документа модуля рисования', () =
   it('внедряет прелюдию в body при отсутствии head', () => {
     const document = buildViewerDocument('<html><body>текст</body></html>', files());
     expect(document.indexOf(VIEWER_FILE_GLOBAL)).toBeLessThan(document.indexOf('текст'));
+  });
+
+  it('сообщает оболочке о нажатии в книгу', () => {
+    // Дефект: книга живёт в отдельном документе, и нажатие в ней не доходило до
+    // окна приложения — неактивная вкладка не становилась активной с первого
+    // клика. Прелюдия шлёт сообщение о нажатии.
+    const document = buildViewerDocument('<html><body></body></html>', files());
+    expect(document).toContain('pointerdown');
+    expect(document).toContain(PROJECT_CHANNEL);
+    expect(document).toContain("type: 'press'");
   });
 });

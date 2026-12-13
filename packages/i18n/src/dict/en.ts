@@ -78,8 +78,6 @@ export const en: Dictionary = {
   'app.palette.amber.description': 'Warm contrast palette with an amber accent',
   'app.palette.mist.description': 'Calm neutral palette without a colored background',
 
-  'app.settings.dirty': 'Unsaved changes',
-  'app.settings.saved': 'All changes saved',
   'app.settings.empty': 'No settings registered',
   'app.settings.changed': 'Changed, not saved',
   'app.settings.unknownComponent': 'Unknown component: {type}',
@@ -302,7 +300,6 @@ export const en: Dictionary = {
   'app.project.area.tab.copyPath': 'Copy the path',
   'app.project.area.tab.close': 'Close tab',
   'app.project.area.tab.appearance': 'Tab appearance',
-  'app.project.area.activate': 'Activate tab “{name}”',
   'app.project.area.tab.addName': 'Add name',
   'app.project.area.tab.editName': 'Edit name',
   'app.project.area.tab.addDescription': 'Add description',

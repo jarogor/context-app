@@ -102,6 +102,8 @@
     onRepoint?: () => void;
     /** Снимок свойств открытого файла для панели проекта. */
     onProperties?: (snapshot: FilePropertiesSnapshot) => void;
+    /** Нажатие в книге: неактивная вкладка области становится активной. */
+    onPress?: () => void;
   }
 
   let {
@@ -130,6 +132,7 @@
     onPlaceNote,
     onRepoint,
     onProperties,
+    onPress,
   }: Props = $props();
 
   /** Читалка вкладки после монтирования. */
@@ -165,4 +168,5 @@
   {onPlaceNote}
   {onRepoint}
   {onProperties}
+  {onPress}
 />

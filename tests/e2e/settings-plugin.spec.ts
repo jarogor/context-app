@@ -182,22 +182,23 @@ test('поле раскладывается двумя колонками: на�
   expect(checkboxBox!.x).toBeGreaterThan(labelBox!.x + labelBox!.width - 1);
 });
 
-test('кнопка сохранения внизу недоступна без правок и включается после', async ({ page }) => {
+test('кнопка сохранения стоит в шапке раздела и недоступна без правок', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
 
   const settings = page.getByTestId('settings-page');
-  const footer = page.getByTestId('settings-footer');
-  await expect(footer).toBeVisible();
+  const save = settings.getByTestId('settings-save');
+  await expect(save).toBeVisible();
 
-  // Кнопка сохранения — в карточке панели, у правого края общей колонки
-  // контента: отступ карточки тот же, что у секций настроек.
-  const pageBox = (await settings.boundingBox())!;
-  const saveBox = (await footer.getByRole('button', { name: 'Сохранить' }).boundingBox())!;
-  expect(pageBox.x + pageBox.width - (saveBox.x + saveBox.width)).toBeLessThan(80);
+  // Нижней панели сохранения больше нет: кнопка — действие шапки, рядом с
+  // закрытием раздела, и того же размера, что соседние кнопки.
+  await expect(page.getByTestId('settings-footer')).toHaveCount(0);
+  const headerBox = (await settings.getByTestId('page-header').boundingBox())!;
+  const saveBox = (await save.boundingBox())!;
+  expect(saveBox.y).toBeGreaterThanOrEqual(headerBox.y);
+  expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
 
   // Без правок кнопка недоступна.
-  const save = footer.getByRole('button', { name: 'Сохранить' });
   await expect(save).toBeDisabled();
 
   // Правка включает кнопку и подсвечивает изменённое поле, возврат — снимает.
@@ -228,10 +229,11 @@ test('дискретное поле сохраняется по кнопке, а
   await page.getByRole('option', { name: 'English' }).click();
 
   // До нажатия сохранения значение ко входу в поле не применяется (кнопка активна).
-  await expect(settings.getByRole('button', { name: 'Сохранить' })).toBeEnabled();
+  const save = page.getByTestId('settings-page').getByTestId('settings-save');
+  await expect(save).toBeEnabled();
 
-  await settings.getByRole('button', { name: 'Сохранить' }).click();
-  await expect(settings.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+  await save.click();
+  await expect(save).toBeDisabled();
 });
 
 test('раздел «Система» показывает версию и расположение конфигов', async ({ page }) => {

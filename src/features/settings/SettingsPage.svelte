@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { Button, ErrorToast, UiRenderer, collectValues, createAsyncState } from '@context/ui';
+  import { ErrorToast, UiRenderer, collectValues, createAsyncState } from '@context/ui';
   import { t } from '@context/i18n';
   import type { UiIntent, UiNode, UiSpaceDeclaration } from '@context/ui-schema';
   import { listenEvent } from '../../shared/app-bridge';
@@ -26,9 +26,21 @@
      * сохранение, черновик и подсветка изменений остаются общими.
      */
     only?: readonly string[];
+    /**
+     * Сообщение о появлении и снятии несохранённых правок.
+     *
+     * Кнопка сохранения стоит в шапке раздела, которой владеет оболочка: страница
+     * ведёт черновик, сообщает наружу признак правок и отдаёт действие `save`.
+     */
+    onDirtyChange?: (dirty: boolean) => void;
     }
 
-  let { initialDeclarations, initialError = '', only }: Props = $props();
+  let {
+    initialDeclarations,
+    initialError = '',
+    only,
+    onDirtyChange,
+  }: Props = $props();
 
   /** Декларации пространства «секция настроек», отданные плагином. */
   let declarations = $state<NormalizedDeclaration[]>(untrack(() => initialDeclarations ?? []));
@@ -80,7 +92,7 @@
   syncSaved(untrack(() => declarations));
 
   /** Сравнение черновика с сохранённым состоянием по всем секциям. */
-  const dirty = $derived.by(() => {
+  const hasChanges = $derived.by(() => {
     for (const [id, values] of Object.entries(draft)) {
       const base = saved[id] ?? {};
       const keys = new Set([...Object.keys(base), ...Object.keys(values)]);
@@ -91,6 +103,12 @@
       }
     }
     return false;
+  });
+
+  // Признак правок уходит в шапку раздела: кнопка сохранения стоит там, а
+  // состояние черновика знает только эта страница.
+  $effect(() => {
+    onDirtyChange?.(hasChanges);
   });
 
   /** Загрузка деклараций интерфейса настроек. */
@@ -119,8 +137,11 @@
    * гаснет, раздел можно закрыть), а запись идёт в фоне. Ошибка записи
    * возвращает черновик и показывается сообщением, поэтому неудачное сохранение
    * не теряется молча.
+   *
+   * Кнопкой владеет оболочка: она стоит в шапке раздела, рядом с закрытием, а не
+   * панелью у низа страницы, поэтому действие вызывается снаружи.
    */
-  function save() {
+  export function save() {
     const sections: SettingsSectionValues[] = Object.entries(draft).map(([section, values]) => ({
       section,
       values,
@@ -232,38 +253,14 @@
   {/if}
 {/snippet}
 
-{#snippet footerContent()}
-  <!--
-    Панель сохранения — такая же карточка, как секции настроек: тот же скруглённый
-    контур, тот же фон и та же ширина контента. Отдельная полоса во всю ширину с
-    другим фоном выбивалась из страницы и читалась как чужая плашка.
-
-    Панель закреплена снизу и не уезжает при прокрутке: правки копятся в
-    черновике, и кнопка должна быть под рукой.
-  -->
-  <div
-    class="flex flex-none px-4 pb-[max(0.75rem,var(--safe-bottom))] tablet:px-6"
-    data-testid="settings-footer"
-  >
-    <div
-      class="mx-auto flex w-full max-w-[var(--content-max-width)] flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] bg-[var(--card)] px-4 py-3"
-    >
-      <span class="role-caption text-[var(--muted-foreground)]">
-        {dirty ? t('app.settings.dirty') : t('app.settings.saved')}
-      </span>
-      <Button variant="primary" disabled={!dirty} onclick={save}>{t('app.action.save')}</Button>
-    </div>
-  </div>
-{/snippet}
-
 <!--
   Секции настроек — часть страницы раздела: собственной прокрутки и рамки у них
-  нет, её даёт страница-хозяин. Здесь остаются только сами секции и панель
-  сохранения, чтобы не появилось второй полосы прокрутки.
+  нет, её даёт страница-хозяин. Кнопка сохранения стоит в шапке раздела, поэтому
+  здесь остаются только сами секции: второй полосы управления у низа страницы
+  нет.
 -->
 <div class="flex w-full flex-col gap-6" data-testid="settings-embedded">
   {@render sectionsContent()}
-  {@render footerContent()}
 </div>
 
 <ErrorToast message={asyncState.error} />

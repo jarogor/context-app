@@ -201,9 +201,7 @@ test('удаление области возвращает одиночный р
   await expect(page.getByTestId('project-panes')).toHaveAttribute('data-layout', 'single');
 });
 
-test('области примыкают к открытой панели и держат отступ у свободного края', async ({
-  page,
-}) => {
+test('области примыкают к открытой панели и держат отступ у свободного края', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -248,10 +246,14 @@ test('области примыкают к открытой панели и де
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
   const withoutPanel = await edges();
   expect(
-    Math.round(Math.min(...withoutPanel.panes.map((pane) => pane.left)) - withoutPanel.reading.left),
+    Math.round(
+      Math.min(...withoutPanel.panes.map((pane) => pane.left)) - withoutPanel.reading.left,
+    ),
   ).toBe(8);
   expect(
-    Math.round(withoutPanel.reading.right - Math.max(...withoutPanel.panes.map((pane) => pane.right))),
+    Math.round(
+      withoutPanel.reading.right - Math.max(...withoutPanel.panes.map((pane) => pane.right)),
+    ),
   ).toBe(8);
   // Полоса вкладки — первое в области: её фон начинается с верхнего края.
   const strips = await page.evaluate(() =>
@@ -365,6 +367,114 @@ test('полоса вкладки держит ту же высоту, что с
   // Полоса вкладки — служебная строка области: она не выше строки книги и не
   // отнимает у текста больше, чем управление чтением.
   expect(sizes.strip).toBeLessThanOrEqual(sizes.bar);
+});
+
+test('шапка области одной высоты в раскладке и в одиночном режиме', async ({ page }) => {
+  // Дефект: кнопка закрытия области есть только в раскладке, и в одиночном
+  // режиме шапка становилась ниже — при смене режима полоса «прыгала», а её
+  // основание переезжало у того, на что нажимают.
+  await projectWithTabs(page);
+
+  const height = async () =>
+    page.evaluate(() => {
+      const head = document.querySelector('[data-testid="project-pane-head"]') as HTMLElement;
+      const strip = head.parentElement as HTMLElement;
+      return Math.round(strip.getBoundingClientRect().height);
+    });
+
+  await page.getByTestId('project-layout-single').click();
+  const single = await height();
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+  await expect(visiblePanes(page)).toHaveCount(2);
+  const split = await height();
+
+  expect(single).toBe(split);
+  // В раскладке у шапки есть кнопка закрытия — она помещается в ту же высоту.
+  await expect(page.getByTestId('project-pane-remove').first()).toBeVisible();
+});
+
+test('шапка и содержимое области — два блока со своими скруглениями', async ({ page }) => {
+  // Шапка и книга читаются двумя самостоятельными блоками: у каждого свои
+  // скруглённые углы по всему периметру, и они прижаты друг к другу без зазора.
+  await projectWithTabs(page);
+  await page.getByTestId('project-layout-single').click();
+
+  const metrics = await page.evaluate(() => {
+    const pane = document.querySelector(
+      '[data-testid="project-pane"][data-active="true"]',
+    ) as HTMLElement;
+    const strip = pane.querySelector('[data-testid="project-pane-head"]')
+      ?.parentElement as HTMLElement;
+    const content = pane.querySelector('[data-testid="project-tab-page"]') as HTMLElement;
+    const style = getComputedStyle(strip);
+    const contentStyle = getComputedStyle(content);
+    const stripBox = strip.getBoundingClientRect();
+    const contentBox = content.getBoundingClientRect();
+    const corners = (value: CSSStyleDeclaration) =>
+      [
+        value.borderTopLeftRadius,
+        value.borderTopRightRadius,
+        value.borderBottomRightRadius,
+        value.borderBottomLeftRadius,
+      ].map((corner) => Number.parseFloat(corner));
+    return {
+      stripRadius: corners(style),
+      pageRadius: corners(contentStyle),
+      gap: Math.round(contentBox.top - stripBox.bottom),
+      widths: [Math.round(stripBox.width), Math.round(contentBox.width)],
+    };
+  });
+
+  // Скруглены все четыре угла, а не только верхние.
+  for (const value of [...metrics.stripRadius, ...metrics.pageRadius]) {
+    expect(value).toBeGreaterThan(0);
+  }
+  // Блоки прижаты друг к другу: между ними нет зазора.
+  expect(metrics.gap).toBe(0);
+  // И они одной ширины: шапка не выступает за содержимое.
+  expect(metrics.widths[0]).toBe(metrics.widths[1]);
+});
+
+test('клик по книге неактивной области активирует вкладку сразу', async ({ page }) => {
+  // Дефект: неактивную область накрывал прозрачный слой-кнопка. Курсор над
+  // книгой становился курсором кнопки, а первый клик только активировал вкладку
+  // и не доходил до книги.
+  await projectWithTabs(page);
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+  const panes = page.getByTestId('project-pane');
+  // Три вкладки проекта: активная область и добавленная, а третья вкладка
+  // областью не показана — она живёт только строкой списка.
+  await expect(panes).toHaveCount(3);
+  await expect(visiblePanes(page)).toHaveCount(2);
+
+  // Неактивная область именно показана: скрытые контейнеры раскладки не в счёт.
+  const inactive = page.locator('[data-testid="project-pane"][data-active="false"]:visible');
+  const book = inactive.locator('iframe').first();
+  await book.waitFor({ timeout: 30000 });
+  await expect(inactive.getByTestId('project-pane-activate')).toHaveCount(0);
+
+  // Курсор над книгой — курсор книги, а не кнопки: своего курсора у области нет.
+  const box = (await book.boundingBox())!;
+  const hit = await page.evaluate(
+    ([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      return { tag: el?.tagName ?? '', cursor: el ? getComputedStyle(el).cursor : '' };
+    },
+    [box.x + box.width / 2, box.y + box.height / 2],
+  );
+  expect(hit.tag).toBe('IFRAME');
+  expect(hit.cursor).not.toBe('pointer');
+
+  // Первое же нажатие по книге делает вкладку активной — именно эту.
+  const tabId = await inactive.getAttribute('data-tab-id');
+  await book.click();
+  const activePane = page.locator('[data-testid="project-pane"][data-active="true"]:visible');
+  await expect(activePane).toHaveCount(1);
+  expect(await activePane.getAttribute('data-tab-id')).toBe(tabId);
 });
 
 test('закрытие вкладки убирает её область, остальные остаются', async ({ page }) => {

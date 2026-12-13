@@ -173,6 +173,12 @@
   /** Выбранная страница раздела настроек. */
   let settingsSection = $state<SettingsSection>('general');
 
+  /** Есть ли несохранённые правки настроек: от него зависит кнопка в шапке. */
+  let settingsDirty = $state(false);
+
+  /** Страница настроек: её действие сохранения стоит кнопкой в шапке раздела. */
+  let settingsPage: { save: () => void } | undefined = $state();
+
   /** Открыта ли страница «Библиотеки»; состояние принадлежит оболочке. */
   let librariesOpen = $state(false);
 
@@ -1907,6 +1913,21 @@
                 </Badge>
               {/if}
             </span>
+            <!--
+              Сохранение — действие раздела, поэтому стоит в его шапке, рядом с
+              закрытием, а не отдельной панелью у низа страницы. Кнопка того же
+              размера, что соседние кнопки шапки: своего вида у неё нет.
+            -->
+            {#if settingsSection === 'general'}
+              <Button
+                variant="primary"
+                disabled={!settingsDirty}
+                testId="settings-save"
+                onclick={() => settingsPage?.save()}
+              >
+                {t('app.action.save')}
+              </Button>
+            {/if}
             <Button
               variant="secondary"
               size="icon"
@@ -1945,6 +1966,8 @@
 
           <div class="flex min-h-0 min-w-0 flex-1 flex-col" class:hidden={settingsSection !== 'general'}>
             <SettingsPage
+              bind:this={settingsPage}
+              onDirtyChange={(value) => (settingsDirty = value)}
               initialDeclarations={initialSettings.declarations}
               initialError={initialSettings.error}
             />

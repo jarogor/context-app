@@ -11,6 +11,7 @@
  */
 
 import type { ViewerFileContent } from './reader';
+import { PROJECT_CHANNEL } from './project-protocol';
 
 /** Функция модуля для чтения файла по относительному пути. */
 export const VIEWER_FILE_GLOBAL = 'contextViewerFile';
@@ -59,6 +60,20 @@ function prelude(files: ViewerFileContent[]): string {
       }
       return null;
     };
+  })();
+
+  // Нажатие в книге сообщается оболочке: книга живёт в отдельном документе, и
+  // её события не доходят до окна приложения. По этому сообщению вкладка
+  // неактивной области становится активной — сразу, без промежуточного шага.
+  (function () {
+    function postPress() {
+      try {
+        parent.postMessage({ channel: '${PROJECT_CHANNEL}', type: 'press' }, '*');
+      } catch (error) {
+        /* Оболочка недоступна: нажатие остаётся делом самой книги. */
+      }
+    }
+    document.addEventListener('pointerdown', postPress, true);
   })();`;
 }
 

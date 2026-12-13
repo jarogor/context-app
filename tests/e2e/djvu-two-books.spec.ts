@@ -195,16 +195,13 @@ test('клик по инструменту в неактивной област�
   await expect(panes.nth(0)).toHaveAttribute('data-active', 'false');
 
   // Клик по самой книге неактивной вкладки активирует её: книга в `<iframe>`,
-  // и нажатие не доходит до оболочки, поэтому вкладку накрывает слой
-  // активации.
-  await panes.nth(1).locator('iframe').first().waitFor({ timeout: 30000 });
-  const activate = panes.nth(0).getByTestId('project-pane-activate');
-  await expect(activate).toBeVisible();
-  await activate.click();
+  // и активацию даёт фокус, который рамка получает от нажатия. Отдельного шага
+  // «сначала активировать» нет — курсор и нажатие остаются у книги.
+  const book = panes.nth(0).locator('iframe').first();
+  await book.waitFor({ timeout: 30000 });
+  await book.click();
   await expect(panes.nth(0)).toHaveAttribute('data-active', 'true');
   await expect(panes.nth(1)).toHaveAttribute('data-active', 'false');
-  // Слой снят: книга снова принимает нажатия.
-  await expect(panes.nth(0).getByTestId('project-pane-activate')).toHaveCount(0);
 
   // Открытое меню инструмента принадлежит вкладке: при переходе в другую оно
   // закрывается, а не висит над чужой книгой.

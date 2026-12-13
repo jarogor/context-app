@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe('сохранение настроек не держит интерфейс', () => {
-  it('гасит кнопку сразу, не дожидаясь ответа записи', async () => {
+  it('сообщает об окончании правок сразу, не дожидаясь ответа записи', async () => {
     // Дефект: кнопка сохранения ждала ответа плагина, и раздел нельзя было
     // закрыть, пока длится запись: интерфейс выглядел зависшим.
     // Запись не отвечает до явного разрешения.
@@ -50,22 +50,22 @@ describe('сохранение настроек не держит интерфе
         }),
     );
 
-    render(SettingsPage, {
+    const onDirtyChange = vi.fn();
+    const { component } = render(SettingsPage, {
       initialDeclarations: [{ declaration, diagnostics: [] }],
       initialError: '',
+      onDirtyChange,
     });
 
     await fireEvent.click(screen.getByRole('checkbox'));
-    const save = screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(false);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
 
-    await fireEvent.click(save);
+    component.save();
 
-    // Кнопка погасла, хотя запись ещё не завершилась: правки приняты сразу.
+    // Правки приняты сразу, хотя запись ещё не завершилась: кнопка шапки
+    // гаснет, не дожидаясь хранилища.
     await vi.waitFor(() => {
-      expect(
-        (screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     });
 
     release?.();
@@ -73,21 +73,21 @@ describe('сохранение настроек не держит интерфе
 
   it('возвращает правки, если запись не удалась', async () => {
     // Неудачная запись не должна терять введённое молча: черновик
-    // возвращается, кнопка снова активна.
+    // возвращается, и правки снова считаются несохранёнными.
     invoke.mockRejectedValue(new Error('нет связи'));
 
-    render(SettingsPage, {
+    const onDirtyChange = vi.fn();
+    const { component } = render(SettingsPage, {
       initialDeclarations: [{ declaration, diagnostics: [] }],
       initialError: '',
+      onDirtyChange,
     });
 
     await fireEvent.click(screen.getByRole('checkbox'));
-    await fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    component.save();
 
     await vi.waitFor(() => {
-      expect(
-        (screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled,
-      ).toBe(false);
+      expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     });
   });
 });

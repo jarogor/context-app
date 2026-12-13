@@ -5,7 +5,7 @@ async function chooseLanguage(page: import('@playwright/test').Page, option: str
   // Поле списка — комбобокс (WAI-ARIA), а не кнопка.
   await page.locator('main').getByRole('combobox', { name: 'Язык интерфейса' }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
-  await page.getByTestId('settings-page').getByRole('button', { name: 'Сохранить' }).click();
+  await page.getByTestId('settings-page').getByTestId('settings-save').click();
 }
 
 test('выбор языка переводит интерфейс без перезапуска', async ({ page }) => {
@@ -44,7 +44,7 @@ test('выбор языка переводит интерфейс без пер�
   await page.getByLabel('Settings', { exact: true }).click();
   await page.locator('main').getByRole('combobox', { name: 'Interface language' }).click();
   await page.getByRole('option', { name: 'Русский', exact: true }).click();
-  await page.getByTestId('settings-page').getByRole('button', { name: 'Save' }).click();
+  await page.getByTestId('settings-page').getByTestId('settings-save').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page).toHaveTitle('Контекст');
   // Шапка скрыта в настройках: имя приложения проверяется после их закрытия.

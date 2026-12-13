@@ -113,7 +113,8 @@ describe('страница настроек из декларации', () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it('держит кнопку сохранения недоступной без правок', () => {
+  it('сообщает, что правок нет', () => {
+    const onDirtyChange = vi.fn();
     render(SettingsPage, {
       initialDeclarations: [
         {
@@ -127,13 +128,16 @@ describe('страница настроек из декларации', () => {
         },
       ],
       initialError: '',
+      onDirtyChange,
     });
 
-    const save = screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
+    // Кнопкой сохранения владеет шапка раздела: страница сообщает только, есть
+    // ли что сохранять, и без правок это «нет».
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
-  it('включает кнопку сохранения после правки и гасит при возврате к исходному', async () => {
+  it('сообщает о правке и о возврате к исходному', async () => {
+    const onDirtyChange = vi.fn();
     render(SettingsPage, {
       initialDeclarations: [
         {
@@ -147,16 +151,16 @@ describe('страница настроек из декларации', () => {
         },
       ],
       initialError: '',
+      onDirtyChange,
     });
 
-    const save = screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement;
     const checkbox = screen.getByRole('checkbox');
 
     await fireEvent.click(checkbox);
-    expect(save.disabled).toBe(false);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
 
     await fireEvent.click(checkbox);
-    expect(save.disabled).toBe(true);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
   it('подсвечивает изменённое поле и снимает подсветку при возврате к исходному', async () => {
@@ -188,7 +192,7 @@ describe('страница настроек из декларации', () => {
     expect(label()?.className).not.toContain('text-[var(--primary)]');
   });
 
-  it('сохраняет все секции одной операцией и гасит кнопку', async () => {
+  it('сохраняет все секции одной операцией и сообщает, что правок не осталось', async () => {
     const declaration = {
       space: 'settings.section',
       id: 'app.general',
@@ -205,16 +209,18 @@ describe('страница настроек из декларации', () => {
       ],
     });
 
-    render(SettingsPage, {
+    const onDirtyChange = vi.fn();
+    const { component } = render(SettingsPage, {
       initialDeclarations: [{ declaration, diagnostics: [] }],
       initialError: '',
+      onDirtyChange,
     });
 
     await fireEvent.click(screen.getByRole('checkbox'));
-    const save = screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(false);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
 
-    await fireEvent.click(save);
+    // Сохраняет страница, а не кнопка: кнопка стоит в шапке раздела.
+    component.save();
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith('invoke_base_plugin_operation', {
@@ -224,9 +230,7 @@ describe('страница настроек из декларации', () => {
       });
     });
     await waitFor(() => {
-      expect(
-        (screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     });
   });
 
@@ -251,13 +255,13 @@ describe('страница настроек из декларации', () => {
       ],
     });
 
-    render(SettingsPage, {
+    const { component } = render(SettingsPage, {
       initialDeclarations: [{ declaration, diagnostics: [] }],
       initialError: '',
     });
 
     await fireEvent.click(screen.getByRole('checkbox'));
-    await fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    component.save();
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith(
@@ -296,15 +300,16 @@ describe('страница настроек из декларации', () => {
       ],
     });
 
-    render(SettingsPage, {
+    const onDirtyChange = vi.fn();
+    const { component } = render(SettingsPage, {
       initialDeclarations: [{ declaration, diagnostics: [] }],
       initialError: '',
+      onDirtyChange,
     });
 
     await fireEvent.click(screen.getByRole('checkbox'));
-    const save = screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement;
-    expect(save.disabled).toBe(false);
-    await fireEvent.click(save);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+    component.save();
 
     await waitFor(() => {
       expect(invoke).toHaveBeenCalledWith(
@@ -313,9 +318,7 @@ describe('страница настроек из декларации', () => {
       );
     });
     await waitFor(() => {
-      expect(
-        (screen.getByRole('button', { name: 'Сохранить' }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     });
     // Правка на месте: ответ сохранения не переписал контрол.
     expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
@@ -348,14 +351,17 @@ describe('страница настроек из декларации', () => {
     expect(screen.queryByText('общее')).toBeNull();
   });
 
-  it('держит панель сохранения, но не заводит собственной прокрутки', async () => {
-    invoke.mockResolvedValue(uiResponse([{ type: 'Text', props: { text: 'поле' } }]));
+  it('не рисует своей кнопки сохранения и не заводит прокрутки', async () => {
+    invoke.mockResolvedValue(
+      uiResponse([{ type: 'Checkbox', props: { name: 'flag', label: 'Флаг', checked: false } }]),
+    );
 
     const { container } = render(SettingsPage);
 
-    await waitFor(() => expect(screen.getByText('поле')).toBeTruthy());
-    // Панель сохранения принадлежит странице настроек и стоит всегда.
-    expect(screen.getByTestId('settings-footer')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Флаг')).toBeTruthy());
+    // Кнопка сохранения стоит в шапке раздела, а не панелью у низа страницы.
+    expect(container.querySelector('[data-testid="settings-footer"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
     // Прокрутку даёт страница-хозяин: второй полосы быть не должно.
     expect(container.querySelector('[data-testid="settings-sections"]')).toBeNull();
   });

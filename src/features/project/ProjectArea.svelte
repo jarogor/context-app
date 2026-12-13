@@ -1288,7 +1288,7 @@
               -->
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="min-h-0 min-w-0 overflow-hidden rounded-[var(--radius)]"
+                class="min-h-0 min-w-0"
                 class:flex-1={shown}
                 class:flex={shown}
                 class:flex-col={shown}
@@ -1300,12 +1300,18 @@
                 role="presentation">
                 {#if shown}
                   <!--
+                    Шапка области и её содержимое — два самостоятельных блока:
+                    у каждого свои скругления по всему периметру, и они прижаты
+                    друг к другу без зазора. Высота шапки постоянна: кнопка
+                    закрытия есть только в раскладке, и без неё шапка не должна
+                    становиться ниже — иначе полоса «прыгает» при смене режима.
+
                     Наведение внутри полосы — доля чернил, а не `--surface-hover`:
                     полоса вкладки стоит на полосе области, и общий шаг наведения
                     на ней почти не виден, особенно в тёмных палитрах.
                   -->
                   <div
-                    class="flex flex-none items-center gap-1 p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
+                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
                       : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}">
@@ -1359,10 +1365,17 @@
                   </div>
                 {/if}
                 <div
-                  class="relative min-h-0 min-w-0 flex-1 flex-col flex"
+                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radius)]"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
-                  data-active={item.id === project.activeTabId ? 'true' : 'false'}>
+                  data-active={item.id === project.activeTabId ? 'true' : 'false'}
+                  onfocusin={() => {
+                    // Фокус в книге неактивной области — это нажатие в ней:
+                    // вкладка становится активной сразу, без отдельного шага.
+                    if (item.id !== project.activeTabId) {
+                      onSelectTab(item.id);
+                    }
+                  }}>
                   {#if mounted}
                     {#key `${item.id}:${item.path}`}
                       <ProjectTabPage
@@ -1401,27 +1414,17 @@
                         onPlaceNote={onPlaceNote}
                         onRepoint={() => onRepointTab(item.id)}
                         onProperties={(snapshot) => handleProperties(item.id, snapshot)}
+                        onPress={() => {
+                          // Нажатие в книге неактивной области — это выбор её
+                          // вкладки: книга в отдельном документе, и событие до
+                          // окна не доходит, поэтому область сообщает о нём
+                          // сама. Отдельного шага «сначала активировать» нет.
+                          if (item.id !== project.activeTabId) {
+                            onSelectTab(item.id);
+                          }
+                        }}
                       />
                     {/key}
-                  {/if}
-                  <!--
-                    Клик по неактивной вкладке делает её активной.
-
-                    Книга лежит в `<iframe>`, и нажатие по ней не порождает
-                    событий в документе оболочки вовсе: до контейнера области оно
-                    не доходит. Поэтому неактивная вкладка накрыта прозрачным
-                    слоем: первый клик попадает в оболочку, активирует вкладку и
-                    снимает слой, а следующий уже работает с книгой. Активную
-                    вкладку слой не накрывает — она отдаёт нажатия книге сразу.
-                  -->
-                  {#if shown && item.id !== project.activeTabId}
-                    <button
-                      type="button"
-                      class="absolute inset-0 z-[calc(var(--layer-panel)-2)] cursor-pointer bg-transparent"
-                      aria-label={t('app.project.area.activate', { name: tabStripLabel(item) })}
-                      data-testid="project-pane-activate"
-                      onclick={() => onSelectTab(item.id)}
-                    ></button>
                   {/if}
                   <!--
                     Инструмент заметок вкладки стоит поверх её области чтения:

@@ -102,6 +102,8 @@
     onPlaceNote?: (noteId: string, anchor: QuoteAnchor, geometry?: string) => void;
     /** Ошибка отображения содержимого. */
     onError?: (message: string) => void;
+    /** Нажатие в книге: книга в отдельном документе, и событие не доходит до окна. */
+    onPress?: () => void;
     /** Результат поиска по содержимому книги. */
     onSearch?: (result: ProjectSearchResult) => void;
     /** Нажатие привязанной комбинации внутри книги (плагин распознал). */
@@ -151,6 +153,7 @@
     onNoteEditEnd,
     onPlaceNote,
     onError,
+    onPress,
     onSearch,
     onHotkey,
     onBookmarks,
@@ -363,6 +366,9 @@
         if (pendingSearch) {
           post({ type: 'search', value: { query: pendingSearch } });
         }
+        break;
+      case 'press':
+        onPress?.();
         break;
       case 'capabilities':
         onCapabilities?.(message.value);
