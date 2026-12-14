@@ -585,8 +585,8 @@
       metaTestId="notes-library-set-meta"
       rowStyle={(set) =>
         selectedSetId === set.id
-          ? '--row-fill-selected: var(--surface-selected-soft); --row-ink-selected: var(--foreground); --row-fill-hover: var(--surface-selected-soft); --row-ink-hover: var(--foreground)'
-          : '--row-fill-hover: var(--surface-hover)'}
+          ? '--row-fill-selected: var(--control-surface); --row-ink-selected: var(--foreground); --row-fill-hover: var(--control-surface); --row-ink-hover: var(--foreground)'
+          : '--row-fill-hover: var(--secondary)'}
     >
       {#snippet titleContent(set)}
         <!--
@@ -638,27 +638,22 @@
         {#if isExpanded(set.id)}
           {#if set.noteItems.length === 0}
             <!-- Пустой набор — та же область раскрытия, что у набора с заметками:
-                 та же рамка выбранного тона. -->
+                 тот же тон, что у выбранной строки. -->
             <p
-              class="m-0 rounded-b-[var(--radius)] bg-[var(--surface-selected-soft)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
+              class="m-0 rounded-b-[var(--radius)] bg-[var(--control-surface)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
               data-testid="notes-library-set-empty">
               {t('app.notes.library.noNotesInSet')}
             </p>
           {:else}
             <!--
-              Раскрытие — продолжение строки набора: та же ступень и скругление
-              только снизу. Тон — `--surface-selected-soft` (доля акцента палитры
-              в карточке): `--muted` и `--panel` в светлых наборах почти совпадают
-              с фоном страницы, и выбранный набор пропадал в нём.
-
-              Эта ступень — рамка вокруг списка, а не краска для всего: сами
-              заметки лежат на поверхности карточки, иначе всё читалось одним
-              пятном и переставало отличаться друг от друга.
-
-              Высота ограничена, прокрутка — у рамки.
+              Раскрытие — продолжение выбранной строки: её же тон и скругление
+              только снизу. Ступени — существующая лестница темы: покой —
+              карточка списка, наведение — `--secondary`, выбранное —
+              `--control-surface` (поле). Эта ступень видна и на карточке, и на
+              полосе — так она задана в токенах для всех палитр.
             -->
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-b-[var(--radius)] bg-[var(--surface-selected-soft)] px-4 pt-1 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-b-[var(--radius)] bg-[var(--control-surface)] px-4 pt-1 pb-3"
               data-testid="notes-library-notes"
             >
               <ul class="m-0 flex list-none flex-col gap-1 rounded-[var(--radius)] bg-[var(--card)] p-2">

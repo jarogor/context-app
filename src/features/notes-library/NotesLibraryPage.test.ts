@@ -517,16 +517,17 @@ describe('библиотека заметок', () => {
     // Раскрывается сам элемент списка: рамка — его продолжение, а не блок
     // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Рамка — один тон с выбранной строкой, скругление только снизу.
-    expect(notes.className).toContain('bg-[var(--surface-selected-soft)]');
+    // Рамка — тон выбранной строки: ступень поля из лестницы темы. Акцента
+    // палитры здесь нет, в списках он не используется.
+    expect(notes.className).toContain('bg-[var(--control-surface)]');
     expect(notes.className).toContain('rounded-b-[var(--radius)]');
-    // Список заметок внутри рамки — своя поверхность карточки: одним тоном
-    // красились и рамка, и заметки, и всё переставало различаться.
+    expect(notes.className).not.toContain('surface-selected');
+    // Заметки внутри рамки — на карточке списка.
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).toContain('bg-[var(--card)]');
   });
 
-  it('список стоит на карточке, а не на полосе страницы', () => {
+  it('список стоит на карточке', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -535,12 +536,34 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Подложка списка — карточка: `--panel` в светлых наборах почти совпадает с
-    // фоном страницы, и список растворялся в нём. Контейнер — общий `EntityList`,
-    // то есть родитель строк набора.
+    // Подложка списка — карточка (`EntityList` по умолчанию), как у списка книг:
+    // строки в покое сливаются с ней, выбранная и наведение идут ступенью вниз.
     const row = screen.getAllByTestId('notes-library-set')[0];
     const list = row.parentElement as HTMLElement;
     expect(list.className).toContain('bg-[var(--card)]');
+  });
+
+  it('наведение и выбор — ступени вниз от карточки списка', async () => {
+    render(NotesLibraryPage, {
+      props: {
+        sets: [
+          set({ id: 'ns-1', book_key: '/a.pdf', name: 'A' }),
+          set({ id: 'ns-2', book_key: '/b.pdf', name: 'B' }),
+        ],
+      },
+    });
+    // Наведение и выбор берут существующие ступени лестницы темы вниз от
+    // карточки списка. `--surface-hover` считается от `--panel`: на карточке он
+    // давал тёмный квадрат в светлых палитрах и почти незаметный в тёмных.
+    const row = screen.getAllByTestId('notes-library-set')[0];
+    const line = row.firstElementChild as HTMLElement;
+    const style = line.getAttribute('style') ?? '';
+    expect(style).toContain('--row-fill-hover: var(--secondary)');
+    expect(style).not.toContain('--surface-hover');
+
+    await fireEvent.click(screen.getAllByTestId('notes-library-set-toggle')[0]);
+    const selectedStyle = (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute('style') ?? '';
+    expect(selectedStyle).toContain('--row-fill-selected: var(--control-surface)');
   });
 
   it('закрывает панель и оставляет реестр', async () => {
