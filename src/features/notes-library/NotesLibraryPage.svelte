@@ -583,11 +583,10 @@
       metaItems={metaItems}
       metaDirection="column"
       metaTestId="notes-library-set-meta"
-      class="bg-[var(--panel)] p-2"
       rowStyle={(set) =>
         selectedSetId === set.id
-          ? '--row-fill-selected: var(--card); --row-ink-selected: var(--foreground); --row-fill-hover: var(--card); --row-ink-hover: var(--foreground)'
-          : '--row-fill: transparent; --row-fill-hover: var(--surface-hover)'}
+          ? '--row-fill-selected: var(--surface-selected-soft); --row-ink-selected: var(--foreground); --row-fill-hover: var(--surface-selected-soft); --row-ink-hover: var(--foreground)'
+          : '--row-fill-hover: var(--surface-hover)'}
     >
       {#snippet titleContent(set)}
         <!--
@@ -638,40 +637,35 @@
       {#snippet body(set)}
         {#if isExpanded(set.id)}
           {#if set.noteItems.length === 0}
-            <!-- Пустой набор — та же область раскрытия: тот же тон, что у
-                 выбранной строки, иначе под ней появлялась полоса другого цвета. -->
+            <!-- Пустой набор — та же область раскрытия, что у набора с заметками:
+                 та же рамка выбранного тона. -->
             <p
-              class="m-0 rounded-b-[var(--radius)] bg-[var(--card)] px-4 pb-3 role-body text-[var(--muted-foreground)]"
+              class="m-0 rounded-b-[var(--radius)] bg-[var(--surface-selected-soft)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
               data-testid="notes-library-set-empty">
               {t('app.notes.library.noNotesInSet')}
             </p>
           {:else}
             <!--
-              Область раскрытия — продолжение выбранной строки: тот же тон и
-              скругление только снизу, сверху оно не рисуется, чтобы не было
-              резкой границы со строкой.
+              Раскрытие — продолжение строки набора: та же ступень и скругление
+              только снизу. Тон — `--surface-selected-soft` (доля акцента палитры
+              в карточке): `--muted` и `--panel` в светлых наборах почти совпадают
+              с фоном страницы, и выбранный набор пропадал в нём.
 
-              Порядок ступеней — как у списка вкладок: подложка списка `--panel`,
-              выбранная строка и её раскрытие `--card`. Так выбранный набор
-              виден и на подложке списка, и внутри раскрытия заметки лежат на
-              углублённой `--panel`, а не сливаются с ним одним пятном.
+              Эта ступень — рамка вокруг списка, а не краска для всего: сами
+              заметки лежат на поверхности карточки, иначе всё читалось одним
+              пятном и переставало отличаться друг от друга.
 
-              Поля слева и справа одинаковые, высота ограничена.
+              Высота ограничена, прокрутка — у рамки.
             -->
             <div
-              class="rounded-b-[var(--radius)] bg-[var(--card)] px-4 pt-1 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-b-[var(--radius)] bg-[var(--surface-selected-soft)] px-4 pt-1 pb-3"
               data-testid="notes-library-notes"
             >
-              <div
-                class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-[var(--radius)] bg-[var(--panel)] p-2"
-                data-testid="notes-library-notes-list"
-              >
-                <ul class="m-0 flex list-none flex-col gap-1 p-0">
-                  {#each set.noteItems as item (item.note.id)}
-                    <NoteEntry {item} static />
-                  {/each}
-                </ul>
-              </div>
+              <ul class="m-0 flex list-none flex-col gap-1 rounded-[var(--radius)] bg-[var(--card)] p-2">
+                {#each set.noteItems as item (item.note.id)}
+                  <NoteEntry {item} static />
+                {/each}
+              </ul>
             </div>
           {/if}
         {/if}

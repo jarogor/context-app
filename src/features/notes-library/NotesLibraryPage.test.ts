@@ -498,7 +498,7 @@ describe('библиотека заметок', () => {
     expect(arrow().className.baseVal ?? '').not.toContain('rotate');
   });
 
-  it('раскрытие в тон выбранной строки, а заметки внутри — на своей ступени', async () => {
+  it('раскрытие — рамка в тон выбранной строки, заметки внутри на карточке', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -512,19 +512,21 @@ describe('библиотека заметок', () => {
       },
     });
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
+    const section = screen.getByTestId('notes-library-set');
     const notes = screen.getByTestId('notes-library-notes');
-    const list = screen.getByTestId('notes-library-notes-list');
-    // Область раскрытия — продолжение выбранной строки: та же ступень карточки
-    // и скругление только снизу, чтобы не было резкой границы.
-    expect(notes.className).toContain('bg-[var(--card)]');
+    // Раскрывается сам элемент списка: рамка — его продолжение, а не блок
+    // внутри ещё одного внешнего блока.
+    expect(notes.parentElement).toBe(section);
+    // Рамка — один тон с выбранной строкой, скругление только снизу.
+    expect(notes.className).toContain('bg-[var(--surface-selected-soft)]');
     expect(notes.className).toContain('rounded-b-[var(--radius)]');
-    // Заметки лежат на углублённой ступени: если красить одним тоном и область,
-    // и список, выбранный набор сливается с содержимым в одно пятно.
-    expect(list.className).toContain('bg-[var(--panel)]');
-    expect(list.className).not.toBe(notes.className);
+    // Список заметок внутри рамки — своя поверхность карточки: одним тоном
+    // красились и рамка, и заметки, и всё переставало различаться.
+    const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
+    expect(list.className).toContain('bg-[var(--card)]');
   });
 
-  it('подложка списка — полоса, выбранный набор — карточка', () => {
+  it('список стоит на карточке, а не на полосе страницы', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -533,13 +535,12 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Подложка списка — `--panel`: выбранная карточка на ней видна в любой
-    // палитре. `--muted` здесь не годится: в светлых наборах он совпадает с
-    // фоном страницы, и выбор пропадал.
-    // Подложка списка — общий контейнер `EntityList` (родитель строк набора).
+    // Подложка списка — карточка: `--panel` в светлых наборах почти совпадает с
+    // фоном страницы, и список растворялся в нём. Контейнер — общий `EntityList`,
+    // то есть родитель строк набора.
     const row = screen.getAllByTestId('notes-library-set')[0];
     const list = row.parentElement as HTMLElement;
-    expect(list.className).toContain('bg-[var(--panel)]');
+    expect(list.className).toContain('bg-[var(--card)]');
   });
 
   it('закрывает панель и оставляет реестр', async () => {
