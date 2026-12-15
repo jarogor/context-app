@@ -564,8 +564,8 @@
       metaTestId="notes-library-set-meta"
       rowStyle={(set) =>
         selectedSetId === set.id
-          ? '--row-fill-selected: var(--secondary); --row-ink-selected: var(--foreground); --row-fill-hover: var(--secondary); --row-ink-hover: var(--foreground)'
-          : '--row-fill-hover: var(--secondary)'}
+          ? '--row-fill: var(--card); --row-fill-selected: var(--panel); --row-ink-selected: var(--foreground); --row-fill-hover: var(--panel); --row-ink-hover: var(--foreground)'
+          : '--row-fill-hover: var(--panel)'}
     >
       {#snippet titleContent(set)}
         <!--
@@ -609,20 +609,19 @@
             <!-- Пустой набор — та же область раскрытия, что у набора с заметками:
                  тот же тон, что у выбранной строки, и без нижних скруглений. -->
             <p
-              class="m-0 bg-[var(--secondary)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
+              class="m-0 bg-[var(--panel)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
               data-testid="notes-library-set-empty">
               {t('app.notes.library.noNotesInSet')}
             </p>
           {:else}
             <!--
-              Раскрытие — продолжение выбранной строки: её нейтральный тон
-              `--secondary`. Это не акцент и не полоса: строка и заметки не
-              сливаются ни с фоном страницы, ни с неактивной заметкой панели
-              (`--panel`). Нижних скруглений у раскрытия нет: список остаётся
-              одним листом, как и его строки.
+              Раскрытие — продолжение выбранной строки: её тон `--panel`. Он
+              виден на карточке списка во всех восьми наборах и не совпадает с
+              неактивной заметкой панели (она на карточке, а не на полосе).
+              Нижних скруглений у раскрытия нет: список остаётся одним листом.
             -->
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--secondary)] px-4 pt-1 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--panel)] px-4 pt-1 pb-3"
               data-testid="notes-library-notes"
             >
               <ul class="m-0 flex list-none flex-col gap-1 bg-[var(--card)] p-2">

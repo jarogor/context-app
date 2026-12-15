@@ -1734,7 +1734,11 @@
       detail={appContext.detail}
       sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
-      sectionIcon={notesLibraryVisible ? 'note' : (libraryContext?.icon ?? 'library')}
+      sectionIcon={librariesVisible && libraryBookTitle
+        ? (libraryContext?.icon ?? 'library')
+        : notesLibraryVisible
+          ? 'note'
+          : (libraryContext?.icon ?? 'library')}
       sectionColor={librariesVisible ? libraryColor : undefined}
       onSection={
         librariesVisible && libraryContext && !libraryBookTitle
@@ -1742,24 +1746,23 @@
           : undefined
       }
       sectionActionLabel={t('app.library.switcher.open')}
+      showLeading={librariesVisible && Boolean(libraryBookTitle)}
     >
       {#snippet leading()}
         <!--
           Возврат раздела стоит в шапке: она называет его, и здесь же находится
           выход на уровень выше. Со страницы книги — к её книгам.
         -->
-        {#if librariesVisible && libraryBookTitle}
-          <Button
-            variant="panel"
-            class="h-auto self-stretch px-3 tablet:px-6"
-            title={t('app.library.book.back')}
-            ariaLabel={t('app.library.book.back')}
-            testId="library-book-back"
-            onclick={() => libraryPage?.closeBook()}
-          >
-            <Icon name="chevron-left" />
-          </Button>
-        {/if}
+        <Button
+          variant="panel"
+          class="h-auto self-stretch px-3"
+          title={t('app.library.book.back')}
+          ariaLabel={t('app.library.book.back')}
+          testId="library-book-back"
+          onclick={() => libraryPage?.closeBook()}
+        >
+          <Icon name="chevron-left" />
+        </Button>
       {/snippet}
     </AppBar>
   {/if}

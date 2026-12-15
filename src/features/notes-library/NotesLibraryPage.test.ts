@@ -553,7 +553,7 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Раскрытие — нейтральная ступень, а не акцент и не полоса: на ней не
     // сходятся ни фон страницы, ни неактивная заметка панели.
-    expect(notes.className).toContain('bg-[var(--secondary)]');
+    expect(notes.className).toContain('bg-[var(--panel)]');
     expect(notes.className).not.toContain('surface-selected');
     expect(notes.className).not.toContain('rounded-b');
     // Заметки внутри раскрытия — на карточке списка, без своих скруглений.
@@ -587,13 +587,13 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Наведение и выбор берут нейтральную ступень лестницы темы вниз от
-    // карточки списка. `--surface-hover` считается от `--panel`: на карточке он
-    // давал тёмный квадрат в светлых палитрах и почти незаметный в тёмных.
+    // Наведение и выбор берут ступень полосы: на карточке списка она видна
+    // во всех палитрах, а с `--surface-hover` на карточке получался тёмный
+    // квадрат в светлых палитрах и почти незаметный в тёмных.
     const row = screen.getAllByTestId('notes-library-set')[0];
     const line = row.firstElementChild as HTMLElement;
     const style = line.getAttribute('style') ?? '';
-    expect(style).toContain('--row-fill-hover: var(--secondary)');
+    expect(style).toContain('--row-fill-hover: var(--panel)');
     expect(style).not.toContain('--surface-hover');
 
     await fireEvent.click(screen.getAllByTestId('notes-library-set-toggle')[0]);
@@ -601,7 +601,7 @@ describe('библиотека заметок', () => {
       (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute(
         'style',
       ) ?? '';
-    expect(selectedStyle).toContain('--row-fill-selected: var(--secondary)');
+    expect(selectedStyle).toContain('--row-fill-selected: var(--panel)');
     expect(selectedStyle).not.toContain('--surface-selected');
   });
 

@@ -39,6 +39,8 @@
     sectionActionLabel?: string;
     /** Кнопка возврата раздела: шапка — единственное место выхода к списку. */
     leading?: Snippet;
+    /** Показывать ли возврат: без содержимого слот не резервирует место в шапке. */
+    showLeading?: boolean;
     /** Действия раздела справа: переключение вида, режимы. */
     trailing?: Snippet;
   }
@@ -54,6 +56,7 @@
     onSection,
     sectionActionLabel,
     leading,
+    showLeading = false,
     trailing,
   }: Props = $props();
 
@@ -66,7 +69,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--card)] px-3 tablet:gap-4 tablet:px-6"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--card)] px-3 tablet:gap-4"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
@@ -98,8 +101,8 @@
     называется раздел, а не в полосе управления содержимого. На узком окне
     кнопка остаётся: без неё к списку из книги не выйти.
   -->
-  {#if leading}
-    <span class="-ml-3 flex shrink-0 items-stretch self-stretch tablet:-ml-6" data-testid="app-bar-leading">
+  {#if showLeading && leading}
+    <span class="-ml-3 flex shrink-0 items-stretch self-stretch" data-testid="app-bar-leading">
       {@render leading()}
     </span>
   {/if}
@@ -124,10 +127,7 @@
   {/snippet}
 
   <span
-    class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)] {!onSection &&
-    !leading
-      ? 'max-tablet:ml-4'
-      : ''}"
+    class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
     data-testid="app-context"
     title={contextTitle}
   >
