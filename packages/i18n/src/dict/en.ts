@@ -526,7 +526,6 @@ export const en: Dictionary = {
   'app.notes.editor.commentLabel': 'Note comment',
   'app.notes.editor.deleteComment': 'Delete comment',
 
-  'app.notes.library.title': 'Notes',
   'app.notes.library.openBook': 'Open book',
   'app.notes.library.loadFailed': 'Could not load notes: {error}',
   'app.notes.library.empty.title': 'No notes yet',
@@ -544,8 +543,6 @@ export const en: Dictionary = {
   },
   'app.notes.library.formatsHint':
     'The same set for EPUB, FB2, PDF and DjVu: quote, text, shape. An imported set is bound to a book in the library.',
-  'app.notes.library.hint': 'Note set registry',
-  'app.notes.library.openInProject': 'Open in project',
   'app.notes.library.empty.description': 'Select a text fragment in the book to create a note.',
   'app.notes.library.notFound.title': 'Nothing found for the query',
   'app.notes.library.noNotesInSet': 'No notes in the set.',

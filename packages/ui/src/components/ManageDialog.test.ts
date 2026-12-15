@@ -243,8 +243,8 @@ describe('окно управления списком', () => {
     const card = screen.getByTestId('card');
     // Наведение задаёт подпись для заливки наведения, а не для выбранной.
     expect(card.className).toContain('hover:text-[var(--row-ink-hover');
-    // И без оформления сущности подпись наведения — пара к заливке наведения.
-    expect(card.className).toContain('var(--surface-selected-foreground)');
+    // И без оформления сущности подпись наведения — обычная подпись строки.
+    expect(card.className).toContain('hover:text-[var(--row-ink-hover,inherit)]');
   });
 
   it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
@@ -402,6 +402,18 @@ describe('окно вместо панели', () => {
 
     const otherOpen = within(other).getByTestId('open');
     expect(otherOpen.className).toContain('hover:bg-[var(--list-item-hover)]');
+  });
+
+  it('подсвечивает активную строку нейтральной ступенью, а не акцентом', () => {
+    render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
+
+    const [active] = screen.getAllByTestId('item');
+    const activeOpen = within(active).getByTestId('open');
+    const activeProperties = within(active).getByTestId('properties');
+    expect(activeOpen.className).toContain('bg-[var(--secondary)]');
+    expect(activeProperties.className).toContain('bg-[var(--secondary)]');
+    expect(activeOpen.className).not.toContain('surface-selected');
+    expect(activeProperties.className).not.toContain('surface-selected');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {

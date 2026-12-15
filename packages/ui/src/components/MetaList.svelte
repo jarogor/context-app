@@ -13,6 +13,13 @@
     labelAfter?: string;
     /** Значение метаинформации. */
     value: string;
+    /**
+     * Начать элемент с новой строки в раскладке `row`.
+     *
+     * Нужен там, где значения разного смысла стоят рядом: дата и проект
+     * читаются вместе, а книга — отдельной строкой.
+     */
+    breakBefore?: boolean;
     /** Выделить значение (например, «текущее»). */
     strong?: boolean;
     /** Показать значение моноширинным шрифтом как целое (путь к файлу). */
@@ -58,7 +65,7 @@
 
 <div
   class={cn(
-    'flex role-caption text-[var(--meta-ink,var(--muted-foreground))]',
+    'flex w-full role-caption text-[var(--meta-ink,var(--muted-foreground))]',
     direction === 'column'
       ? 'flex-col items-start gap-y-1'
       : 'flex-wrap items-center gap-x-3 gap-y-1',
@@ -66,6 +73,9 @@
   )}
 >
   {#each items as item, index (index)}
+    {#if item.breakBefore && direction === 'row'}
+      <span class="basis-full" aria-hidden="true"></span>
+    {/if}
     <span
       class="inline-flex min-w-0 items-center gap-1"
       title={item.title ?? item.value}

@@ -39,4 +39,29 @@ describe('MetaList', () => {
     expect(badge.className).toContain('rounded');
     expect(badge.className).not.toContain('border');
   });
+
+  it('начинает элемент с новой строки по breakBefore только в строковой раскладке', async () => {
+    const { rerender } = render(MetaList, {
+      props: {
+        direction: 'row',
+        items: [{ value: 'дата' }, { value: 'проект' }, { value: 'книга', breakBefore: true }],
+      },
+    });
+
+    const itemOf = (text: string) => screen.getByText(text).parentElement as HTMLElement;
+
+    // В строке разрыв стоит перед книгой, а не перед датой и проектом.
+    const rowBreak = itemOf('книга').previousElementSibling as HTMLElement;
+    expect(rowBreak.className).toContain('basis-full');
+    expect(rowBreak.getAttribute('aria-hidden')).toBe('true');
+    expect(itemOf('проект').previousElementSibling).toBe(itemOf('дата'));
+    expect(itemOf('дата').previousElementSibling).toBe(null);
+
+    // В столбике разрыв не нужен: элементы и так стоят каждый своей строкой.
+    await rerender({
+      direction: 'column',
+      items: [{ value: 'дата' }, { value: 'книга', breakBefore: true }],
+    });
+    expect(itemOf('книга').previousElementSibling).toBe(itemOf('дата'));
+  });
 });

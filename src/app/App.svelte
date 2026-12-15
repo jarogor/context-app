@@ -1734,8 +1734,8 @@
       detail={appContext.detail}
       sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
-      sectionIcon={libraryContext?.icon ?? 'library'}
-      sectionColor={libraryColor}
+      sectionIcon={notesLibraryVisible ? 'note' : (libraryContext?.icon ?? 'library')}
+      sectionColor={librariesVisible ? libraryColor : undefined}
       onSection={
         librariesVisible && libraryContext && !libraryBookTitle
           ? () => libraryPage?.openSwitcherFromHeader()

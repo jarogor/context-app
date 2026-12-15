@@ -83,14 +83,12 @@ describe('библиотека заметок', () => {
     ).toBeTruthy();
   });
 
-  it('называет реестр в шапке на месте прежней статистики', () => {
+  it('не рисует собственной шапки: раздел называет верхняя панель', () => {
     render(NotesLibraryPage, {
       props: { sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'Основные' })] },
     });
-    const subtitle = screen.getByTestId('page-header').textContent ?? '';
-    expect(subtitle).toContain('Реестр наборов заметок');
-    // Статистики в шапке больше нет: она стоит после поиска.
-    expect(subtitle).not.toContain('·');
+    // Шапка страницы дублировала название раздела в верхней панели.
+    expect(screen.queryByTestId('page-header')).toBeNull();
   });
 
   it('справа показывает кнопку импорта', async () => {
@@ -288,6 +286,42 @@ describe('библиотека заметок', () => {
       },
     });
     expect(screen.getByTestId('notes-library-project').textContent).toBe('Второе');
+  });
+
+  it('ставит дату и проект одной строкой, книгу — отдельной', () => {
+    render(NotesLibraryPage, {
+      props: {
+        sets: [
+          set({
+            id: 'ns-1',
+            book_key: '/a.pdf',
+            name: 'A',
+            notes: [
+              {
+                id: 'n1',
+                created_at_millis: 1_700_000_000_000,
+                updated_at_millis: 1_700_000_000_000,
+              },
+            ],
+          }),
+        ],
+        projects: [{ id: 'ws-1', name: 'Первое' }],
+        projectHistory: { 'ns-1': ['ws-1'] },
+      },
+    });
+    const meta = screen.getByTestId('notes-library-set-meta');
+    const project = screen.getByTestId('notes-library-project');
+    const book = screen.getByTestId('notes-library-book');
+    // Перенос строки стоит после проекта и перед книгой: дата и проект
+    // читаются вместе, книга начинает свою строку.
+    const lineBreak = meta.querySelector('.basis-full');
+    expect(lineBreak).toBeTruthy();
+    expect(
+      lineBreak!.compareDocumentPosition(project) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    expect(
+      lineBreak!.compareDocumentPosition(book) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('раскрывает и сворачивает заметки нажатием по строке набора', async () => {
@@ -498,7 +532,7 @@ describe('библиотека заметок', () => {
     expect(arrow().className.baseVal ?? '').not.toContain('rotate');
   });
 
-  it('раскрытие — рамка в тон выбранной строки, заметки внутри на карточке', async () => {
+  it('раскрытие — продолжение выбранной строки без нижних скруглений, заметки внутри на карточке', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -514,17 +548,18 @@ describe('библиотека заметок', () => {
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const section = screen.getByTestId('notes-library-set');
     const notes = screen.getByTestId('notes-library-notes');
-    // Раскрывается сам элемент списка: рамка — его продолжение, а не блок
+    // Раскрывается сам элемент списка: раскрытие — его продолжение, а не блок
     // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Рамка — тон выбранной строки: ступень поля из лестницы темы. Акцента
-    // палитры здесь нет, в списках он не используется.
-    expect(notes.className).toContain('bg-[var(--control-surface)]');
-    expect(notes.className).toContain('rounded-b-[var(--radius)]');
+    // Раскрытие — нейтральная ступень, а не акцент и не полоса: на ней не
+    // сходятся ни фон страницы, ни неактивная заметка панели.
+    expect(notes.className).toContain('bg-[var(--secondary)]');
     expect(notes.className).not.toContain('surface-selected');
-    // Заметки внутри рамки — на карточке списка.
+    expect(notes.className).not.toContain('rounded-b');
+    // Заметки внутри раскрытия — на карточке списка, без своих скруглений.
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).toContain('bg-[var(--card)]');
+    expect(list.className).not.toContain('rounded');
   });
 
   it('список стоит на карточке', () => {
@@ -552,7 +587,7 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Наведение и выбор берут существующие ступени лестницы темы вниз от
+    // Наведение и выбор берут нейтральную ступень лестницы темы вниз от
     // карточки списка. `--surface-hover` считается от `--panel`: на карточке он
     // давал тёмный квадрат в светлых палитрах и почти незаметный в тёмных.
     const row = screen.getAllByTestId('notes-library-set')[0];
@@ -562,8 +597,12 @@ describe('библиотека заметок', () => {
     expect(style).not.toContain('--surface-hover');
 
     await fireEvent.click(screen.getAllByTestId('notes-library-set-toggle')[0]);
-    const selectedStyle = (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute('style') ?? '';
-    expect(selectedStyle).toContain('--row-fill-selected: var(--control-surface)');
+    const selectedStyle =
+      (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute(
+        'style',
+      ) ?? '';
+    expect(selectedStyle).toContain('--row-fill-selected: var(--secondary)');
+    expect(selectedStyle).not.toContain('--surface-selected');
   });
 
   it('закрывает панель и оставляет реестр', async () => {

@@ -499,7 +499,6 @@ export const ru = {
   'app.notes.editor.commentLabel': 'Комментарий заметки',
   'app.notes.editor.deleteComment': 'Удалить комментарий',
 
-  'app.notes.library.title': 'Заметки',
   'app.notes.library.openBook': 'Открыть книгу',
   'app.notes.library.loadFailed': 'Не удалось загрузить заметки: {error}',
   'app.notes.library.empty.title': 'Заметок пока нет',
@@ -517,8 +516,6 @@ export const ru = {
   },
   'app.notes.library.formatsHint':
     'Набор одинаков для EPUB, FB2, PDF и DjVu: цитата, текст, фигура. Импортированный набор привязывается к книге хранилища.',
-  'app.notes.library.hint': 'Реестр наборов заметок',
-  'app.notes.library.openInProject': 'Открыть в проекте',
   'app.notes.library.empty.description': 'Выделите фрагмент текста в книге, чтобы создать заметку.',
   'app.notes.library.notFound.title': 'По запросу ничего не найдено',
   'app.notes.library.noNotesInSet': 'В наборе нет заметок.',

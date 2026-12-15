@@ -66,7 +66,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--panel)] px-3 tablet:gap-4 tablet:px-6"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--card)] px-3 tablet:gap-4 tablet:px-6"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
@@ -109,20 +109,37 @@
     место · foo» занимало бы место без пользы. На широком окне показывается и
     раздел, и выбор — шапка остаётся единственным местом, где это видно.
   -->
-  {#if onSection}
-    <!--
-      Название выбранного объекта — клавиша шапки: значок в его цвете и
-      пользовательское имя. Значок просто окрашен цветом записи, без плашки:
-      плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
-      свойств в списке. Нажатие открывает список объектов — и выбор всегда под
-      рукой. Свойства — внутри этого же окна, значком в строке списка.
-      Открытая книга уточняет название после него.
-    -->
-    <span
-      class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
-      data-testid="app-context"
-      title={contextTitle}
-    >
+  <!--
+    Содержимое названия раздела: иконка и подпись. Одинаково в клавише и в
+    статичной плашке, поэтому стартовые виды проектов, библиотек и заметок
+    читаются одним заголовком.
+  -->
+  {#snippet sectionTitle()}
+    <Icon
+      name={sectionIcon ?? 'library'}
+      class="size-[calc(var(--spacing)*4)] shrink-0"
+      style={sectionColor ? `color: ${sectionColor}` : undefined}
+    />
+    <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
+  {/snippet}
+
+  <span
+    class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)] {!onSection &&
+    !leading
+      ? 'max-tablet:ml-4'
+      : ''}"
+    data-testid="app-context"
+    title={contextTitle}
+  >
+    {#if onSection}
+      <!--
+        Название выбранного объекта — клавиша шапки: значок в его цвете и
+        пользовательское имя. Значок просто окрашен цветом записи, без плашки:
+        плашка спорила с полосой шапки, а цветом иконку видно так же, как значок
+        свойств в списке. Нажатие открывает список объектов — и выбор всегда под
+        рукой. Свойства — внутри этого же окна, значком в строке списка.
+        Открытая книга уточняет название после него.
+      -->
       <Button
         variant="panel"
         class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
@@ -131,32 +148,32 @@
         testId="app-context-name"
         onclick={onSection}
       >
-        <Icon
-          name={sectionIcon ?? 'library'}
-          class="size-[calc(var(--spacing)*4)] shrink-0"
-          style={sectionColor ? `color: ${sectionColor}` : undefined}
-        />
-        <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
+        {@render sectionTitle()}
       </Button>
       {#if selection}
         {t('app.context.separator')}<span class="min-w-0 truncate font-semibold">{selection}</span>
       {/if}
-    </span>
-  {:else}
-    <span
-      class="min-w-0 truncate role-caption text-[var(--muted-foreground)] {leading ? '' : 'max-tablet:ml-4'}"
-      data-testid="app-context"
-      title={contextTitle}
-    >
-      {#if mobile && selection && sectionIsContext}
-        <span class="font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
-      {:else if mobile && !selection && sectionIsContext}
-        {section}
-      {:else}
-        {section}{#if selection}{t('app.context.separator')}<span class="font-semibold">{selection}</span>{/if}{#if detail}{t('app.context.separator')}{detail}{/if}
+    {:else if mobile && selection && sectionIsContext}
+      <span class="min-w-0 truncate font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
+    {:else}
+      <!--
+        Название раздела без действия — та же клавиша панели по виду, но не
+        кнопка: у заметок и пустых библиотек открывать нечего. Оформление
+        совпадает с названием проекта, поэтому стартовые виды читаются
+        одинаково.
+      -->
+      <span
+        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        data-testid="app-context-name"
+        title={section}
+      >
+        {@render sectionTitle()}
+      </span>
+      {#if selection}
+        {t('app.context.separator')}<span class="min-w-0 truncate font-semibold">{selection}</span>{#if detail}{t('app.context.separator')}{detail}{/if}
       {/if}
-    </span>
-  {/if}
+    {/if}
+  </span>
 
   <!--
     Действия раздела — справа: переключение вида библиотек и подборок. Они

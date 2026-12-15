@@ -288,25 +288,6 @@
     panelOpen = true;
   }
 
-  /**
-   * Открытие набора в проекте прямо из строки.
-   *
-   * Выбор строки уже раскрыл заметки и панель: здесь остаётся только переход,
-   * и он не срабатывает сам по себе — иначе выбор места был бы невозможен.
-   */
-  function openSet(set: (typeof view)[number]) {
-    const target = sets.find((item) => item.id === set.id);
-    if (!target) {
-      return;
-    }
-    const place = projectHistory[set.id]?.[0];
-    if (place) {
-      onOpenSet?.(target, place);
-      return;
-    }
-    selectSet(set.id);
-  }
-
   /** Закрытие панели; пользователь остаётся в реестре.
    *
    * Закрывается и сама панель: на узком окне она накладная и закрывает список.
@@ -424,12 +405,11 @@
     newProjectName = '';
   }
 
-  /** Метаинформация набора: дата, проект и книга — каждое своей строкой.
+  /** Метаинформация набора: дата и проект одной строкой, книга — отдельной.
    *
-   * Значения разного смысла и в строке сливались в одно предложение: набор,
-   * который открывали в проекте и у книги, читался как одна длинная подпись.
-   * Столбиком видно сразу, что где, и строки не перескакивают при разной длине
-   * имени проекта и имени файла.
+   * Дата и проект отвечают на вопрос «когда и где» и читаются вместе. Книга —
+   * отдельная сущность: её имя не должно теряться после проекта, поэтому оно
+   * всегда начинает новую строку.
    */
   function metaItems(set: (typeof view)[number]): MetaItem[] {
     const changed = formatDateTime(set.updatedAtMillis);
@@ -464,6 +444,7 @@
       // Без книги набор не открыть: надпись выделена, чтобы это было видно сразу.
       strong: !set.hasBook,
       mono: set.hasBook,
+      breakBefore: true,
       testId: set.hasBook ? 'notes-library-book' : 'notes-library-no-book',
     });
     return items;
@@ -472,8 +453,6 @@
 
   <PageShell
     testId="notes-library"
-    title={t('app.notes.library.title')}
-    subtitle={t('app.notes.library.hint')}
     panel
     panelOpen={showPanel}
     {loading}
@@ -581,11 +560,11 @@
       selected={(set) => selectedSetId === set.id}
       onSelect={(set) => selectSet(set.id)}
       metaItems={metaItems}
-      metaDirection="column"
+      metaDirection="row"
       metaTestId="notes-library-set-meta"
       rowStyle={(set) =>
         selectedSetId === set.id
-          ? '--row-fill-selected: var(--control-surface); --row-ink-selected: var(--foreground); --row-fill-hover: var(--control-surface); --row-ink-hover: var(--foreground)'
+          ? '--row-fill-selected: var(--secondary); --row-ink-selected: var(--foreground); --row-fill-hover: var(--secondary); --row-ink-hover: var(--foreground)'
           : '--row-fill-hover: var(--secondary)'}
     >
       {#snippet titleContent(set)}
@@ -610,17 +589,7 @@
           <span class="role-caption text-[var(--muted-foreground)]" data-testid="notes-library-count">
             {noteCountLabel(set.noteItems.length)}
           </span>
-          {#if set.hasBook}
-            <Button
-              variant="secondary"
-              size="sm"
-              testId="notes-library-open"
-              onclick={() => openSet(set)}
-            >
-              <Icon name="project" />
-              {t('app.notes.library.openInProject')}
-            </Button>
-          {:else}
+          {#if !set.hasBook}
             <Button
               variant="secondary"
               size="sm"
@@ -638,25 +607,25 @@
         {#if isExpanded(set.id)}
           {#if set.noteItems.length === 0}
             <!-- Пустой набор — та же область раскрытия, что у набора с заметками:
-                 тот же тон, что у выбранной строки. -->
+                 тот же тон, что у выбранной строки, и без нижних скруглений. -->
             <p
-              class="m-0 rounded-b-[var(--radius)] bg-[var(--control-surface)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
+              class="m-0 bg-[var(--secondary)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
               data-testid="notes-library-set-empty">
               {t('app.notes.library.noNotesInSet')}
             </p>
           {:else}
             <!--
-              Раскрытие — продолжение выбранной строки: её же тон и скругление
-              только снизу. Ступени — существующая лестница темы: покой —
-              карточка списка, наведение — `--secondary`, выбранное —
-              `--control-surface` (поле). Эта ступень видна и на карточке, и на
-              полосе — так она задана в токенах для всех палитр.
+              Раскрытие — продолжение выбранной строки: её нейтральный тон
+              `--secondary`. Это не акцент и не полоса: строка и заметки не
+              сливаются ни с фоном страницы, ни с неактивной заметкой панели
+              (`--panel`). Нижних скруглений у раскрытия нет: список остаётся
+              одним листом, как и его строки.
             -->
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-b-[var(--radius)] bg-[var(--control-surface)] px-4 pt-1 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--secondary)] px-4 pt-1 pb-3"
               data-testid="notes-library-notes"
             >
-              <ul class="m-0 flex list-none flex-col gap-1 rounded-[var(--radius)] bg-[var(--card)] p-2">
+              <ul class="m-0 flex list-none flex-col gap-1 bg-[var(--card)] p-2">
                 {#each set.noteItems as item (item.note.id)}
                   <NoteEntry {item} static />
                 {/each}

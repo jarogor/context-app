@@ -69,7 +69,7 @@
   ничего не сдвигает.
 -->
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--panel)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-[var(--card)] px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 large-tablet:px-3 [--control-surface:var(--strip-control-surface)] max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
     ? 'max-large-tablet:h-[var(--context-bar-height)] max-large-tablet:grid-rows-1'
     : ''}"
   data-testid="project-tabs"
@@ -92,7 +92,10 @@
         onclick={onOpenProjects}
       >
         <Icon name="project" class="size-[calc(var(--spacing)*4)] shrink-0" />
-        <span class="min-w-0 truncate role-subtitle" data-testid="project-header-name">
+        <span
+          class="min-w-0 truncate role-subtitle text-[var(--foreground)]"
+          data-testid="project-header-name"
+        >
           {t('app.project.switcher.title')}
         </span>
       </Button>
@@ -148,7 +151,7 @@
           style={projectColor ? `color: ${projectColor}` : undefined}
         />
         <span
-          class="min-w-0 max-w-[14rem] truncate role-subtitle"
+          class="min-w-0 max-w-[14rem] truncate role-subtitle text-[var(--foreground)]"
           data-testid="project-header-name"
         >
           {projectName}
