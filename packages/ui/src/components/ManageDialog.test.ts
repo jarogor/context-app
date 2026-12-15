@@ -410,8 +410,8 @@ describe('окно вместо панели', () => {
     const [active] = screen.getAllByTestId('item');
     const activeOpen = within(active).getByTestId('open');
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeOpen.className).toContain('bg-[var(--row-selected-surface)]');
-    expect(activeProperties.className).toContain('bg-[var(--row-selected-surface)]');
+    expect(activeOpen.className).toContain('bg-[var(--secondary)]');
+    expect(activeProperties.className).toContain('bg-[var(--secondary)]');
     expect(activeOpen.className).not.toContain('surface-selected');
     expect(activeProperties.className).not.toContain('surface-selected');
   });

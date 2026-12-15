@@ -4,12 +4,12 @@
   import {
     Button,
     EmptyState,
-    EntityList,
     ErrorState,
     ErrorToast,
     Icon,
     IconButton,
     Input,
+    MetaList,
     PageShell,
     SearchField,
     SidePanel,
@@ -550,90 +550,95 @@
       </div>
     {/snippet}
 
-    <EntityList
-      items={visibleSets}
-      key={(set) => set.id}
-      container="div"
-      itemTestId="notes-library-set"
-      buttonTestId="notes-library-set-toggle"
-      expanded={(set) => isExpanded(set.id)}
-      selected={(set) => selectedSetId === set.id}
-      onSelect={(set) => selectSet(set.id)}
-      metaItems={metaItems}
-      metaDirection="row"
-      metaTestId="notes-library-set-meta"
-      rowStyle={(set) =>
-        selectedSetId === set.id
-          ? '--row-fill-selected: var(--row-selected-surface); --row-ink-selected: var(--foreground); --row-fill-hover: var(--row-selected-surface); --row-ink-hover: var(--foreground)'
-          : '--row-fill: var(--background); --row-fill-hover: var(--row-selected-surface)'}
-    >
-      {#snippet titleContent(set)}
-        <!--
-          Стрелка — только признак раскрытия: своего цвета и подложки у неё нет,
-          меняется лишь направление. Плашка и акцент делали из неё подобие
-          кнопки, а раскрывает строка целиком.
-        -->
-        <span class="flex shrink-0 items-center" aria-hidden="true">
-          <Icon
-            name={isExpanded(set.id) ? 'chevron-down' : 'chevron-right'}
-            class="h-3.5 w-3.5"
-          />
-        </span>
-        <span class="min-w-0 flex-1 truncate role-title" data-testid="notes-library-set-name">
-          {set.name}
-        </span>
-      {/snippet}
-
-      {#snippet trailing(set)}
-        <span class="flex shrink-0 items-center gap-2">
-          <span class="role-caption text-[var(--muted-foreground)]" data-testid="notes-library-count">
-            {noteCountLabel(set.noteItems.length)}
-          </span>
-          {#if !set.hasBook}
-            <Button
-              variant="secondary"
-              size="sm"
-              testId="notes-library-bind"
-              onclick={() => openBind(set)}
+    <!--
+      Наборы — отдельные карточки, а не строки одной таблицы: связи между ними
+      нет, и каждая живёт своей книгой, проектом и заметками. Карточка несёт
+      название, метаинформацию о книге и проекте, число заметок; нажатие
+      выбирает набор, раскрывает его заметки и открывает панель действий.
+    -->
+    <ul class="m-0 flex list-none flex-col gap-3 p-0" data-testid="notes-library-sets">
+      {#each visibleSets as set (set.id)}
+        {@const expanded = isExpanded(set.id)}
+        {@const selected = selectedSetId === set.id}
+        <li
+          class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
+            ? 'bg-[var(--panel)]'
+            : 'bg-[var(--card)]'}"
+          data-testid="notes-library-set"
+          data-selected={selected ? 'true' : 'false'}
+        >
+          <div class="flex items-stretch">
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
+                ? ''
+                : 'hover:bg-[var(--background)]'}"
+              data-testid="notes-library-set-toggle"
+              aria-expanded={expanded}
+              aria-current={selected ? 'true' : undefined}
+              onclick={() => selectSet(set.id)}
             >
-              <Icon name="book" />
-              {t('app.notes.library.bindBook')}
-            </Button>
-          {/if}
-        </span>
-      {/snippet}
-
-      {#snippet body(set)}
-        {#if isExpanded(set.id)}
-          {#if set.noteItems.length === 0}
-            <!-- Пустой набор — та же область раскрытия, что у набора с заметками:
-                 тот же тон, что у выбранной строки, и без нижних скруглений. -->
-            <p
-              class="m-0 bg-[var(--panel)] px-4 pt-1 pb-3 role-body text-[var(--foreground)]"
-              data-testid="notes-library-set-empty">
-              {t('app.notes.library.noNotesInSet')}
-            </p>
-          {:else}
-            <!--
-              Раскрытие — продолжение выбранной строки: полоса отделяет его от
-              карточки списка. Заметки внутри лежат на карточке, а неактивные
-              строки наборов — на фоне страницы: три ступени не совпадают.
-              Нижних скруглений нет: раскрытие остаётся частью одного листа.
-            -->
+              <span class="flex shrink-0 items-center pt-0.5" aria-hidden="true">
+                <Icon
+                  name={expanded ? 'chevron-down' : 'chevron-right'}
+                  class="h-3.5 w-3.5 text-[var(--muted-foreground)]"
+                />
+              </span>
+              <span class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="flex min-w-0 items-center gap-2">
+                  <span class="min-w-0 flex-1 truncate role-title" data-testid="notes-library-set-name">
+                    {set.name}
+                  </span>
+                  <span
+                    class="shrink-0 role-caption text-[var(--muted-foreground)]"
+                    data-testid="notes-library-count"
+                  >
+                    {noteCountLabel(set.noteItems.length)}
+                  </span>
+                </span>
+                <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1" data-testid="notes-library-set-meta">
+                  <MetaList items={metaItems(set)} direction="row" />
+                </span>
+              </span>
+            </button>
+            {#if !set.hasBook}
+              <div class="flex shrink-0 items-center pr-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  testId="notes-library-bind"
+                  onclick={() => openBind(set)}
+                >
+                  <Icon name="book" />
+                  {t('app.notes.library.bindBook')}
+                </Button>
+              </div>
+            {/if}
+          </div>
+          {#if expanded}
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--panel)] px-4 pt-1 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
-              <ul class="m-0 flex list-none flex-col gap-1 bg-[var(--card)] p-2">
-                {#each set.noteItems as item (item.note.id)}
-                  <NoteEntry {item} static />
-                {/each}
-              </ul>
+              {#if set.noteItems.length === 0}
+                <p
+                  class="m-0 role-body text-[var(--muted-foreground)]"
+                  data-testid="notes-library-set-empty"
+                >
+                  {t('app.notes.library.noNotesInSet')}
+                </p>
+              {:else}
+                <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                  {#each set.noteItems as item (item.note.id)}
+                    <NoteEntry {item} static />
+                  {/each}
+                </ul>
+              {/if}
             </div>
           {/if}
-        {/if}
-      {/snippet}
-    </EntityList>
+        </li>
+      {/each}
+    </ul>
 
     <!--
       Подсказка внизу реестра: набор одинаков для любого формата, потому что
@@ -650,10 +655,9 @@
     {#snippet side()}
     {#if selectedSet && showPanel}
         <!--
-          Панель — отдельная колонка справа на всю высоту раздела, как главное
-          меню: шапка, поиск и список наборов остаются слева. Внутри — где
-          открывали набор и остальные проекты; вид общий с панелями библиотеки
-          и проекта. На узком окне панель накладная и занимает область целиком.
+          Панель выбранного набора — отдельная колонка справа на всю высоту
+          раздела: слева остаются поиск и карточки наборов. Внутри — где
+          открывали набор, остальные проекты и действия над набором.
         -->
         <SidePanel
           title={selectedSet.name}

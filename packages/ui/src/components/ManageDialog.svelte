@@ -580,7 +580,7 @@
           <button
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-[var(--row-selected-surface)]'
+              ? 'bg-[var(--secondary)]'
               : 'bg-[var(--list-item-surface)]'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
@@ -623,7 +623,7 @@
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
             class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] {isActive
-              ? 'bg-[var(--row-selected-surface)]'
+              ? 'bg-[var(--secondary)]'
               : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
             onclick={() => onDetails(item)}
           >

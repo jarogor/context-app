@@ -551,19 +551,16 @@ describe('библиотека заметок', () => {
     // Раскрывается сам элемент списка: раскрытие — его продолжение, а не блок
     // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Раскрытие — нейтральная ступень, а не акцент и не полоса: на ней не
-    // сходятся ни фон страницы, ни неактивная заметка панели.
-    expect(notes.className).toContain('bg-[var(--panel)]');
+    // Раскрытие — часть карточки без собственной подложки; заметки внутри
+    // лежат на фоне страницы, который не совпадает ни с карточкой, ни с
+    // неактивной заметкой панели (она на полосе).
     expect(notes.className).not.toContain('surface-selected');
     expect(notes.className).not.toContain('rounded-b');
-    // Заметки внутри раскрытия — на карточке: она отличается и от полосы
-    // раскрытия, и от фона неактивной строки набора, без своих скруглений.
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
-    expect(list.className).toContain('bg-[var(--card)]');
-    expect(list.className).not.toContain('rounded');
+    expect(list.className).not.toContain('bg-[');
   });
 
-  it('список стоит на карточке', () => {
+  it('наборы — отдельные карточки, а не строки одной таблицы', () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -572,14 +569,17 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Подложка списка — карточка (`EntityList` по умолчанию), как у списка книг:
-    // строки в покое сливаются с ней, выбранная и наведение идут ступенью вниз.
-    const row = screen.getAllByTestId('notes-library-set')[0];
-    const list = row.parentElement as HTMLElement;
-    expect(list.className).toContain('bg-[var(--card)]');
+    const rows = screen.getAllByTestId('notes-library-set');
+    const list = rows[0].parentElement as HTMLElement;
+    expect(list.className).not.toContain('overflow-hidden');
+    expect(list.className).not.toContain('bg-[var(--card)]');
+    for (const row of rows) {
+      expect(row.className).toContain('rounded-[var(--radius)]');
+      expect(row.className).toContain('bg-[var(--card)]');
+    }
   });
 
-  it('наведение и выбор — ступени вниз от карточки списка', async () => {
+  it('выбранный набор выделяется полосой, неактивный — наведением', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -588,22 +588,17 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Неактивная строка стоит на фоне страницы и отличается от карточки
-    // списка; наведение и выбор — с отдельной ступенью выбранной строки.
-    const row = screen.getAllByTestId('notes-library-set')[0];
-    const line = row.firstElementChild as HTMLElement;
-    const style = line.getAttribute('style') ?? '';
-    expect(style).toContain('--row-fill: var(--background)');
-    expect(style).toContain('--row-fill-hover: var(--row-selected-surface)');
-    expect(style).not.toContain('--surface-hover');
+    const toggle = (index: number) =>
+      screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
+    expect(toggle(0).className).toContain('hover:bg-[var(--background)]');
+    expect(toggle(0).className).not.toContain('--row-fill');
 
-    await fireEvent.click(screen.getAllByTestId('notes-library-set-toggle')[0]);
-    const selectedStyle =
-      (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute(
-        'style',
-      ) ?? '';
-    expect(selectedStyle).toContain('--row-fill-selected: var(--row-selected-surface)');
-    expect(selectedStyle).not.toContain('--surface-selected');
+    await fireEvent.click(toggle(0));
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--panel)]');
+    expect(toggle(0).className).not.toContain('surface-selected');
+    expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
+      'true',
+    );
   });
 
   it('закрывает панель и оставляет реестр', async () => {

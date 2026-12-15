@@ -101,7 +101,7 @@ describe('ListRow', () => {
     });
 
     const row = screen.getByTestId('row');
-    expect(row.className).toContain('bg-[var(--row-fill-selected,var(--row-selected-surface))]');
+    expect(row.className).toContain('bg-[var(--row-fill-selected,var(--secondary))]');
     expect(row.className).not.toContain('surface-selected');
   });
 
