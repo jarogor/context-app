@@ -556,7 +556,8 @@ describe('библиотека заметок', () => {
     expect(notes.className).toContain('bg-[var(--panel)]');
     expect(notes.className).not.toContain('surface-selected');
     expect(notes.className).not.toContain('rounded-b');
-    // Заметки внутри раскрытия — на карточке списка, без своих скруглений.
+    // Заметки внутри раскрытия — на карточке: она отличается и от полосы
+    // раскрытия, и от фона неактивной строки набора, без своих скруглений.
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).toContain('bg-[var(--card)]');
     expect(list.className).not.toContain('rounded');
@@ -587,13 +588,13 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Наведение и выбор берут ступень полосы: на карточке списка она видна
-    // во всех палитрах, а с `--surface-hover` на карточке получался тёмный
-    // квадрат в светлых палитрах и почти незаметный в тёмных.
+    // Неактивная строка стоит на фоне страницы и отличается от карточки
+    // списка; наведение и выбор — с отдельной ступенью выбранной строки.
     const row = screen.getAllByTestId('notes-library-set')[0];
     const line = row.firstElementChild as HTMLElement;
     const style = line.getAttribute('style') ?? '';
-    expect(style).toContain('--row-fill-hover: var(--panel)');
+    expect(style).toContain('--row-fill: var(--background)');
+    expect(style).toContain('--row-fill-hover: var(--row-selected-surface)');
     expect(style).not.toContain('--surface-hover');
 
     await fireEvent.click(screen.getAllByTestId('notes-library-set-toggle')[0]);
@@ -601,7 +602,7 @@ describe('библиотека заметок', () => {
       (screen.getAllByTestId('notes-library-set')[0].firstElementChild as HTMLElement).getAttribute(
         'style',
       ) ?? '';
-    expect(selectedStyle).toContain('--row-fill-selected: var(--panel)');
+    expect(selectedStyle).toContain('--row-fill-selected: var(--row-selected-surface)');
     expect(selectedStyle).not.toContain('--surface-selected');
   });
 

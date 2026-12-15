@@ -564,8 +564,8 @@
       metaTestId="notes-library-set-meta"
       rowStyle={(set) =>
         selectedSetId === set.id
-          ? '--row-fill: var(--card); --row-fill-selected: var(--panel); --row-ink-selected: var(--foreground); --row-fill-hover: var(--panel); --row-ink-hover: var(--foreground)'
-          : '--row-fill-hover: var(--panel)'}
+          ? '--row-fill-selected: var(--row-selected-surface); --row-ink-selected: var(--foreground); --row-fill-hover: var(--row-selected-surface); --row-ink-hover: var(--foreground)'
+          : '--row-fill: var(--background); --row-fill-hover: var(--row-selected-surface)'}
     >
       {#snippet titleContent(set)}
         <!--
@@ -615,10 +615,10 @@
             </p>
           {:else}
             <!--
-              Раскрытие — продолжение выбранной строки: её тон `--panel`. Он
-              виден на карточке списка во всех восьми наборах и не совпадает с
-              неактивной заметкой панели (она на карточке, а не на полосе).
-              Нижних скруглений у раскрытия нет: список остаётся одним листом.
+              Раскрытие — продолжение выбранной строки: полоса отделяет его от
+              карточки списка. Заметки внутри лежат на карточке, а неактивные
+              строки наборов — на фоне страницы: три ступени не совпадают.
+              Нижних скруглений нет: раскрытие остаётся частью одного листа.
             -->
             <div
               class="max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--panel)] px-4 pt-1 pb-3"

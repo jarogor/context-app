@@ -67,8 +67,8 @@
    *
    * Фон берётся из переменной `--row-fill`: оформление пункта (например, цвет)
    * задаёт её необязательным стилем, а без оформления остаётся фон карточки.
-   * Выбранная строка — нейтральная ступень `--secondary`, а не акцент: акцент
-   * остаётся выбору раздела меню. Цветная строка задаёт и `--row-ink` — цвет
+   * Выбранная строка — нейтральная ступень `--row-selected-surface`, а не акцент:
+   * акцент остаётся выбору раздела меню. Цветная строка задаёт и `--row-ink` — цвет
    * подписи на своей заливке, и `--row-fill-hover` — наведение в семье своего
    * цвета: подмена фона цветом темы делала цветную строку серой, и её подпись
    * переставала читаться.
@@ -79,7 +79,7 @@
     cn(
       'transition-colors',
       selected
-        ? 'bg-[var(--row-fill-selected,var(--secondary))] text-[var(--row-ink-selected,inherit)]'
+        ? 'bg-[var(--row-fill-selected,var(--row-selected-surface))] text-[var(--row-ink-selected,inherit)]'
         : onclick && !disabled
           ? 'bg-[var(--row-fill,var(--card))] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--surface-hover))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--muted-foreground))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--foreground))]'
           : 'bg-[var(--row-fill,var(--card))] text-[var(--row-ink,inherit)]',
