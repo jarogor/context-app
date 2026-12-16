@@ -200,7 +200,7 @@
       <div class="p-3"><Skeleton rows={3} rowClass="h-10" /></div>
     {:else}
       <ul
-        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto bg-[var(--background)] p-2"
+        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-2"
         data-testid="notes-list"
       >
         {#each visible as item (item.note.id)}

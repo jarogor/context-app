@@ -422,7 +422,7 @@
         type="button"
         class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--secondary))] hover:text-[var(--row-ink-hover,inherit)]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))] hover:text-[var(--row-ink-hover,var(--surface-selected-foreground))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -553,7 +553,9 @@
           открыть её нельзя.
         -->
         <li
-          class="relative flex items-stretch gap-1"
+          class="relative flex items-stretch gap-1 {isActive
+            ? 'text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
+            : ''}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
           data-progress={itemProgress === null ? undefined : 'true'}
@@ -580,7 +582,7 @@
           <button
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-[var(--secondary)]'
+              ? 'bg-[var(--surface-selected)]'
               : 'bg-[var(--list-item-surface)]'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
@@ -623,7 +625,7 @@
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
             class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] {isActive
-              ? 'bg-[var(--secondary)]'
+              ? 'bg-[var(--surface-selected)]'
               : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
             onclick={() => onDetails(item)}
           >

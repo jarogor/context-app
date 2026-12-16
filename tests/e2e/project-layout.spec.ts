@@ -316,12 +316,10 @@ test('полоса вкладки стоит на фоне панелей и п�
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  // Неактивная полоса — та же поверхность, что у рабочей области проекта:
-  // между вкладками и областью нет ни зазора, ни чужой плашки.
+  // Неактивная полоса — та же поверхность, что у панелей вокруг: между
+  // вкладками и панелью нет ни зазора, ни чужой плашки.
   expect(inactive.head).toBe(colors.panel);
-  // Панель со списком вкладок стоит на карточке, как верхняя и левая панели,
-  // и отделяется от рабочей области.
-  expect(colors.panel).not.toBe(colors.panels);
+  expect(colors.panel).toBe(colors.panels);
   // Выбранная книга отличается от прочих вкладок и от полосы.
   expect(active.head).not.toBe(inactive.head);
   expect(active.head).not.toBe(colors.panel);

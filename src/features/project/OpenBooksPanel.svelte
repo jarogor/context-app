@@ -578,7 +578,7 @@
 
   <ul
     bind:this={listEl}
-    class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto bg-[var(--background)] p-2"
+    class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-2"
     data-testid="open-books-list"
   >
     {#each visible as tab (tab.id)}

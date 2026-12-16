@@ -79,7 +79,7 @@
 
 <li
   class="group relative flex shrink-0 flex-col rounded-[var(--radius)] px-3 py-2.5 {isStatic
-    ? 'bg-[var(--background)] text-[var(--foreground)]'
+    ? 'text-[var(--foreground)]'
     : selected
       ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)] transition-[background-color,color]'
       : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] transition-[background-color,color] hover:bg-[var(--control-surface)]'}"
