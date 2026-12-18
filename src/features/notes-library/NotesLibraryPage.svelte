@@ -556,17 +556,14 @@
       название, метаинформацию о книге и проекте, число заметок; нажатие
       выбирает набор, раскрывает его заметки и открывает панель действий.
     -->
-    <ul
-      class="m-0 flex list-none flex-col gap-2 rounded-[var(--radius)] bg-[var(--panel)] p-2"
-      data-testid="notes-library-sets"
-    >
+    <ul class="m-0 flex list-none flex-col gap-3 p-0" data-testid="notes-library-sets">
       {#each visibleSets as set (set.id)}
         {@const expanded = isExpanded(set.id)}
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
             ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-            : 'bg-[var(--panel)]'}"
+            : 'bg-[var(--card)]'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -620,7 +617,7 @@
           </div>
           {#if expanded}
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto rounded-[var(--radius)] bg-[var(--muted)] px-3 pt-2 pb-3"
+              class="max-h-[min(50vh,17rem)] overflow-y-auto px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}

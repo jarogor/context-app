@@ -573,10 +573,11 @@ describe('библиотека заметок', () => {
     const list = rows[0].parentElement as HTMLElement;
     expect(list.className).not.toContain('overflow-hidden');
     expect(list.className).not.toContain('bg-[var(--card)]');
-    expect(list.className).toContain('bg-[var(--panel)]');
+    expect(list.className).not.toContain('rounded');
+    expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
       expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-[var(--panel)]');
+      expect(row.className).toContain('bg-[var(--card)]');
     }
   });
 
