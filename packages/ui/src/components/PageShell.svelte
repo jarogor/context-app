@@ -143,7 +143,7 @@
 {#snippet header()}
   {#if hasHeader}
     <header
-      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 border-b border-[var(--border)] bg-[var(--background)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 bg-[var(--background)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -180,7 +180,7 @@
       элементы прижатыми к заголовку.
     -->
     <div
-      class="flex flex-none flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 bg-[var(--background)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}
@@ -223,7 +223,7 @@
 {/snippet}
 
 <div
-  class="flex min-h-0 min-w-0 flex-1 flex-col"
+  class="flex min-h-0 min-w-0 flex-1 flex-col {panel ? '' : 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'}"
   data-testid={testId}
   data-layout={panel ? 'panel' : undefined}
 >
@@ -239,7 +239,9 @@
       всю доступную высоту — как отдельная колонка, а не карточка в списке.
     -->
     <div
-      class="flex min-h-0 min-w-0 flex-1 flex-col {contentHidden ? 'max-large-tablet:invisible' : ''}"
+      class="flex min-h-0 min-w-0 flex-1 flex-col {panel
+        ? 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'
+        : ''} {contentHidden ? 'max-large-tablet:invisible' : ''}"
       data-testid={panel ? 'page-content' : undefined}
     >
       {#if panel}
@@ -249,7 +251,7 @@
 
       <ScrollArea class={className}>
         <div
-          class="flex w-full shrink-0 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pt-5 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
+          class="flex w-full shrink-0 flex-col gap-4 px-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
           'full'
             ? 'min-h-full'
             : 'max-w-[var(--content-max-width)]'}"

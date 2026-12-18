@@ -106,8 +106,8 @@
   <div
     class="flex min-w-0 items-start gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
     'danger'
-      ? 'border border-[var(--border)] bg-[var(--destructive-soft)] text-[var(--destructive)]'
-      : 'border border-[var(--border)] bg-[var(--path-surface)] text-[var(--foreground)]'}"
+      ? 'bg-[var(--destructive-soft)] text-[var(--destructive)]'
+      : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на

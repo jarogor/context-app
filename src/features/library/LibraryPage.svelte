@@ -1045,7 +1045,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 border-b border-[var(--border)] bg-[var(--background)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-[var(--panel)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -1303,7 +1303,7 @@
           </ul>
         {:else}
           <ul
-            class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] p-0"
+            class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)] p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1366,7 +1366,7 @@
       -->
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-[var(--border)] bg-[var(--background)] px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-[var(--panel)] px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

@@ -14,7 +14,7 @@
 
 <div
   class={cn(
-    'border border-[var(--border)] bg-card text-card-foreground rounded-[var(--radius)] p-4',
+    'bg-card text-card-foreground rounded-[var(--radius)]  p-4',
     className,
   )}
 >

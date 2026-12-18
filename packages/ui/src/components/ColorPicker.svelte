@@ -85,7 +85,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-[var(--radius)] border border-[var(--border)] bg-[var(--picker-surface)] px-2 py-1',
+    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-[var(--radius)] bg-[var(--picker-surface)] px-2 py-1',
     size === 'sm' && 'h-8 gap-[calc(var(--spacing)*0.75)] py-[0.1875rem]',
     className,
   )}

@@ -52,7 +52,7 @@
 -->
 <div
   class={cn(
-    'grid w-[calc(var(--spacing)*33)] justify-items-center gap-1 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--picker-surface)] px-2 py-1',
+    'grid w-[calc(var(--spacing)*33)] justify-items-center gap-1 rounded-[var(--radius)] bg-[var(--picker-surface)] px-2 py-1',
     className,
   )}
   style="grid-template-columns: repeat({columns}, minmax(0, 1fr))"

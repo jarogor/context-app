@@ -259,7 +259,7 @@
         {#each choices as choice (choice.key)}
           {@const openNumber = openPaths[choice.key]}
           <li
-            class="flex items-center gap-2 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] px-2.5 py-2"
+            class="flex items-center gap-2 rounded-[var(--radius)] bg-[var(--card)] px-2.5 py-2"
             data-testid="add-book-item"
             data-open={openNumber ? 'true' : undefined}
           >
@@ -305,7 +305,7 @@
     добавление, и не должен спорить с ним за внимание.
   -->
   <div
-    class="flex flex-none flex-col gap-1.5 border-t border-[var(--border)] p-2"
+    class="flex flex-none flex-col gap-1.5 border-t border-[var(--muted)] p-2"
     data-testid="add-book-deep"
   >
     <Button variant="secondary" class="w-full justify-start" onclick={onOpenLibrary}>

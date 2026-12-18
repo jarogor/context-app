@@ -235,7 +235,7 @@
     {#each visible as item, index (item.declaration?.id ?? index)}
       {#if item.declaration}
         <section
-          class="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] p-5"
+          class="rounded-[var(--radius)] bg-[var(--card)] p-5"
           data-testid="settings-section"
         >
           <UiRenderer

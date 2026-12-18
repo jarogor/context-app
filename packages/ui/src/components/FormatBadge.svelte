@@ -28,7 +28,7 @@
     // собственной подписи, и метка становилась нечитаемой. Нейтральная врезка
     // отделяет метку от строки в обеих сторонах темы и оставляет подпись
     // читаемой.
-    'shrink-0 rounded-[calc(var(--radius)*0.5)] border border-[var(--border)] bg-[var(--code-surface)] px-[0.4em]',
+    'shrink-0 rounded-[calc(var(--radius)*0.5)] bg-[var(--code-surface)] px-[0.4em]',
     'text-[0.85em] leading-[1.5] tracking-wide',
     className,
   )}

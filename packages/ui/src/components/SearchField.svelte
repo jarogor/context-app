@@ -76,7 +76,7 @@
 
 <div
  class={cn(
- 'border border-[var(--border-strong)] bg-[var(--control-surface)] focus-within:ring-[var(--ring)]/35 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
+ 'bg-[var(--control-surface)] focus-within:ring-[var(--ring)]/35 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}
