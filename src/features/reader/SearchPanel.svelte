@@ -137,7 +137,7 @@
         <li
           class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] {index ===
           matchIndex
-            ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
+            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
             : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}"
           data-testid="search-match"
           data-active={index === matchIndex ? 'true' : 'false'}

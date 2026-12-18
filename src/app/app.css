@@ -53,6 +53,19 @@ body,
   height: 100%;
 }
 
+.notes-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.notes-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notes-scroll::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  border-radius: 999px;
+}
+
 /* Базовый кегль фиксирован: адаптивность интерфейса задаётся раскладкой,
  * шириной колонок и плотностью (см. требование «Адаптивная вёрстка областей»),
  * а не масштабированием всего интерфейса вместе с шириной окна. Реальное

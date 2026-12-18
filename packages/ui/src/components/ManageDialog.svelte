@@ -328,7 +328,7 @@
   modal={!required}
   contained={required}
   showClose={false}
-  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:color-mix(in_oklab,var(--foreground)_8%,var(--overlay-surface))] [--list-item-surface:var(--overlay-surface)] tablet:p-0"
+  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:var(--surface-hover)] [--list-item-surface:var(--overlay-surface)] tablet:p-0"
   onOpenChange={(next) => !next && onClose?.()}
 >
   {#snippet header()}

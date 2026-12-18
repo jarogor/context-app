@@ -370,7 +370,7 @@ describe('панель заметок-цитат', () => {
     });
 
     const row = screen.getByTestId('notes-item');
-    expect(row.className).toContain('hover:bg-[var(--control-surface)]');
+    expect(row.className).toContain('hover:bg-[var(--surface-hover)]');
     expect(row.className).not.toContain('outline');
   });
 });

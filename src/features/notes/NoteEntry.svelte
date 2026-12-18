@@ -81,8 +81,8 @@
   class="group relative flex shrink-0 flex-col rounded-[var(--radius)] px-3 py-2.5 {isStatic
     ? 'text-[var(--foreground)]'
     : selected
-      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)] transition-[background-color,color]'
-      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] transition-[background-color,color] hover:bg-[var(--control-surface)]'}"
+      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)] transition-[background-color,color]'
+      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] transition-[background-color,color] hover:bg-[var(--surface-hover)]'}"
   data-testid="notes-item"
   data-color={item.note.color}
   data-selected={selected ? 'true' : 'false'}

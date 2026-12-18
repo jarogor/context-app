@@ -143,7 +143,7 @@
 {#snippet header()}
   {#if hasHeader}
     <header
-      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-end gap-x-4 gap-y-2 bg-[var(--panel)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -180,7 +180,7 @@
       элементы прижатыми к заголовку.
     -->
     <div
-      class="flex flex-none flex-wrap items-center gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 bg-[var(--panel)] px-4 py-2 [--control-surface:var(--strip-control-surface)] tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}

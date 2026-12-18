@@ -25,13 +25,13 @@
  *   страница (`--background`) → полоса (`--panel`) → карточка (`--card`)
  *
  *   - невыбранное в списке стоит на полосе и не рисует своей плашки;
- *   - наведение — шаг от полосы к тексту (`--surface-hover`);
- *   - выбранное — акцент палитры (`--surface-selected` = `--primary`) с подписью
- *     `--primary-foreground`;
- *   - поле ввода — шаг от карточки к тексту (`--control-surface`), поэтому оно
- *     видно и на странице, и на полосе;
- *   - тихий выбор внутри плотного содержимого — доля акцента в карточке
- *     (`--surface-selected-soft`).
+ *   - наведение — готовая ступень палитры (`--surface-hover` = `--muted`, в тёмной
+ *     стороне `--secondary`), без смешения чернил с полосой;
+ *   - выбранное — поверхность поля (`--surface-selected` = `--control-surface`) с
+ *     обычной подписью темы: акцент для списков слишком контрастен;
+ *   - поле ввода, список выбора, флажок и группа контролов — `--field-surface`
+ *     (в каждом наборе своё значение), один цвет на все формы приложения;
+ *   - тихий выбор — та же поверхность поля (`--surface-selected-soft`).
  *
  * Никаких прозрачных долей и подобранных «на глаз» цветов: всё выводится из
  * ступеней палитры.
@@ -48,43 +48,31 @@
    * пересчитываются под активный набор без повторного объявления. Мягкий
    * акцент — тихая ступень акцента в карточке, а не сам акцент: он служит
    * дорожкой прогресса и подложкой, где сплошной акцент был бы слишком плотным. */
-  --primary-soft: color-mix(in oklab, var(--primary) 18%, var(--card));
-  --destructive-soft: color-mix(in oklab, var(--destructive) 12%, var(--background));
+  --primary-soft: var(--control-surface);
+  --destructive-soft: var(--control-surface);
 
-  /* Поле и группа контролов берут готовые ступени палитры: `--muted` — углубление
-   * в тоне набора, `--secondary` — соседняя ступень наведения. Смесь чернил с
-   * карточкой давала серое пятно вне тона: на тёплой бумаге «Льна» и «Янтаря»
-   * поле выглядело бесцветным. */
-  --control-surface: var(--muted);
+  /* Поверхность полей ввода, списков выбора, флажков и групп контролов: одна
+   * на всё приложение. В светлых наборах — мягкая ступень между полосой и
+   * карточкой, в тёмных — чуть светлее карточки. Значение задаётся в каждом
+   * наборе, поэтому поле читается и на полосе, и на карточке. */
+  --field-surface: #d9d0c2;
+  --control-surface: var(--field-surface);
   --control-surface-hover: var(--secondary);
 
-  /* Наведение строки — доля основного цвета текста в полосе: на светлой стороне
-   * элемент затемняется, на тёмной светлеет, и в обоих случаях остаётся частью
-   * полосы. Одно правило на все восемь наборов, без исключений по стороне. */
-  --surface-hover: color-mix(in oklab, var(--foreground) 8%, var(--panel));
+  /* Наведение строки — готовая ступень палитры, без смешения чернил с полосой:
+   * в светлой стороне это `--muted`, в тёмной — `--secondary`. */
+  --surface-hover: var(--muted);
 
-  /* Выбор — акцент палитры, тот же, что у раздела меню: одно выделение на всё
-   * приложение. Подпись на нём — `--primary-foreground`, поэтому выбранная
-   * строка читается в любой палитре. */
-  --surface-selected: var(--primary);
-  --surface-selected-foreground: var(--primary-foreground);
-  /* Приглушённая подпись на выбранной поверхности: вторичный текст строки
-   * (путь, дата, описание) не исчезает на акценте. Считается из готовых цветов,
-   * поэтому непрозрачна. */
-  --surface-selected-foreground-muted: color-mix(
-    in oklab,
-    var(--primary-foreground) 76%,
-    var(--primary)
-  );
-  /* Тихий выбор — тот же акцент палитры, но долей в карточке: для переключателя
-   * внутри плотного содержимого (миниатюра страницы, показанная пометка,
-   * выбранная иконка, раздел фильтра). Сплошной акцент там был бы плотнее самого
-   * содержимого. Оба уровня вывода — из `--primary`, поэтому палитра одна. */
-  --surface-selected-soft: color-mix(in oklab, var(--primary) 18%, var(--card));
+  /* Выбор строки — нейтральная поверхность поля, а не акцент палитры: акцент
+   * слишком контрастен для списков. Подпись остаётся обычной. */
+  --surface-selected: var(--control-surface);
+  --surface-selected-foreground: var(--foreground);
+  --surface-selected-foreground-muted: var(--muted-foreground);
+  --surface-selected-soft: var(--control-surface);
 
-  /* Врезка, адрес и моноширинный текст — углубление, поэтому берут цвет поля:
+  /* Врезка, адрес и моноширинный текст — углубление в тоне набора (`--muted`):
    * один цвет на три роли. */
-  --surface-inset: var(--control-surface);
+  --surface-inset: var(--muted);
   --code-surface: var(--surface-inset);
   --path-surface: var(--surface-inset);
 
@@ -104,13 +92,13 @@
    * стороне клавиша затемняет полосу, на тёмной светлеет, и в обоих случаях
    * остаётся той же полосой, а не плашкой поверх неё. Считается от `--panel`,
    * поэтому объявлена после него. */
-  --panel-key-hover: color-mix(in oklab, var(--foreground) 9%, var(--panel));
-  --panel-key-active: color-mix(in oklab, var(--foreground) 16%, var(--panel));
+  --panel-key-hover: var(--surface-hover);
+  --panel-key-active: var(--surface-selected);
 
   /* Поле на полосе под шапкой берёт цвет карточки: так оно читается полем на
    * полосе, а не пятном одного с ней цвета. Правило одно на все палитры и обе
    * стороны темы. */
-  --strip-control-surface: var(--card);
+  --strip-control-surface: var(--control-surface);
   /* Пункт списка панели (библиотека, проект) стоит на полосе и читается
    * элементом: заливка — сама полоса, наведение — наведение строки. Тот же
    * порядок, что у строк списков: полоса → курсор → выбор. */
@@ -125,7 +113,7 @@
    * отделяется одинаково: на светлой темнеет, на тёмной светлеет. Раньше здесь
    * стоял `--card`, а он в светлых наборах совпадал с поверхностью меню — плашки
    * не было видно вовсе. */
-  --picker-surface: color-mix(in oklab, var(--foreground) 7%, var(--overlay-surface));
+  --picker-surface: var(--muted);
 
   /* Счётчик непрочитанного — метка действия, а не статус: цвет берётся из
    * акцента активной палитры, поэтому в каждой теме он свой и согласован с
@@ -204,7 +192,7 @@
    * сплошной акцент на вкладке слишком плотный для строки, которая стоит на виду
    * постоянно. Подпись — обычные чернила темы. Так вкладка отличается от
    * неактивной и от полосы, но не спорит с выделением раздела меню. */
-  --tab-active-surface: var(--overlay-surface);
+  --tab-active-surface: var(--panel);
   --tab-active-foreground: var(--foreground);
 
   /* Строки списка (вкладки, заметки) стоят на полосе двумя ступенями:
@@ -223,15 +211,9 @@
    * наведением и неактивной строкой: черновик тише выбора, и на акцент он не
    * претендует. Сетка и обводка — доли цвета текста: тихие, чтобы не спорить с
    * содержимым, и одни на все восемь наборов. */
-  --drag-draft-surface: color-mix(
-    in oklab,
-    var(--tab-hover-surface) 50%,
-    var(--tab-inactive-surface)
-  );
-  --drag-draft-fill: color-mix(in oklab, var(--foreground) 4%, transparent);
-  /* Обводка наброска — доля цвета текста. Сторона темы подставляется сама: на
-   * светлом фоне она тёмная, на тёмном — светлая. */
-  --drag-draft-line: color-mix(in oklab, var(--foreground) 26%, transparent);
+  --drag-draft-surface: var(--surface-hover);
+  --drag-draft-fill: transparent;
+  --drag-draft-line: var(--muted-foreground);
   --drag-draft-ink: var(--muted-foreground);
 
   /* Всплывающий слой (меню, диалог, список выбора) — та же поверхность, что у
@@ -244,7 +226,7 @@
   /* Подсветка пункта меню считается от поверхности слоя, а не от полосы: меню
    * стоит на карточке, и доля текста в полосе давала на нём чужой серый тон.
    * Одно правило на все восемь наборов. */
-  --menu-hover: color-mix(in oklab, var(--foreground) 8%, var(--overlay-surface));
+  --menu-hover: var(--control-surface);
   --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
   --elevation-raised: none;
 
@@ -379,6 +361,7 @@
   --secondary-foreground: #1e1b18;
   --muted: #f0eae3;
   --muted-foreground: #4c463e;
+  --field-surface: #d9d0c2;
   --destructive: #811817;
   --destructive-foreground: #fcfaf7;
   /* Единая тонкая обводка областей и контролов: одно значение для полей ввода,
@@ -392,10 +375,11 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
+  --field-surface: #403b34;
+  --surface-hover: var(--secondary);
   /* Всплывающий слой поднимается светлотой карточки: затемнять в тёмной стороне
-   * нечего, поэтому меню и диалог светлее той поверхности, из которой раскрыты.
-   * Одно правило на все палитры, сторона темы подставляется сама. */
-  --overlay-surface: color-mix(in oklab, var(--foreground) 7%, var(--card));
+   * нечего, поэтому меню и диалог светлее той поверхности, из которой раскрыты. */
+  --overlay-surface: #3c3832;
   --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.4);
 
   --background: #1b1815;
@@ -492,6 +476,7 @@
   --secondary-foreground: #151a20;
   --muted: #e6ebf3;
   --muted-foreground: #3a4555;
+  --field-surface: #cbd6ef;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
   --ring: #0e398e;
@@ -502,6 +487,9 @@
 /* Палитра «Иней», тёмный набор. Глубокий синий фон с ясным голубым акцентом. */
 :root[data-palette='frost'][data-theme='dark'] {
   color-scheme: dark;
+
+  --field-surface: #334051;
+  --overlay-surface: #2e3a49;
 
   --background: #101634;
   /* Полоса под шапкой: ступень в тоне палитры. */
@@ -541,6 +529,7 @@
   --secondary-foreground: #261f18;
   --muted: #f2eadf;
   --muted-foreground: #514334;
+  --field-surface: #dfd3b7;
   --destructive: #8d030c;
   --destructive-foreground: #fcfaf7;
   --ring: #913a02;
@@ -552,6 +541,9 @@
  * тёплому: та же тёплая бумага, только ночная. */
 :root[data-palette='amber'][data-theme='dark'] {
   color-scheme: dark;
+
+  --field-surface: #473b32;
+  --overlay-surface: #41362e;
 
   --background: #1d150e;
   /* Полоса под шапкой: ступень в тоне палитры. */
@@ -597,6 +589,7 @@
   --secondary-foreground: #191a1c;
   --muted: #edeef0;
   --muted-foreground: #424548;
+  --field-surface: #d8dae0;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
   --ring: #373b41;
@@ -613,6 +606,9 @@
  * контраста они сливались с подложкой и читались «грязно белыми». */
 :root[data-palette='mist'][data-theme='dark'] {
   color-scheme: dark;
+
+  --field-surface: #3c3e43;
+  --overlay-surface: #383a3f;
 
   --background: #181a1d;
   /* Полоса под шапкой: ступень в тоне палитры. */

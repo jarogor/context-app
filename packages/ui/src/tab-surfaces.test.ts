@@ -8,13 +8,12 @@ import { describe, expect, it } from 'vitest';
  *
  * Одно правило на все палитры и обе стороны темы:
  *   - неактивная строка стоит на полосе (`--panel`);
- *   - наведение — шаг от полосы к чернилам (`--surface-hover`);
- *   - выбранная строка — приподнятая нейтральная поверхность палитры
- *     (`--overlay-surface`) с обычной подписью темы.
+ *   - наведение — готовая ступень палитры (`--surface-hover` = `--muted`);
+ *   - выбранная строка — поверхность поля (`--surface-selected` =
+ *     `--control-surface`) с обычной подписью темы.
  *
- * Акцент для вкладки не берётся: сплошная заливка акцентом слишком плотная для
- * строки, которая стоит на виду постоянно. Тест держит этот порядок и ловит
- * возврат вкладки на акцент.
+ * Акцент для строки не берётся: сплошная заливка акцентом слишком контрастна
+ * для списка. Тест держит этот порядок и ловит возврат строки на акцент.
  */
 
 /** Содержимое файла токенов дизайн-системы. */
@@ -151,10 +150,10 @@ describe('ступени строк списков во всех наборах 
     // Одно правило на все наборы, без исключений по стороне темы. Выбранная
     // вкладка не берёт акцент палитры: сплошной акцент слишком плотный для
     // строки, которая стоит на виду постоянно.
-    expect(declaration('surface-selected')).toBe('var(--primary)');
-    expect(declaration('surface-selected-foreground')).toBe('var(--primary-foreground)');
+    expect(declaration('surface-selected')).toBe('var(--control-surface)');
+    expect(declaration('surface-selected-foreground')).toBe('var(--foreground)');
     expect(declaration('tab-inactive-surface')).toBe('var(--panel)');
-    expect(declaration('tab-active-surface')).toBe('var(--overlay-surface)');
+    expect(declaration('tab-active-surface')).toBe('var(--panel)');
     expect(declaration('tab-active-foreground')).toBe('var(--foreground)');
 
     // Палитры не переопределяют это своими цветами: иначе стороны разойдутся.
@@ -192,7 +191,8 @@ describe('ступени строк списков во всех наборах 
     // Наведение берёт тот же цвет, что кнопка контекстного меню строки и группа
     // кнопок добавления области (`--control-surface`), поэтому в списке нет двух
     // разных подсветок одной роли.
-    expect(declaration('control-surface')).toBe('var(--muted)');
+    expect(declaration('control-surface')).toBe('var(--field-surface)');
+    expect(declaration('surface-hover')).toBe('var(--muted)');
     for (const { name, block } of themes) {
       const panel = color(block, 'app-bar-strip');
       const muted = color(block, 'muted');

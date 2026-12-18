@@ -573,9 +573,10 @@ describe('библиотека заметок', () => {
     const list = rows[0].parentElement as HTMLElement;
     expect(list.className).not.toContain('overflow-hidden');
     expect(list.className).not.toContain('bg-[var(--card)]');
+    expect(list.className).toContain('bg-[var(--panel)]');
     for (const row of rows) {
       expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-[var(--card)]');
+      expect(row.className).toContain('bg-[var(--panel)]');
     }
   });
 
@@ -590,11 +591,11 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-[var(--background)]');
+    expect(toggle(0).className).toContain('hover:bg-[var(--surface-hover)]');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--panel)]');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--surface-selected)]');
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',

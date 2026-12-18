@@ -23,31 +23,15 @@ describe('токены оформления', () => {
     expect(panel?.[1]).not.toContain('color-mix');
   });
 
-  it('выводит обводку наброска из цвета текста, а не из постоянного белого', () => {
-    // Дефект: обводка была белой в обеих сторонах темы. На светлой поверхности
-    // наброска белый пунктир почти не виден, а на светлом фоне читается как
-    // случайная линия. Доля цвета текста даёт тёмную обводку на светлой стороне
-    // и светлую на тёмной — одна роль, разная сторона темы.
+  it('берёт обводку наброска из готового цвета текста, без смешения', () => {
     const line = tokens.match(/--drag-draft-line:\s*([^;]+);/);
-    expect(line?.[1]).toContain('color-mix');
-    expect(line?.[1]).toContain('var(--foreground) 26%');
-
-    // Переопределения в блоке тёмной темы нет: значение одно, сторона темы
-    // подставляется цветом текста.
-    const dark = tokens.match(/:root\[data-theme='dark'\]\s*\{[\s\S]*?--drag-draft-line:/);
-    expect(dark).toBeNull();
+    expect(line?.[1]).toContain('var(--muted-foreground)');
+    expect(line?.[1]).not.toContain('color-mix');
   });
 
-  it('ставит набросок переноса между наведением и неактивной строкой', () => {
-    // Дефект: набросок брал фон панели. В светлой стороне темы он темнее обеих
-    // ступеней строки, и перетаскиваемая вкладка выглядела грязным тёмным
-    // пятном, а в тёмной — наоборот, светлее. Середина между наведением и
-    // неактивной строкой даёт одинаковую роль в обеих сторонах.
+  it('ставит набросок переноса на готовую ступень наведения', () => {
     const surface = tokens.match(/--drag-draft-surface:\s*([^;]+);/);
-    expect(surface).toBeTruthy();
-    expect(surface?.[1]).toContain('var(--tab-hover-surface)');
-    expect(surface?.[1]).toContain('var(--tab-inactive-surface)');
-    expect(surface?.[1]).not.toContain('var(--panel)');
+    expect(surface?.[1]).toBe('var(--surface-hover)');
   });
 
   it('объявляет единый набор теней и выводит его в утилиты', () => {
@@ -149,32 +133,28 @@ describe('токены оформления', () => {
     }
 
     // Поле и наведение берут готовые ступени палитры, без прозрачности.
-    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--muted)');
+    expect(tokens.match(/--field-surface:\s*([^;]+);/)?.[1]).toMatch(/#[0-9a-f]{6}/i);
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--field-surface)');
     expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--secondary)');
   });
 
   it('различает выбор и наведение одним правилом на все наборы', () => {
-    // Невыбранное стоит на полосе, наведение — шаг от полосы, выбор — акцент.
-    // Одно правило на все наборы: исключений по стороне темы нет.
-    expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--primary)');
-    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--panel)');
-    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
+    // Выбор — нейтральное поле, а не акцент; наведение — готовая ступень.
+    expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--control-surface)');
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--muted)');
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).not.toContain('color-mix');
   });
 
   it('задаёт подсветку меню и подложку врезки одним правилом на все наборы', () => {
     // Одно правило на все наборы: подсветка пункта меню — наведение строки,
     // подложка врезки — цвет поля. Один цвет на роль не разъезжается между
     // сторонами темы.
-    // Наведение строки — доля текста в полосе, выбор — сам акцент палитры.
-    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--panel)');
-    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--foreground)');
     const menu = tokens.match(/--menu-hover:\s*([^;]+);/);
-    expect(menu?.[1]).toContain('var(--overlay-surface)');
-    expect(menu?.[1]).toContain('var(--foreground)');
+    expect(menu?.[1]).toBe('var(--control-surface)');
     const code = tokens.match(/--code-surface:\s*([^;]+);/);
     expect(code?.[1]).toContain('var(--surface-inset)');
     const inset = tokens.match(/--surface-inset:\s*([^;]+);/);
-    expect(inset?.[1]).toContain('var(--control-surface)');
+    expect(inset?.[1]).toBe('var(--muted)');
 
     // В блоках палитр этих значений быть не должно: иначе сторона темы снова
     // получит собственный цвет и разойдётся с остальными.

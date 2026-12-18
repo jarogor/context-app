@@ -999,7 +999,7 @@
     />
     {/if}
 
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     {#if librarySelected}
       <!--
         Полоса управления каталогом.
@@ -1036,7 +1036,7 @@
           <Button
             variant="panel"
             size="sm"
-            class="text-[var(--primary-foreground)] hover:bg-[color-mix(in_oklab,var(--primary-foreground)_14%,transparent)]"
+            class="text-[var(--primary-foreground)] hover:bg-[var(--primary-foreground)]/15"
             testId="library-add-return"
             onclick={() => onReturnToProject?.()}
           >
@@ -1045,7 +1045,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 px-4 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-[var(--panel)] px-4 py-3 [--control-surface:var(--strip-control-surface)] tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -1117,7 +1117,7 @@
     {/if}
 
 
-    <div class="relative flex min-h-0 min-w-0 flex-1">
+    <div class="relative mt-4 flex min-h-0 min-w-0 flex-1 tablet:mt-5">
       {#if filtersOpen}
         <SidePanel
           title={t('app.library.filters.title')}
@@ -1260,7 +1260,7 @@
                    две строки. -->
               <li class="flex flex-col">
                 <button
-                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--control-surface)]"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1311,7 +1311,7 @@
                 class="even:bg-[var(--surface-inset)]"
               >
                 <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--control-surface)]"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1366,7 +1366,7 @@
       -->
       {#if totalPages > 1}
         <nav
-          class="flex flex-none items-center gap-2 px-4 pb-3 [--control-surface:var(--strip-control-surface)] tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-[var(--panel)] px-4 [--control-surface:var(--strip-control-surface)] tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

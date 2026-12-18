@@ -1605,8 +1605,8 @@
                   <div
                     class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
                     project.activeTabId
-                      ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-                      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}">
+                      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+                      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

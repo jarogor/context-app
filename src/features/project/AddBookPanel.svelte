@@ -305,7 +305,7 @@
     добавление, и не должен спорить с ним за внимание.
   -->
   <div
-    class="flex flex-none flex-col gap-1.5 border-t border-[color-mix(in_oklab,var(--foreground)_8%,transparent)] p-2"
+    class="flex flex-none flex-col gap-1.5 border-t border-[var(--muted)] p-2"
     data-testid="add-book-deep"
   >
     <Button variant="secondary" class="w-full justify-start" onclick={onOpenLibrary}>

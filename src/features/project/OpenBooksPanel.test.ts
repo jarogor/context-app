@@ -187,9 +187,9 @@ describe('панель открытых книг: оформление', () => {
     // промежуточная ступень, отделённая и от полосы, и от активной.
     expect(items[0].className).toContain('bg-[var(--tab-inactive-surface)]');
     expect(items[0].className).toContain('text-[var(--tab-inactive-foreground)]');
-    expect(items[0].className).not.toContain('bg-[var(--tab-active-surface)]');
-    expect(items[1].className).toContain('bg-[var(--tab-active-surface)]');
-    expect(items[1].className).toContain('text-[var(--tab-active-foreground)]');
+    expect(items[0].className).not.toContain('bg-[var(--surface-selected)]');
+    expect(items[1].className).toContain('bg-[var(--surface-selected)]');
+    expect(items[1].className).toContain('text-[var(--surface-selected-foreground)]');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
@@ -205,7 +205,7 @@ describe('панель открытых книг: оформление', () => {
     const row = screen.getAllByTestId('open-books-item')[1];
     // Наведение — та же заливка, что у пункта контекстного меню; обводки нет:
     // контур выглядел блёклым в светлой стороне и грязным в тёмной.
-    expect(row.className).toContain('hover:bg-[var(--control-surface)]');
+    expect(row.className).toContain('hover:bg-[var(--surface-hover)]');
     expect(row.className).not.toContain('outline');
   });
 
@@ -221,10 +221,10 @@ describe('панель открытых книг: оформление', () => {
     const items = screen.getAllByTestId('open-books-item');
     // Цвет вкладки на фон строки не влияет: активная на поверхности
     // содержимого, неактивная — на промежуточной ступени, как у строк без цвета.
-    expect(items[0].className).toContain('bg-[var(--tab-active-surface)]');
+    expect(items[0].className).toContain('bg-[var(--surface-selected)]');
     expect(items[0].className).not.toContain('bg-[var(--item-fill-active)]');
     expect(items[1].className).toContain('bg-[var(--tab-inactive-surface)]');
-    expect(items[1].className).not.toContain('bg-[var(--tab-active-surface)]');
+    expect(items[1].className).not.toContain('bg-[var(--surface-selected)]');
     expect(items[1].className).toContain('text-[var(--tab-inactive-foreground)]');
     for (const item of items) {
       expect(item.className).not.toContain('border');
