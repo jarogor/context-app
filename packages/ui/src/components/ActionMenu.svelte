@@ -222,7 +222,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-[var(--menu-surface)] text-popover-foreground z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-md p-1 shadow-overlay"
+      class="border border-[var(--border)] bg-[var(--menu-surface)] text-popover-foreground z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-md p-1 shadow-overlay"
     >
       {#if colors.length > 0 || icons.length > 0}
         <!--
@@ -240,7 +240,7 @@
         <div class="flex w-fit flex-col">
           {#if colors.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-[var(--picker-surface)] {icons.length >
+              class="flex items-stretch overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--picker-surface)] {icons.length >
               0
                 ? 'rounded-b-none'
                 : ''}"
@@ -268,7 +268,7 @@
           {/if}
           {#if icons.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-[var(--picker-surface)] {colors.length >
+              class="flex items-stretch overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--picker-surface)] {colors.length >
               0
                 ? 'rounded-t-none'
                 : ''}"
@@ -297,11 +297,11 @@
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
-        <div class="my-1 h-px"></div>
+        <div class="my-1 h-px bg-[var(--border)]"></div>
       {/if}
       {#each items as item (item.id)}
         {#if item.separatorBefore && item.id !== items[0]?.id}
-          <div class="my-1 h-px" aria-hidden="true"></div>
+          <div class="my-1 h-px bg-[var(--border)]" aria-hidden="true"></div>
         {/if}
         <DropdownMenu.Item
           disabled={item.disabled}

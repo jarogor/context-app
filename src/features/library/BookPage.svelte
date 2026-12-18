@@ -844,7 +844,7 @@
               её как единый блок, и мало, чтобы она спорила с содержимым.
             -->
             <div
-              class="flex flex-col rounded-[var(--radius)] bg-[var(--card)]"
+              class="flex flex-col rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)]"
               role="list"
               data-testid="book-formats"
             >

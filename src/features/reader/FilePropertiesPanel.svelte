@@ -457,7 +457,7 @@
           aria-selected={activeTab === item}
           class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption transition-colors {activeTab ===
  item
- ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+ ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
  : 'text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]'}"
           data-testid="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
@@ -605,8 +605,8 @@
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-[var(--radius)] p-1 transition-colors {currentPage ===
  page
- ? 'bg-[var(--surface-selected-soft)]'
- : 'hover:bg-[var(--surface-hover)]'}"
+ ? 'border border-[var(--border-strong)] bg-[var(--surface-selected-soft)]'
+ : 'border border-transparent hover:bg-[var(--surface-hover)]'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
               data-testid="properties-page"
@@ -731,11 +731,11 @@
               раньше она была центрирована по всей высоте и висела ниже строки.
             -->
             <li
-              class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
+              class="rounded-[var(--radius)] border border-[var(--border)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
                 ? 'bg-[var(--surface-selected-soft)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+                : 'bg-[var(--card)] hover:bg-[var(--surface-hover)]'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
             >

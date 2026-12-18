@@ -328,7 +328,7 @@
   modal={!required}
   contained={required}
   showClose={false}
-  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:var(--surface-hover)] [--list-item-surface:var(--overlay-surface)] tablet:p-0"
+  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:var(--surface-hover)] [--list-item-surface:var(--menu-hover)] tablet:p-0"
   onOpenChange={(next) => !next && onClose?.()}
 >
   {#snippet header()}
@@ -582,8 +582,8 @@
           <button
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-[var(--surface-selected)]'
-              : 'bg-[var(--list-item-surface)]'} {isDisabled
+              ? 'border border-[var(--border-strong)] bg-[var(--surface-selected)]'
+              : 'border border-[var(--border)] bg-[var(--list-item-surface)]'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'
@@ -625,8 +625,8 @@
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
             class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] {isActive
-              ? 'bg-[var(--surface-selected)]'
-              : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
+              ? 'border border-[var(--border-strong)] bg-[var(--surface-selected)]'
+              : 'border border-[var(--border)] bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />

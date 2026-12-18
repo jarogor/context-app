@@ -130,15 +130,14 @@
     >
       {#each matches as match, index (match.tabId + ':' + match.index)}
         <!--
-          Строка списка оформлена как строка списка вкладок: скругление и
-          заливка по всей строке. Своей обводки у неё нет — списки в приложении
-          разделяются фоном и наведением, а не контуром.
+          Строка списка оформлена как строка списка вкладок: скругление,
+          обводка и заливка по всей строке.
         -->
         <li
-          class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] {index ===
+          class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] border {index ===
           matchIndex
-            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-            : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}"
+            ? 'border-[var(--border-strong)] bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+            : 'border-[var(--border)] bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}"
           data-testid="search-match"
           data-active={index === matchIndex ? 'true' : 'false'}
         >

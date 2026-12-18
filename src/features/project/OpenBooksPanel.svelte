@@ -367,8 +367,8 @@
     // контекстного меню строки и группа добавления области берут один цвет:
     // это одна роль — управление внутри списка.
     return tab.id === activeTabId
-      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]';
+      ? 'border border-[var(--border-strong)] bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+      : 'border border-[var(--border)] bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.

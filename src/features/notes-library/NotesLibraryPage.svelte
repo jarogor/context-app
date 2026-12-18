@@ -551,17 +551,19 @@
     {/snippet}
 
     <!--
-      Наборы — отдельные карточки, а не строки одной таблицы: связи между ними
-      нет, и каждая живёт своей книгой, проектом и заметками. Карточка несёт
-      название, метаинформацию о книге и проекте, число заметок; нажатие
-      выбирает набор, раскрывает его заметки и открывает панель действий.
+      Наборы — единый список на одной карточке: строки разделены тонкой
+      обводкой, а раскрытие заметок продолжает строку, а не открывает отдельный
+      блок. Карточка на поверхности страницы читается одним реестром.
     -->
-    <ul class="m-0 flex list-none flex-col gap-3 p-0" data-testid="notes-library-sets">
+    <ul
+      class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] p-0"
+      data-testid="notes-library-sets"
+    >
       {#each visibleSets as set (set.id)}
         {@const expanded = isExpanded(set.id)}
         {@const selected = selectedSetId === set.id}
         <li
-          class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
+          class="border-b border-[var(--border)] last:border-b-0 {selected
             ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
             : 'bg-[var(--card)]'}"
           data-testid="notes-library-set"
@@ -602,7 +604,7 @@
               </span>
             </button>
             {#if !set.hasBook}
-              <div class="flex shrink-0 items-center pr-2">
+              <div class="flex shrink-0 items-center pr-3">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -617,7 +619,7 @@
           </div>
           {#if expanded}
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto px-3 pt-2 pb-3"
+              class="border-t border-[var(--border)] bg-[var(--background)] px-3 py-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}
@@ -674,7 +676,7 @@
               одной.
             -->
             <code
-              class="block break-all rounded-[var(--radius)] bg-[var(--code-surface)] px-3 py-2 font-mono role-caption text-[var(--foreground)]"
+              class="block break-all rounded-[var(--radius)] border border-[var(--border)] bg-[var(--code-surface)] px-3 py-2 font-mono role-caption text-[var(--foreground)]"
               data-testid="notes-set-book"
             >
               {bookFileName(selectedSet.bookKey)}

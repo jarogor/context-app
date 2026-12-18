@@ -65,7 +65,7 @@
  {id}
  aria-label={ariaLabel}
  class={cn(
- 'bg-[var(--control-surface)] text-foreground focus-visible:ring-ring/35 data-[placeholder]:text-muted-foreground box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+ 'border border-[var(--border-strong)] bg-[var(--control-surface)] text-foreground focus-visible:ring-ring/35 data-[placeholder]:text-muted-foreground box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
  size === 'sm'? 'h-8 role-caption': 'h-9 text-sm',
  className,
  )}
@@ -75,7 +75,7 @@
  </SelectPrimitive.Trigger>
  <SelectPrimitive.Portal>
  <SelectPrimitive.Content
- class="bg-[var(--menu-surface)] text-popover-foreground z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-[var(--radius)] shadow-overlay"
+ class="border border-[var(--border)] bg-[var(--menu-surface)] text-popover-foreground z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-[var(--radius)] shadow-overlay"
  sideOffset={4}
  >
  <SelectPrimitive.Viewport class="p-1">

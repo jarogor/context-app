@@ -72,7 +72,7 @@
 
   /** Оформление самого окна: центр экрана, полоса заголовка, тень. */
   const windowClass =
-    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-[var(--overlay-surface)] p-4 role-body text-[var(--popover-foreground)] outline-none tablet:p-5 shadow-overlay';
+    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--overlay-surface)] p-4 role-body text-[var(--popover-foreground)] outline-none tablet:p-5 shadow-overlay';
 
   /**
    * Обычное окно стоит по центру окна приложения.

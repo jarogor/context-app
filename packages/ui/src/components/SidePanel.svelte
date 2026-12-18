@@ -109,8 +109,8 @@
   /** Классы границы: панель справа отделена слева, панель слева — справа. */
   const borderClass = $derived(
     side === 'left'
-      ? ' '
-      : ' ',
+      ? 'border-r border-[var(--border)]'
+      : 'border-l border-[var(--border)]',
   );
 
   /*
@@ -137,7 +137,7 @@
       'flex h-full min-w-0 flex-none flex-col',
       // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
       // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
-      'bg-[var(--panel)]',
+      'bg-[var(--background)]',
       flush ? 'text-[var(--foreground)]' : '',
       positionClass,
       borderClass,

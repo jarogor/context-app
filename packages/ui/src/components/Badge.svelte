@@ -12,9 +12,9 @@
       variant: {
         default: 'bg-primary text-primary-foreground ',
         muted: 'bg-muted text-muted-foreground ',
-        outline: ' text-muted-foreground bg-transparent',
-        success: ' bg-[var(--success)] text-[var(--primary-foreground)]',
-        warning: ' bg-[var(--warning)] text-[var(--primary-foreground)]',
+        outline: 'border border-[var(--border-strong)] text-muted-foreground bg-transparent',
+        success: 'border border-[var(--border)] bg-[var(--card)] text-[var(--success)]',
+        warning: 'border border-[var(--border)] bg-[var(--card)] text-[var(--warning)]',
         danger: ' bg-[var(--destructive)] text-[var(--destructive-foreground)]',
       },
     },

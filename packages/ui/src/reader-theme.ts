@@ -196,23 +196,24 @@ export interface ReaderNoteHighlight {
 
 /** Пары подсветки по стороне темы: те же, что у меток заметок.
  *
- * Значения повторяют токены `--note-mark-<цвет>-*` из `tokens.css`: подсветка
- * рисуется в растре страницы и не может прочитать CSS-переменную оболочки,
- * поэтому пара передаётся плагину данными.
+ * Значения повторяют выбранную ступень пользовательских цветов
+ * (`--accent-fill-<цвет>-active` и `--accent-ink-<цвет>-active` из `tokens.css`):
+ * подсветка рисуется в растре страницы и не может прочитать CSS-переменную
+ * оболочки, поэтому пара передаётся плагину данными.
  */
 export const NOTE_HIGHLIGHTS: Record<
   'light' | 'dark',
   Record<ReaderNoteColorId, ReaderNoteHighlight>
 > = {
   light: {
-    yellow: { fill: '#f2cd52', ink: '#23180a' },
-    green: { fill: '#82d991', ink: '#23180a' },
-    blue: { fill: '#106dc5', ink: '#f7f3ec' },
-    red: { fill: '#ef817b', ink: '#23180a' },
-    purple: { fill: '#bba0e8', ink: '#23180a' },
+    yellow: { fill: '#f2c10d', ink: '#23180a' },
+    green: { fill: '#79e134', ink: '#23180a' },
+    blue: { fill: '#76b5fe', ink: '#23180a' },
+    red: { fill: '#ff9a84', ink: '#23180a' },
+    purple: { fill: '#b7a7fe', ink: '#23180a' },
   },
   dark: {
-    yellow: { fill: '#f2cd52', ink: '#23180a' },
+    yellow: { fill: '#fdce50', ink: '#23180a' },
     green: { fill: '#3b7d01', ink: '#f7f3ec' },
     blue: { fill: '#106dc5', ink: '#f7f3ec' },
     red: { fill: '#be351a', ink: '#f7f3ec' },

@@ -30,7 +30,7 @@
  variant: {
  primary: 'bg-primary text-primary-foreground hover:brightness-110',
  secondary:
- 'bg-[var(--control-surface)] text-foreground hover:bg-[var(--control-surface-hover)]',
+ 'border border-[var(--border-strong)] bg-[var(--control-surface)] text-foreground hover:bg-[var(--control-surface-hover)]',
  ghost: 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
  danger: 'bg-destructive text-destructive-foreground hover:brightness-110',
  'ghost-danger':
