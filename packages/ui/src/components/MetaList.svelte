@@ -22,7 +22,8 @@
     breakBefore?: boolean;
     /** Выделить значение (например, «текущее»). */
     strong?: boolean;
-    /** Показать значение моноширинным шрифтом как целое (путь к файлу). */
+    /** Показать значение моноширинным шрифтом как целое (путь к файлу),
+     * без отдельной подложки: оно остаётся частью строки метаинформации. */
     mono?: boolean;
     /**
      * Служебное значение-ориентир: мельче обычного и моноширинное, без
@@ -100,9 +101,7 @@
           item.strong ? 'font-medium text-[var(--meta-strong-ink,var(--foreground))]' : '',
           item.tone === 'danger' ? 'text-[var(--destructive)]' : '',
           item.hint ? 'font-mono text-[0.85em] opacity-80' : '',
-          item.mono
-            ? 'rounded-[calc(var(--radius)*0.5)] bg-[var(--code-surface)] px-1 font-mono text-[0.95em]'
-            : '',
+          item.mono ? 'font-mono text-[0.95em]' : '',
         )}
         data-testid={item.testId}
       >
