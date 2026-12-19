@@ -454,6 +454,7 @@
   <PageShell
     testId="notes-library"
     panel
+    width="full"
     panelOpen={showPanel}
     {loading}
     {error}
@@ -617,7 +618,7 @@
           </div>
           {#if expanded}
             <div
-              class="max-h-[min(50vh,17rem)] overflow-y-auto px-3 pt-2 pb-3"
+              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--panel)] px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}

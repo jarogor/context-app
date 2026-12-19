@@ -106,6 +106,53 @@ describe('ActionMenu', () => {
     expect(oniconreset).toHaveBeenCalledTimes(1);
   });
 
+  it('держит кнопки сброса цвета и иконки одного размера', async () => {
+    render(ActionMenu, {
+      props: {
+        items: ITEMS,
+        ariaLabel: 'Действия',
+        colors: [{ id: 'green', label: 'зелёный', color: '#bbf7d0' }],
+        oncolorreset: vi.fn(),
+        icons: [{ id: 'star', label: 'star' }],
+        oniconreset: vi.fn(),
+      },
+    });
+
+    await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
+
+    const colorReset = screen.getByTestId('menu-color-reset');
+    const iconReset = screen.getByTestId('menu-icon-reset');
+    // Обе кнопки — один квадрат по центру своего ряда, без растяжения по высоте.
+    expect(colorReset.className).toContain('size-7');
+    expect(iconReset.className).toContain('size-7');
+    expect(colorReset.className).not.toContain('self-stretch');
+    expect(colorReset.querySelector('svg')?.getAttribute('class')).toContain('h-4');
+    expect(iconReset.querySelector('svg')?.getAttribute('class')).toContain('h-4');
+  });
+
+  it('рисует видимые разделители между группами пунктов', async () => {
+    // Дефект: после удаления обводок разделители остались прозрачными `h-px`
+    // и в меню не читались; промежуток между палитрой и пунктами не был виден.
+    render(ActionMenu, {
+      props: {
+        items: [
+          { id: 'rename', label: 'Переименовать' },
+          { id: 'delete', label: 'Удалить', destructive: true, separatorBefore: true },
+        ],
+        ariaLabel: 'Действия',
+        colors: [{ id: 'yellow', label: 'жёлтый', color: '#fde68a' }],
+      },
+    });
+
+    await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
+
+    const separators = Array.from(document.querySelectorAll('div.h-px')) as HTMLElement[];
+    expect(separators.length).toBeGreaterThan(0);
+    for (const separator of separators) {
+      expect(separator.classList.contains('bg-[var(--menu-separator)]')).toBe(true);
+    }
+  });
+
   it('держит палитры цвета и иконок единым блоком без промежутка', async () => {
     render(ActionMenu, {
       props: {

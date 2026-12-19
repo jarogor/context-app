@@ -39,11 +39,11 @@
      * Панель раздела справа — отдельная колонка на всю доступную высоту.
      *
      * `false` (по умолчанию) — `side` стоит рядом со списком внутри содержимого.
-     * `true` — панель становится отдельной колонкой страницы: шапка, полоса
-     * управления и список остаются слева от неё, а сама панель занимает высоту
-     * раздела от края до края. Так устроены реестры проектов, библиотек и
-     * наборов заметок: выбранный элемент показывается панелью, а не карточкой
-     * внутри списка.
+     * `true` — панель становится отдельной колонкой страницы: шапка и полоса
+     * управления стоят над обеими колонками и не сдвигаются от открытия панели,
+     * а сама панель занимает правый край на всю высоту раздела. Так устроены
+     * реестры проектов, библиотек и наборов заметок: выбранный элемент
+     * показывается панелью, а не карточкой внутри списка.
      */
     panel?: boolean;
     /**
@@ -223,7 +223,7 @@
 {/snippet}
 
 <div
-  class="flex min-h-0 min-w-0 flex-1 flex-col {panel ? '' : 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'}"
+  class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 pt-4 tablet:gap-5 tablet:pt-5"
   data-testid={testId}
   data-layout={panel ? 'panel' : undefined}
 >
@@ -232,23 +232,27 @@
     {@render controlStrip()}
   {/if}
 
+  {#if panel && (hasHeader || controls)}
+    <div
+      class="flex flex-none flex-col gap-4 tablet:gap-5 {contentHidden
+        ? 'max-large-tablet:invisible'
+        : ''}"
+    >
+      {@render header()}
+      {@render controlStrip()}
+    </div>
+  {/if}
+
   <div class="relative flex min-h-0 min-w-0 flex-1">
     <!--
       Содержимое и панель раздела делят ширину. В режиме панели шапка и полоса
-      управления стоят в колонке содержимого, а панель занимает правый край на
-      всю доступную высоту — как отдельная колонка, а не карточка в списке.
+      управления стоят над обеими колонками: открытие панели сужает только
+      список и не сдвигает поиск и сортировку.
     -->
     <div
-      class="flex min-h-0 min-w-0 flex-1 flex-col {panel
-        ? 'gap-4 pt-4 tablet:gap-5 tablet:pt-5'
-        : ''} {contentHidden ? 'max-large-tablet:invisible' : ''}"
+      class="flex min-h-0 min-w-0 flex-1 flex-col {contentHidden ? 'max-large-tablet:invisible' : ''}"
       data-testid={panel ? 'page-content' : undefined}
     >
-      {#if panel}
-        {@render header()}
-        {@render controlStrip()}
-      {/if}
-
       <ScrollArea class={className}>
         <div
           class="flex w-full shrink-0 flex-col gap-4 px-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===

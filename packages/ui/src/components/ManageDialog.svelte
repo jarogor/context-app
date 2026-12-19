@@ -340,8 +340,9 @@
       -->
       <div class="flex flex-none items-center gap-2 px-4 pt-4">
         <Button
-          variant="panel"
-          class="h-auto min-h-8 rounded-[var(--radius)] px-2"
+          variant="secondary"
+          size="sm"
+          class="min-h-8"
           title={backLabel}
           ariaLabel={backLabel}
           testId={backTestId}

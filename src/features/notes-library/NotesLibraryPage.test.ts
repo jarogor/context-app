@@ -532,7 +532,7 @@ describe('библиотека заметок', () => {
     expect(arrow().className.baseVal ?? '').not.toContain('rotate');
   });
 
-  it('раскрытие — продолжение выбранной строки без нижних скруглений, заметки внутри на карточке', async () => {
+  it('раскрытие — продолжение карточки, а заметки лежат на отдельной врезке с прокруткой', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -551,11 +551,14 @@ describe('библиотека заметок', () => {
     // Раскрывается сам элемент списка: раскрытие — его продолжение, а не блок
     // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Раскрытие — часть карточки без собственной подложки; заметки внутри
-    // лежат на фоне страницы, который не совпадает ни с карточкой, ни с
-    // неактивной заметкой панели (она на полосе).
-    expect(notes.className).not.toContain('surface-selected');
-    expect(notes.className).not.toContain('rounded-b');
+    // Раскрытый список визуально отделён от карточки набора: своя врезка,
+    // ограничение высоты и явная прокрутка.
+    expect(notes.className).toContain('bg-[var(--panel)]');
+    expect(notes.className).toContain('overflow-y-auto');
+    expect(notes.className).toContain('max-h-[');
+    // Сама заметка внутри — отдельная карточка с собственным фоном.
+    const entry = within(notes).getByTestId('notes-item');
+    expect(entry.className).toContain('bg-[var(--card)]');
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).not.toContain('bg-[');
   });

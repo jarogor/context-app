@@ -225,21 +225,19 @@
     </div>
   {/if}
   <!--
-    Поиск стоит **над** вкладками: он общий для них, и так видно, что он ищет
-    по всем разделам панели, а не по одному. Полосы обеих постоянной высоты:
-    полоса поиска есть только у разделов с поиском, но вкладки стоят ниже её и
-    от её отсутствия не переезжают.
+    Вкладки стоят над поиском: их полоса постоянна и не сдвигается при
+    переключении вкладок, а поиск раскрывается ниже.
   -->
   {#if banner}
     <div class="flex-none px-2 pt-2">{@render banner()}</div>
-  {/if}
-  {#if search && showSearch}
-    <div class="p-2">{@render search()}</div>
   {/if}
   {#if tabs}
     <div class="px-2 py-1.5">
       {@render tabs()}
     </div>
+  {/if}
+  {#if search && showSearch}
+    <div class="px-2 pb-2 {tabs ? '' : 'pt-2'}">{@render search()}</div>
   {/if}
   <div class="flex min-h-0 flex-1 flex-col">{@render children?.()}</div>
 </aside>

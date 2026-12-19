@@ -69,10 +69,11 @@
   --surface-selected-foreground-muted: var(--muted-foreground);
   --surface-selected-soft: var(--muted);
 
-  /* Врезка, адрес и моноширинный текст — углубление в тоне набора (`--muted`):
-   * один цвет на три роли. */
+  /* Врезка, код и моноширинный текст — углубление в тоне набора (`--muted`):
+   * один цвет на эти роли. */
   --surface-inset: var(--muted);
   --code-surface: var(--surface-inset);
+  /* Запасной токен адреса: сам компонент пути подложки не рисует. */
   --path-surface: var(--surface-inset);
 
   /* Фон панелей (боковые панели, полосы, шапки) — одна ступень на все полосы
@@ -227,6 +228,11 @@
   --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
   --elevation-raised: none;
 
+  /* Разделитель пунктов меню: в светлой стороне ступень наведения (`--muted`),
+   * в тёмной — ступень контрола (`--secondary`), поэтому линия видна на
+   * поверхности всплывающего слоя в каждом из восьми наборов. */
+  --menu-separator: var(--muted);
+
   /* Точки перелома интерфейса. Режимов два: узкий (смартфон и планшет) и
    * десктопный; граница — `large-tablet`, её выбирает настройка `interface.mode`
    * (см. `src/shared/breakpoints.ts`). `phone` и `tablet` — подступени плотности
@@ -341,12 +347,10 @@
 
   /* Палитра «Лён» по умолчанию, светлый набор. */
   --background: #eae5de;
-  /* Полоса под шапкой: ступень в тоне палитры. От фона отличается едва — ровно
-   * настолько, чтобы полоса читалась полосой, — но не темнее самой карточки:
-   * полосы оболочки стоят вплотную к спискам и карточкам, и плотная ступень
-   * перетягивала на себя внимание. Светлее этой ступени полоса сливается с
-   * карточкой, и выбранная строка перестаёт отличаться от неактивной. */
-  --app-bar-strip: #c5c1ba;
+  /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки.
+   * Светлая полоса отделяет оболочку от фона, но не спорит со списками и
+   * карточками: выбранная строка остаётся заметно светлее неё. */
+  --app-bar-strip: #e7e2db;
   --foreground: #1e1b18;
   --card: #f6f3f0;
   --card-foreground: #1e1b18;
@@ -354,9 +358,9 @@
   --popover-foreground: #1e1b18;
   --primary: #145442;
   --primary-foreground: #faf8f6;
-  --secondary: #eceae7;
+  --secondary: #e4ded5;
   --secondary-foreground: #1e1b18;
-  --muted: #d5d0ca;
+  --muted: #d9d2c8;
   --muted-foreground: #4c463e;
   --destructive: #811817;
   --destructive-foreground: #fcfaf7;
@@ -371,6 +375,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
+  --menu-separator: var(--secondary);
   --field-surface: #484540;
   /* Всплывающий слой поднимается светлотой карточки: затемнять в тёмной стороне
    * нечего, поэтому меню и диалог светлее той поверхности, из которой раскрыты. */
@@ -456,8 +461,8 @@
  * акцентом — характер палитры задан цветностью фона и акцента. */
 :root[data-palette='frost'] {
   --background: #e4ebff;
-  /* Полоса под шапкой: ступень в тоне палитры, темнее карточки. */
-  --app-bar-strip: #bfc5d7;
+  /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
+  --app-bar-strip: #e1e8fb;
   --foreground: #151a20;
   --card: #f3f6ff;
   --card-foreground: #151a20;
@@ -467,9 +472,9 @@
    * светлый текст поверх заливки даёт контраст выше 10. */
   --primary: #0e398e;
   --primary-foreground: #f9fafc;
-  --secondary: #e9ecf5;
+  --secondary: #dbe4f7;
   --secondary-foreground: #151a20;
-  --muted: #cfd6e8;
+  --muted: #d2dbf0;
   --muted-foreground: #3a4555;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
@@ -510,8 +515,8 @@
  * подключается атрибутом `data-palette='amber'`. */
 :root[data-palette='amber'] {
   --background: #f1e9d5;
-  /* Полоса под шапкой: ступень в тоне палитры, темнее карточки. */
-  --app-bar-strip: #cdc5b3;
+  /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
+  --app-bar-strip: #eee6d3;
   --foreground: #261f18;
   --card: #f9f5ec;
   --card-foreground: #261f18;
@@ -519,9 +524,9 @@
   --popover-foreground: #261f18;
   --primary: #913a02;
   --primary-foreground: #fdf9f6;
-  --secondary: #f0ece3;
+  --secondary: #e9dfcb;
   --secondary-foreground: #261f18;
-  --muted: #ddd5c2;
+  --muted: #dfd5bf;
   --muted-foreground: #514334;
   --destructive: #8d030c;
   --destructive-foreground: #fcfaf7;
@@ -569,8 +574,8 @@
  * цветом. */
 :root[data-palette='mist'] {
   --background: #ededef;
-  /* Полоса под шапкой: ступень в тоне палитры, темнее карточки. */
-  --app-bar-strip: #c7c7c9;
+  /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
+  --app-bar-strip: #eaeaed;
   --foreground: #191a1c;
   --card: #f7f7f8;
   --card-foreground: #191a1c;
@@ -578,9 +583,9 @@
   --popover-foreground: #191a1c;
   --primary: #373b41;
   --primary-foreground: #fbfcfc;
-  --secondary: #ededee;
+  --secondary: #e4e5e8;
   --secondary-foreground: #191a1c;
-  --muted: #d7d7d9;
+  --muted: #dcdde1;
   --muted-foreground: #424548;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
@@ -763,6 +768,7 @@
   --color-overlay-surface: var(--overlay-surface);
   --color-menu-surface: var(--menu-surface);
   --color-menu-hover: var(--menu-hover);
+  --color-menu-separator: var(--menu-separator);
   --color-on-accent-fill: var(--on-accent-fill);
 
   /* Тень только у всплывающих слоёв (`shadow-overlay` для меню и диалогов,

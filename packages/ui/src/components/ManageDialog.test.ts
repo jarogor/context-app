@@ -379,6 +379,10 @@ describe('окно вместо панели', () => {
 
     const back = screen.getByTestId('back');
     expect(back.className).not.toContain('w-full');
+    // Возврат оформлен обычной кнопкой поверхности, как остальные действия
+    // свойств: на полосе окна тихая клавиша сливалась с фоном.
+    expect(back.className).toContain('bg-[var(--control-surface)]');
+    expect(back.className).toContain('hover:bg-[var(--control-surface-hover)]');
     // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
     expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
 

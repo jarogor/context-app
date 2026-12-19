@@ -132,6 +132,11 @@ describe('токены оформления', () => {
       expect(value, `${name}: непрозрачная поверхность`).not.toContain('transparent');
     }
 
+    // Разделитель меню — видимая ступень палитры, а не прозрачный слой.
+    const separator = tokens.match(/--menu-separator:\s*([^;]+);/)?.[1] ?? '';
+    expect(separator).toContain('var(--muted)');
+    expect(tokens).toMatch(/\[data-theme='dark'\][\s\S]*?--menu-separator:\s*var\(--secondary\)/);
+
     // Поле и наведение берут готовые ступени палитры, без прозрачности.
     expect(tokens.match(/--field-surface:\s*([^;]+);/)?.[1]).toMatch(/#[0-9a-f]{6}/i);
     expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--field-surface)');

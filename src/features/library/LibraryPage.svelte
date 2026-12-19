@@ -1117,7 +1117,7 @@
     {/if}
 
 
-    <div class="relative mt-4 flex min-h-0 min-w-0 flex-1 tablet:mt-5">
+    <div class="relative flex min-h-0 min-w-0 flex-1">
       {#if filtersOpen}
         <SidePanel
           title={t('app.library.filters.title')}
@@ -1220,7 +1220,7 @@
         </SidePanel>
       {/if}
 
-      <ScrollArea testId="library-page" class="px-4 tablet:px-6">
+      <ScrollArea testId="library-page" class="mt-4 px-4 tablet:mt-5 tablet:px-6">
         <div bind:this={listTop} aria-hidden="true"></div>
         {#if railOpeningCatalog}
           <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" testId="library-loading" />
@@ -1272,7 +1272,6 @@
                   <span class="relative block overflow-hidden rounded-[var(--radius)]">
                     <BookCover
                       src={book.coverUri ?? null}
-                      imgClass="transition-transform duration-200 group-hover:scale-[1.02]"
                     />
                   </span>
                   <div class="min-w-0">

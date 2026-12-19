@@ -66,9 +66,9 @@ describe('PageShell', () => {
     expect(screen.queryByText('список')).toBeNull();
   });
 
-  it('в режиме панели ставит шапку и управление слева от неё', () => {
-    // Панель раздела — отдельная колонка: шапка и полоса управления остаются в
-    // колонке содержимого, а не растягиваются над панелью.
+  it('в режиме панели ставит шапку и управление над списком и панелью', () => {
+    // Полоса управления стоит над обеими колонками: открытие панели сужает
+    // только список и не сдвигает поиск и сортировку.
     render(PageShell, {
       props: {
         title: 'Раздел',
@@ -80,11 +80,28 @@ describe('PageShell', () => {
     });
 
     const content = screen.getByTestId('page-content');
-    expect(content.contains(screen.getByTestId('page-header'))).toBe(true);
-    expect(content.contains(screen.getByTestId('page-controls'))).toBe(true);
-    // Панель — сосед колонки содержимого, а не её часть.
-    expect(content.contains(screen.getByText('панель'))).toBe(false);
+    const header = screen.getByTestId('page-header');
+    const controls = screen.getByTestId('page-controls');
+    const panel = screen.getByText('панель');
+    // Шапка и полоса управления — над строкой с содержимым и панелью, а не в
+    // колонке содержимого: открытие панели их не сдвигает.
+    expect(content.contains(header)).toBe(false);
+    expect(content.contains(controls)).toBe(false);
+    expect(content.parentElement?.contains(header)).toBe(false);
+    expect(content.parentElement?.contains(controls)).toBe(false);
+    expect(panel.parentElement).toBe(content.parentElement);
     expect(screen.getByTestId('page').getAttribute('data-layout')).toBe('panel');
+  });
+
+  it('в режиме панели без шапки и управления не оставляет пустой полосы', () => {
+    // Если у раздела нет шапки и полосы управления, над списком не должно
+    // появиться лишнего промежутка от пустого блока.
+    render(PageShell, {
+      props: { panel: true, side: text('панель'), children: text('список'), testId: 'page' },
+    });
+
+    expect(screen.queryByTestId('page-controls')).toBeNull();
+    expect(screen.getByTestId('page').className).toContain('flex');
   });
 
   it('скрывает список под накладной панелью на узком окне', () => {

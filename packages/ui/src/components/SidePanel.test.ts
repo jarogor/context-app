@@ -86,16 +86,16 @@ describe('SidePanel', () => {
     expect(screen.queryByTestId('side-panel-close')).toBeNull();
   });
 
-  it('ставит поиск над вкладками: он общий для них', () => {
+  it('ставит вкладки над поиском: полоса вкладок не сдвигается', () => {
     render(SidePanel, {
       props: { title: 'Панель', tabs: text('вкладки'), search: text('поиск'), testId: 'panel' },
     });
 
     const tabs = screen.getByText('вкладки');
     const search = screen.getByText('поиск');
-    // Поиск стоит в разметке раньше вкладок: он ищет по всем разделам панели,
-    // и так это видно — он выше их полосы.
-    expect(search.parentElement!.compareDocumentPosition(tabs)).toBe(
+    // Вкладки стоят в разметке раньше поиска: их полоса постоянна, а поиск
+    // раскрывается ниже и не двигает вкладки при переключении разделов.
+    expect(tabs.parentElement!.compareDocumentPosition(search)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -108,6 +108,17 @@ describe('SidePanel', () => {
     const tabs = screen.getByText('вкладки');
     // Полосы поиска нет: между шапкой и вкладками ничего не вставлено.
     expect(header.nextElementSibling?.contains(tabs)).toBe(true);
+  });
+
+  it('поиск стоит под вкладками, когда обе полосы есть', () => {
+    render(SidePanel, {
+      props: { title: 'Панель', tabs: text('вкладки'), search: text('поиск'), testId: 'panel' },
+    });
+    const tabs = screen.getByText('вкладки');
+    const search = screen.getByText('поиск');
+    // Поиск не выше вкладок: между полосой вкладок и поиском стоит только
+    // собственная разметка вкладок.
+    expect(tabs.parentElement!.nextElementSibling?.contains(search)).toBe(true);
   });
 
   it('показывает иконку оформления рядом с заголовком', () => {

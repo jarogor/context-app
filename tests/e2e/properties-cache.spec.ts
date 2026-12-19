@@ -205,7 +205,7 @@ test('свойства файла переживают закрытие вкла
   expect(counters.reader_cache_load ?? 0).toBeGreaterThan(0);
 });
 
-test('поиск стоит над вкладками и общий для них', async ({ page }) => {
+test('вкладки стоят над поиском и не сдвигаются при переключении', async ({ page }) => {
   await installMock(page, bookBase64());
   await page.goto('/');
   await addBookToProject(page, /Демо-книга/);
@@ -214,19 +214,19 @@ test('поиск стоит над вкладками и общий для ни�
   await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
 
-  // Поиск — общая функция разделов: он стоит выше полосы вкладок, поэтому видно,
-  // что ищет по всем им, а не по одному.
+  // Полоса вкладок постоянна и стоит над поиском: переключение разделов не
+  // двигает вкладки и контекстное меню не ускользает от курсора.
   await panel.getByTestId('properties-tab-bookmarks').click();
   const search = panel.getByTestId('properties-search');
   await expect(search).toBeVisible();
   const searchBox = (await search.boundingBox())!;
   const tabsBox = (await panel.getByTestId('properties-tabs').boundingBox())!;
-  expect(searchBox.y).toBeLessThan(tabsBox.y);
+  expect(tabsBox.y).toBeLessThan(searchBox.y);
 
-  // У вкладки без поиска полосы поиска нет, и вкладки поднимаются: вкладки
-  // стоят ниже поиска, а не над ним.
+  // У вкладки без поиска поле поиска не показывается, а вкладки остаются на
+  // том же месте.
   await panel.getByTestId('properties-tab-pages').click();
   await expect(panel.getByTestId('properties-search')).toHaveCount(0);
   const pagesTabs = (await panel.getByTestId('properties-tabs').boundingBox())!;
-  expect(pagesTabs.y).toBeLessThan(tabsBox.y);
+  expect(Math.abs(pagesTabs.y - tabsBox.y)).toBeLessThanOrEqual(1);
 });

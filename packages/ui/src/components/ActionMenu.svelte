@@ -255,7 +255,7 @@
               {#if oncolorreset}
                 <button
                   type="button"
-                  class="flex w-9 shrink-0 cursor-pointer items-center justify-center self-stretch text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none focus-visible:ring-inset"
+                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
                   title={colorResetLabel}
                   aria-label={colorResetLabel}
                   data-testid="menu-color-reset"
@@ -283,13 +283,13 @@
               {#if oniconreset}
                 <button
                   type="button"
-                  class="m-1 flex size-6 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
                   title={iconResetLabel}
                   aria-label={iconResetLabel}
                   data-testid="menu-icon-reset"
                   onclick={resetIcon}
                 >
-                  <Icon name="close" class="h-3.5 w-3.5" />
+                  <Icon name="close" class="h-4 w-4" />
                 </button>
               {/if}
             </div>
@@ -297,11 +297,11 @@
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
-        <div class="my-1 h-px"></div>
+        <div class="my-1 h-px bg-[var(--menu-separator)]"></div>
       {/if}
       {#each items as item (item.id)}
         {#if item.separatorBefore && item.id !== items[0]?.id}
-          <div class="my-1 h-px" aria-hidden="true"></div>
+          <div class="my-1 h-px bg-[var(--menu-separator)]" aria-hidden="true"></div>
         {/if}
         <DropdownMenu.Item
           disabled={item.disabled}
