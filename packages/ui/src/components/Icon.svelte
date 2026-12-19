@@ -232,15 +232,15 @@
     <rect x="10" y="3.5" width="4.5" height="17" rx="1" />
     <path d="M16.2 4.3a1 1 0 0 1 1.25.7l3.1 14.2a1 1 0 0 1-.75 1.2l-1.9.45a1 1 0 0 1-1.2-.75L13.6 5.9a1 1 0 0 1 .75-1.2Z" />
   {:else if name === 'list'}
-    <path d="M4 6h16M4 12h16M4 18h16" />
+    <path d="M4 5.5v13M9 5.5h11M9 12h11M9 18.5h11" />
   {:else if name === 'tabs'}
     <path d="M4 6h16M4 12h16M4 18h10" />
   {:else if name === 'grid'}
-    <rect x="4" y="4" width="7" height="7" rx="1" />
-    <rect x="13" y="4" width="7" height="7" rx="1" />
-    <rect x="4" y="13" width="7" height="7" rx="1" />
-    <rect x="13" y="13" width="7" height="7" rx="1" />
-  
+    <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5" />
+    <rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5" />
+    <rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5" />
+    <rect x="13" y="13" width="7.5" height="7.5" rx="1.5" />
+
   {:else if name === 'pane'}
     <rect x="4" y="4" width="16" height="16" rx="2" />
   {:else if name === 'columns'}

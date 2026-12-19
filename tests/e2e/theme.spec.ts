@@ -107,14 +107,14 @@ test('тема оформления есть и кнопкой, и настро�
 test('выбор палитры в настройках меняет цвета интерфейса', async ({ page }) => {
   await openSettings(page);
 
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'mist');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'catppuccin');
   const background = await page
     .locator('body')
     .evaluate((element) => getComputedStyle(element).backgroundColor);
 
-  await chooseAndSave(page, 'Палитра оформления', 'Иней');
+  await chooseAndSave(page, 'Палитра оформления', 'Rosé Pine');
 
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'frost');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose-pine');
   await expect
     .poll(async () =>
       page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor),

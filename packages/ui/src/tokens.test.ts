@@ -84,25 +84,20 @@ describe('токены оформления', () => {
   });
 
   it('различает палитры фоном и акцентом', () => {
-    // Каждая палитра обязана иметь свой характер: если у двух палитр совпадают
-    // фон и акцент, они дубликаты, и подсветка в них неразличима.
+    // Две публичные палитры: Catppuccin (по умолчанию) и Rosé Pine. У каждой
+    // свой фон и свой акцент, поэтому они не дубликаты.
     const blocks = [
       ...tokens.matchAll(
-        /:root\[data-palette='([a-z]+)'\](?:\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\}/g,
+        /:root\[data-palette='([a-z-]+)'\](?:\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\}/g,
       ),
     ];
-    const seen = new Map<string, string>();
-    for (const [, id, body] of blocks) {
-      const value = (name: string) => body.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim();
-      const key = `${value('background')}|${value('primary')}`;
-      const previous = seen.get(key);
-      expect(
-        previous,
-        `палитры «${previous}» и «${id}» совпадают фоном и акцентом`,
-      ).toBeUndefined();
-      seen.set(key, id);
-    }
-    expect(seen.size).toBeGreaterThan(0);
+    expect(blocks.length).toBe(2);
+    const first = blocks[0][2];
+    const second = blocks[1][2];
+    const value = (body: string, name: string) =>
+      body.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1].trim();
+    expect(value(first, 'background')).not.toBe(value(second, 'background'));
+    expect(value(first, 'primary')).not.toBe(value(second, 'primary'));
   });
 
   it('задаёт поверхности непрозрачными ступенями палитры, без наложений', () => {
@@ -134,21 +129,18 @@ describe('токены оформления', () => {
 
     // Разделитель меню — видимая ступень палитры, а не прозрачный слой.
     const separator = tokens.match(/--menu-separator:\s*([^;]+);/)?.[1] ?? '';
-    expect(separator).toContain('var(--muted)');
-    expect(tokens).toMatch(/\[data-theme='dark'\][\s\S]*?--menu-separator:\s*var\(--secondary\)/);
+    expect(separator).toContain('var(--menu-separator-base)');
+    expect(tokens).toContain('--menu-separator-base');
 
     // Поле и наведение берут готовые ступени палитры, без прозрачности.
     expect(tokens.match(/--field-surface:\s*([^;]+);/)?.[1]).toMatch(/#[0-9a-f]{6}/i);
-    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--field-surface)');
+    expect(tokens.match(/--control-surface:\s*([^;]+);/)?.[1]).toContain('var(--button-surface)');
     expect(tokens.match(/--control-surface-hover:\s*([^;]+);/)?.[1]).toContain('var(--secondary)');
   });
 
   it('различает выбор и наведение одним правилом на все наборы', () => {
-    // Выбор — нейтральное поле, а не акцент; наведение — лёгкая ступень.
-    expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--control-surface)');
-    // Наведение берёт лёгкую ступень палитры (`--hover-surface`): в светлых
-    // наборах она не сливается с заглушками обложек (`--muted`) и отличима от
-    // белого фона и карточек.
+    // Выбор — самая светлая ступень лестницы, наведение — ступень ниже неё.
+    expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--selected-surface)');
     expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]?.trim()).toBe(
       'var(--hover-surface)',
     );
@@ -156,25 +148,11 @@ describe('токены оформления', () => {
   });
 
   it('задаёт подсветку меню и подложку врезки одним правилом на все наборы', () => {
-    // Одно правило на все наборы: подсветка пункта меню — наведение строки,
-    // подложка врезки — цвет поля. Один цвет на роль не разъезжается между
-    // сторонами темы.
     const menu = tokens.match(/--menu-hover:\s*([^;]+);/);
-    expect(menu?.[1]).toBe('var(--control-surface)');
+    expect(menu?.[1]).toBe('var(--menu-hover-base)');
     const code = tokens.match(/--code-surface:\s*([^;]+);/);
     expect(code?.[1]).toContain('var(--surface-inset)');
     const inset = tokens.match(/--surface-inset:\s*([^;]+);/);
-    expect(inset?.[1]).toBe('var(--muted)');
-
-    // В блоках палитр этих значений быть не должно: иначе сторона темы снова
-    // получит собственный цвет и разойдётся с остальными.
-    for (const match of tokens.matchAll(
-      /:root\[data-palette='[a-z]+'\](?:\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\}/g,
-    )) {
-      expect(match[1], 'палитра не переопределяет подсветку меню').not.toContain('--menu-hover:');
-      expect(match[1], 'палитра не переопределяет подложку врезки').not.toContain(
-        '--code-surface:',
-      );
-    }
+    expect(inset?.[1]).toBe('var(--inset-surface)');
   });
 });

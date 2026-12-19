@@ -65,7 +65,7 @@
  {id}
  aria-label={ariaLabel}
  class={cn(
- 'bg-[var(--control-surface)] text-foreground focus-visible:ring-ring/35 data-[placeholder]:text-muted-foreground box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+ 'bg-[var(--field-surface)] text-foreground focus-visible:ring-ring/35 data-[placeholder]:text-muted-foreground box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
  size === 'sm'? 'h-8 role-caption': 'h-9 text-sm',
  className,
  )}

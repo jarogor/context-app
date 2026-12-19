@@ -45,12 +45,10 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
           "title": "app.settings.app.interface.palette.label",
           "type": "select",
           "description": "app.settings.app.interface.palette.description",
-          "default": "mist",
+          "default": "catppuccin",
           "options": [
-            { "value": "mist", "title": "app.settings.app.interface.palette.option.mist" },
-            { "value": "linen", "title": "app.settings.app.interface.palette.option.linen" },
-            { "value": "frost", "title": "app.settings.app.interface.palette.option.frost" },
-            { "value": "amber", "title": "app.settings.app.interface.palette.option.amber" }
+            { "value": "catppuccin", "title": "app.settings.app.interface.palette.option.catppuccin" },
+            { "value": "rose-pine", "title": "app.settings.app.interface.palette.option.rose-pine" }
           ]
         },
         {
@@ -390,10 +388,10 @@ impl AppPluginHost {
     ///
     /// Возвращается как есть (реестр палитр принадлежит дизайн-системе, ядро
     /// его не знает); отсутствующее значение заменяется палитрой по умолчанию
-    /// `mist` («Туман»).
+    /// `catppuccin`.
     pub fn theme_palette(&mut self) -> String {
         self.app_setting_string("appearance.palette")
-            .unwrap_or_else(|| "mist".to_string())
+            .unwrap_or_else(|| "catppuccin".to_string())
     }
 
     /// Язык интерфейса из настроек приложения.

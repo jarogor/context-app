@@ -69,16 +69,16 @@ describe('loadThemePreference', () => {
 
 describe('loadThemePalette', () => {
   it('возвращает сохранённую палитру', async () => {
-    invoke.mockResolvedValue('frost');
+    invoke.mockResolvedValue('rose-pine');
 
-    await expect(loadThemePalette()).resolves.toBe('frost');
+    await expect(loadThemePalette()).resolves.toBe('rose-pine');
     expect(invoke).toHaveBeenCalledWith('theme_palette', {});
   });
 
   it('приводит неизвестное значение к палитре по умолчанию', async () => {
     invoke.mockResolvedValue('solarized');
 
-    await expect(loadThemePalette()).resolves.toBe('mist');
+    await expect(loadThemePalette()).resolves.toBe('catppuccin');
   });
 });
 
@@ -119,9 +119,9 @@ describe('applyAppPalette', () => {
   it('выставляет data-palette', () => {
     const root = { dataset: {} } as unknown as HTMLElement;
 
-    applyAppPalette('frost', root);
+    applyAppPalette('rose-pine', root);
 
-    expect(root.dataset.palette).toBe('frost');
+    expect(root.dataset.palette).toBe('rose-pine');
   });
 
   it('неизвестную палитру заменяет значением по умолчанию', () => {
@@ -129,7 +129,7 @@ describe('applyAppPalette', () => {
 
     applyAppPalette('неизвестно', root);
 
-    expect(root.dataset.palette).toBe('mist');
+    expect(root.dataset.palette).toBe('catppuccin');
   });
 });
 
@@ -195,16 +195,16 @@ describe('paletteFromSettingsEvent', () => {
   it('извлекает палитру из события секции приложения', () => {
     const value = paletteFromSettingsEvent({
       section: INTERFACE_SETTINGS_SECTION,
-      values: { 'appearance.palette': 'frost' },
+      values: { 'appearance.palette': 'rose-pine' },
     });
 
-    expect(value).toBe('frost');
+    expect(value).toBe('rose-pine');
   });
 
   it('игнорирует события других секций', () => {
     const value = paletteFromSettingsEvent({
       section: 'books-source.catalog',
-      values: { 'appearance.palette': 'frost' },
+      values: { 'appearance.palette': 'rose-pine' },
     });
 
     expect(value).toBeNull();

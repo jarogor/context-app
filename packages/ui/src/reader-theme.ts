@@ -131,53 +131,31 @@ export function readerThemeTokens(palette: PaletteId, id: ReaderThemeId): Reader
  * чтобы тёмный текст книги читался поверх подсветки.
  */
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
-  yellow: '#f2cd52',
-  green: '#82d991',
-  blue: '#84adf0',
-  red: '#ef817b',
-  purple: '#bba0e8',
+  yellow: '#f9e2af',
+  green: '#a6e3a1',
+  blue: '#89b4fa',
+  red: '#f38ba8',
+  purple: '#cba6f7',
 };
 
-/** Тёмные тона заметок палитры «Лён».
- *
- * Приглушённые цвета с верными оттенками, полупрозрачные: на тёмном фоне книги
- * дают спокойную цветную подложку, поверх которой светлый текст остаётся
- * читаемым; при осветлении на тёмной странице PDF не «вспыхивают».
- */
-const LINEN_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(214, 158, 46, 0.4)',
-  green: 'rgba(104, 168, 74, 0.45)',
-  blue: 'rgba(69, 118, 176, 0.5)',
-  red: 'rgba(198, 64, 58, 0.4)',
-  purple: 'rgba(150, 96, 196, 0.45)',
+/** Тёмные тона заметок Catppuccin (Mocha): официальные цвета палитры
+ * (yellow, green, blue, red, mauve) с прозрачностью. */
+const CATPPUCCIN_DARK_NOTE_TONES: ReaderNoteTones = {
+  yellow: 'rgba(249, 226, 175, 0.35)',
+  green: 'rgba(166, 227, 161, 0.35)',
+  blue: 'rgba(137, 180, 250, 0.4)',
+  red: 'rgba(243, 139, 168, 0.38)',
+  purple: 'rgba(203, 166, 247, 0.38)',
 };
 
-/** Тёмные тона заметок палитры «Иней»: те же верные оттенки, приглушённые
- * полупрозрачностью — тот же приём, что и у «Льна». */
-const FROST_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(202, 150, 40, 0.4)',
-  green: 'rgba(74, 158, 96, 0.45)',
-  blue: 'rgba(70, 120, 190, 0.5)',
-  red: 'rgba(206, 70, 70, 0.4)',
-  purple: 'rgba(146, 96, 190, 0.45)',
-};
-
-/** Тёмные тона заметок палитры «Янтарь»: тёплые, как сама палитра. */
-const AMBER_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(250, 189, 47, 0.4)',
-  green: 'rgba(184, 187, 38, 0.4)',
-  blue: 'rgba(131, 165, 152, 0.45)',
-  red: 'rgba(251, 73, 52, 0.4)',
-  purple: 'rgba(211, 134, 155, 0.45)',
-};
-
-/** Тёмные тона заметок палитры «Туман»: нейтрально-холодные. */
-const MIST_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(216, 173, 74, 0.4)',
-  green: 'rgba(96, 168, 118, 0.45)',
-  blue: 'rgba(104, 150, 214, 0.5)',
-  red: 'rgba(214, 88, 88, 0.4)',
-  purple: 'rgba(158, 116, 204, 0.45)',
+/** Тёмные тона заметок Rosé Pine (Main): официальные цвета палитры
+ * (gold, foam, pine, love, iris) с прозрачностью. */
+const ROSE_PINE_DARK_NOTE_TONES: ReaderNoteTones = {
+  yellow: 'rgba(246, 193, 119, 0.38)',
+  green: 'rgba(156, 207, 216, 0.38)',
+  blue: 'rgba(62, 143, 176, 0.5)',
+  red: 'rgba(235, 111, 146, 0.4)',
+  purple: 'rgba(196, 167, 231, 0.42)',
 };
 
 /** Пара оформления подсветки цитаты: заливка и цвет её текста.
@@ -205,18 +183,18 @@ export const NOTE_HIGHLIGHTS: Record<
   Record<ReaderNoteColorId, ReaderNoteHighlight>
 > = {
   light: {
-    yellow: { fill: '#f2cd52', ink: '#23180a' },
-    green: { fill: '#82d991', ink: '#23180a' },
-    blue: { fill: '#106dc5', ink: '#f7f3ec' },
-    red: { fill: '#ef817b', ink: '#23180a' },
-    purple: { fill: '#bba0e8', ink: '#23180a' },
+    yellow: { fill: '#f9e2af', ink: '#1e1e2e' },
+    green: { fill: '#a6e3a1', ink: '#1e1e2e' },
+    blue: { fill: '#89b4fa', ink: '#1e1e2e' },
+    red: { fill: '#f38ba8', ink: '#1e1e2e' },
+    purple: { fill: '#cba6f7', ink: '#1e1e2e' },
   },
   dark: {
-    yellow: { fill: '#f2cd52', ink: '#23180a' },
-    green: { fill: '#3b7d01', ink: '#f7f3ec' },
-    blue: { fill: '#106dc5', ink: '#f7f3ec' },
-    red: { fill: '#be351a', ink: '#f7f3ec' },
-    purple: { fill: '#744cd4', ink: '#f7f3ec' },
+    yellow: { fill: '#f9e2af', ink: '#1e1e2e' },
+    green: { fill: '#a6e3a1', ink: '#1e1e2e' },
+    blue: { fill: '#89b4fa', ink: '#1e1e2e' },
+    red: { fill: '#f38ba8', ink: '#1e1e2e' },
+    purple: { fill: '#cba6f7', ink: '#1e1e2e' },
   },
 };
 
@@ -225,16 +203,10 @@ export function readerThemeNoteTones(palette: PaletteId, id: ReaderThemeId): Rea
   if (id !== 'dark') {
     return LIGHT_NOTE_TONES;
   }
-  if (palette === 'frost') {
-    return FROST_DARK_NOTE_TONES;
+  if (palette === 'rose-pine') {
+    return ROSE_PINE_DARK_NOTE_TONES;
   }
-  if (palette === 'amber') {
-    return AMBER_DARK_NOTE_TONES;
-  }
-  if (palette === 'mist') {
-    return MIST_DARK_NOTE_TONES;
-  }
-  return LINEN_DARK_NOTE_TONES;
+  return CATPPUCCIN_DARK_NOTE_TONES;
 }
 
 /** Каналы цвета: компоненты 0..255 и прозрачность 0..1. */
@@ -322,45 +294,24 @@ export interface ReaderPageColors {
   ink: string;
 }
 
-/** Тёплая бумага и мягкий текст «Льна» для страницы в тёмной теме. */
-const LINEN_DARK_PAGE: ReaderPageColors = {
-  paper: '#26292a',
-  ink: '#d5c4a1',
+/** Тёмная бумага и мягкий текст Catppuccin (Mocha) для страницы в тёмной теме. */
+const CATPPUCCIN_DARK_PAGE: ReaderPageColors = {
+  paper: '#181825',
+  ink: '#cdd6f4',
 };
 
-/** Холодная бумага и мягкий текст «Инея» для страницы в тёмной теме. */
-/** Холодная синяя бумага и мягкий текст «Инея» для страницы в тёмной теме. */
-const FROST_DARK_PAGE: ReaderPageColors = {
-  paper: '#1b2946',
-  ink: '#e4e9f4',
-};
-
-/** Тёплая бумага и мягкий текст «Янтаря» для страницы в тёмной теме. */
-const AMBER_DARK_PAGE: ReaderPageColors = {
-  // Ночная бумага с красноватым сдвигом — та же тёплая палитра, что и фон.
-  paper: '#2b2523',
-  ink: '#d5c4a1',
-};
-
-/** Холодная бумага и мягкий текст «Тумана» для страницы в тёмной теме. */
-/** Нейтральная холодная бумага «Тумана» для страницы в тёмной теме. */
-const MIST_DARK_PAGE: ReaderPageColors = {
-  paper: '#242729',
-  ink: '#eceef0',
+/** Тёмная бумага и мягкий текст Rosé Pine (Main) для страницы в тёмной теме. */
+const ROSE_PINE_DARK_PAGE: ReaderPageColors = {
+  paper: '#1f1d2e',
+  ink: '#e0def4',
 };
 
 /** Цвета перекраски страницы по палитре (для тёмной стороны темы). */
 export function readerPageColors(palette: PaletteId): ReaderPageColors {
-  if (palette === 'frost') {
-    return FROST_DARK_PAGE;
+  if (palette === 'rose-pine') {
+    return ROSE_PINE_DARK_PAGE;
   }
-  if (palette === 'mist') {
-    return MIST_DARK_PAGE;
-  }
-  if (palette === 'amber') {
-    return AMBER_DARK_PAGE;
-  }
-  return LINEN_DARK_PAGE;
+  return CATPPUCCIN_DARK_PAGE;
 }
 
 /** Токены области чтения без тонов поиска: основа по палитре и стороне. */
@@ -368,91 +319,44 @@ type ReaderBaseTokens = Omit<ReaderThemeTokens, 'search' | 'searchActive'>;
 
 /** Светлые токены области чтения по палитрам. */
 const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
-  linen: {
-    background: '#fbf8f1',
-    text: '#1f1d1a',
-    muted: '#6d675c',
-    link: '#2e5c52',
-    // Выделение в тон тёплой бумаги: приглушённый стально-синий, а не
-    // стерильный системный синий. В PDF ложится умножением на светлую страницу.
-    selection: 'rgba(96, 140, 180, 0.52)',
-    // Метки по краям живого выделения: тот же синий, но плотнее фоновой заливки,
-    // чтобы признак читался без опоры только на цвет.
-    selectionEdge: 'rgba(60, 100, 145, 0.9)',
+  catppuccin: {
+    background: '#eff1f5',
+    text: '#4c4f69',
+    muted: '#5c5f77',
+    link: '#8839ef',
+    selection: 'rgba(136, 57, 239, 0.24)',
+    selectionEdge: 'rgba(136, 57, 239, 0.9)',
     selectionEdgeWidth: 1,
   },
-  frost: {
-    background: '#ffffff',
-    text: '#16191f',
-    muted: '#616a77',
-    link: '#1d47a8',
-    // Выделение «Инея» — привычный синеватый цвет.
-    selection: 'rgba(59, 130, 246, 0.45)',
-    selectionEdge: 'rgba(37, 99, 235, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  amber: {
-    // Тёплая бумага с янтарным акцентом: выделение тоже янтарное, а не
-    // стально-синее — страница и интерфейс держат одну палитру.
-    background: '#f8e7c5',
-    text: '#3c3836',
-    muted: '#715e49',
-    link: '#9c4a08',
-    selection: 'rgba(196, 130, 60, 0.5)',
-    selectionEdge: 'rgba(150, 85, 20, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  mist: {
-    background: '#ffffff',
-    text: '#1c2125',
-    muted: '#6b7280',
-    link: '#454b52',
-    // «Туман» — нейтральная палитра: выделение серое, без синевы «Инея».
-    selection: 'rgba(120, 130, 140, 0.5)',
-    selectionEdge: 'rgba(70, 78, 86, 0.9)',
+  'rose-pine': {
+    background: '#fffaf3',
+    text: '#464261',
+    muted: '#797593',
+    link: '#286983',
+    selection: 'rgba(40, 105, 131, 0.25)',
+    selectionEdge: 'rgba(40, 105, 131, 0.9)',
     selectionEdgeWidth: 1,
   },
 };
 
 /** Тёмные токены области чтения по палитрам. */
 const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
-  linen: {
-    background: '#17191a',
-    text: '#e7e2d7',
-    muted: '#9d968a',
-    link: '#7db9a7',
-    // На тёмной странице заливка ложится осветлением: цвет светлее и чуть
-    // плотнее, чтобы выделение читалось на тёмной бумаге и не уходило в фиолет.
-    selection: 'rgba(120, 160, 195, 0.5)',
-    selectionEdge: 'rgba(150, 190, 220, 0.9)',
+  catppuccin: {
+    background: '#1e1e2e',
+    text: '#cdd6f4',
+    muted: '#a6adc8',
+    link: '#cba6f7',
+    selection: 'rgba(203, 166, 247, 0.32)',
+    selectionEdge: 'rgba(203, 166, 247, 0.9)',
     selectionEdgeWidth: 1,
   },
-  frost: {
-    background: '#0c1526',
-    text: '#e4e9f4',
-    muted: '#90a0bd',
-    link: '#6f9bf0',
-    selection: 'rgba(96, 165, 250, 0.46)',
-    selectionEdge: 'rgba(147, 197, 253, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  amber: {
-    background: '#2b2523',
-    text: '#ebdbb2',
-    muted: '#b3a08c',
-    link: '#e3a24a',
-    selection: 'rgba(220, 165, 90, 0.46)',
-    selectionEdge: 'rgba(240, 200, 140, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  mist: {
-    background: '#16181a',
-    text: '#eceef0',
-    muted: '#9aa0a6',
-    link: '#b4bbc3',
-    // Нейтральные серые тона выделения: без синевы «Инея».
-    selection: 'rgba(150, 158, 166, 0.46)',
-    selectionEdge: 'rgba(200, 206, 212, 0.9)',
+  'rose-pine': {
+    background: '#191724',
+    text: '#e0def4',
+    muted: '#908caa',
+    link: '#c4a7e7',
+    selection: 'rgba(196, 167, 231, 0.32)',
+    selectionEdge: 'rgba(196, 167, 231, 0.9)',
     selectionEdgeWidth: 1,
   },
 };

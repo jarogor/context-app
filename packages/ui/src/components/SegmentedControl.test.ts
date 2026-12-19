@@ -51,6 +51,6 @@ describe('SegmentedControl', () => {
     expect(button.className).toContain('h-full');
     expect(button.className).toContain('aspect-square');
     expect(button.className).toContain('rounded-[calc(var(--radius)-0.125rem)]');
-    expect(button.className).toContain('[&_svg]:size-[0.9375em]');
+    expect(button.className).toContain('[&_svg]:size-[1em]');
   });
 });

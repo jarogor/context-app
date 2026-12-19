@@ -33,21 +33,15 @@ describe('реестр палитр', () => {
 
   it('приводит прежний идентификатор палитры к новому имени', () => {
     // Палитра «Иней» раньше называлась `cobalt`: сохранённый выбор не сбрасывается.
-    expect(normalizePaletteId('cobalt')).toBe('frost');
+    expect(normalizePaletteId('cobalt')).toBe('catppuccin');
     expect(isPaletteId('cobalt')).toBe(false);
   });
 
-  it('называет палитры по-русски, одним складом', () => {
-    // Названия — короткие русские существительные одного рода и склада, как
-    // «Лён»: латиница в подписях выбивалась из остального интерфейса.
+  it('называет палитры публичными именами, с пометкой умолчания у первой', () => {
     const titles = PALETTES.map((palette) => palette.title);
-    expect(titles).toEqual(['Туман (по умолчанию)', 'Лён', 'Иней', 'Янтарь']);
-    for (const title of titles) {
-      // Пометка «по умолчанию» — приписка к названию, само название односложно.
-      const [name] = title.split(' (');
-      expect(name).toMatch(/^[А-ЯЁ][а-яё]+$/);
-      expect(name.length).toBeLessThanOrEqual(8);
-    }
+    expect(titles).toEqual(['Catppuccin (по умолчанию)', 'Rosé Pine']);
+    expect(titles[0]).toContain('(по умолчанию)');
+    expect(titles[1]).not.toContain('(по умолчанию)');
   });
 
   it('даёт каждой палитре своё описание', () => {
@@ -62,8 +56,8 @@ describe('applyPalette', () => {
   it('выставляет атрибут data-palette', () => {
     const root = { dataset: {} } as unknown as HTMLElement;
 
-    applyPalette('frost', root);
-    expect(root.dataset.palette).toBe('frost');
+    applyPalette('rose-pine', root);
+    expect(root.dataset.palette).toBe('rose-pine');
   });
 
   it('неизвестную палитру заменяет значением по умолчанию', () => {

@@ -179,19 +179,19 @@ describe('readerPageColors', () => {
   });
 
   it('бумага темнее текста и палитры различаются', () => {
-    const linen = readerPageColors('linen');
-    const frost = readerPageColors('frost');
-    expect(linen.paper).not.toBe(frost.paper);
+    const catppuccin = readerPageColors('catppuccin');
+    const rosePine = readerPageColors('rose-pine');
+    expect(catppuccin.paper).not.toBe(rosePine.paper);
     // Бумага темнее текста, теплее/холоднее нейтрального и не «почти чёрная».
-    for (const colors of [linen, frost]) {
+    for (const colors of [catppuccin, rosePine]) {
       const paper = Number.parseInt(colors.paper.slice(1), 16);
       const ink = Number.parseInt(colors.ink.slice(1), 16);
       const paperLum =
         ((paper >> 16) & 255) * 0.299 + ((paper >> 8) & 255) * 0.587 + (paper & 255) * 0.114;
       const inkLum = ((ink >> 16) & 255) * 0.299 + ((ink >> 8) & 255) * 0.587 + (ink & 255) * 0.114;
-      // Темнее прежней светлой бумаги, но заметно светлее нейтрального чёрного.
-      expect(paperLum).toBeGreaterThan(35);
-      expect(paperLum).toBeLessThan(58);
+      // Тёмная бумага палитры (Catppuccin Mocha, Rosé Pine Main).
+      expect(paperLum).toBeGreaterThan(15);
+      expect(paperLum).toBeLessThan(45);
       expect(inkLum).toBeGreaterThan(paperLum);
     }
   });
@@ -199,13 +199,13 @@ describe('readerPageColors', () => {
 
 describe('readerThemeNoteTones', () => {
   it('светлая сторона общая для палитр и задана для всех цветов', () => {
-    const tones = readerThemeNoteTones('linen', 'light');
-    expect(tones.yellow).toBe('#f2cd52');
-    expect(tones.green).toBe('#82d991');
-    expect(tones.blue).toBe('#84adf0');
-    expect(tones.red).toBe('#ef817b');
-    expect(tones.purple).toBe('#bba0e8');
-    expect(readerThemeNoteTones('frost', 'light')).toEqual(tones);
+    const tones = readerThemeNoteTones('catppuccin', 'light');
+    expect(tones.yellow).toBe('#f9e2af');
+    expect(tones.green).toBe('#a6e3a1');
+    expect(tones.blue).toBe('#89b4fa');
+    expect(tones.red).toBe('#f38ba8');
+    expect(tones.purple).toBe('#cba6f7');
+    expect(readerThemeNoteTones('rose-pine', 'light')).toEqual(tones);
   });
 
   it('тёмная сторона отличается и задана для всех цветов', () => {
@@ -220,7 +220,7 @@ describe('readerThemeNoteTones', () => {
   });
 
   it('тёмные тона заметок различимы между собой', () => {
-    const dark = readerThemeNoteTones('linen', 'dark');
+    const dark = readerThemeNoteTones('catppuccin', 'dark');
     const values = READER_NOTE_COLOR_IDS.map((color) => dark[color]);
     expect(new Set(values).size).toBe(values.length);
   });
@@ -233,7 +233,7 @@ describe('blendNoteToneOverBackground', () => {
   });
 
   it('непрозрачный тон оставляет как есть', () => {
-    expect(blendNoteToneOverBackground('#f2cd52', '#ffffff')).toBe('rgb(242, 205, 82)');
+    expect(blendNoteToneOverBackground('#f9e2af', '#ffffff')).toBe('rgb(249, 226, 175)');
   });
 
   it('неизвестный формат возвращает исходное значение', () => {
@@ -255,8 +255,8 @@ describe('solidNoteTones', () => {
   });
 
   it('сохраняет различие цветов тёмной стороны', () => {
-    const tones = readerThemeNoteTones('linen', 'dark');
-    const solid = solidNoteTones(tones, readerThemeTokens('linen', 'dark').background);
+    const tones = readerThemeNoteTones('catppuccin', 'dark');
+    const solid = solidNoteTones(tones, readerThemeTokens('catppuccin', 'dark').background);
     const values = READER_NOTE_COLOR_IDS.map((color) => solid[color]);
     expect(new Set(values).size).toBe(values.length);
   });

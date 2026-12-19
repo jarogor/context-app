@@ -70,20 +70,16 @@ const SETTINGS_FIELDS: Record<
       key: 'appearance.palette',
       title: 'app.settings.app.interface.palette.label',
       type: 'select',
-      default: 'mist',
+      default: 'catppuccin',
       description: 'app.settings.app.interface.palette.description',
       options: [
         {
-          value: 'mist',
-          title: 'app.settings.app.interface.palette.option.mist',
+          value: 'catppuccin',
+          title: 'app.settings.app.interface.palette.option.catppuccin',
         },
         {
-          value: 'linen',
-          title: 'app.settings.app.interface.palette.option.linen',
-        },
-        {
-          value: 'frost',
-          title: 'app.settings.app.interface.palette.option.frost',
+          value: 'rose-pine',
+          title: 'app.settings.app.interface.palette.option.rose-pine',
         },
       ],
     },
@@ -156,7 +152,7 @@ let activationPending = false;
 const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
   'app.interface': {
     'appearance.theme': 'system',
-    'appearance.palette': 'mist',
+    'appearance.palette': 'catppuccin',
     'appearance.language': 'ru',
     'reader.theme': 'light',
     'reader.font': 'serif',

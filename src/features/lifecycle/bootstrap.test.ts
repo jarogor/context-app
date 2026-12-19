@@ -158,7 +158,7 @@ describe('загрузка начального состояния', () => {
         return 'dark';
       }
       if (command === 'theme_palette') {
-        return 'frost';
+        return 'rose-pine';
       }
       if (command === 'reader_theme') {
         return 'dark';
@@ -176,7 +176,7 @@ describe('загрузка начального состояния', () => {
 
     expect(state.appearance).toEqual({
       theme: 'dark',
-      palette: 'frost',
+      palette: 'rose-pine',
       readerTheme: 'dark',
       readerFont: 'sans',
       locale: 'en',
@@ -184,14 +184,14 @@ describe('загрузка начального состояния', () => {
       interfaceScale: 100,
     });
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.documentElement.dataset.palette).toBe('frost');
+    expect(document.documentElement.dataset.palette).toBe('rose-pine');
     expect(document.documentElement.dataset.readerTheme).toBe('dark');
     expect(document.documentElement.dataset.readerFont).toBe('sans');
   });
 
   it('оставляет оформление по умолчанию, если чтение не удалось', async () => {
     document.documentElement.setAttribute('data-theme', 'dark');
-    document.documentElement.setAttribute('data-palette', 'frost');
+    document.documentElement.setAttribute('data-palette', 'rose-pine');
     invoke.mockImplementation(async (command: string) => {
       if (command === 'get_projects') {
         return { projects: [] };
@@ -218,7 +218,7 @@ describe('загрузка начального состояния', () => {
 
     expect(state.appearance).toEqual({
       theme: 'system',
-      palette: 'mist',
+      palette: 'catppuccin',
       readerTheme: 'light',
       readerFont: 'serif',
       locale: 'ru',
@@ -226,7 +226,7 @@ describe('загрузка начального состояния', () => {
       interfaceScale: 100,
     });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.documentElement.dataset.palette).toBe('mist');
+    expect(document.documentElement.dataset.palette).toBe('catppuccin');
     expect(document.documentElement.dataset.readerTheme).toBe('light');
     expect(document.documentElement.dataset.readerFont).toBe('serif');
   });

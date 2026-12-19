@@ -563,10 +563,8 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-[var(--panel)] text-[var(--surface-selected-foreground)]'
-            : expanded
-              ? 'bg-[var(--panel)]'
-              : 'bg-[var(--card)]'}"
+            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+            : 'bg-[var(--card)]'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -626,7 +624,7 @@
               сторонах темы.
             -->
             <div
-              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto px-3 pt-2 pb-3"
+              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--surface-inset)] px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}

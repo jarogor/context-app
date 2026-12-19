@@ -1377,8 +1377,8 @@
           type="button"
           class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
           project.activeTabId
-            ? 'bg-[var(--tab-active-surface)] text-[var(--tab-active-foreground)]'
-            : 'text-[var(--muted-foreground)]'}"
+            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
+            : 'text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)]'}"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
@@ -1500,7 +1500,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--background)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1555,7 +1555,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--background)] {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1603,7 +1603,7 @@
                     на ней почти не виден, особенно в тёмных палитрах.
                   -->
                   <div
-                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 [--surface-hover:var(--panel-key-hover)] {item.id ===
+                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
                       : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]'}">

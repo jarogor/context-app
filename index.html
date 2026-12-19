@@ -23,14 +23,21 @@
         } catch (error) {
           appearance = null;
         }
-        var known = ['mist', 'linen', 'frost', 'amber'];
-        // Прежнее имя палитры «Иней»: сохранённое значение не сбрасывается.
-        var legacy = { cobalt: 'frost', gruvbox: 'amber' };
+        var known = ['catppuccin', 'rose-pine'];
+        // Прежние имена палитр: сохранённое значение не сбрасывается.
+        var legacy = {
+          mist: 'catppuccin',
+          linen: 'catppuccin',
+          frost: 'catppuccin',
+          amber: 'rose-pine',
+          cobalt: 'catppuccin',
+          gruvbox: 'rose-pine',
+        };
         var stored = appearance && appearance.palette;
         if (stored && legacy[stored]) {
           stored = legacy[stored];
         }
-        var palette = known.indexOf(stored) >= 0 ? stored : 'mist';
+        var palette = known.indexOf(stored) >= 0 ? stored : 'catppuccin';
         var preference = appearance && appearance.theme ? appearance.theme : 'system';
         var dark =
           preference === 'dark' ||
@@ -62,45 +69,25 @@
          зависят от собранного CSS. */
       :root {
         color-scheme: light;
-        --boot-background: #eae5de;
-        --boot-foreground: #1e1b18;
-        --boot-muted-foreground: #4c463e;
+        --boot-background: #bcc0cc;
+        --boot-foreground: #4c4f69;
+        --boot-muted-foreground: #5c5f77;
       }
       :root[data-theme='dark'] {
         color-scheme: dark;
-        --boot-background: #1b1815;
-        --boot-foreground: #ede7df;
-        --boot-muted-foreground: #b9b2aa;
+        --boot-background: #11111b;
+        --boot-foreground: #cdd6f4;
+        --boot-muted-foreground: #a6adc8;
       }
-      :root[data-palette='frost'] {
-        --boot-background: #e4ebff;
-        --boot-foreground: #151a20;
-        --boot-muted-foreground: #3a4555;
+      :root[data-palette='rose-pine'] {
+        --boot-background: #cecacd;
+        --boot-foreground: #464261;
+        --boot-muted-foreground: #797593;
       }
-      :root[data-palette='frost'][data-theme='dark'] {
-        --boot-background: #101634;
-        --boot-foreground: #e3e8f0;
-        --boot-muted-foreground: #adb8c6;
-      }
-      :root[data-palette='amber'] {
-        --boot-background: #f1e9d5;
-        --boot-foreground: #261f18;
-        --boot-muted-foreground: #514334;
-      }
-      :root[data-palette='amber'][data-theme='dark'] {
-        --boot-background: #1d150e;
-        --boot-foreground: #f8e4d4;
-        --boot-muted-foreground: #c6b3a4;
-      }
-      :root[data-palette='mist'] {
-        --boot-background: #ededef;
-        --boot-foreground: #191a1c;
-        --boot-muted-foreground: #424548;
-      }
-      :root[data-palette='mist'][data-theme='dark'] {
-        --boot-background: #181a1d;
-        --boot-foreground: #eaebed;
-        --boot-muted-foreground: #b6b8bc;
+      :root[data-palette='rose-pine'][data-theme='dark'] {
+        --boot-background: #191724;
+        --boot-foreground: #e0def4;
+        --boot-muted-foreground: #908caa;
       }
       /* Шрифт и кегль экрана загрузки совпадают с приложением (`--font-sans` из
          `tokens.css`, `html { font-size: 16px }`). Значения дублируются, потому

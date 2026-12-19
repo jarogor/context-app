@@ -224,24 +224,24 @@ describe('протокол проекта: разбор сообщений', () 
 
 describe('протокол проекта: тема области чтения', () => {
   it('собирает сообщение с токенами палитры и стороны', () => {
-    const dark = buildReaderThemeMessage('linen', 'dark');
+    const dark = buildReaderThemeMessage('catppuccin', 'dark');
     expect(dark.type).toBe('reader-theme');
     expect(dark.value.id).toBe('dark');
-    expect(dark.value.tokens).toEqual(readerThemeTokens('linen', 'dark'));
-    expect(dark.value.notes).toEqual(readerThemeNoteTones('linen', 'dark'));
-    expect(dark.value.page).toEqual(readerPageColors('linen'));
+    expect(dark.value.tokens).toEqual(readerThemeTokens('catppuccin', 'dark'));
+    expect(dark.value.notes).toEqual(readerThemeNoteTones('catppuccin', 'dark'));
+    expect(dark.value.page).toEqual(readerPageColors('catppuccin'));
   });
 
   it('для светлой стороны отдаёт светлые токены и тона', () => {
-    const light = buildReaderThemeMessage('frost', 'light');
+    const light = buildReaderThemeMessage('rose-pine', 'light');
     expect(light.value.id).toBe('light');
-    expect(light.value.tokens.background).toBe('#ffffff');
-    expect(light.value.notes.yellow).toBe('#f2cd52');
+    expect(light.value.tokens.background).toBe('#fffaf3');
+    expect(light.value.notes.yellow).toBe('#f9e2af');
   });
 
   it('стороны различаются фоном и тонами заметок', () => {
-    const light = buildReaderThemeMessage('linen', 'light');
-    const dark = buildReaderThemeMessage('linen', 'dark');
+    const light = buildReaderThemeMessage('catppuccin', 'light');
+    const dark = buildReaderThemeMessage('catppuccin', 'dark');
     expect(light.value.tokens.background).not.toBe(dark.value.tokens.background);
     expect(light.value.notes.yellow).not.toBe(dark.value.notes.yellow);
   });

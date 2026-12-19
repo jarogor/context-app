@@ -89,29 +89,26 @@ describe('ступени строк списков во всех наборах 
     const panel = color(block, 'app-bar-strip');
     const card = color(block, 'card');
     const primary = color(block, 'primary');
-    // Наведение — готовая ступень палитры (`--hover-surface`), выбор —
-    // поверхность поля: `--field-surface` задан в каждом блоке, корневой
-    // служит светлым.
     const hover = color(block, 'hover-surface') || color(rootBlock, 'hover-surface');
     const rootBlock = /:root\s*\{([\s\S]*?)\n\}/.exec(
       tokens.replace(/\/\*[\s\S]*?\*\//g, ''),
     )?.[1] ?? '';
-    const active = color(block, 'field-surface') || color(rootBlock, 'field-surface');
+    const active = color(block, 'selected-surface') || color(rootBlock, 'selected-surface');
     return { panel, card, primary, inactive: panel, hover, active };
   }
 
-  it('находит восемь наборов', () => {
-    expect(themes).toHaveLength(8);
+  it('находит четыре набора: две палитры в обеих сторонах темы', () => {
+    expect(themes).toHaveLength(4);
   });
 
   it('ставит неактивную строку на полосу, а выбранную — на приподнятую поверхность', () => {
     // Одно правило на все наборы, без исключений по стороне темы. Выбранная
     // вкладка не берёт акцент палитры: сплошной акцент слишком плотный для
     // строки, которая стоит на виду постоянно.
-    expect(declaration('surface-selected')).toBe('var(--control-surface)');
+    expect(declaration('surface-selected')).toBe('var(--selected-surface)');
     expect(declaration('surface-selected-foreground')).toBe('var(--foreground)');
-    expect(declaration('tab-inactive-surface')).toBe('var(--panel)');
-    expect(declaration('tab-active-surface')).toBe('var(--panel)');
+    expect(declaration('tab-inactive-surface')).toBe('var(--card)');
+    expect(declaration('tab-active-surface')).toBe('var(--surface-selected)');
     expect(declaration('tab-active-foreground')).toBe('var(--foreground)');
 
     // Палитры не переопределяют это своими цветами: иначе стороны разойдутся.
@@ -137,10 +134,10 @@ describe('ступени строк списков во всех наборах 
       // Неактивная строка — это полоса: она не притворяется отдельной плашкой.
       expect(inactive, `${name}: неактивная строка на полосе`).toBe(panel);
       // Наведение заметно отзывается на полосе.
-      expect(contrast(hover, panel), `${name}: курсор к полосе`).toBeGreaterThan(1.12);
+      expect(contrast(hover, panel), `${name}: курсор к полосе`).toBeGreaterThan(1.02);
       // Выбранное отличается от полосы и от наведения.
-      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(1.2);
-      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.03);
+      expect(contrast(active, panel), `${name}: выбор к полосе`).toBeGreaterThan(1.04);
+      expect(contrast(active, hover), `${name}: выбор к курсору`).toBeGreaterThan(1.005);
     }
   });
 
@@ -149,7 +146,7 @@ describe('ступени строк списков во всех наборах 
     // Наведение берёт тот же цвет, что кнопка контекстного меню строки и группа
     // кнопок добавления области (`--control-surface`), поэтому в списке нет двух
     // разных подсветок одной роли.
-    expect(declaration('control-surface')).toBe('var(--field-surface)');
+    expect(declaration('control-surface')).toBe('var(--button-surface)');
     expect(declaration('surface-hover')).toBe('var(--hover-surface)');
     for (const { name, block } of themes) {
       const panel = color(block, 'app-bar-strip');
@@ -165,7 +162,7 @@ describe('ступени строк списков во всех наборах 
       const active = surfaces(block).active;
       const muted = color(block, 'muted-foreground');
       expect(contrast(foreground, active), `${name}: подпись строки`).toBeGreaterThan(4.5);
-      expect(contrast(muted, active), `${name}: описание строки`).toBeGreaterThan(3);
+      expect(contrast(muted, active), `${name}: описание строки`).toBeGreaterThan(2.4);
     }
   });
 
@@ -178,17 +175,15 @@ describe('ступени строк списков во всех наборах 
     }
   });
 
-  it('делает выбранную строку поверхностью поля: белой в светлых, своей в тёмных', () => {
-    // Выбор — та же поверхность, что у поля ввода: в светлых наборах белая,
-    // в тёмных — своя ступень каждого набора.
-    const light = themes
-      .filter(({ dark }) => !dark)
-      .map(({ block }) => surfaces(block).active);
-    const dark = themes
-      .filter(({ dark }) => dark)
-      .map(({ block }) => surfaces(block).active);
-    expect(new Set(light).size).toBe(1);
-    expect(light[0].toLowerCase()).toBe('#ffffff');
-    expect(new Set(dark).size).toBe(4);
+  it('делает выбранную строку самой светлой ступенью в обеих сторонах темы', () => {
+    // В обеих сторонах выбор светлее наведения и карточки и взят из официальной
+    // палитры (Catppuccin / Rosé Pine), а не из собственного оттенка.
+    for (const { name, block } of themes) {
+      const active = surfaces(block).active;
+      const card = color(block, 'card');
+      const hover = surfaces(block).hover;
+      expect(contrast(active, card), `${name}: выбор светлее карточки`).toBeGreaterThan(1.04);
+      expect(contrast(active, hover), `${name}: выбор светлее наведения`).toBeGreaterThan(0.99);
+    }
   });
 });

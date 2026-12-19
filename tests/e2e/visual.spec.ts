@@ -61,18 +61,18 @@ test('снимок строки книги в тёмной теме', async ({ p
   await expect(page.getByTestId('book-bar')).toHaveScreenshot('reader-toolbar-dark.png');
 });
 
-test('панель проектов читается в светлой палитре Gruvbox', async ({ page }) => {
-  // Регрессия: в Gruvbox строки панели почти совпадали с фоном, и список сливался.
+test('панель проектов читается в светлой палитре Rosé Pine', async ({ page }) => {
+  // Регрессия: в этой палитре строки панели не должны сливаться с фоном.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
-      handlers: { theme_palette: () => 'amber' },
+      handlers: { theme_palette: () => 'rose-pine' },
     };
   });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'amber');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose-pine');
   // Без выбранного проекта панель проектов открыта сразу: снимок показывает её.
   await expect(page.getByTestId('project-switcher')).toBeVisible();
-  await expect(page).toHaveScreenshot('projects-amber.png');
+  await expect(page).toHaveScreenshot('projects-rose-pine.png');
 });
 
 test('снимок страницы книги с несколькими форматами', async ({ page }) => {

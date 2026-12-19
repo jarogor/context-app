@@ -69,7 +69,7 @@
  * кегль 16px: так палец попадает в поле, а мобильный webview не приближает
  * страницу при фокусе (автозум срабатывает на кегле меньше 16px). */
  const fieldClass =
- 'bg-[var(--control-surface)] placeholder:text-muted-foreground focus-visible:ring-ring/35 box-border h-9 w-full min-w-0 rounded-[var(--radius)] text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base';
+ 'bg-[var(--field-surface)] placeholder:text-muted-foreground focus-visible:ring-ring/35 box-border h-9 w-full min-w-0 rounded-[var(--radius)] text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base';
 </script>
 
 {#if icon}

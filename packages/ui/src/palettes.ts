@@ -10,7 +10,7 @@
 import { t } from '@context/i18n';
 
 /** Идентификатор палитры оформления. */
-export type PaletteId = 'linen' | 'frost' | 'amber' | 'mist';
+export type PaletteId = 'catppuccin' | 'rose-pine';
 
 /** Палитра оформления: идентификатор и человекочитаемое название. */
 export interface Palette {
@@ -22,45 +22,27 @@ export interface Palette {
   description: string;
 }
 
-/** Палитра по умолчанию — спокойный «Туман». */
-export const DEFAULT_PALETTE: PaletteId = 'mist';
+/** Палитра по умолчанию — Catppuccin (Latte / Mocha). */
+export const DEFAULT_PALETTE: PaletteId = 'catppuccin';
 
 /** Реестр палитр дизайн-системы. */
 export const PALETTES: readonly Palette[] = [
   {
-    id: 'mist',
+    id: 'catppuccin',
     get title() {
-      return t('app.palette.mist');
+      return t('app.palette.catppuccin');
     },
     get description() {
-      return t('app.palette.mist.description');
+      return t('app.palette.catppuccin.description');
     },
   },
   {
-    id: 'linen',
+    id: 'rose-pine',
     get title() {
-      return t('app.palette.linen');
+      return t('app.palette.rose-pine');
     },
     get description() {
-      return t('app.palette.linen.description');
-    },
-  },
-  {
-    id: 'frost',
-    get title() {
-      return t('app.palette.frost');
-    },
-    get description() {
-      return t('app.palette.frost.description');
-    },
-  },
-  {
-    id: 'amber',
-    get title() {
-      return t('app.palette.amber');
-    },
-    get description() {
-      return t('app.palette.amber.description');
+      return t('app.palette.rose-pine.description');
     },
   },
 ];
@@ -77,8 +59,12 @@ export function isPaletteId(value: unknown): value is PaletteId {
  * читается новой программой.
  */
 const LEGACY_IDS: Record<string, PaletteId> = {
-  cobalt: 'frost',
-  gruvbox: 'amber',
+  mist: 'catppuccin',
+  linen: 'catppuccin',
+  frost: 'catppuccin',
+  amber: 'rose-pine',
+  cobalt: 'catppuccin',
+  gruvbox: 'rose-pine',
 };
 
 /** Приведение произвольного значения к известному идентификатору палитры.

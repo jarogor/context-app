@@ -584,7 +584,7 @@ describe('библиотека заметок', () => {
     }
   });
 
-  it('выбранный набор выделяется полосой, неактивный — наведением', async () => {
+  it('выбранный набор — самая светлая ступень, неактивный — карточка с наведением', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -599,7 +599,7 @@ describe('библиотека заметок', () => {
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--panel)]');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--surface-selected)]');
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',

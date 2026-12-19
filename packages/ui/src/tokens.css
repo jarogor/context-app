@@ -5,45 +5,25 @@
  * единый гротеск во всём интерфейсе, сдержанные радиусы, мягкие тени и
  * моноведущий акцент вместо контрастной рамки.
  *
- * Токены существуют в нескольких палитрах, у каждой — светлый и тёмный наборы.
- * Активный набор выбирают два атрибута на корне документа: `data-theme`
- * (`light`/`dark`) выбирает сторону, а `data-palette` — саму палитру. Оба
- * атрибута выставляет модуль `theme.ts`/`palettes.ts`, компоненты о теме и
- * палитре не знают.
- *
- * Палитра по умолчанию — «Туман» (`mist`): спокойная нейтральная бумага с
- * синим акцентом. Она лежит в `:root` (светлый набор) и `:root[data-theme='dark']`
- * (тёмный), поэтому работает даже до установки атрибутов (статичный экран до
- * бандла). Кроме неё есть «Лён» (`linen`), «Иней» (`frost`) и «Янтарь»
- * (`amber`); подключаются атрибутом `data-palette`.
+ * Токены построены на двух публичных палитрах с открытой лицензией MIT:
+ * Catppuccin (Latte — светлая, Mocha — тёмная) и Rosé Pine (Dawn — светлая,
+ * Main — тёмная). Активный набор выбирают два атрибута на корне документа:
+ * `data-theme` (`light`/`dark`) выбирает сторону, а `data-palette` — палитру
+ * (`catppuccin` по умолчанию, `rose-pine` — вторая). Оба атрибута выставляет
+ * модуль `theme.ts`/`palettes.ts`, компоненты о теме и палитре не знают.
  *
  * Блок `@theme inline` превращает токены в утилиты Tailwind (`bg-background`,
  * `text-muted-foreground`, `bg-panel`, `rounded-lg`, …).
  *
- * Лестница поверхностей — одна на все палитры и обе стороны темы:
+ * Все цвета поверхностей взяты из официальных палитр Catppuccin и Rosé Pine,
+ * без собственных оттенков. Лестница в обеих сторонах светлеет к активному:
  *
- *   страница (`--background`) → врезка (`--muted`) → полоса (`--panel`) →
- *   карточка (`--card`) → поле (`--field-surface`)
+ *   фон → полоса/панель → карточка → элемент → наведение → активный
  *
- * В светлых наборах `--background` — самый светлый тон палитры, а не
- * буквальный белый; в тёмных — самый тёмный. Ступени идут от фона в сторону
- * чернил (на свету темнеют, в тени светлеют), поэтому одна роль читается
- * одинаково во всех восьми наборах:
+ * Поле ввода — отдельная «впадина»: в светлых наборах это surface, в тёмных —
+ * crust/base, чтобы поле не читалось выпуклой кнопкой.
  *
- *   - невыбранное в списке стоит на полосе и не рисует своей плашки;
- *   - наведение — ступень `--hover-surface`, заметно отдельная и от карточки,
- *     и от заглушки обложки (`--muted`);
- *   - выбранное — поверхность поля (`--surface-selected` = `--control-surface`)
- *     с обычной подписью темы: акцент для списков слишком контрастен;
- *   - поле ввода, список выбора, флажок и группа контролов — `--field-surface`
- *     (в каждом наборе своё значение), один цвет на все формы приложения;
- *   - тихий выбор — та же поверхность поля (`--surface-selected-soft`);
- *   - адрес — `--path-surface`, своя ступень палитры, чтобы путь с пробелами
- *     читался одним блоком и на карточке, и на полосе;
- *   - заглушка обложки, скелетоны и врезки — `--muted`.
- *
- * Никаких прозрачных долей и подобранных «на глаз» цветов: всё выводится из
- * ступеней палитры.
+ * Лестница поверхностей — одна на обе палитры и обе стороны темы.
  */
 :root {
   color-scheme: light;
@@ -53,41 +33,18 @@
     sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Производные общие для всех палитр: ссылаются на базовые токены, поэтому
-   * пересчитываются под активный набор без повторного объявления. Подложка
-   * опасного действия — нейтральная врезка, без смешения акцента с фоном. */
-  --destructive-soft: var(--muted);
-
-  /* Поверхность полей ввода, списков выбора, флажков и групп контролов: одна
-   * на всё приложение. В светлых наборах — белая, в тёмных — своя ступень
-   * каждого набора, заметно светлее карточки. Значение задаётся в каждом
-   * наборе, поэтому поле читается и на полосе, и на карточке. */
-  --field-surface: #ffffff;
-  --control-surface: var(--field-surface);
-  --control-surface-hover: var(--secondary);
-
-  /* Наведение строки — своя ступень `--hover-surface` в каждом из восьми
-   * наборов: она отделена и от карточки, и от заглушки обложки (`--muted`). */
-  --surface-hover: var(--hover-surface);
-
-  /* Выбор строки — нейтральная поверхность поля, а не акцент палитры: акцент
-   * слишком контрастен для списков. Подпись остаётся обычной. */
-  --surface-selected: var(--control-surface);
-  --surface-selected-foreground: var(--foreground);
-  --surface-selected-foreground-muted: var(--muted-foreground);
-  --surface-selected-soft: var(--muted);
-
-  /* Врезка, код и моноширинный текст — углубление в тоне набора (`--muted`):
-   * один цвет на эти роли. */
-  --surface-inset: var(--muted);
-  --code-surface: var(--surface-inset);
-
-  /* Фон панелей (боковые панели, полосы, шапки) — одна ступень на все полосы
-   * оболочки: боковая панель, шапка раздела и полоса вкладок стоят рядом и
-   * несут одинаковые элементы, поэтому у них один фон. В каждой палитре
-   * `--app-bar-strip` задан явным цветом в её тоне. */
+  /* Поверхности и их производные. Все цвета — из официальных палитр. */
   --panel: var(--app-bar-strip);
   --panel-foreground: var(--foreground);
+  --control-surface: var(--button-surface);
+  --control-surface-hover: var(--secondary);
+  --surface-hover: var(--hover-surface);
+  --surface-selected: var(--selected-surface);
+  --surface-selected-foreground: var(--foreground);
+  --surface-selected-foreground-muted: var(--muted-foreground);
+  --surface-selected-soft: var(--selected-soft);
+  --surface-inset: var(--inset-surface);
+  --code-surface: var(--surface-inset);
 
   /* Клавиша панели (свернуть меню, вернуться к списку библиотек и книг) —
    * действие самой полосы, а не её содержимого.
@@ -119,7 +76,7 @@
    * отделяется одинаково: на светлой темнеет, на тёмной светлеет. Раньше здесь
    * стоял `--card`, а он в светлых наборах совпадал с поверхностью меню — плашки
    * не было видно вовсе. */
-  --picker-surface: var(--muted);
+  --picker-surface: var(--picker-base);
 
   /* Счётчик непрочитанного — метка действия, а не статус: цвет берётся из
    * акцента активной палитры, поэтому в каждой теме он свой и согласован с
@@ -129,7 +86,7 @@
    * акцентом темы. */
   /* Запасная подпись на цветной заливке: используется, когда у цвета нет
    * собственного значения (см. `--accent-ink-*`). */
-  --on-accent-fill: #23180a;
+  --on-accent-fill: #1e1e2e;
   /* Цвета пользовательских элементов — яркие значения природы цвета.
    *
    * Раньше заливки были приглушены до насыщенности C 0.03–0.07, и цвет
@@ -151,46 +108,46 @@
    * читались одним цветом. Подпись выбрана по контрасту: жёлтый, зелёный,
    * красный и фиолетовый светлы по природе — им нужны тёмные чернила; синий
    * взят плотной ступенью под белую подпись, иначе он выглядел грязным. */
-  --note-mark-yellow-fill: #f2cd52;
-  --note-mark-yellow-ink: #23180a;
-  --note-mark-green-fill: #82d991;
-  --note-mark-green-ink: #23180a;
-  --note-mark-blue-fill: #106dc5;
-  --note-mark-blue-ink: #f7f3ec;
-  --note-mark-red-fill: #ef817b;
-  --note-mark-red-ink: #23180a;
-  --note-mark-purple-fill: #bba0e8;
-  --note-mark-purple-ink: #23180a;
-  --accent-fill-yellow-tint: #ffecba;
-  --accent-fill-yellow-soft: #fed047;
-  --accent-fill-yellow-active: #f2c10d;
-  --accent-fill-green-tint: #c5ffaa;
-  --accent-fill-green-soft: #91f259;
-  --accent-fill-green-active: #79e134;
-  --accent-fill-blue-tint: #bddafc;
-  --accent-fill-blue-soft: #9ac8fe;
-  --accent-fill-blue-active: #76b5fe;
-  --accent-fill-red-tint: #fdd3ca;
-  --accent-fill-red-soft: #f9bbad;
-  --accent-fill-red-active: #ff9a84;
-  --accent-fill-purple-tint: #e0daff;
-  --accent-fill-purple-soft: #cdc3ff;
-  --accent-fill-purple-active: #b7a7fe;
-  --accent-ink-yellow-tint: #23180a;
-  --accent-ink-yellow-soft: #23180a;
-  --accent-ink-yellow-active: #23180a;
-  --accent-ink-green-tint: #23180a;
-  --accent-ink-green-soft: #23180a;
-  --accent-ink-green-active: #23180a;
-  --accent-ink-blue-tint: #23180a;
-  --accent-ink-blue-soft: #23180a;
-  --accent-ink-blue-active: #23180a;
-  --accent-ink-red-tint: #23180a;
-  --accent-ink-red-soft: #23180a;
-  --accent-ink-red-active: #23180a;
-  --accent-ink-purple-tint: #23180a;
-  --accent-ink-purple-soft: #23180a;
-  --accent-ink-purple-active: #23180a;
+  --note-mark-yellow-fill: #f9e2af;
+  --note-mark-yellow-ink: #1e1e2e;
+  --note-mark-green-fill: #a6e3a1;
+  --note-mark-green-ink: #1e1e2e;
+  --note-mark-blue-fill: #89b4fa;
+  --note-mark-blue-ink: #1e1e2e;
+  --note-mark-red-fill: #f38ba8;
+  --note-mark-red-ink: #1e1e2e;
+  --note-mark-purple-fill: #cba6f7;
+  --note-mark-purple-ink: #1e1e2e;
+  --accent-fill-yellow-tint: #f9e2af;
+  --accent-fill-yellow-soft: #f9e2af;
+  --accent-fill-yellow-active: #df8e1d;
+  --accent-fill-green-tint: #a6e3a1;
+  --accent-fill-green-soft: #a6e3a1;
+  --accent-fill-green-active: #40a02b;
+  --accent-fill-blue-tint: #89b4fa;
+  --accent-fill-blue-soft: #89b4fa;
+  --accent-fill-blue-active: #1e66f5;
+  --accent-fill-red-tint: #f38ba8;
+  --accent-fill-red-soft: #f38ba8;
+  --accent-fill-red-active: #d20f39;
+  --accent-fill-purple-tint: #cba6f7;
+  --accent-fill-purple-soft: #cba6f7;
+  --accent-fill-purple-active: #8839ef;
+  --accent-ink-yellow-tint: #1e1e2e;
+  --accent-ink-yellow-soft: #1e1e2e;
+  --accent-ink-yellow-active: #1e1e2e;
+  --accent-ink-green-tint: #1e1e2e;
+  --accent-ink-green-soft: #1e1e2e;
+  --accent-ink-green-active: #1e1e2e;
+  --accent-ink-blue-tint: #1e1e2e;
+  --accent-ink-blue-soft: #1e1e2e;
+  --accent-ink-blue-active: #1e1e2e;
+  --accent-ink-red-tint: #1e1e2e;
+  --accent-ink-red-soft: #1e1e2e;
+  --accent-ink-red-active: #1e1e2e;
+  --accent-ink-purple-tint: #1e1e2e;
+  --accent-ink-purple-soft: #1e1e2e;
+  --accent-ink-purple-active: #1e1e2e;
   --counter: var(--primary);
   --counter-foreground: var(--primary-foreground);
 
@@ -198,7 +155,7 @@
    * сплошной акцент на вкладке слишком плотный для строки, которая стоит на виду
    * постоянно. Подпись — обычные чернила темы. Так вкладка отличается от
    * неактивной и от полосы, но не спорит с выделением раздела меню. */
-  --tab-active-surface: var(--panel);
+  --tab-active-surface: var(--surface-selected);
   --tab-active-foreground: var(--foreground);
 
   /* Строки списка (вкладки, заметки) стоят на полосе двумя ступенями:
@@ -208,8 +165,8 @@
    * это одна роль — управление внутри списка, — и он же задан палитрой, поэтому
    * верен в каждом наборе. `--tab-hover-surface` — ступень между неактивной и
    * выбранной; ею пользуется набросок перетаскиваемой строки. */
-  --tab-inactive-surface: var(--panel);
-  --tab-inactive-foreground: var(--muted-foreground);
+  --tab-inactive-surface: var(--card);
+  --tab-inactive-foreground: var(--foreground);
   --tab-hover-surface: var(--surface-hover);
 
   /* Набросок перетаскиваемой строки: вкладка, которую держат, уже стоит на
@@ -227,17 +184,17 @@
    * спорит с ним. В тёмной стороне цвет слоя объявлен в блоке палитры: там он
    * поднимается светлотой над карточкой, а тень лишь дополняет. Обводок в
    * интерфейсе нет вовсе: слой отделяется фоном и тенью. */
-  --overlay-surface: var(--card);
+  --overlay-surface: var(--overlay-base);
   --menu-surface: var(--overlay-surface);
-  /* Подсветка пункта меню — ступень наведения строки, та же, что у списков. */
-  --menu-hover: var(--control-surface);
+  /* Подсветка пункта меню — ступень наведения слоя. */
+  --menu-hover: var(--menu-hover-base);
   --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
   --elevation-raised: none;
 
   /* Разделитель пунктов меню: в светлой стороне ступень наведения (`--muted`),
    * в тёмной — ступень контрола (`--secondary`), поэтому линия видна на
    * поверхности всплывающего слоя в каждом из восьми наборов. */
-  --menu-separator: var(--muted);
+  --menu-separator: var(--menu-separator-base);
 
   /* Точки перелома интерфейса. Режимов два: узкий (смартфон и планшет) и
    * десктопный; граница — `large-tablet`, её выбирает настройка `interface.mode`
@@ -351,294 +308,235 @@
   --app-bar-height-wide: calc(3.5rem * var(--ui-scale));
   --context-bar-height: calc(3.5rem * var(--ui-scale));
 
-  /* Палитра «Лён» по умолчанию, светлый набор. Фон страницы — самый светлый
-   * тон палитры, а не белый: все ступени выводятся от него в сторону чернил. */
-  --background: #f9f5ee;
-  --app-bar-strip: #ddd9d2;
-  --foreground: #1e1b18;
-  --card: #ede9e2;
-  --card-foreground: #1e1b18;
-  --popover: #ede9e2;
-  --popover-foreground: #1e1b18;
-  --primary: #145442;
-  --primary-foreground: #faf8f6;
-  --secondary: #dfdbd4;
-  --secondary-foreground: #1e1b18;
-  --muted: #bab6b0;
-  --hover-surface: #cecac4;
-  --path-surface: #c2beb8;
-  --muted-foreground: #4c463e;
-  --destructive: #811817;
-  --destructive-foreground: #fcfaf7;
-  /* Единая тонкая обводка областей и контролов: одно значение для полей ввода,
-   * кнопок, карточек и пунктов списков. */
-  --ring: #145442;
-  --success: #1c5f31;
-  --warning: #7b4d00;
+  /* Палитра по умолчанию — Catppuccin, светлый набор (Latte). Только
+   * официальные цвета: surface1 → surface0 → crust → mantle → base. */
+  --background: #bcc0cc;
+  --app-bar-strip: #ccd0da;
+  --foreground: #4c4f69;
+  --card: #dce0e8;
+  --card-foreground: #4c4f69;
+  --popover: #dce0e8;
+  --popover-foreground: #4c4f69;
+  --primary: #8839ef;
+  --primary-foreground: #eff1f5;
+  --secondary: #e6e9ef;
+  --secondary-foreground: #4c4f69;
+  --muted: #acb0be;
+  --hover-surface: #e6e9ef;
+  --selected-surface: #eff1f5;
+  --path-surface: #acb0be;
+  --muted-foreground: #5c5f77;
+  --destructive: #d20f39;
+  --destructive-foreground: #eff1f5;
+  --destructive-soft: #dce0e8;
+  --inset-surface: #ccd0da;
+  --selected-soft: #e6e9ef;
+  --overlay-base: #eff1f5;
+  --menu-hover-base: #e6e9ef;
+  --menu-separator-base: #acb0be;
+  --picker-base: #ccd0da;
+  --button-surface: #e6e9ef;
+  --field-surface: #eff1f5;
+  --ring: #8839ef;
+  --success: #40a02b;
+  --warning: #df8e1d;
 }
 
-/* Палитра «Лён», тёмный набор. */
+/* Палитра Catppuccin, тёмный набор (Mocha). Только официальные цвета:
+ * crust → mantle → base → surface0 → surface1 → surface2. */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --menu-separator: var(--secondary);
-  --field-surface: #54504c;
-  /* Всплывающий слой поднимается светлотой карточки: затемнять в тёмной стороне
-   * нечего, поэтому меню и диалог светлее той поверхности, из которой раскрыты. */
-  --overlay-surface: #46433e;
+  --background: #11111b;
+  --app-bar-strip: #181825;
+  --foreground: #cdd6f4;
+  --card: #1e1e2e;
+  --card-foreground: #cdd6f4;
+  --popover: #1e1e2e;
+  --popover-foreground: #cdd6f4;
+  --primary: #cba6f7;
+  --primary-foreground: #1e1e2e;
+  --secondary: #45475a;
+  --secondary-foreground: #cdd6f4;
+  --muted: #313244;
+  --hover-surface: #45475a;
+  --selected-surface: #585b70;
+  --path-surface: #45475a;
+  --muted-foreground: #a6adc8;
+  --destructive: #f38ba8;
+  --destructive-foreground: #1e1e2e;
+  --destructive-soft: #313244;
+  --inset-surface: #11111b;
+  --selected-soft: #45475a;
+  --overlay-base: #313244;
+  --menu-hover-base: #45475a;
+  --menu-separator-base: #45475a;
+  --picker-base: #313244;
+  --button-surface: #313244;
+  --field-surface: #11111b;
+  --ring: #cba6f7;
+  --success: #a6e3a1;
+  --warning: #f9e2af;
   --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.4);
 
-  --background: #1b1815;
-  --app-bar-strip: #2c2926;
-  --foreground: #ede7df;
-  --card: #393632;
-  --card-foreground: #ede7df;
-  --popover: #393632;
-  --popover-foreground: #ede7df;
-  --primary: #83c8ae;
-  --primary-foreground: #0e0b07;
-  --secondary: #5e5a55;
-  --secondary-foreground: #ede7df;
-  --muted: #423e3a;
-  --hover-surface: #4e4a46;
-  --path-surface: #5c5853;
-  --muted-foreground: #b9b2aa;
-  --destructive: #ff9b8f;
-  --destructive-foreground: #0a0704;
-  --ring: #83c8ae;
-  --success: #8bcd99;
-  --warning: #f3bd5c;
+  --on-accent-fill: #1e1e2e;
+  --accent-fill-yellow-tint: #f9e2af;
+  --accent-fill-yellow-soft: #f9e2af;
+  --accent-fill-yellow-active: #df8e1d;
+  --accent-fill-green-tint: #a6e3a1;
+  --accent-fill-green-soft: #a6e3a1;
+  --accent-fill-green-active: #40a02b;
+  --accent-fill-blue-tint: #89b4fa;
+  --accent-fill-blue-soft: #89b4fa;
+  --accent-fill-blue-active: #1e66f5;
+  --accent-fill-red-tint: #f38ba8;
+  --accent-fill-red-soft: #f38ba8;
+  --accent-fill-red-active: #d20f39;
+  --accent-fill-purple-tint: #cba6f7;
+  --accent-fill-purple-soft: #cba6f7;
+  --accent-fill-purple-active: #8839ef;
+  --accent-ink-yellow-tint: #1e1e2e;
+  --accent-ink-yellow-soft: #1e1e2e;
+  --accent-ink-yellow-active: #1e1e2e;
+  --accent-ink-green-tint: #1e1e2e;
+  --accent-ink-green-soft: #1e1e2e;
+  --accent-ink-green-active: #1e1e2e;
+  --accent-ink-blue-tint: #1e1e2e;
+  --accent-ink-blue-soft: #1e1e2e;
+  --accent-ink-blue-active: #1e1e2e;
+  --accent-ink-red-tint: #1e1e2e;
+  --accent-ink-red-soft: #1e1e2e;
+  --accent-ink-red-active: #1e1e2e;
+  --accent-ink-purple-tint: #1e1e2e;
+  --accent-ink-purple-soft: #1e1e2e;
+  --accent-ink-purple-active: #1e1e2e;
 
-  /* Запасная подпись на цветной заливке для тёмной стороны. */
-  --on-accent-fill: #23180a;
-  /* Те же правила для тёмной стороны. Жёлтый остаётся золотым и со своей
-   * тёмной подписью: на низкой светлоте он неизбежно становится коричневым,
-   * каким и выглядел раньше. Остальные цвета держат тон и заметную
-   * насыщенность, поэтому зелёный, синий, красный и фиолетовый различаются
-   * между собой без вглядывания. */
-  --accent-fill-yellow-tint: #c4a452;
-  --accent-fill-yellow-soft: #e3b843;
-  --accent-fill-yellow-active: #fdce50;
-  --accent-fill-green-tint: #2d5118;
-  --accent-fill-green-soft: #356a0e;
-  --accent-fill-green-active: #3b7d01;
-  --accent-fill-blue-tint: #194779;
-  --accent-fill-blue-soft: #1b5c9f;
-  --accent-fill-blue-active: #106dc5;
-  --accent-fill-red-tint: #782819;
-  --accent-fill-red-soft: #9d301b;
-  --accent-fill-red-active: #be351a;
-  --accent-fill-purple-tint: #4a3387;
-  --accent-fill-purple-soft: #6040af;
-  --accent-fill-purple-active: #744cd4;
-  --accent-ink-yellow-tint: #23180a;
-  --accent-ink-yellow-soft: #23180a;
-  --accent-ink-yellow-active: #23180a;
-  --accent-ink-green-tint: #f7f3ec;
-  --accent-ink-green-soft: #f7f3ec;
-  --accent-ink-green-active: #f7f3ec;
-  --accent-ink-blue-tint: #f7f3ec;
-  --accent-ink-blue-soft: #f7f3ec;
-  --accent-ink-blue-active: #f7f3ec;
-  --accent-ink-red-tint: #f7f3ec;
-  --accent-ink-red-soft: #f7f3ec;
-  --accent-ink-red-active: #f7f3ec;
-  --accent-ink-purple-tint: #f7f3ec;
-  --accent-ink-purple-soft: #f7f3ec;
-  --accent-ink-purple-active: #f7f3ec;
-
-  /* Метка заметки в тёмной стороне: те же цвета, что у подсветки на странице.
-   * Жёлтый светел по природе и несёт тёмную подпись — как и на бумаге, где
-   * подсветка остаётся светлой полосой с чёрным текстом. Остальные цвета
-   * плотные и подписаны светлыми чернилами. */
-  --note-mark-yellow-fill: #f2cd52;
-  --note-mark-yellow-ink: #23180a;
-  --note-mark-green-fill: #3b7d01;
-  --note-mark-green-ink: #f7f3ec;
-  --note-mark-blue-fill: #106dc5;
-  --note-mark-blue-ink: #f7f3ec;
-  --note-mark-red-fill: #be351a;
-  --note-mark-red-ink: #f7f3ec;
-  --note-mark-purple-fill: #744cd4;
-  --note-mark-purple-ink: #f7f3ec;
+  --note-mark-yellow-fill: #f9e2af;
+  --note-mark-yellow-ink: #1e1e2e;
+  --note-mark-green-fill: #a6e3a1;
+  --note-mark-green-ink: #1e1e2e;
+  --note-mark-blue-fill: #89b4fa;
+  --note-mark-blue-ink: #1e1e2e;
+  --note-mark-red-fill: #f38ba8;
+  --note-mark-red-ink: #1e1e2e;
+  --note-mark-purple-fill: #cba6f7;
+  --note-mark-purple-ink: #1e1e2e;
 }
 
-/* Палитра «Иней», светлый набор. Селектор специфичнее `:root`, поэтому
- * перекрывает светлую сторону «Льна». Голубоватая бумага с насыщенным синим
- * акцентом — характер палитры задан цветностью фона и акцента. */
-:root[data-palette='frost'] {
-  --background: #f3f8ff;
-  --app-bar-strip: #d6dbe2;
-  --foreground: #151a20;
-  --card: #e6ebf2;
-  --card-foreground: #151a20;
-  --popover: #e6ebf2;
-  --popover-foreground: #151a20;
-  /* Акцент глубокий и насыщенный: на светлой подложке он читается синим, а
-   * светлый текст поверх заливки даёт контраст выше 10. */
-  --primary: #0e398e;
-  --primary-foreground: #f9fafc;
-  --secondary: #d8dee5;
-  --secondary-foreground: #151a20;
-  --muted: #b2b8bf;
-  --hover-surface: #c7ccd3;
-  --path-surface: #bbc0c7;
-  --muted-foreground: #3a4555;
-  --destructive: #811817;
-  --destructive-foreground: #f8fafd;
-  --ring: #0e398e;
-  --success: #1c5f31;
-  --warning: #7b4d00;
+/* Палитра Rosé Pine, светлый набор (Dawn). Только официальные цвета:
+ * highlight-high → highlight-med → overlay → highlight-low → base → surface. */
+:root[data-palette='rose-pine'] {
+  --background: #cecacd;
+  --app-bar-strip: #dfdad9;
+  --foreground: #464261;
+  --card: #f2e9e1;
+  --card-foreground: #464261;
+  --popover: #f2e9e1;
+  --popover-foreground: #464261;
+  --primary: #286983;
+  --primary-foreground: #fffaf3;
+  --secondary: #faf4ed;
+  --secondary-foreground: #464261;
+  --muted: #cecacd;
+  --hover-surface: #faf4ed;
+  --selected-surface: #fffaf3;
+  --path-surface: #dfdad9;
+  --muted-foreground: #797593;
+  --destructive: #b4637a;
+  --destructive-foreground: #fffaf3;
+  --destructive-soft: #dfdad9;
+  --inset-surface: #dfdad9;
+  --selected-soft: #f4ede8;
+  --overlay-base: #fffaf3;
+  --menu-hover-base: #f4ede8;
+  --menu-separator-base: #cecacd;
+  --picker-base: #dfdad9;
+  --button-surface: #f4ede8;
+  --field-surface: #fffaf3;
+  --ring: #286983;
+  --success: #56949f;
+  --warning: #ea9d34;
 }
 
-/* Палитра «Иней», тёмный набор. Глубокий синий фон с ясным голубым акцентом. */
-:root[data-palette='frost'][data-theme='dark'] {
+/* Палитра Rosé Pine, тёмный набор (Main). Только официальные цвета:
+ * base → surface → overlay → highlight-low → highlight-med → highlight-high. */
+:root[data-palette='rose-pine'][data-theme='dark'] {
   color-scheme: dark;
 
-  --field-surface: #48506a;
-  --overlay-surface: #3a425e;
+  --background: #191724;
+  --app-bar-strip: #1f1d2e;
+  --foreground: #e0def4;
+  --card: #26233a;
+  --card-foreground: #e0def4;
+  --popover: #26233a;
+  --popover-foreground: #e0def4;
+  --primary: #c4a7e7;
+  --primary-foreground: #191724;
+  --secondary: #403d52;
+  --secondary-foreground: #e0def4;
+  --muted: #403d52;
+  --hover-surface: #403d52;
+  --selected-surface: #524f67;
+  --path-surface: #403d52;
+  --muted-foreground: #908caa;
+  --destructive: #eb6f92;
+  --destructive-foreground: #191724;
+  --destructive-soft: #26233a;
+  --inset-surface: #191724;
+  --selected-soft: #403d52;
+  --overlay-base: #403d52;
+  --menu-hover-base: #524f67;
+  --menu-separator-base: #524f67;
+  --picker-base: #403d52;
+  --button-surface: #21202e;
+  --field-surface: #191724;
+  --ring: #c4a7e7;
+  --success: #9ccfd8;
+  --warning: #f6c177;
+  --elevation-overlay: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.4);
 
-  --background: #101634;
-  --app-bar-strip: #212845;
-  --foreground: #e3e8f0;
-  --card: #2d3551;
-  --card-foreground: #e3e8f0;
-  --popover: #2d3551;
-  --popover-foreground: #e3e8f0;
-  --primary: #87b1fd;
-  --primary-foreground: #050911;
-  --secondary: #525a73;
-  --secondary-foreground: #e3e8f0;
-  --muted: #363e59;
-  --hover-surface: #424a65;
-  --path-surface: #505872;
-  --muted-foreground: #adb8c6;
-  --destructive: #ff9b8f;
-  --destructive-foreground: #050911;
-  --ring: #87b1fd;
-  --success: #8bcd99;
-  --warning: #f3bd5c;
-}
+  --on-accent-fill: #1e1e2e;
+  --accent-fill-yellow-tint: #f9e2af;
+  --accent-fill-yellow-soft: #f9e2af;
+  --accent-fill-yellow-active: #df8e1d;
+  --accent-fill-green-tint: #a6e3a1;
+  --accent-fill-green-soft: #a6e3a1;
+  --accent-fill-green-active: #40a02b;
+  --accent-fill-blue-tint: #89b4fa;
+  --accent-fill-blue-soft: #89b4fa;
+  --accent-fill-blue-active: #1e66f5;
+  --accent-fill-red-tint: #f38ba8;
+  --accent-fill-red-soft: #f38ba8;
+  --accent-fill-red-active: #d20f39;
+  --accent-fill-purple-tint: #cba6f7;
+  --accent-fill-purple-soft: #cba6f7;
+  --accent-fill-purple-active: #8839ef;
+  --accent-ink-yellow-tint: #1e1e2e;
+  --accent-ink-yellow-soft: #1e1e2e;
+  --accent-ink-yellow-active: #1e1e2e;
+  --accent-ink-green-tint: #1e1e2e;
+  --accent-ink-green-soft: #1e1e2e;
+  --accent-ink-green-active: #1e1e2e;
+  --accent-ink-blue-tint: #1e1e2e;
+  --accent-ink-blue-soft: #1e1e2e;
+  --accent-ink-blue-active: #1e1e2e;
+  --accent-ink-red-tint: #1e1e2e;
+  --accent-ink-red-soft: #1e1e2e;
+  --accent-ink-red-active: #1e1e2e;
+  --accent-ink-purple-tint: #1e1e2e;
+  --accent-ink-purple-soft: #1e1e2e;
+  --accent-ink-purple-active: #1e1e2e;
 
-/* Палитра «Янтарь», светлый набор. Тёплая бумага с янтарным акцентом;
- * подключается атрибутом `data-palette='amber'`. */
-:root[data-palette='amber'] {
-  --background: #fdf9ed;
-  --app-bar-strip: #e1ddd1;
-  --foreground: #261f18;
-  --card: #f1ede1;
-  --card-foreground: #261f18;
-  --popover: #f1ede1;
-  --popover-foreground: #261f18;
-  --primary: #913a02;
-  --primary-foreground: #fdf9f6;
-  --secondary: #e4dfd4;
-  --secondary-foreground: #261f18;
-  --muted: #bfbaaf;
-  --hover-surface: #d3cec3;
-  --path-surface: #c7c2b7;
-  --muted-foreground: #514334;
-  --destructive: #8d030c;
-  --destructive-foreground: #fcfaf7;
-  --ring: #913a02;
-  --success: #1c5f31;
-  --warning: #825100;
-}
-
-/* Палитра «Янтарь», тёмный набор. Фон сдвинут от нейтрального серого к
- * тёплому: та же тёплая бумага, только ночная. */
-:root[data-palette='amber'][data-theme='dark'] {
-  color-scheme: dark;
-
-  --field-surface: #594d43;
-  --overlay-surface: #4a3f36;
-
-  --background: #1d150e;
-  --app-bar-strip: #2f261e;
-  --foreground: #f8e4d4;
-  --card: #3d322a;
-  --card-foreground: #f8e4d4;
-  --popover: #3d322a;
-  --popover-foreground: #f8e4d4;
-  --primary: #fca466;
-  --primary-foreground: #110c08;
-  --secondary: #63574d;
-  --secondary-foreground: #f8e4d4;
-  --muted: #453b32;
-  --hover-surface: #53473e;
-  --path-surface: #61554b;
-  --muted-foreground: #c6b3a4;
-  --destructive: #ff9b8f;
-  --destructive-foreground: #0a0704;
-  --ring: #fca466;
-  --success: #8bcd99;
-  --warning: #f3bd5c;
-}
-
-/* Палитра «Туман», светлый набор. Нейтральная холодная бумага без синевы:
- * акцент — тёмно-серый, в отличие от синего «Инея». Подключается атрибутом
- * `data-palette='mist'`.
- *
- * Ступени поверхностей разведены сильнее обычного: «Туман» — нейтральная
- * палитра, и без цветового тона различие даёт только светлота. Белая карточка на
- * почти белом фоне сливалась с ним, а полоса и приглушённая ступень были одним
- * цветом. */
-:root[data-palette='mist'] {
-  --background: #f7f7fa;
-  --app-bar-strip: #dadadd;
-  --foreground: #191a1c;
-  --card: #eaeaed;
-  --card-foreground: #191a1c;
-  --popover: #eaeaed;
-  --popover-foreground: #191a1c;
-  --primary: #373b41;
-  --primary-foreground: #fbfcfc;
-  --secondary: #dddde0;
-  --secondary-foreground: #191a1c;
-  --muted: #b6b7ba;
-  --hover-surface: #cbcbce;
-  --path-surface: #bfbfc2;
-  --muted-foreground: #424548;
-  --destructive: #811817;
-  --destructive-foreground: #f8fafd;
-  --ring: #373b41;
-  --success: #1c5f31;
-  --warning: #7b4d00;
-}
-
-/* Палитра «Туман», тёмный набор. Нейтральная холодная бумага без синевы.
- *
- * Как и в светлой стороне, ступени разведены сильнее: фон не «почти чёрный», а
- * глубокая бумага, а карточка, полоса и слой заметно светлее фона. Иначе
- * нейтральная палитра теряет всякую иерархию — всё читается одним чёрным полем.
- * Карточка здесь заметно светлее фона: на ней стоят списки и поля, и без
- * контраста они сливались с подложкой и читались «грязно белыми». */
-:root[data-palette='mist'][data-theme='dark'] {
-  color-scheme: dark;
-
-  --field-surface: #515356;
-  --overlay-surface: #434548;
-
-  --background: #181a1d;
-  --app-bar-strip: #292b2e;
-  --foreground: #eaebed;
-  --card: #36383b;
-  --card-foreground: #eaebed;
-  --popover: #36383b;
-  --popover-foreground: #eaebed;
-  --primary: #e6e8ea;
-  --primary-foreground: #0a0b0c;
-  --secondary: #5b5d60;
-  --secondary-foreground: #eaebed;
-  --muted: #3e4043;
-  --hover-surface: #4b4d50;
-  --path-surface: #595b5e;
-  --muted-foreground: #b6b8bc;
-  --destructive: #ff9b8f;
-  --destructive-foreground: #060709;
-  --ring: #e6e8ea;
-  --success: #8bcd99;
-  --warning: #f3bd5c;
+  --note-mark-yellow-fill: #f9e2af;
+  --note-mark-yellow-ink: #1e1e2e;
+  --note-mark-green-fill: #a6e3a1;
+  --note-mark-green-ink: #1e1e2e;
+  --note-mark-blue-fill: #89b4fa;
+  --note-mark-blue-ink: #1e1e2e;
+  --note-mark-red-fill: #f38ba8;
+  --note-mark-red-ink: #1e1e2e;
+  --note-mark-purple-fill: #cba6f7;
+  --note-mark-purple-ink: #1e1e2e;
 }
 
 /* Токены области чтения: оформление чтения книги и метки заметок.
@@ -648,75 +546,39 @@
  * при тёмной книге и наоборот. Значения служат хосту и визуальной проверке;
  * изолированные документы читалки берут те же значения из `reader-theme.ts`. */
 :root[data-reader-theme='light'] {
-  --reader-background: #fffefc;
-  --reader-foreground: #1e1b18;
-  --reader-muted-foreground: #5c554b;
-  --reader-link: #145442;
-  --reader-selection: rgba(96, 140, 180, 0.52);
-  --reader-note-mark: #f2cd52;
+  --reader-background: #eff1f5;
+  --reader-foreground: #4c4f69;
+  --reader-muted-foreground: #5c5f77;
+  --reader-link: #8839ef;
+  --reader-selection: rgba(136, 57, 239, 0.24);
+  --reader-note-mark: #df8e1d;
 }
 
 :root[data-reader-theme='dark'] {
-  --reader-background: #110f0d;
-  --reader-foreground: #ede7df;
-  --reader-muted-foreground: #a8a199;
-  --reader-link: #83c8ae;
-  --reader-selection: rgba(120, 160, 195, 0.5);
-  --reader-note-mark: rgba(214, 158, 46, 0.75);
+  --reader-background: #1e1e2e;
+  --reader-foreground: #cdd6f4;
+  --reader-muted-foreground: #a6adc8;
+  --reader-link: #cba6f7;
+  --reader-selection: rgba(203, 166, 247, 0.32);
+  --reader-note-mark: rgba(249, 226, 175, 0.6);
 }
 
-:root[data-palette='frost'][data-reader-theme='light'] {
-  --reader-background: #fdfeff;
-  --reader-foreground: #151a20;
-  --reader-muted-foreground: #4c5767;
-  --reader-link: #0e398e;
-  --reader-selection: rgba(59, 130, 246, 0.45);
-  --reader-note-mark: #f2cd52;
+:root[data-palette='rose-pine'][data-reader-theme='light'] {
+  --reader-background: #fffaf3;
+  --reader-foreground: #464261;
+  --reader-muted-foreground: #797593;
+  --reader-link: #286983;
+  --reader-selection: rgba(40, 105, 131, 0.25);
+  --reader-note-mark: #ea9d34;
 }
 
-:root[data-palette='frost'][data-reader-theme='dark'] {
-  --reader-background: #09101a;
-  --reader-foreground: #e3e8f0;
-  --reader-muted-foreground: #909aa8;
-  --reader-link: #87b1fd;
-  --reader-selection: rgba(96, 165, 250, 0.46);
-  --reader-note-mark: rgba(202, 150, 40, 0.75);
-}
-
-:root[data-palette='amber'][data-reader-theme='light'] {
-  --reader-background: #fffefd;
-  --reader-foreground: #261f18;
-  --reader-muted-foreground: #5e5142;
-  --reader-link: #913a02;
-  --reader-selection: rgba(196, 130, 60, 0.5);
-  --reader-note-mark: #f2cd52;
-}
-
-:root[data-palette='amber'][data-reader-theme='dark'] {
-  --reader-background: #140e0a;
-  --reader-foreground: #f8e4d4;
-  --reader-muted-foreground: #a79585;
-  --reader-link: #fca466;
-  --reader-selection: rgba(220, 165, 90, 0.46);
-  --reader-note-mark: rgba(214, 158, 46, 0.75);
-}
-
-:root[data-palette='mist'][data-reader-theme='light'] {
-  --reader-background: #fefeff;
-  --reader-foreground: #191a1c;
-  --reader-muted-foreground: #56595d;
-  --reader-link: #373b41;
-  --reader-selection: rgba(59, 130, 246, 0.5);
-  --reader-note-mark: #f2cd52;
-}
-
-:root[data-palette='mist'][data-reader-theme='dark'] {
-  --reader-background: #0f1012;
-  --reader-foreground: #eaebed;
-  --reader-muted-foreground: #9a9da2;
-  --reader-link: #e6e8ea;
-  --reader-selection: rgba(96, 165, 250, 0.5);
-  --reader-note-mark: rgba(202, 150, 40, 0.75);
+:root[data-palette='rose-pine'][data-reader-theme='dark'] {
+  --reader-background: #191724;
+  --reader-foreground: #e0def4;
+  --reader-muted-foreground: #908caa;
+  --reader-link: #c4a7e7;
+  --reader-selection: rgba(196, 167, 231, 0.32);
+  --reader-note-mark: rgba(246, 193, 119, 0.6);
 }
 
 @theme inline {

@@ -23,13 +23,11 @@ describe('PathField', () => {
     expect(writeText).toHaveBeenCalledWith('/библиотека/книга.fb2');
   });
 
-  it('не задаёт пути отдельной подложки: он читается на фоне места', () => {
-    // Дефект: у адреса была своя врезка, которая на светлой бумаге и на
-    // карточках выглядела выбивающейся плашкой. Путь остаётся текстом.
+  it('лежит на своей подложке, чтобы путь с пробелами читался одним блоком', () => {
     render(PathField, { props: { value: '/библиотека/книга.fb2', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).not.toContain('bg-[');
+    expect(row.className).toContain('bg-[var(--path-surface)]');
   });
 
   it('держит кнопку копирования у начала строки, а не по центру блока', () => {

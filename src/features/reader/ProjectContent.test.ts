@@ -24,7 +24,7 @@ function drawProject() {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'linen' as const,
+      palette: 'catppuccin' as const,
     },
   });
   return result;
@@ -57,8 +57,8 @@ describe('ProjectContent: тема области чтения', () => {
       (call) => (call[0] as { type?: string })?.type === 'reader-theme',
     )?.[0] as { value: { id: string; tokens: unknown; notes: unknown } };
     expect(payload.value.id).toBe('dark');
-    expect(payload.value.tokens).toEqual(readerThemeTokens('linen', 'dark'));
-    expect(payload.value.notes).toEqual(readerThemeNoteTones('linen', 'dark'));
+    expect(payload.value.tokens).toEqual(readerThemeTokens('catppuccin', 'dark'));
+    expect(payload.value.notes).toEqual(readerThemeNoteTones('catppuccin', 'dark'));
   });
 
   it('разбирает книгу сразу, а модулю отдаёт её по готовности', async () => {
@@ -76,7 +76,7 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'linen' as const,
+      palette: 'catppuccin' as const,
       flowing: true,
     };
     const result = render(ProjectContent, { props });
@@ -115,7 +115,7 @@ describe('ProjectContent: тема области чтения', () => {
         title: 'Книга',
         zoom: 100,
         readerTheme: 'dark' as const,
-        palette: 'linen' as const,
+        palette: 'catppuccin' as const,
         visible: true,
       },
     });
@@ -147,7 +147,7 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'linen' as const,
+      palette: 'catppuccin' as const,
       visible: false,
     });
     await result.rerender({
@@ -156,7 +156,7 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'linen' as const,
+      palette: 'catppuccin' as const,
       visible: true,
     });
 
@@ -176,7 +176,7 @@ describe('ProjectContent: тема области чтения', () => {
         title: 'Книга',
         zoom: 100,
         readerTheme: 'dark' as const,
-        palette: 'linen' as const,
+        palette: 'catppuccin' as const,
         visible: true,
         onSearch,
       },

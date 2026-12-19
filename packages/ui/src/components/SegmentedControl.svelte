@@ -59,7 +59,7 @@
       title={item.label}
       ariaLabel={item.label}
       ariaPressed={value === item.value}
-      class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-[0.9375em] pointer-coarse:h-full"
+      class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-[1em] pointer-coarse:h-full"
       onclick={() => onchange(item.value)}
     >
       <Icon name={item.icon} />
