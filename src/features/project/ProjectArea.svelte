@@ -1500,7 +1500,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--background)]"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--panel)]"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1555,7 +1555,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--background)] {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-[var(--panel)] {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1606,7 +1606,7 @@
                     class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 {item.id ===
                     project.activeTabId
                       ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-                      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]'}">
+                      : 'bg-[var(--panel)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

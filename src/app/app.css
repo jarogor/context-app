@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @import '@context/ui/tokens.css';
+@import '@skeletonlabs/skeleton';
+@import '@skeletonlabs/skeleton-svelte';
+@import '@skeletonlabs/skeleton/themes/cerberus';
 
 /* Классы компонентов дизайн-системы должны попадать в сборку оболочки. */
 @source '../../packages/ui/src';

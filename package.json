@@ -32,6 +32,8 @@
     "@context/testing": "*",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
+    "@skeletonlabs/skeleton": "^5.0.7",
+    "@skeletonlabs/skeleton-svelte": "^5.0.7",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "~2.12.6",
