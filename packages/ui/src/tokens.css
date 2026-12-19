@@ -57,10 +57,10 @@
   --control-surface: var(--field-surface);
   --control-surface-hover: var(--secondary);
 
-  /* Наведение строки — готовая ступень палитры (`--muted`): в светлой стороне
-   * она темнее фона и полосы, в тёмной — темнее карточки. Значение задаётся
-   * явно в каждом наборе, поэтому наведение различимо на любой поверхности. */
-  --surface-hover: var(--muted);
+  /* Наведение строки — готовая ступень палитры: в тёмной стороне это `--muted`,
+   * в светлой — `--hover-surface` (лёгкий оттенок, заметно светлее заглушек
+   * обложек и врезок, но отличимый от белого фона и карточек). */
+  --surface-hover: var(--hover-surface);
 
   /* Выбор строки — нейтральная поверхность поля, а не акцент палитры: акцент
    * слишком контрастен для списков. Подпись остаётся обычной. */
@@ -99,6 +99,10 @@
    * полосе, а не пятном одного с ней цвета. Правило одно на все палитры и обе
    * стороны темы. */
   --strip-control-surface: var(--control-surface);
+  /* Поле на полосе, стоящей прямо на фоне страницы: в светлых наборах фон
+   * белый и белое поле на нём невидимо, поэтому полоса берёт ступень панели.
+   * В тёмных наборах страница тёмная, и поле остаётся поверхностью контрола. */
+  --page-control-surface: var(--panel);
   /* Пункт списка панели (библиотека, проект) стоит на полосе и читается
    * элементом: заливка — сама полоса, наведение — наведение строки. Тот же
    * порядок, что у строк списков: полоса → курсор → выбор. */
@@ -345,12 +349,14 @@
   --app-bar-height-wide: calc(3.5rem * var(--ui-scale));
   --context-bar-height: calc(3.5rem * var(--ui-scale));
 
-  /* Палитра «Лён» по умолчанию, светлый набор. */
-  --background: #eae5de;
+  /* Палитра «Лён» по умолчанию, светлый набор. Фон страницы в светлых наборах
+   * белый: карточки, полосы и панели отделяются собственными ступенями
+   * палитры, как в тёмных наборах, где фон также контрастирует с панелями. */
+  --background: #ffffff;
   /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки.
    * Светлая полоса отделяет оболочку от фона, но не спорит со списками и
    * карточками: выбранная строка остаётся заметно светлее неё. */
-  --app-bar-strip: #e7e2db;
+  --app-bar-strip: #e0dbd2;
   --foreground: #1e1b18;
   --card: #f6f3f0;
   --card-foreground: #1e1b18;
@@ -360,7 +366,8 @@
   --primary-foreground: #faf8f6;
   --secondary: #e4ded5;
   --secondary-foreground: #1e1b18;
-  --muted: #d9d2c8;
+  --muted: #d1c8bb;
+  --hover-surface: #ede8e1;
   --muted-foreground: #4c463e;
   --destructive: #811817;
   --destructive-foreground: #fcfaf7;
@@ -376,6 +383,8 @@
   color-scheme: dark;
 
   --menu-separator: var(--secondary);
+  --hover-surface: var(--muted);
+  --page-control-surface: var(--strip-control-surface);
   --field-surface: #484540;
   /* Всплывающий слой поднимается светлотой карточки: затемнять в тёмной стороне
    * нечего, поэтому меню и диалог светлее той поверхности, из которой раскрыты. */
@@ -460,9 +469,9 @@
  * перекрывает светлую сторону «Льна». Голубоватая бумага с насыщенным синим
  * акцентом — характер палитры задан цветностью фона и акцента. */
 :root[data-palette='frost'] {
-  --background: #e4ebff;
+  --background: #ffffff;
   /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
-  --app-bar-strip: #e1e8fb;
+  --app-bar-strip: #d7e0f5;
   --foreground: #151a20;
   --card: #f3f6ff;
   --card-foreground: #151a20;
@@ -474,7 +483,8 @@
   --primary-foreground: #f9fafc;
   --secondary: #dbe4f7;
   --secondary-foreground: #151a20;
-  --muted: #d2dbf0;
+  --muted: #c7d0ea;
+  --hover-surface: #e9effd;
   --muted-foreground: #3a4555;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
@@ -489,6 +499,7 @@
 
   --field-surface: #3c445f;
   --overlay-surface: #373f5a;
+  --hover-surface: var(--muted);
 
   --background: #101634;
   /* Полоса под шапкой: ступень в тоне палитры. */
@@ -514,9 +525,9 @@
 /* Палитра «Янтарь», светлый набор. Тёплая бумага с янтарным акцентом;
  * подключается атрибутом `data-palette='amber'`. */
 :root[data-palette='amber'] {
-  --background: #f1e9d5;
+  --background: #ffffff;
   /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
-  --app-bar-strip: #eee6d3;
+  --app-bar-strip: #e5dcc4;
   --foreground: #261f18;
   --card: #f9f5ec;
   --card-foreground: #261f18;
@@ -526,7 +537,8 @@
   --primary-foreground: #fdf9f6;
   --secondary: #e9dfcb;
   --secondary-foreground: #261f18;
-  --muted: #dfd5bf;
+  --muted: #d6cbb1;
+  --hover-surface: #f2ebde;
   --muted-foreground: #514334;
   --destructive: #8d030c;
   --destructive-foreground: #fcfaf7;
@@ -542,6 +554,7 @@
 
   --field-surface: #4c4138;
   --overlay-surface: #463c33;
+  --hover-surface: var(--muted);
 
   --background: #1d150e;
   /* Полоса под шапкой: ступень в тоне палитры. */
@@ -573,9 +586,9 @@
  * почти белом фоне сливалась с ним, а полоса и приглушённая ступень были одним
  * цветом. */
 :root[data-palette='mist'] {
-  --background: #ededef;
+  --background: #ffffff;
   /* Полоса под шапкой: лёгкая ступень в тоне палитры, не темнее карточки. */
-  --app-bar-strip: #eaeaed;
+  --app-bar-strip: #e0e1e4;
   --foreground: #191a1c;
   --card: #f7f7f8;
   --card-foreground: #191a1c;
@@ -585,7 +598,8 @@
   --primary-foreground: #fbfcfc;
   --secondary: #e4e5e8;
   --secondary-foreground: #191a1c;
-  --muted: #dcdde1;
+  --muted: #d2d3d8;
+  --hover-surface: #edeef1;
   --muted-foreground: #424548;
   --destructive: #811817;
   --destructive-foreground: #f8fafd;
@@ -606,6 +620,7 @@
 
   --field-surface: #45474a;
   --overlay-surface: #3f4144;
+  --hover-surface: var(--muted);
 
   --background: #181a1d;
   /* Полоса под шапкой: ступень в тоне палитры. */
@@ -769,6 +784,7 @@
   --color-menu-surface: var(--menu-surface);
   --color-menu-hover: var(--menu-hover);
   --color-menu-separator: var(--menu-separator);
+  --color-page-control-surface: var(--page-control-surface);
   --color-on-accent-fill: var(--on-accent-fill);
 
   /* Тень только у всплывающих слоёв (`shadow-overlay` для меню и диалогов,

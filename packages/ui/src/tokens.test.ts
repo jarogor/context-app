@@ -144,9 +144,14 @@ describe('токены оформления', () => {
   });
 
   it('различает выбор и наведение одним правилом на все наборы', () => {
-    // Выбор — нейтральное поле, а не акцент; наведение — готовая ступень.
+    // Выбор — нейтральное поле, а не акцент; наведение — лёгкая ступень.
     expect(tokens.match(/--surface-selected:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--control-surface)');
-    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]?.trim()).toBe('var(--muted)');
+    // Наведение берёт лёгкую ступень палитры (`--hover-surface`): в светлых
+    // наборах она не сливается с заглушками обложек (`--muted`) и отличима от
+    // белого фона и карточек.
+    expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]?.trim()).toBe(
+      'var(--hover-surface)',
+    );
     expect(tokens.match(/--surface-hover:\s*([^;]+);/)?.[1]).not.toContain('color-mix');
   });
 

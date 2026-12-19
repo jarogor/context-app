@@ -553,7 +553,7 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Раскрытый список визуально отделён от карточки набора: своя врезка,
     // ограничение высоты и явная прокрутка.
-    expect(notes.className).toContain('bg-[var(--panel)]');
+    expect(notes.className).toContain('bg-[var(--surface-inset)]');
     expect(notes.className).toContain('overflow-y-auto');
     expect(notes.className).toContain('max-h-[');
     // Сама заметка внутри — отдельная карточка с собственным фоном.
@@ -599,7 +599,7 @@ describe('библиотека заметок', () => {
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--surface-selected)]');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-[var(--panel)]');
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',

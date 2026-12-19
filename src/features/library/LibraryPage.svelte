@@ -1260,7 +1260,7 @@
                    две строки. -->
               <li class="flex flex-col">
                 <button
-                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--control-surface)]"
+                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1310,7 +1310,7 @@
                 class="even:bg-[var(--surface-inset)]"
               >
                 <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--control-surface)]"
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}

@@ -89,9 +89,10 @@ describe('ступени строк списков во всех наборах 
     const panel = color(block, 'app-bar-strip');
     const card = color(block, 'card');
     const primary = color(block, 'primary');
-    // Наведение — готовая ступень палитры (`--muted`), выбор — поверхность
-    // поля: `--field-surface` задан в каждом блоке, корневой служит светлым.
-    const hover = color(block, 'muted');
+    // Наведение — готовая ступень палитры (`--hover-surface`), выбор —
+    // поверхность поля: `--field-surface` задан в каждом блоке, корневой
+    // служит светлым.
+    const hover = color(block, 'hover-surface') || color(rootBlock, 'hover-surface');
     const rootBlock = /:root\s*\{([\s\S]*?)\n\}/.exec(
       tokens.replace(/\/\*[\s\S]*?\*\//g, ''),
     )?.[1] ?? '';
@@ -149,12 +150,12 @@ describe('ступени строк списков во всех наборах 
     // кнопок добавления области (`--control-surface`), поэтому в списке нет двух
     // разных подсветок одной роли.
     expect(declaration('control-surface')).toBe('var(--field-surface)');
-    expect(declaration('surface-hover')).toBe('var(--muted)');
+    expect(declaration('surface-hover')).toBe('var(--hover-surface)');
     for (const { name, block } of themes) {
       const panel = color(block, 'app-bar-strip');
-      const muted = color(block, 'muted');
+      const hover = color(block, 'hover-surface') || color(block, 'muted');
       // Подсветка отличима от полосы: строка отзывается на курсор заметно.
-      expect(contrast(muted, panel), `${name}: наведение к полосе`).toBeGreaterThan(1.03);
+      expect(contrast(hover, panel), `${name}: наведение к полосе`).toBeGreaterThan(1.03);
     }
   });
 
