@@ -79,17 +79,7 @@ export {
   type UnsubscribeTheme,
 } from './theme';
 export {
-  applyPalette,
-  DEFAULT_PALETTE,
-  isPaletteId,
-  normalizePaletteId,
-  PALETTES,
-  type Palette,
-  type PaletteId,
-} from './palettes';
-export {
   applyReaderFont,
-  applyReaderPalette,
   applyReaderTheme,
   blendNoteToneOverBackground,
   DEFAULT_READER_FONT,

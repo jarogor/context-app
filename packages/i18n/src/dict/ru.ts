@@ -69,11 +69,6 @@ export const ru = {
   'app.icon.choose': 'Выбор иконки',
   'app.searchCreate.add': 'Добавить',
 
-  'app.palette.catppuccin': 'Catppuccin (по умолчанию)',
-  'app.palette.rose-pine': 'Rosé Pine',
-  'app.palette.catppuccin.description': 'Мягкая пастельная тема: Latte днём и Mocha ночью',
-  'app.palette.rose-pine.description': 'Тёплая тема с фиолетовым акцентом: Dawn днём и Main ночью',
-
   'app.settings.empty': 'Нет зарегистрированных настроек',
   'app.settings.changed': 'Изменено, не сохранено',
   'app.settings.unknownComponent': 'Неизвестный компонент: {type}',
@@ -691,10 +686,6 @@ export const ru = {
   'app.settings.app.interface.theme.option.light': 'Светлая',
   'app.settings.app.interface.theme.option.dark': 'Тёмная',
   'app.settings.app.interface.theme.option.system': 'Как в системе',
-  'app.settings.app.interface.palette.label': 'Палитра оформления',
-  'app.settings.app.interface.palette.description': 'Набор светлых и тёмных цветов интерфейса',
-  'app.settings.app.interface.palette.option.catppuccin': 'Catppuccin (по умолчанию)',
-  'app.settings.app.interface.palette.option.rose-pine': 'Rosé Pine',
   'app.settings.app.interface.language.label': 'Язык интерфейса',
   'app.settings.app.interface.language.option.ru': 'Русский',
   'app.settings.app.interface.language.option.en': 'English',

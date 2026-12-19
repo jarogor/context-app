@@ -16,81 +16,60 @@ export const ACCENT_COLORS = ['yellow', 'green', 'blue', 'red', 'purple'] as con
 /** Идентификатор цвета оформления. */
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
-/** Насыщенные акценты палитры: образцы выбора цвета (панель, меню, список).
+/** Образцы выбора цвета: ступень 500 установленной темы Skeleton `hamlindigo`.
  *
- * Один набор на все области выбора. Образец — сам цвет в узнаваемой точке того же
- * тона (OKLCH 88°/145°/252°/25°/318°), что и заливка, но насыщеннее: по нему
- * сразу видно, какой это цвет, а не его выцветшая копия.
+ * Один набор на все области выбора: образец — узнаваемая ступень своего тона.
  */
 export const ACCENT_COLOR_SWATCHES: Record<AccentColor, string> = {
-  yellow: '#f8c506',
-  green: '#56bf00',
-  blue: '#007ce4',
-  red: '#df4729',
-  purple: '#6938cc',
+  yellow: '#d9a943',
+  green: '#4c937d',
+  blue: '#6197a3',
+  red: '#a36075',
+  purple: '#a7bef3',
 };
 
 /** Ступень силы цвета в заливке объекта. */
 export type AccentStrength = 'tint' | 'soft' | 'active';
 
-/** Готовые цвета заливки по ступеням и стороне темы.
- *
- * Заливка — сам цвет, а не его примесь к фону: насыщенность держится в полосе
- * C 0.04–0.24, поэтому красный остаётся красным, жёлтый — жёлтым, а синий,
- * зелёный и фиолетовый различимы между собой. Приглушённые значения давали
- * обратное: красный уходил в бледно-бордовый, жёлтый — в светло-коричневый, а
- * синий с зелёным и красный с фиолетовым становились почти неразличимы.
- *
- * Ступени разводятся светлотой: в светлой стороне от лёгкого оттенка к плотному
- * цвету, в тёмной — от глубокого к насыщенному. Жёлтый в тёмной стороне остаётся
- * золотым: на низкой светлоте он неизбежно становится коричневым, каким и
- * выглядел раньше.
- */
+/** Готовые цвета заливки по ступеням и стороне темы (ступени темы Skeleton). */
 export const ACCENT_FILL_COLORS: Record<
   'light' | 'dark',
   Record<AccentColor, Record<AccentStrength, string>>
 > = {
   light: {
-    yellow: { tint: '#ffecba', soft: '#fed047', active: '#f2c10d' },
-    green: { tint: '#c5ffaa', soft: '#91f259', active: '#79e134' },
-    blue: { tint: '#bddafc', soft: '#9ac8fe', active: '#76b5fe' },
-    red: { tint: '#fdd3ca', soft: '#f9bbad', active: '#ff9a84' },
-    purple: { tint: '#e0daff', soft: '#cdc3ff', active: '#b7a7fe' },
+    yellow: { tint: '#f6edd8', soft: '#e9d2a0', active: '#d9a943' },
+    green: { tint: '#def0ec', soft: '#9fccc0', active: '#4c937d' },
+    blue: { tint: '#e5eff0', soft: '#b1ccd2', active: '#6197a3' },
+    red: { tint: '#fceaef', soft: '#d6b5be', active: '#a36075' },
+    purple: { tint: '#ebf0fe', soft: '#d1dcf8', active: '#a7bef3' },
   },
   dark: {
-    yellow: { tint: '#c4a651', soft: '#e1b942', active: '#face4e' },
-    green: { tint: '#2d5118', soft: '#356a0e', active: '#3b7d01' },
-    blue: { tint: '#194779', soft: '#1b5c9f', active: '#106dc5' },
-    red: { tint: '#782819', soft: '#9d301b', active: '#be351a' },
-    purple: { tint: '#4a3387', soft: '#6040af', active: '#744cd4' },
+    yellow: { tint: '#634b0f', soft: '#927126', active: '#d9a943' },
+    green: { tint: '#1a4135', soft: '#306152', active: '#4c937d' },
+    blue: { tint: '#2b4247', soft: '#42636b', active: '#6197a3' },
+    red: { tint: '#472731', soft: '#6a404c', active: '#a36075' },
+    purple: { tint: '#4a546b', soft: '#6e7ea3', active: '#a7bef3' },
   },
 };
 
-/** Готовые цвета подписи на заливке: пара «цвет и ступень» задаёт её сама.
- *
- * Подпись выбрана по контрасту с заливкой, а не по стороне темы: жёлтый светел
- * по природе и требует тёмных чернил даже в тёмной стороне, а глубокие зелёный,
- * синий, красный и фиолетовый — светлых. Контраст каждой пары не ниже 4.6, и на
- * одной заливке подпись всегда одна: строка списка, карточка и вкладка одного
- * элемента подписаны одинаково.
- */
+/** Готовые цвета подписи на заливке (ступени темы Skeleton). */
 export const ACCENT_INK_COLORS: Record<
   'light' | 'dark',
   Record<AccentColor, Record<AccentStrength, string>>
 > = {
   light: {
-    yellow: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
-    green: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
-    blue: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
-    red: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
-    purple: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    yellow: { tint: '#634b0f', soft: '#634b0f', active: '#000000' },
+    green: { tint: '#1a4135', soft: '#1a4135', active: '#000000' },
+    blue: { tint: '#2b4247', soft: '#2b4247', active: '#000000' },
+    red: { tint: '#472731', soft: '#472731', active: '#ffffff' },
+    purple: { tint: '#4a546b', soft: '#4a546b', active: '#000000' },
   },
   dark: {
-    yellow: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
-    green: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
-    blue: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
-    red: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
-    purple: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
+    yellow: { tint: '#e8eaf1', soft: '#e8eaf1', active: '#000000' },
+    green: { tint: '#e8eaf1', soft: '#e8eaf1', active: '#000000' },
+    blue: { tint: '#e8eaf1', soft: '#e8eaf1', active: '#000000' },
+    red: { tint: '#e8eaf1', soft: '#e8eaf1', active: '#ffffff' },
+    purple: { tint: '#e8eaf1', soft: '#e8eaf1', active: '#000000' },
   },
 };
 

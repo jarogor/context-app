@@ -66,7 +66,6 @@
   import {
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
-    type PaletteId,
     type ReaderFontId,
     type ReaderThemeId,
   } from '@context/ui';
@@ -166,8 +165,6 @@
     openTabsLimit: number;
     /** Тема области чтения (светлая или тёмная). */
     readerTheme?: ReaderThemeId;
-    /** Палитра оформления: общий реестр дизайн-системы. */
-    palette?: PaletteId;
     /** Смена темы области чтения (нижняя панель читалки). */
     onChangeReaderTheme?: (theme: ReaderThemeId) => void;
     /** Удаление заметки. */
@@ -266,7 +263,6 @@
     onShape,
     openTabsLimit,
     readerTheme = DEFAULT_READER_THEME,
-    palette,
     readerFont = DEFAULT_READER_FONT,
     onChangeReaderFont,
     onChangeReaderTheme,
@@ -1680,7 +1676,6 @@
                         tool={tabTool(item.id)}
                         {readerTheme}
                         {readerFont}
-                        {palette}
                         active={item.id === project.activeTabId}
                         visible={visible && shown}
                         panel={

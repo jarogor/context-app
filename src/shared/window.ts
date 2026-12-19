@@ -27,12 +27,21 @@ export function readAppBackground(): string | null {
   if (typeof document === 'undefined') {
     return null;
   }
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
-  if (!value) {
-    return null;
+  // Вычисленный цвет корня разрешается темой Skeleton в rgb(); токен-переменная
+  // может остаться выражением `light-dark()`, поэтому берём итоговый цвет.
+  const value = getComputedStyle(document.documentElement).backgroundColor.trim();
+  const rgb = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+  if (rgb) {
+    if (rgb[4] !== undefined && Number(rgb[4]) === 0) {
+      return null;
+    }
+    return (
+      '#' +
+      [rgb[1], rgb[2], rgb[3]]
+        .map((part) => Number.parseInt(part, 10).toString(16).padStart(2, '0'))
+        .join('')
+    );
   }
-  // Токен объявлен обычным hex-цветом, но палитры могут задать его и через
-  // `color-mix`; тогда точного значения нет, и цвет окна не меняется.
   return /^#[0-9a-f]{6}$/i.test(value) ? value : null;
 }
 

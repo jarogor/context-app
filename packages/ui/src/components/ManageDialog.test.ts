@@ -191,7 +191,7 @@ describe('окно управления списком', () => {
     const item = screen.getAllByTestId('item')[0];
     const name = within(item).getByTestId('name');
     const icon = name.parentElement?.querySelector('svg') as SVGElement;
-    expect(icon.style.color).toContain('rgb(86, 191, 0)');
+    expect(icon.style.color).toContain('rgb(76, 147, 125)');
 
     // Значок кнопки свойств остаётся цветом темы: цвет живёт на иконке строки.
     const properties = within(item).getByTestId('properties');

@@ -70,13 +70,13 @@ describe('normalizeThemePreference', () => {
 });
 
 describe('applyTheme', () => {
-  it('выставляет атрибут data-theme для явной темы', () => {
+  it('выставляет атрибут data-mode для явной темы', () => {
     const root = { dataset: {} } as unknown as HTMLElement;
     const media = fakeMedia(false);
 
     applyTheme('dark', root, media);
 
-    expect(root.dataset.theme).toBe('dark');
+    expect(root.dataset.mode).toBe('dark');
   });
 
   it('следит за темой ОС для system и снимает подписку', () => {
@@ -84,11 +84,11 @@ describe('applyTheme', () => {
     const media = fakeMedia(false);
 
     const unsubscribe = applyTheme('system', root, media);
-    expect(root.dataset.theme).toBe('light');
+    expect(root.dataset.mode).toBe('light');
     expect(media.size).toBe(1);
 
     media.emit(true);
-    expect(root.dataset.theme).toBe('dark');
+    expect(root.dataset.mode).toBe('dark');
 
     unsubscribe();
     expect(media.size).toBe(0);
@@ -100,7 +100,7 @@ describe('applyTheme', () => {
 
     applyTheme('light', root, media);
 
-    expect(root.dataset.theme).toBe('light');
+    expect(root.dataset.mode).toBe('light');
     expect(media.size).toBe(0);
   });
 });

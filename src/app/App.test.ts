@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.svelte';
-import { DEFAULT_PALETTE } from '@context/ui';
 import {
   emptyRegistry,
   createProject,
@@ -50,7 +49,6 @@ function appProps(sets: Array<Record<string, unknown>> = []) {
     initialLibrary: null,
     initialAppearance: {
       theme: 'system' as const,
-      palette: DEFAULT_PALETTE,
       readerTheme: 'light' as const,
       readerFont: 'serif' as const,
       locale: 'ru' as const,
@@ -367,15 +365,15 @@ describe('раздел «Заметки» в оболочке', () => {
 describe('тема области чтения в оболочке', () => {
   it('применяется событием settings:changed, не меняя тему интерфейса', async () => {
     document.documentElement.removeAttribute('data-reader-theme');
-    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.removeAttribute('data-mode');
     render(App, { props: appProps() });
 
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
-    const themeBefore = document.documentElement.dataset.theme;
+    const themeBefore = document.documentElement.dataset.mode;
     settingsChanged?.({ section: 'app.interface', values: { 'reader.theme': 'dark' } });
 
     await waitFor(() => expect(document.documentElement.dataset.readerTheme).toBe('dark'));
-    expect(document.documentElement.dataset.theme).toBe(themeBefore);
+    expect(document.documentElement.dataset.mode).toBe(themeBefore);
   });
 
   it('применяет изменение лимита вкладок событием settings:changed', async () => {

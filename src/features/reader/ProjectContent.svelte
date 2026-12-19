@@ -33,13 +33,11 @@
     type ProjectState,
   } from './project-protocol';
   import {
-    DEFAULT_PALETTE,
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
     readerFontFamily,
     readerThemeTokens,
     solidNoteTones,
-    type PaletteId,
     type ReaderFontId,
     type ReaderThemeId,
   } from '@context/ui';
@@ -65,8 +63,6 @@
     readerTheme?: ReaderThemeId;
     /** Гарнитура книги: с засечками или без. */
     readerFont?: ReaderFontId;
-    /** Палитра оформления: общий реестр дизайн-системы. */
-    palette?: PaletteId;
     /** Видима ли область чтения (для доведения отрисовки после возврата). */
     visible?: boolean;
     /** Возможности плагина, сообщённые после загрузки. */
@@ -136,7 +132,6 @@
     tool = DEFAULT_NOTE_TOOL,
     readerTheme = DEFAULT_READER_THEME,
     readerFont = DEFAULT_READER_FONT,
-    palette = DEFAULT_PALETTE,
     visible = true,
     onCapabilities,
     onState,
@@ -196,7 +191,7 @@
   /** Область содержимого книги. */
   let frame: HTMLIFrameElement | undefined = $state();
   /** Фон области чтения: убирает белую вспышку до отрисовки содержимого. */
-  const readerBackground = $derived(readerThemeTokens(palette, readerTheme).background);
+  const readerBackground = $derived(readerThemeTokens(readerTheme).background);
 
   /**
    * Перевод точки из координат книги в координаты оболочки.
@@ -318,7 +313,7 @@
     }
     // Гарнитура книги — часть темы области чтения: плагин получает готовое
     // семейство шрифта и не знает о гарнитурах приложения.
-    const theme = buildReaderThemeMessage(palette, readerTheme);
+    const theme = buildReaderThemeMessage(readerTheme);
     // Плоские тона подсветки цитат: куски подсветки перекрываются на доли
     // пикселя, и полупрозрачные слои складывали бы альфу в тёмную полосу.
     const solid = solidNoteTones(theme.value.notes, theme.value.tokens.background);
@@ -498,7 +493,6 @@
   /** Передача темы области чтения при её смене (сторона, палитра, гарнитура). */
   $effect(() => {
     void readerTheme;
-    void palette;
     void activeFont;
     sendReaderTheme();
   });

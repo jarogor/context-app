@@ -2,10 +2,14 @@
 @import '@context/ui/tokens.css';
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton-svelte';
-@import '@skeletonlabs/skeleton/themes/cerberus';
+@import '@skeletonlabs/skeleton/themes/hamlindigo';
 
 /* Классы компонентов дизайн-системы должны попадать в сборку оболочки. */
 @source '../../packages/ui/src';
+
+/* Тёмная сторона темы Skeleton включается атрибутом `data-mode`, а не
+ * системной темой: выбор пользователя применяет оболочка. */
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
 
 /*
  * Режим интерфейса выбирает пользователь в настройках (`interface.mode`):

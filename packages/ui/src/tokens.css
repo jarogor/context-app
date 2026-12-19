@@ -1,6 +1,4 @@
 :root {
-  color-scheme: light;
-
   --font-sans:
     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
@@ -117,6 +115,105 @@
   --app-bar-height: calc(3.25rem * var(--ui-scale));
   --app-bar-height-wide: calc(3.5rem * var(--ui-scale));
   --context-bar-height: calc(3.5rem * var(--ui-scale));
+
+  /* Цветовые роли приложения ссылаются на установленную тему Skeleton
+   * (`hamlindigo`): собственных цветов нет, сторона темы — `light-dark()` по
+   * `data-mode` и `color-scheme` темы. */
+  --background: light-dark(var(--color-surface-50), var(--color-surface-950));
+  --foreground: var(--color-surface-950-50);
+  --panel: var(--color-surface-100-900);
+  --panel-foreground: var(--foreground);
+  --card: var(--color-surface-200-800);
+  --card-foreground: var(--foreground);
+  --popover: var(--color-surface-50-950);
+  --popover-foreground: var(--foreground);
+  --muted: var(--color-surface-50-950);
+  --muted-foreground: var(--color-surface-700-300);
+  --primary: var(--color-primary-600-400);
+  --primary-foreground: var(--color-primary-contrast-600-400);
+  --secondary: var(--color-surface-300-700);
+  --secondary-foreground: var(--foreground);
+  --destructive: var(--color-error-500);
+  --destructive-foreground: var(--color-error-contrast-500);
+  --destructive-soft: var(--color-error-100-900);
+  --success: var(--color-success-700-300);
+  --warning: var(--color-warning-500);
+  --ring: var(--color-primary-600-400);
+
+  --surface-hover: var(--color-surface-300-700);
+  --surface-selected: var(--color-surface-400-600);
+  --surface-selected-foreground: var(--foreground);
+  --surface-selected-foreground-muted: var(--muted-foreground);
+  --surface-selected-soft: var(--color-surface-300-700);
+  --surface-inset: var(--color-surface-100-900);
+  --code-surface: var(--surface-inset);
+  --control-surface: var(--color-surface-300-700);
+  --control-surface-hover: var(--color-surface-400-600);
+  --field-surface: var(--color-surface-50-950);
+  --strip-control-surface: var(--control-surface);
+  --path-surface: var(--color-surface-300-700);
+  --picker-surface: var(--color-surface-300-700);
+  --overlay-surface: var(--color-surface-50-950);
+  --menu-surface: var(--overlay-surface);
+  --menu-hover: var(--color-surface-200-800);
+  --menu-separator: var(--color-surface-300-700);
+  --tab-active-surface: var(--surface-selected);
+  --tab-active-foreground: var(--foreground);
+  --tab-inactive-surface: var(--panel);
+  --tab-inactive-foreground: var(--muted-foreground);
+  --tab-hover-surface: var(--surface-hover);
+  --list-item-surface: var(--panel);
+  --list-item-hover: var(--surface-hover);
+  --panel-key-hover: var(--surface-hover);
+  --panel-key-active: var(--surface-selected);
+  --drag-draft-surface: var(--surface-hover);
+  --drag-draft-fill: transparent;
+  --drag-draft-line: var(--muted-foreground);
+  --drag-draft-ink: var(--muted-foreground);
+  --on-accent-fill: var(--color-primary-contrast-500);
+
+  /* Пользовательские цвета — роли установленной темы. */
+  --accent-fill-yellow-tint: var(--color-warning-50-950);
+  --accent-fill-yellow-soft: var(--color-warning-200-800);
+  --accent-fill-yellow-active: var(--color-warning-500);
+  --accent-fill-green-tint: var(--color-success-50-950);
+  --accent-fill-green-soft: var(--color-success-200-800);
+  --accent-fill-green-active: var(--color-success-500);
+  --accent-fill-blue-tint: var(--color-tertiary-50-950);
+  --accent-fill-blue-soft: var(--color-tertiary-200-800);
+  --accent-fill-blue-active: var(--color-tertiary-500);
+  --accent-fill-red-tint: var(--color-error-50-950);
+  --accent-fill-red-soft: var(--color-error-200-800);
+  --accent-fill-red-active: var(--color-error-500);
+  --accent-fill-purple-tint: var(--color-primary-50-950);
+  --accent-fill-purple-soft: var(--color-primary-200-800);
+  --accent-fill-purple-active: var(--color-primary-500);
+  --accent-ink-yellow-tint: var(--color-warning-950-50);
+  --accent-ink-yellow-soft: var(--color-warning-950-50);
+  --accent-ink-yellow-active: var(--color-warning-contrast-500);
+  --accent-ink-green-tint: var(--color-success-950-50);
+  --accent-ink-green-soft: var(--color-success-950-50);
+  --accent-ink-green-active: var(--color-success-contrast-500);
+  --accent-ink-blue-tint: var(--color-tertiary-950-50);
+  --accent-ink-blue-soft: var(--color-tertiary-950-50);
+  --accent-ink-blue-active: var(--color-tertiary-contrast-500);
+  --accent-ink-red-tint: var(--color-error-950-50);
+  --accent-ink-red-soft: var(--color-error-950-50);
+  --accent-ink-red-active: var(--color-error-contrast-500);
+  --accent-ink-purple-tint: var(--color-primary-950-50);
+  --accent-ink-purple-soft: var(--color-primary-950-50);
+  --accent-ink-purple-active: var(--color-primary-contrast-500);
+
+  --note-mark-yellow-fill: var(--color-warning-500);
+  --note-mark-yellow-ink: var(--color-warning-contrast-500);
+  --note-mark-green-fill: var(--color-success-500);
+  --note-mark-green-ink: var(--color-success-contrast-500);
+  --note-mark-blue-fill: var(--color-tertiary-500);
+  --note-mark-blue-ink: var(--color-tertiary-contrast-500);
+  --note-mark-red-fill: var(--color-error-500);
+  --note-mark-red-ink: var(--color-error-contrast-500);
+  --note-mark-purple-fill: var(--color-primary-500);
+  --note-mark-purple-ink: var(--color-primary-contrast-500);
 }
 
 @theme inline {
@@ -146,6 +243,52 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.5);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-surface-inset: var(--surface-inset);
+  --color-code-surface: var(--code-surface);
+  --color-control-surface: var(--control-surface);
+  --color-control-surface-hover: var(--control-surface-hover);
+  --color-field-surface: var(--field-surface);
+  --color-list-item-surface: var(--list-item-surface);
+  --color-list-item-hover: var(--list-item-hover);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-selected-soft: var(--surface-selected-soft);
+  --color-tab-hover-surface: var(--tab-hover-surface);
+  --color-tab-active-surface: var(--tab-active-surface);
+  --color-tab-active-foreground: var(--tab-active-foreground);
+  --color-tab-inactive-surface: var(--tab-inactive-surface);
+  --color-tab-inactive-foreground: var(--tab-inactive-foreground);
+  --color-overlay-surface: var(--overlay-surface);
+  --color-menu-surface: var(--menu-surface);
+  --color-menu-hover: var(--menu-hover);
+  --color-menu-separator: var(--menu-separator);
+  --color-on-accent-fill: var(--on-accent-fill);
+
+  /* Тень только у всплывающих слоёв (меню, диалоги); плоские панели и списки
+   * тени не несут. */
+  --shadow-raised: none;
+  --shadow-overlay: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 
 /* Роли размера текста: единый набор вместо произвольных кеглей.
@@ -213,7 +356,7 @@
  *
  * Вкладку, которую держат, уже видно на месте, куда её опустят, но это ещё не
  * результат: у неё свой тон и мелкая сетка, тише обычной строки, и пунктирная
- * обводка — признак черновика. Одно правило на все палитры и стороны темы:
+ * обводка — признак черновика. Одно правило на обе стороны темы:
  * цвета берутся из токенов наброска, поэтому светлая и тёмная сторона дают
  * одинаковую роль. */
 @utility drag-draft {
@@ -222,5 +365,8 @@
     var(--drag-draft-fill) 0 3px,
     transparent 3px 6px
   );
+  background-color: var(--drag-draft-surface);
+  color: var(--drag-draft-ink);
+  outline: 2px dashed var(--drag-draft-line);
   outline-offset: -1px;
 }

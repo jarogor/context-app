@@ -484,9 +484,7 @@ test('поиск по книге PDF: находит текст, показыв�
   // Книга стоит там, где читатель её оставил: поиск место не выбирает.
   await expect(page.getByLabel('Текущая страница')).toHaveValue('1');
   await expect(content(page).locator('.search-layer')).toHaveCount(0);
-  await expect(
-    page.getByTestId('search-panel').getByTestId('search-match').first(),
-  ).toBeVisible();
+  await expect(page.getByTestId('search-panel').getByTestId('search-match').first()).toBeVisible();
   // У страничной книги место — номер страницы: по нему видно, где искать.
   await expect(
     page.getByTestId('search-panel').getByTestId('search-match-place').first(),
@@ -495,11 +493,7 @@ test('поиск по книге PDF: находит текст, показыв�
   // Переход по строке списка открывает страницу вхождения и подсвечивает
   // только его: найденное — отдельный слой полос над растром, а не разметка
   // внутри прозрачного текстового слоя.
-  await page
-    .getByTestId('search-panel')
-    .getByTestId('search-match-open')
-    .first()
-    .click();
+  await page.getByTestId('search-panel').getByTestId('search-match-open').first().click();
   await expect.poll(async () => page.getByLabel('Текущая страница').inputValue()).toBe('90');
   // Подсветка живёт в растре страницы: слоя над текстом нет, иначе заливка
   // гасила бы буквы. Страница помечена признаком показанного вхождения.
@@ -564,7 +558,7 @@ test('тема области чтения перекрашивает и фон 
     .poll(async () => body.evaluate((element) => getComputedStyle(element).backgroundColor))
     .not.toBe(lightBackground);
   // Интерфейсная тема независима.
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   // Страница перекрашена: бумага стала тёмной, но не почти чёрной и с оттенком
   // (у Gruvbox каналы не равны — тёплый фон темы).
   await expect.poll(async () => (await paperColor(canvas)) !== null).toBe(true);

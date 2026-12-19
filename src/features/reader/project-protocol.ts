@@ -17,7 +17,6 @@ import {
   type ReaderNoteHighlight,
   readerThemeNoteTones,
   readerThemeTokens,
-  type PaletteId,
   type ReaderNoteTones,
   type ReaderPageColors,
   type ReaderThemeId,
@@ -51,23 +50,23 @@ export interface ProjectReaderTheme {
 
 /** Сборка сообщения о теме области чтения для модуля рисования.
  *
- * Значения берутся из дизайн-системы по палитре и стороне, поэтому у хоста и
- * плагинов форматов один источник токенов.
+ * Значения берутся из дизайн-системы по стороне, поэтому у хоста и плагинов
+ * форматов один источник токенов.
  */
-export function buildReaderThemeMessage(
-  palette: PaletteId,
-  theme: ReaderThemeId,
-): { type: 'reader-theme'; value: ProjectReaderTheme } {
+export function buildReaderThemeMessage(theme: ReaderThemeId): {
+  type: 'reader-theme';
+  value: ProjectReaderTheme;
+} {
   return {
     type: 'reader-theme',
     value: {
       id: theme,
-      tokens: readerThemeTokens(palette, theme),
-      notes: readerThemeNoteTones(palette, theme),
+      tokens: readerThemeTokens(theme),
+      notes: readerThemeNoteTones(theme),
       // Пара «заливка и подпись» на каждую сторону темы: подсветка на странице
       // должна совпадать с меткой заметки в списке.
       highlightPairs: NOTE_HIGHLIGHTS[theme],
-      page: readerPageColors(palette),
+      page: readerPageColors(),
     },
   };
 }

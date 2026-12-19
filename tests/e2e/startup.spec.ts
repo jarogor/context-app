@@ -12,16 +12,13 @@ test('сервер отдаёт статичный экран загрузки �
   expect(html).toContain('boot-spinner');
   // Оформление экрана выбирается по сохранённой теме до загрузки бандла.
   expect(html).toContain('context.appearance');
-  expect(html).toContain('data-theme');
+  expect(html).toContain('data-mode');
 });
 
 test('статичный экран загрузки следует сохранённой теме', async ({ page }) => {
   await page.addInitScript(() => {
     // Зеркало оформления, которое оболочка оставила от прошлого запуска.
-    window.localStorage.setItem(
-      'context.appearance',
-      JSON.stringify({ theme: 'dark', palette: 'rose-pine' }),
-    );
+    window.localStorage.setItem('context.appearance', JSON.stringify({ theme: 'dark' }));
   });
   // Модули не загружаются: проверяется именно статичный экран из index.html,
   // а не его состояние после монтирования оболочки.
@@ -29,8 +26,7 @@ test('статичный экран загрузки следует сохран
 
   await page.goto('/');
   // Скрипт экрана загрузки выставляет тему и палитру до первого кадра.
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose-pine');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await expect(page.locator('#boot')).toBeVisible();
 });
 

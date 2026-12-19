@@ -201,41 +201,6 @@ fn refresh_registry_includes_session_sources() {
     cleanup(&storage);
 }
 
-/// Проверка, что поле выбора палитры зарегистрировано в секции приложения.
-#[test]
-fn refresh_registry_includes_palette_field() {
-    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("resources")
-        .join("base-plugins");
-    let storage = test_util::test_root("app-host-palette-field");
-    let mut host = AppPluginHost::load(&[bundled], storage.join("storage"))
-        .expect("загрузка базовых плагинов");
-    host.refresh_settings_registry(&[]).expect("регистрация");
-
-    let output = host
-        .invoke_capability(CAPABILITY_SETTINGS, "list", serde_json::json!({}))
-        .expect("список секций");
-    let parsed: serde_json::Value = serde_json::from_str(&output).expect("JSON списка");
-    let app_section = parsed["sections"]
-        .as_array()
-        .expect("массив секций")
-        .iter()
-        .find(|section| section["id"] == "app.interface")
-        .expect("секция интерфейса");
-    let palette_field = app_section["fields"]
-        .as_array()
-        .expect("поля секции")
-        .iter()
-        .find(|field| field["key"] == "appearance.palette")
-        .expect("поле палитры");
-    assert_eq!(palette_field["type"], "select", "тип поля палитры");
-    assert_eq!(
-        app_section["values"]["appearance.palette"], "catppuccin",
-        "значение по умолчанию для палитры"
-    );
-    cleanup(&storage);
-}
-
 /// Проверка, что поле языка интерфейса зарегистрировано в секции приложения.
 ///
 /// Язык выбирается настройкой и по умолчанию русский; без поля переключить
@@ -702,35 +667,6 @@ fn theme_preference_reads_setting() {
     cleanup(&storage);
 }
 
-/// Проверка чтения палитры оформления из настроек приложения.
-#[test]
-fn theme_palette_reads_setting() {
-    let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("resources")
-        .join("base-plugins");
-    let storage = test_util::test_root("app-host-theme-palette");
-    let mut host = AppPluginHost::load(std::slice::from_ref(&bundled), storage.join("storage"))
-        .expect("загрузка базовых плагинов");
-    host.refresh_settings_registry(&[]).expect("регистрация");
-    assert_eq!(host.theme_palette(), "catppuccin", "значение по умолчанию");
-
-    host.invoke_capability(
-        CAPABILITY_SETTINGS,
-        "set",
-        serde_json::json!({
-            "section": "app.interface",
-            "values": { "appearance.palette": "rose-pine" }
-        }),
-    )
-    .expect("сохранение палитры");
-    assert_eq!(
-        host.theme_palette(),
-        "rose-pine",
-        "палитра прочитана из настроек"
-    );
-    cleanup(&storage);
-}
-
 /// Проверка чтения темы области чтения из настроек приложения.
 #[test]
 fn reader_theme_reads_setting() {
@@ -821,11 +757,6 @@ fn registry_skips_fields_switched_by_reader_buttons() {
     assert!(
         keys.contains(&"appearance.theme"),
         "режим «как в системе» выбирается в настройках"
-    );
-    // Палитра кнопки не имеет: она остаётся настройкой.
-    assert!(
-        keys.contains(&"appearance.palette"),
-        "палитра интерфейса в настройках"
     );
     // Диагностика не настраивается: журнал пишется всегда и целиком, а
     // пользователю не нужно решать, что в него писать.

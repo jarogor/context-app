@@ -69,11 +69,6 @@ export const en: Dictionary = {
   'app.icon.choose': 'Choose icon',
   'app.searchCreate.add': 'Add',
 
-  'app.palette.catppuccin': 'Catppuccin (default)',
-  'app.palette.rose-pine': 'Rosé Pine',
-  'app.palette.catppuccin.description': 'Soft pastel theme: Latte by day and Mocha by night',
-  'app.palette.rose-pine.description': 'Warm theme with a violet accent: Dawn by day and Main by night',
-
   'app.settings.empty': 'No settings registered',
   'app.settings.changed': 'Changed, not saved',
   'app.settings.unknownComponent': 'Unknown component: {type}',
@@ -195,10 +190,6 @@ export const en: Dictionary = {
   'app.settings.app.interface.theme.option.light': 'Light',
   'app.settings.app.interface.theme.option.dark': 'Dark',
   'app.settings.app.interface.theme.option.system': 'Follow system',
-  'app.settings.app.interface.palette.label': 'Appearance palette',
-  'app.settings.app.interface.palette.description': 'A set of light and dark interface colors',
-  'app.settings.app.interface.palette.option.catppuccin': 'Catppuccin (default)',
-  'app.settings.app.interface.palette.option.rose-pine': 'Rosé Pine',
   'app.settings.app.interface.language.label': 'Interface language',
   'app.settings.app.interface.language.option.ru': 'Русский',
   'app.settings.app.interface.language.option.en': 'English',

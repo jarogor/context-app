@@ -6,7 +6,7 @@
   import type { SearchOptions } from '../reader/search-state';
   import type { FilePropertiesSnapshot } from '../reader/file-properties';
   import type { FileAnnotation, FileBookmark, FileChapter } from '../reader/file-properties';
-  import type { PaletteId, ReaderFontId, ReaderThemeId } from '@context/ui';
+  import type { ReaderFontId, ReaderThemeId } from '@context/ui';
 
   /** Читалка вкладки для перехода к заметке и управления нижней панелью. */
   export interface TabReader {
@@ -77,8 +77,6 @@
     readerTheme?: ReaderThemeId;
     /** Гарнитура книги: общая настройка приложения. */
     readerFont?: ReaderFontId;
-    /** Палитра оформления: общий реестр дизайн-системы. */
-    palette?: PaletteId;
     /** Снимок состояния нижней панели чтения для проекта. */
     onFooter?: (snapshot: FooterSnapshot) => void;
     /** Видима ли вкладка (активна и показана область). */
@@ -123,7 +121,6 @@
     tool,
     readerTheme,
     readerFont,
-    palette,
     onFooter,
     active,
     visible,
@@ -161,7 +158,6 @@
   {tool}
   {readerTheme}
   {readerFont}
-  {palette}
   visible={visible && active}
   {panel}
   {onStateChange}

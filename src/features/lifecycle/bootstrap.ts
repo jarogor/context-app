@@ -18,13 +18,11 @@
 import type { NormalizedDeclaration } from '../settings/settings';
 import { loadSettingsUi } from '../settings/settings';
 import {
-  applyAppPalette,
   applyAppReaderFont,
   applyAppReaderTheme,
   applyAppThemeTracked,
   loadReaderFont,
   loadReaderTheme,
-  loadThemePalette,
   loadThemePreference,
   persistBootAppearance,
 } from '../appearance/theme';
@@ -41,10 +39,8 @@ import {
 } from '../appearance/interface-mode';
 import { modeForWidth, NARROW_MAX_WIDTH } from '../../shared/breakpoints';
 import {
-  DEFAULT_PALETTE,
   DEFAULT_READER_FONT,
   DEFAULT_READER_THEME,
-  type PaletteId,
   type ReaderFontId,
   type ReaderThemeId,
   type ThemePreference,
@@ -78,7 +74,7 @@ export interface BootstrapState {
   registry: unknown;
   /** Активная библиотека или null, когда библиотека не открыта. */
   activeLibrary: ActiveLibrary | null;
-  /** Оформление: применённые тема и палитра, загруженные до первого рендера. */
+  /** Оформление: применённая тема, загруженная до первого рендера. */
   appearance: AppearanceBootstrap;
   /** Декларации интерфейса настроек, загруженные до первого рендера. */
   settings: SettingsBootstrap;
@@ -98,8 +94,6 @@ export interface BootstrapState {
 export interface AppearanceBootstrap {
   /** Предпочтение темы: светлая, тёмная или системная. */
   theme: ThemePreference;
-  /** Активная палитра оформления. */
-  palette: PaletteId;
   /** Тема области чтения (светлая или тёмная), независимая от интерфейса. */
   readerTheme: ReaderThemeId;
   /** Гарнитура книги: с засечками или без. */
@@ -211,23 +205,22 @@ async function loadProjectCovers(registry: unknown): Promise<void> {
 
 /** Чтение и применение оформления до первого кадра.
  *
- * Тема, палитра и тема области чтения читаются параллельно; ошибка чтения
- * каждой оставляет значение по умолчанию (системная тема, палитра по умолчанию,
- * светлая область чтения) и не прерывает вход.
+ * Тема и тема области чтения читаются параллельно; ошибка чтения каждой
+ * оставляет значение по умолчанию (системная тема, светлая область чтения) и не
+ * прерывает вход.
  */
 async function applyAppearance(): Promise<AppearanceBootstrap> {
-  const [theme, palette, readerTheme, readerFont, locale, interfaceMode, interfaceScale] =
-    await Promise.all([
+  const [theme, readerTheme, readerFont, locale, interfaceMode, interfaceScale] = await Promise.all(
+    [
       loadThemePreference().catch(() => 'system' as ThemePreference),
-      loadThemePalette().catch(() => DEFAULT_PALETTE),
       loadReaderTheme().catch(() => DEFAULT_READER_THEME),
       loadReaderFont().catch(() => DEFAULT_READER_FONT),
       loadInterfaceLocale().catch(() => DEFAULT_LOCALE),
       loadInterfaceMode().catch(() => DEFAULT_INTERFACE_MODE),
       loadInterfaceScale().catch(() => DEFAULT_INTERFACE_SCALE),
-    ]);
+    ],
+  );
   applyAppThemeTracked(theme);
-  applyAppPalette(palette);
   applyAppReaderTheme(readerTheme);
   applyAppReaderFont(readerFont);
   // Язык применяется до первого кадра: экран загрузки и оболочка читают одни
@@ -242,8 +235,8 @@ async function applyAppearance(): Promise<AppearanceBootstrap> {
   applyInterfaceMode(interfaceMode === 'auto' ? modeForWidth(narrow) : interfaceMode);
   applyInterfaceScale(interfaceScale);
   // Зеркало оформления для статичного экрана загрузки следующего запуска.
-  persistBootAppearance({ theme, palette });
-  return { theme, palette, readerTheme, readerFont, locale, interfaceMode, interfaceScale };
+  persistBootAppearance({ theme });
+  return { theme, readerTheme, readerFont, locale, interfaceMode, interfaceScale };
 }
 
 /** Загрузка деклараций настроек; ошибка даёт пустое пространство с диагностикой. */

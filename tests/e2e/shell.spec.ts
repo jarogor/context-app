@@ -44,7 +44,7 @@ test('знак приложения — логотип из файла, окра
 
   // В тёмной стороне цвет меняется вместе с темой.
   await page.getByLabel('Переключить тему', { exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   const darkLogoColor = await name
     .locator('svg path')
     .first()

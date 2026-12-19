@@ -32,16 +32,16 @@ test('кнопка в шапке переключает только светл�
 
   // Исходно системная тема; в тесте ОС светлая. Кнопка показывает текущую
   // сторону и не ведёт в режим «как в системе».
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 
   await themeButton(page).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
 
   await themeButton(page).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 });
 
@@ -50,12 +50,12 @@ test('нажатие кнопки в режиме «как в системе» �
   await page.goto('/');
 
   // Предпочтение системное, интерфейс показывает тёмную тему ОС.
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
 
   // Первое нажатие ставит противоположную явную сторону, а не третий режим.
   await themeButton(page).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 });
 
@@ -64,27 +64,27 @@ test('режим «как в системе» ставится в настрой
 
   await chooseAndSave(page, 'Тема оформления', 'Тёмная');
   await page.getByLabel('Закрыть настройки').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 
   // Вернуть следование теме ОС можно только настройкой: кнопка такого режима не даёт.
   await page.getByLabel('Настройки', { exact: true }).click();
   await chooseAndSave(page, 'Тема оформления', 'Как в системе');
   await page.getByLabel('Закрыть настройки').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
   expect(settings).toBeTruthy();
 });
 
 test('переключение темы кнопкой меняет цвета интерфейса', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   const background = await page
     .locator('body')
     .evaluate((element) => getComputedStyle(element).backgroundColor);
 
   await themeButton(page).click();
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await expect
     .poll(async () =>
       page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor),
@@ -93,33 +93,12 @@ test('переключение темы кнопкой меняет цвета �
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
 });
 
-test('тема оформления есть и кнопкой, и настройкой; палитра — только настройкой', async ({
-  page,
-}) => {
+test('тема оформления есть и кнопкой, и настройкой', async ({ page }) => {
   const settings = await openSettings(page);
 
   // Тема интерфейса остаётся настройкой: кнопка в шапке не даёт режим «как в
   // системе», поэтому без поля его было бы не вернуть.
   await expect(settings.getByRole('combobox', { name: 'Тема оформления' })).toBeVisible();
-  await expect(settings.getByRole('combobox', { name: 'Палитра оформления' })).toBeVisible();
-});
-
-test('выбор палитры в настройках меняет цвета интерфейса', async ({ page }) => {
-  await openSettings(page);
-
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'catppuccin');
-  const background = await page
-    .locator('body')
-    .evaluate((element) => getComputedStyle(element).backgroundColor);
-
-  await chooseAndSave(page, 'Палитра оформления', 'Rosé Pine');
-
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose-pine');
-  await expect
-    .poll(async () =>
-      page.locator('body').evaluate((element) => getComputedStyle(element).backgroundColor),
-    )
-    .not.toBe(background);
 });
 
 test('то, что переключается кнопкой в чтении, в настройках не дублируется', async ({ page }) => {
@@ -129,6 +108,4 @@ test('то, что переключается кнопкой в чтении, в
   // чтения; дублировать их полями настроек — лишний путь к тому же значению.
   await expect(settings.getByRole('combobox', { name: 'Шрифт книги' })).toHaveCount(0);
   await expect(settings.getByRole('combobox', { name: 'Тема области чтения' })).toHaveCount(0);
-  // Палитра кнопки не имеет — остаётся настройкой.
-  await expect(settings.getByRole('combobox', { name: 'Палитра оформления' })).toBeVisible();
 });

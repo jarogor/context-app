@@ -168,10 +168,19 @@ describe('протокол проекта: разбор сообщений', () 
           total: '17',
           index: '2',
           hits: [
-            [{ text: '…', match: false }, { text: 'слово', match: true }],
-            [{ text: 'слово', match: true }, { text: ' ещё…', match: false }],
+            [
+              { text: '…', match: false },
+              { text: 'слово', match: true },
+            ],
+            [
+              { text: 'слово', match: true },
+              { text: ' ещё…', match: false },
+            ],
           ],
-          places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
+          places: [
+            { page: 4, percent: null },
+            { page: null, percent: 62.5 },
+          ],
         }),
         TOOL,
       ),
@@ -183,10 +192,19 @@ describe('протокол проекта: разбор сообщений', () 
         index: 2,
         truncated: false,
         hits: [
-          [{ text: '…', match: false }, { text: 'слово', match: true }],
-          [{ text: 'слово', match: true }, { text: ' ещё…', match: false }],
+          [
+            { text: '…', match: false },
+            { text: 'слово', match: true },
+          ],
+          [
+            { text: 'слово', match: true },
+            { text: ' ещё…', match: false },
+          ],
         ],
-        places: [{ page: 4, percent: null }, { page: null, percent: 62.5 }],
+        places: [
+          { page: 4, percent: null },
+          { page: null, percent: 62.5 },
+        ],
       },
     });
     // Пока место не выбрано, перехода нет: `null` не превращается в ноль.
@@ -223,25 +241,25 @@ describe('протокол проекта: разбор сообщений', () 
 });
 
 describe('протокол проекта: тема области чтения', () => {
-  it('собирает сообщение с токенами палитры и стороны', () => {
-    const dark = buildReaderThemeMessage('catppuccin', 'dark');
+  it('собирает сообщение с токенами стороны', () => {
+    const dark = buildReaderThemeMessage('dark');
     expect(dark.type).toBe('reader-theme');
     expect(dark.value.id).toBe('dark');
-    expect(dark.value.tokens).toEqual(readerThemeTokens('catppuccin', 'dark'));
-    expect(dark.value.notes).toEqual(readerThemeNoteTones('catppuccin', 'dark'));
-    expect(dark.value.page).toEqual(readerPageColors('catppuccin'));
+    expect(dark.value.tokens).toEqual(readerThemeTokens('dark'));
+    expect(dark.value.notes).toEqual(readerThemeNoteTones('dark'));
+    expect(dark.value.page).toEqual(readerPageColors());
   });
 
   it('для светлой стороны отдаёт светлые токены и тона', () => {
-    const light = buildReaderThemeMessage('rose-pine', 'light');
+    const light = buildReaderThemeMessage('light');
     expect(light.value.id).toBe('light');
-    expect(light.value.tokens.background).toBe('#fffaf3');
-    expect(light.value.notes.yellow).toBe('#f9e2af');
+    expect(light.value.tokens.background).toBe('#e8eaf1');
+    expect(light.value.notes.yellow).toBe('#e9d2a0');
   });
 
   it('стороны различаются фоном и тонами заметок', () => {
-    const light = buildReaderThemeMessage('catppuccin', 'light');
-    const dark = buildReaderThemeMessage('catppuccin', 'dark');
+    const light = buildReaderThemeMessage('light');
+    const dark = buildReaderThemeMessage('dark');
     expect(light.value.tokens.background).not.toBe(dark.value.tokens.background);
     expect(light.value.notes.yellow).not.toBe(dark.value.notes.yellow);
   });

@@ -118,9 +118,9 @@ test('на телефоне из нижней навигации работаю�
 
   const nav = page.getByTestId('section-nav');
 
-  const themeBefore = await page.locator('html').getAttribute('data-theme');
+  const themeBefore = await page.locator('html').getAttribute('data-mode');
   await nav.getByTestId('nav-theme').click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', themeBefore!);
+  await expect(page.locator('html')).not.toHaveAttribute('data-mode', themeBefore!);
 
   await nav.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();

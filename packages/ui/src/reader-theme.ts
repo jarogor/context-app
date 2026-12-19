@@ -4,12 +4,10 @@
  * наследует CSS оболочки. Поэтому значения темы задаются здесь как данные, а не
  * CSS-токенами оболочки: хост передаёт их плагину сообщением.
  *
- * Тема области чтения переиспользует реестр палитр дизайн-системы и выбирает
- * сторону (светлую или тёмную) независимо от темы интерфейса. Модуль чист от
- * Svelte и DOM: только данные и нормализация.
+ * Цвета взяты из установленной темы Skeleton `hamlindigo`: светлая и тёмная
+ * сторона — соответствующие ступени её палитры. Сторона выбирается независимо
+ * от темы интерфейса. Модуль чист от Svelte и DOM: только данные и нормализация.
  */
-
-import { normalizePaletteId, type PaletteId } from './palettes';
 
 /** Сторона темы области чтения. */
 export type ReaderThemeId = 'light' | 'dark';
@@ -49,7 +47,7 @@ export interface ReaderThemeTokens {
   muted: string;
   /** Цвет ссылок. */
   link: string;
-  /** Базовый цвет выделения текста: синеватый, в тон палитре. */
+  /** Базовый цвет выделения текста. */
   selection: string;
   /** Цвет вертикальных меток по краям активного выделения. */
   selectionEdge: string;
@@ -86,29 +84,16 @@ export function normalizeReaderThemeId(value: unknown): ReaderThemeId {
 
 /** Установка темы области чтения на корень области содержимого.
  *
- * Устанавливает атрибут `data-reader-theme` (по аналогии с `data-theme`
+ * Устанавливает атрибут `data-reader-theme` (по аналогии с `data-mode`
  * интерфейса). Значения набора выбираются правилами документа по этому атрибуту.
  */
 export function applyReaderTheme(id: unknown, root: HTMLElement = document.documentElement): void {
   root.dataset.readerTheme = normalizeReaderThemeId(id);
 }
 
-/** Установка палитры области чтения на корень области содержимого.
- *
- * Документ книги хранит наборы всех палитр и выбирает нужный по атрибуту
- * `data-reader-palette`, поэтому смена палитры не пересобирает содержимое: позиция
- * чтения и разметка заметок сохраняются.
- */
-export function applyReaderPalette(
-  id: unknown,
-  root: HTMLElement = document.documentElement,
-): void {
-  root.dataset.readerPalette = normalizePaletteId(id);
-}
-
-/** Токены области чтения для палитры и стороны. */
-export function readerThemeTokens(palette: PaletteId, id: ReaderThemeId): ReaderThemeTokens {
-  const base = id === 'dark' ? DARK_READER_TOKENS[palette] : LIGHT_READER_TOKENS[palette];
+/** Токены области чтения для стороны. */
+export function readerThemeTokens(id: ReaderThemeId): ReaderThemeTokens {
+  const base = id === 'dark' ? DARK_READER_TOKENS : LIGHT_READER_TOKENS;
   // Тон найденного поиском — не цвет заметки. В светлой теме это жёлтый:
   // на бумаге он читается как «найдено» и не спорит с тёмным текстом. В тёмной
   // теме жёлтый совпадал по светлоте с цветом текста и сливался с ним; там
@@ -119,51 +104,32 @@ export function readerThemeTokens(palette: PaletteId, id: ReaderThemeId): Reader
   // куда читатель перешёл из списка, и плотный цвет поверх текста делал бы
   // строку нечитаемой — выделение должно показывать место, а не закрывать его.
   return id === 'dark'
-    ? { ...base, search: 'rgba(96, 140, 200, 0.4)', searchActive: 'rgba(125, 190, 255, 0.45)' }
-    : { ...base, search: 'rgba(236, 196, 66, 0.55)', searchActive: 'rgba(236, 196, 66, 0.7)' };
+    ? { ...base, search: 'rgba(97, 151, 163, 0.45)', searchActive: 'rgba(150, 186, 193, 0.55)' }
+    : { ...base, search: 'rgba(217, 169, 67, 0.55)', searchActive: 'rgba(217, 169, 67, 0.7)' };
 }
 
-/** Светлые тона заметок: насыщенные, но среднесветлые оттенки.
- *
- * Пастельные тона были слишком выбелены и читались «не собой»: зелёный уходил в
- * бирюзу, красный в розовый, фиолетовый в лаванду. Здесь каждый цвет задан в
- * своём оттенке с достаточной насыщенностью, но остаётся достаточно светлым,
- * чтобы тёмный текст книги читался поверх подсветки.
- */
+/** Светлые тона заметок: ступени 200 установленной темы. */
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
-  yellow: '#f9e2af',
-  green: '#a6e3a1',
-  blue: '#89b4fa',
-  red: '#f38ba8',
-  purple: '#cba6f7',
+  yellow: '#e9d2a0',
+  green: '#9fccc0',
+  blue: '#b1ccd2',
+  red: '#d6b5be',
+  purple: '#d1dcf8',
 };
 
-/** Тёмные тона заметок Catppuccin (Mocha): официальные цвета палитры
- * (yellow, green, blue, red, mauve) с прозрачностью. */
-const CATPPUCCIN_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(249, 226, 175, 0.35)',
-  green: 'rgba(166, 227, 161, 0.35)',
-  blue: 'rgba(137, 180, 250, 0.4)',
-  red: 'rgba(243, 139, 168, 0.38)',
-  purple: 'rgba(203, 166, 247, 0.38)',
-};
-
-/** Тёмные тона заметок Rosé Pine (Main): официальные цвета палитры
- * (gold, foam, pine, love, iris) с прозрачностью. */
-const ROSE_PINE_DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(246, 193, 119, 0.38)',
-  green: 'rgba(156, 207, 216, 0.38)',
-  blue: 'rgba(62, 143, 176, 0.5)',
-  red: 'rgba(235, 111, 146, 0.4)',
-  purple: 'rgba(196, 167, 231, 0.42)',
+/** Тёмные тона заметок: ступени 300 установленной темы с прозрачностью. */
+const DARK_NOTE_TONES: ReaderNoteTones = {
+  yellow: 'rgba(230, 196, 122, 0.35)',
+  green: 'rgba(132, 184, 169, 0.35)',
+  blue: 'rgba(150, 186, 193, 0.38)',
+  red: 'rgba(199, 151, 166, 0.38)',
+  purple: 'rgba(196, 210, 244, 0.38)',
 };
 
 /** Пара оформления подсветки цитаты: заливка и цвет её текста.
  *
  * Подсветка на странице обязана совпадать с меткой заметки в списке: тот же
- * цвет заливки и тот же цвет подписи. Синий потому плотный с белым текстом, а
- * жёлтый, зелёный, красный и фиолетовый светлые с тёмным — иначе выделение и
- * метка одного цвета читались бы по-разному.
+ * цвет заливки и тот же цвет подписи.
  */
 export interface ReaderNoteHighlight {
   /** Заливка подсветки. */
@@ -172,41 +138,30 @@ export interface ReaderNoteHighlight {
   ink: string;
 }
 
-/** Пары подсветки по стороне темы: те же, что у меток заметок.
- *
- * Значения повторяют токены `--note-mark-<цвет>-*` из `tokens.css`: подсветка
- * рисуется в растре страницы и не может прочитать CSS-переменную оболочки,
- * поэтому пара передаётся плагину данными.
- */
+/** Пары подсветки по стороне темы: те же, что у меток заметок. */
 export const NOTE_HIGHLIGHTS: Record<
   'light' | 'dark',
   Record<ReaderNoteColorId, ReaderNoteHighlight>
 > = {
   light: {
-    yellow: { fill: '#f9e2af', ink: '#1e1e2e' },
-    green: { fill: '#a6e3a1', ink: '#1e1e2e' },
-    blue: { fill: '#89b4fa', ink: '#1e1e2e' },
-    red: { fill: '#f38ba8', ink: '#1e1e2e' },
-    purple: { fill: '#cba6f7', ink: '#1e1e2e' },
+    yellow: { fill: '#d9a943', ink: '#000000' },
+    green: { fill: '#4c937d', ink: '#000000' },
+    blue: { fill: '#6197a3', ink: '#000000' },
+    red: { fill: '#a36075', ink: '#ffffff' },
+    purple: { fill: '#a7bef3', ink: '#000000' },
   },
   dark: {
-    yellow: { fill: '#f9e2af', ink: '#1e1e2e' },
-    green: { fill: '#a6e3a1', ink: '#1e1e2e' },
-    blue: { fill: '#89b4fa', ink: '#1e1e2e' },
-    red: { fill: '#f38ba8', ink: '#1e1e2e' },
-    purple: { fill: '#cba6f7', ink: '#1e1e2e' },
+    yellow: { fill: '#d9a943', ink: '#000000' },
+    green: { fill: '#4c937d', ink: '#000000' },
+    blue: { fill: '#6197a3', ink: '#000000' },
+    red: { fill: '#a36075', ink: '#ffffff' },
+    purple: { fill: '#a7bef3', ink: '#000000' },
   },
 };
 
-/** Мягкие тона заметок для палитры и стороны темы области чтения. */
-export function readerThemeNoteTones(palette: PaletteId, id: ReaderThemeId): ReaderNoteTones {
-  if (id !== 'dark') {
-    return LIGHT_NOTE_TONES;
-  }
-  if (palette === 'rose-pine') {
-    return ROSE_PINE_DARK_NOTE_TONES;
-  }
-  return CATPPUCCIN_DARK_NOTE_TONES;
+/** Мягкие тона заметок для стороны темы области чтения. */
+export function readerThemeNoteTones(id: ReaderThemeId): ReaderNoteTones {
+  return id === 'dark' ? DARK_NOTE_TONES : LIGHT_NOTE_TONES;
 }
 
 /** Каналы цвета: компоненты 0..255 и прозрачность 0..1. */
@@ -280,13 +235,7 @@ export function solidNoteTones(tones: ReaderNoteTones, background: string): Read
   return solid;
 }
 
-/** Цвета перекраски страницы книги в тёмной теме.
- *
- * PDF — изображение листа: чтобы он не оставался белым, растр перекрашивается
- * по яркости. Куда уходит белая бумага (`paper`) и чёрный текст (`ink`) задаёт
- * палитра: у «Льна» бумага тёплая, у «Инея» — холодная, поэтому и страница
- * сохраняет оттенок темы. Текст мягче чистого белого — так контраст ниже.
- */
+/** Цвета перекраски страницы книги в тёмной теме. */
 export interface ReaderPageColors {
   /** Тёмная «бумага»: куда уходит белый фон страницы. */
   paper: string;
@@ -294,71 +243,40 @@ export interface ReaderPageColors {
   ink: string;
 }
 
-/** Тёмная бумага и мягкий текст Catppuccin (Mocha) для страницы в тёмной теме. */
-const CATPPUCCIN_DARK_PAGE: ReaderPageColors = {
-  paper: '#181825',
-  ink: '#cdd6f4',
+/** Тёмная бумага и светлый текст установленной темы для страницы в тёмной теме. */
+const DARK_PAGE: ReaderPageColors = {
+  paper: '#313a50',
+  ink: '#e8eaf1',
 };
 
-/** Тёмная бумага и мягкий текст Rosé Pine (Main) для страницы в тёмной теме. */
-const ROSE_PINE_DARK_PAGE: ReaderPageColors = {
-  paper: '#1f1d2e',
-  ink: '#e0def4',
-};
-
-/** Цвета перекраски страницы по палитре (для тёмной стороны темы). */
-export function readerPageColors(palette: PaletteId): ReaderPageColors {
-  if (palette === 'rose-pine') {
-    return ROSE_PINE_DARK_PAGE;
-  }
-  return CATPPUCCIN_DARK_PAGE;
+/** Цвета перекраски страницы для тёмной стороны темы. */
+export function readerPageColors(): ReaderPageColors {
+  return DARK_PAGE;
 }
 
-/** Токены области чтения без тонов поиска: основа по палитре и стороне. */
+/** Токены области чтения без тонов поиска: основа стороны. */
 type ReaderBaseTokens = Omit<ReaderThemeTokens, 'search' | 'searchActive'>;
 
-/** Светлые токены области чтения по палитрам. */
-const LIGHT_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
-  catppuccin: {
-    background: '#eff1f5',
-    text: '#4c4f69',
-    muted: '#5c5f77',
-    link: '#8839ef',
-    selection: 'rgba(136, 57, 239, 0.24)',
-    selectionEdge: 'rgba(136, 57, 239, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  'rose-pine': {
-    background: '#fffaf3',
-    text: '#464261',
-    muted: '#797593',
-    link: '#286983',
-    selection: 'rgba(40, 105, 131, 0.25)',
-    selectionEdge: 'rgba(40, 105, 131, 0.9)',
-    selectionEdgeWidth: 1,
-  },
+/** Светлые токены области чтения. */
+const LIGHT_READER_TOKENS: ReaderBaseTokens = {
+  background: '#e8eaf1',
+  text: '#293247',
+  muted: '#49597c',
+  link: '#5c6987',
+  selection: 'rgba(163, 142, 94, 0.28)',
+  selectionEdge: 'rgba(163, 142, 94, 0.9)',
+  selectionEdgeWidth: 1,
 };
 
-/** Тёмные токены области чтения по палитрам. */
-const DARK_READER_TOKENS: Record<PaletteId, ReaderBaseTokens> = {
-  catppuccin: {
-    background: '#1e1e2e',
-    text: '#cdd6f4',
-    muted: '#a6adc8',
-    link: '#cba6f7',
-    selection: 'rgba(203, 166, 247, 0.32)',
-    selectionEdge: 'rgba(203, 166, 247, 0.9)',
-    selectionEdgeWidth: 1,
-  },
-  'rose-pine': {
-    background: '#191724',
-    text: '#e0def4',
-    muted: '#908caa',
-    link: '#c4a7e7',
-    selection: 'rgba(196, 167, 231, 0.32)',
-    selectionEdge: 'rgba(196, 167, 231, 0.9)',
-    selectionEdgeWidth: 1,
-  },
+/** Тёмные токены области чтения. */
+const DARK_READER_TOKENS: ReaderBaseTokens = {
+  background: '#313a50',
+  text: '#e8eaf1',
+  muted: '#c0c8dc',
+  link: '#a7bef3',
+  selection: 'rgba(167, 190, 243, 0.32)',
+  selectionEdge: 'rgba(167, 190, 243, 0.9)',
+  selectionEdgeWidth: 1,
 };
 
 /** Проверка, что значение — известная гарнитура книги. */

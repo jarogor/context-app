@@ -67,23 +67,6 @@ const SETTINGS_FIELDS: Record<
       ],
     },
     {
-      key: 'appearance.palette',
-      title: 'app.settings.app.interface.palette.label',
-      type: 'select',
-      default: 'catppuccin',
-      description: 'app.settings.app.interface.palette.description',
-      options: [
-        {
-          value: 'catppuccin',
-          title: 'app.settings.app.interface.palette.option.catppuccin',
-        },
-        {
-          value: 'rose-pine',
-          title: 'app.settings.app.interface.palette.option.rose-pine',
-        },
-      ],
-    },
-    {
       key: 'interface.mode',
       title: 'app.settings.app.interface.mode.label',
       type: 'select',
@@ -152,7 +135,6 @@ let activationPending = false;
 const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
   'app.interface': {
     'appearance.theme': 'system',
-    'appearance.palette': 'catppuccin',
     'appearance.language': 'ru',
     'reader.theme': 'light',
     'reader.font': 'serif',
@@ -931,7 +913,6 @@ export function defaultMockConfig(): MockBridgeConfig {
       select_source_library: () => ({ provider: LIBRARY_ID, provider_name: 'books-source' }),
       active_library: () => null,
       theme_preference: () => SETTINGS_VALUES['app.interface']['appearance.theme'],
-      theme_palette: () => SETTINGS_VALUES['app.interface']['appearance.palette'],
       interface_locale: () => SETTINGS_VALUES['app.interface']['appearance.language'],
       reader_theme: () => SETTINGS_VALUES['app.interface']['reader.theme'],
       reader_font: () => SETTINGS_VALUES['app.interface']['reader.font'],

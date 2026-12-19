@@ -13,7 +13,7 @@
   import { normalizeRegistry } from '../features/project/project-registry';
   import { DEFAULT_OPEN_TABS_LIMIT, DEFAULT_PANE_LIMIT } from '../features/project/project';
   import { DEFAULT_OPEN_LAST_PROJECT } from '../features/project/open-last-project';
-  import { DEFAULT_PALETTE, DEFAULT_READER_FONT, DEFAULT_READER_THEME } from '@context/ui';
+  import { DEFAULT_READER_FONT, DEFAULT_READER_THEME } from '@context/ui';
   import {
     DEFAULT_INTERFACE_MODE,
     DEFAULT_INTERFACE_SCALE,
@@ -38,7 +38,6 @@
   /** Оформление, применённое до первого рендера. */
   let initialAppearance: AppearanceBootstrap = $state({
     theme: 'system',
-    palette: DEFAULT_PALETTE,
     readerTheme: DEFAULT_READER_THEME,
     readerFont: DEFAULT_READER_FONT,
     locale: DEFAULT_LOCALE,

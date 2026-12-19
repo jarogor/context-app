@@ -92,12 +92,10 @@
   import { activeLibrary as fetchActiveLibrary } from '../shared/base-plugin';
   import { lastSegment } from '../shared/path';
   import {
-    applyAppPalette,
     applyAppReaderFont,
     applyAppReaderTheme,
     applyAppThemeTracked,
     INTERFACE_SETTINGS_SECTION,
-    paletteFromSettingsEvent,
     persistBootAppearance,
     READER_FONT_SETTING_KEY,
     READER_THEME_SETTING_KEY,
@@ -117,16 +115,13 @@
   import { applyAppLocale, localeFromSettingsEvent } from '../features/appearance/locale';
   import { currentLocale, t } from '@context/i18n';
   import {
-    DEFAULT_PALETTE,
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
-    normalizePaletteId,
     normalizeReaderFontId,
     normalizeReaderThemeId,
     normalizeThemePreference,
     oppositeTheme,
     resolveTheme,
-    type PaletteId,
     type ReaderFontId,
     type ReaderThemeId,
     type ResolvedTheme,
@@ -393,11 +388,6 @@
   function syncMobileMode(narrow: boolean): void {
     mobileWindow = (interfaceMode === 'auto' ? modeForWidth(narrow) : interfaceMode) === 'tablet';
   }
-
-  /** Активная палитра оформления: общий реестр дизайн-системы. */
-  let palette = $state<PaletteId>(
-    untrack(() => normalizePaletteId(initialAppearance.palette ?? DEFAULT_PALETTE)),
-  );
 
   /** Тёмное предпочтение темы операционной системы.
    *
@@ -713,7 +703,7 @@
     const next = oppositeTheme(resolvedTheme);
     themePreference = next;
     applyAppThemeTracked(next);
-    persistBootAppearance({ theme: next, palette });
+    persistBootAppearance({ theme: next });
     void saveAppearance({ [THEME_SETTING_KEY]: next });
   }
 
@@ -1546,17 +1536,11 @@
           applyAppThemeTracked(theme);
         }
         // Палитра меняется в настройках; здесь достаточно применить её.
-        const nextPalette = paletteFromSettingsEvent(value);
-        if (nextPalette !== null && nextPalette !== palette) {
-          palette = nextPalette;
-          applyAppPalette(nextPalette);
-        }
         // Зеркало оформления для экрана загрузки следующего запуска: обновляется
         // при любом изменении темы или палитры, независимо от источника.
-        if (theme !== null || nextPalette !== null) {
+        if (theme !== null) {
           persistBootAppearance({
             theme: theme ?? themePreference,
-            palette: nextPalette ?? palette,
           });
         }
         // Тема области чтения меняется как из нижней панели читалки, так и из
@@ -1811,7 +1795,6 @@
           {readerTheme}
           {readerFont}
           onChangeReaderFont={changeReaderFont}
-          {palette}
           {openTabsLimit}
           {paneLimit}
           onAddPane={addTabPane}

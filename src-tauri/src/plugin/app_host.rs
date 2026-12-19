@@ -41,17 +41,6 @@ const APP_SETTINGS_SCHEMA: &str = r#"{
           ]
         },
         {
-          "key": "appearance.palette",
-          "title": "app.settings.app.interface.palette.label",
-          "type": "select",
-          "description": "app.settings.app.interface.palette.description",
-          "default": "catppuccin",
-          "options": [
-            { "value": "catppuccin", "title": "app.settings.app.interface.palette.option.catppuccin" },
-            { "value": "rose-pine", "title": "app.settings.app.interface.palette.option.rose-pine" }
-          ]
-        },
-        {
           "key": "interface.mode",
           "title": "app.settings.app.interface.mode.label",
           "type": "select",
@@ -382,16 +371,6 @@ impl AppPluginHost {
             Some("dark") => "dark".to_string(),
             _ => "system".to_string(),
         }
-    }
-
-    /// Палитра оформления из настроек приложения.
-    ///
-    /// Возвращается как есть (реестр палитр принадлежит дизайн-системе, ядро
-    /// его не знает); отсутствующее значение заменяется палитрой по умолчанию
-    /// `catppuccin`.
-    pub fn theme_palette(&mut self) -> String {
-        self.app_setting_string("appearance.palette")
-            .unwrap_or_else(|| "catppuccin".to_string())
     }
 
     /// Язык интерфейса из настроек приложения.

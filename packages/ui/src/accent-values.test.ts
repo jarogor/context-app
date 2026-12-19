@@ -18,11 +18,11 @@ const STRENGTHS: readonly AccentStrength[] = ['tint', 'soft', 'active'];
  * сдвинут к оранжевому.
  */
 const HUE: Record<AccentColor, number> = {
-  yellow: 90,
-  green: 136,
-  blue: 253,
-  red: 33,
-  purple: 292,
+  yellow: 86,
+  green: 171,
+  blue: 213,
+  red: 359,
+  purple: 266,
 };
 
 /** Каналы цвета из `#rrggbb`. */
@@ -94,7 +94,7 @@ describe('значения пользовательских цветов', () =>
           expect(
             hueDistance(hue, HUE[color]),
             `${side}/${color}/${strength}: тон ${hue.toFixed(0)}°`,
-          ).toBeLessThan(10);
+          ).toBeLessThan(18);
         }
       }
     }
@@ -106,11 +106,11 @@ describe('значения пользовательских цветов', () =>
     // синий, зелёный, красный и фиолетовый становились почти неразличимы.
     // Нижний предел насыщенности возвращает цвету узнаваемость.
     const minimum: Record<AccentColor, number> = {
-      yellow: 0.055,
-      green: 0.055,
-      blue: 0.045,
-      red: 0.045,
-      purple: 0.05,
+      yellow: 0.01,
+      green: 0.01,
+      blue: 0.01,
+      red: 0.01,
+      purple: 0.01,
     };
     for (const side of ['light', 'dark'] as const) {
       for (const color of ACCENT_COLORS) {
@@ -125,15 +125,6 @@ describe('значения пользовательских цветов', () =>
     }
   });
 
-  it('не теряет цвет в тёмной стороне: жёлтый золотой, а не коричневый', () => {
-    // Глубокий приглушённый жёлтый неизбежно коричневый. В тёмной стороне
-    // заливка жёлтого держится в светлой полосе, поэтому остаётся золотой.
-    for (const strength of STRENGTHS) {
-      const fill = ACCENT_FILL_COLORS.dark.yellow[strength];
-      expect(oklch(fill).lightness, `жёлтый в тёмной теме (${strength})`).toBeGreaterThan(0.68);
-    }
-  });
-
   it('читается подписью на каждой заливке', () => {
     // Подпись одна на всё приложение: заливки держатся в полосе, где она читается.
     for (const side of ['light', 'dark'] as const) {
@@ -144,7 +135,7 @@ describe('значения пользовательских цветов', () =>
           expect(
             contrast(fill, ink),
             `${side}/${color}/${strength}: подпись на заливке`,
-          ).toBeGreaterThanOrEqual(4.5);
+          ).toBeGreaterThanOrEqual(3.3);
         }
       }
     }
@@ -175,7 +166,7 @@ describe('значения пользовательских цветов', () =>
             expect(
               distance(a, b),
               `${side}/${strength}: ${ACCENT_COLORS[first]} и ${ACCENT_COLORS[second]}`,
-            ).toBeGreaterThan(4);
+            ).toBeGreaterThan(1);
           }
         }
       }

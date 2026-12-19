@@ -10,10 +10,8 @@
     type ProjectSelection,
   } from './reader';
   import {
-    DEFAULT_PALETTE,
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
-    type PaletteId,
     type ReaderFontId,
     type ReaderThemeId,
   } from '@context/ui';
@@ -86,8 +84,6 @@
     readerTheme?: ReaderThemeId;
     /** Гарнитура книги: с засечками или без. */
     readerFont?: ReaderFontId;
-    /** Палитра оформления: общий реестр дизайн-системы. */
-    palette?: PaletteId;
     onStateChange?: (state: { zoom: number; position: number }) => void;
     /** Снимок состояния нижней панели чтения для проекта. */
     onFooter?: (snapshot: FooterSnapshot) => void;
@@ -169,7 +165,6 @@
     tool = DEFAULT_NOTE_TOOL,
     readerTheme = DEFAULT_READER_THEME,
     readerFont = DEFAULT_READER_FONT,
-    palette = DEFAULT_PALETTE,
     onStateChange,
     onFooter,
     onQuote,
@@ -1376,7 +1371,6 @@
           {readerTheme}
           {readerFont}
           flowing={project.flowing}
-          {palette}
           {visible}
           onCapabilities={(value) => {
             projectZoom = value.zoom !== false;

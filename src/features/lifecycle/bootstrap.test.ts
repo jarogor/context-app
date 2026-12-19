@@ -145,9 +145,8 @@ describe('загрузка начального состояния', () => {
     await expect(loadBootstrap()).rejects.toThrow('реестр недоступен');
   });
 
-  it('применяет сохранённые тему, палитру, тему и шрифт области чтения до готовности оболочки', async () => {
-    document.documentElement.removeAttribute('data-theme');
-    document.documentElement.removeAttribute('data-palette');
+  it('применяет сохранённые тему, тему и шрифт области чтения до готовности оболочки', async () => {
+    document.documentElement.removeAttribute('data-mode');
     document.documentElement.removeAttribute('data-reader-theme');
     document.documentElement.removeAttribute('data-reader-font');
     invoke.mockImplementation(async (command: string) => {
@@ -156,9 +155,6 @@ describe('загрузка начального состояния', () => {
       }
       if (command === 'theme_preference') {
         return 'dark';
-      }
-      if (command === 'theme_palette') {
-        return 'rose-pine';
       }
       if (command === 'reader_theme') {
         return 'dark';
@@ -176,31 +172,25 @@ describe('загрузка начального состояния', () => {
 
     expect(state.appearance).toEqual({
       theme: 'dark',
-      palette: 'rose-pine',
       readerTheme: 'dark',
       readerFont: 'sans',
       locale: 'en',
       interfaceMode: 'auto',
       interfaceScale: 100,
     });
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.documentElement.dataset.palette).toBe('rose-pine');
+    expect(document.documentElement.dataset.mode).toBe('dark');
     expect(document.documentElement.dataset.readerTheme).toBe('dark');
     expect(document.documentElement.dataset.readerFont).toBe('sans');
   });
 
   it('оставляет оформление по умолчанию, если чтение не удалось', async () => {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    document.documentElement.setAttribute('data-palette', 'rose-pine');
+    document.documentElement.setAttribute('data-mode', 'dark');
     invoke.mockImplementation(async (command: string) => {
       if (command === 'get_projects') {
         return { projects: [] };
       }
       if (command === 'theme_preference') {
         throw new Error('тема недоступна');
-      }
-      if (command === 'theme_palette') {
-        throw new Error('палитра недоступна');
       }
       if (command === 'reader_theme') {
         throw new Error('тема области чтения недоступна');
@@ -218,15 +208,13 @@ describe('загрузка начального состояния', () => {
 
     expect(state.appearance).toEqual({
       theme: 'system',
-      palette: 'catppuccin',
       readerTheme: 'light',
       readerFont: 'serif',
       locale: 'ru',
       interfaceMode: 'auto',
       interfaceScale: 100,
     });
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.documentElement.dataset.palette).toBe('catppuccin');
+    expect(document.documentElement.dataset.mode).toBe('light');
     expect(document.documentElement.dataset.readerTheme).toBe('light');
     expect(document.documentElement.dataset.readerFont).toBe('serif');
   });

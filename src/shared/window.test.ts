@@ -13,39 +13,34 @@ describe('фон окна приложения', () => {
     invoke.mockResolvedValue(null);
   });
 
-  it('читает фон интерфейса из корня документа', () => {
-    document.documentElement.style.setProperty('--background', '#eae5de');
+  it('читает вычисленный фон интерфейса из корня документа', () => {
+    document.documentElement.style.backgroundColor = '#eae5de';
 
     expect(readAppBackground()).toBe('#eae5de');
 
-    document.documentElement.style.removeProperty('--background');
+    document.documentElement.style.removeProperty('background-color');
   });
 
-  it('не отдаёт вычисленное значение вместо hex-цвета', () => {
-    // Токен объявлен обычным hex, но палитра может задать его через `color-mix`:
-    // тогда точного цвета нет, и окно менять нечем.
-    document.documentElement.style.setProperty(
-      '--background',
-      'color-mix(in oklab, black 5%, white)',
-    );
+  it('понимает вычисленный цвет в формате rgb()', () => {
+    document.documentElement.style.backgroundColor = 'rgb(41, 50, 71)';
 
-    expect(readAppBackground()).toBeNull();
+    expect(readAppBackground()).toBe('#293247');
 
-    document.documentElement.style.removeProperty('--background');
+    document.documentElement.style.removeProperty('background-color');
   });
 
   it('ставит прочитанный фон окну', async () => {
-    document.documentElement.style.setProperty('--background', '#1b1815');
+    document.documentElement.style.backgroundColor = '#1b1815';
 
     await syncWindowBackground();
 
     expect(invoke).toHaveBeenCalledWith('window_background_set', { color: '#1b1815' });
 
-    document.documentElement.style.removeProperty('--background');
+    document.documentElement.style.removeProperty('background-color');
   });
 
   it('не трогает окно, когда фон не прочитался', async () => {
-    document.documentElement.style.removeProperty('--background');
+    document.documentElement.style.removeProperty('background-color');
 
     await syncWindowBackground();
 

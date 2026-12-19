@@ -211,7 +211,7 @@ test('переключатель меняет тему области чтени
 
   const root = page.locator('html');
   const readerHtml = page.frameLocator('iframe[title="Содержимое книги"]').locator('html');
-  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveAttribute('data-mode', 'light');
   await expect(root).toHaveAttribute('data-reader-theme', 'light');
   await expect(readerHtml).toHaveAttribute('data-reader-theme', 'light');
 
@@ -224,7 +224,7 @@ test('переключатель меняет тему области чтени
   await expect(root).toHaveAttribute('data-reader-theme', 'dark');
   await expect(readerHtml).toHaveAttribute('data-reader-theme', 'dark');
   // Интерфейсная тема независима и не меняется вместе с областью чтения.
-  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveAttribute('data-mode', 'light');
 
   await toggle.click();
   await expect(root).toHaveAttribute('data-reader-theme', 'light');

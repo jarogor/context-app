@@ -24,7 +24,6 @@ function drawProject() {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'catppuccin' as const,
     },
   });
   return result;
@@ -57,8 +56,8 @@ describe('ProjectContent: тема области чтения', () => {
       (call) => (call[0] as { type?: string })?.type === 'reader-theme',
     )?.[0] as { value: { id: string; tokens: unknown; notes: unknown } };
     expect(payload.value.id).toBe('dark');
-    expect(payload.value.tokens).toEqual(readerThemeTokens('catppuccin', 'dark'));
-    expect(payload.value.notes).toEqual(readerThemeNoteTones('catppuccin', 'dark'));
+    expect(payload.value.tokens).toEqual(readerThemeTokens('dark'));
+    expect(payload.value.notes).toEqual(readerThemeNoteTones('dark'));
   });
 
   it('разбирает книгу сразу, а модулю отдаёт её по готовности', async () => {
@@ -76,7 +75,6 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'catppuccin' as const,
       flowing: true,
     };
     const result = render(ProjectContent, { props });
@@ -115,7 +113,6 @@ describe('ProjectContent: тема области чтения', () => {
         title: 'Книга',
         zoom: 100,
         readerTheme: 'dark' as const,
-        palette: 'catppuccin' as const,
         visible: true,
       },
     });
@@ -147,7 +144,6 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'catppuccin' as const,
       visible: false,
     });
     await result.rerender({
@@ -156,7 +152,6 @@ describe('ProjectContent: тема области чтения', () => {
       title: 'Книга',
       zoom: 100,
       readerTheme: 'dark' as const,
-      palette: 'catppuccin' as const,
       visible: true,
     });
 
@@ -176,7 +171,6 @@ describe('ProjectContent: тема области чтения', () => {
         title: 'Книга',
         zoom: 100,
         readerTheme: 'dark' as const,
-        palette: 'catppuccin' as const,
         visible: true,
         onSearch,
       },
@@ -218,7 +212,12 @@ describe('ProjectContent: тема области чтения', () => {
             query: 'слово',
             total: 1,
             index: 0,
-            hits: [[{ text: '…', match: false }, { text: 'слово', match: true }]],
+            hits: [
+              [
+                { text: '…', match: false },
+                { text: 'слово', match: true },
+              ],
+            ],
             places: [{ page: 4, percent: null }],
           },
         },
@@ -230,7 +229,12 @@ describe('ProjectContent: тема области чтения', () => {
       total: 1,
       index: 0,
       truncated: false,
-      hits: [[{ text: '…', match: false }, { text: 'слово', match: true }]],
+      hits: [
+        [
+          { text: '…', match: false },
+          { text: 'слово', match: true },
+        ],
+      ],
       places: [{ page: 4, percent: null }],
     });
   });

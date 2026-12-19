@@ -16,7 +16,7 @@ test('снимок тёмной темы совпадает с эталоном'
   await page.getByLabel('Закрыть настройки').click();
   // Тема переключается кнопкой в шапке: светлая → тёмная (одно нажатие).
   await page.getByLabel('Переключить тему', { exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 
   await expect(page).toHaveScreenshot('shell-dark.png');
 });
@@ -59,20 +59,6 @@ test('снимок строки книги в тёмной теме', async ({ p
   await page.getByTestId('reader-theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
   await expect(page.getByTestId('book-bar')).toHaveScreenshot('reader-toolbar-dark.png');
-});
-
-test('панель проектов читается в светлой палитре Rosé Pine', async ({ page }) => {
-  // Регрессия: в этой палитре строки панели не должны сливаться с фоном.
-  await page.addInitScript(() => {
-    (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
-      handlers: { theme_palette: () => 'rose-pine' },
-    };
-  });
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'rose-pine');
-  // Без выбранного проекта панель проектов открыта сразу: снимок показывает её.
-  await expect(page.getByTestId('project-switcher')).toBeVisible();
-  await expect(page).toHaveScreenshot('projects-rose-pine.png');
 });
 
 test('снимок страницы книги с несколькими форматами', async ({ page }) => {

@@ -50,33 +50,15 @@ describe('экран загрузки', () => {
     expect(boot).toContain('font-size: 16px');
   });
 
-  it('повторяет цвета палитр без расхождений', () => {
-    // Статичный экран дублирует фон и приглушённый текст каждой палитры (до
-    // бандла токены недоступны), поэтому копии обязаны совпадать с `tokens.css`.
-    const tokenBlocks = new Map<string, { background?: string; muted?: string }>();
-    for (const match of tokens.matchAll(/^(:root[^\n{]*?)\s*\{([^}]*)\}/gm)) {
-      const selector = match[1].replace(/\s+/g, ' ').trim();
-      if (selector.includes('reader')) {
-        continue;
-      }
-      const body = match[2];
-      tokenBlocks.set(selector, {
-        background: body.match(/--background:\s*(#[0-9a-fA-F]{6})/)?.[1],
-        muted: body.match(/--muted-foreground:\s*(#[0-9a-fA-F]{6})/)?.[1],
-      });
-    }
-    for (const match of indexHtml.matchAll(/^(\s*:root[^\n{]*?)\s*\{([^}]*)\}/gm)) {
-      const selector = match[1].replace(/\s+/g, ' ').trim();
-      const body = match[2];
-      const bootBackground = body.match(/--boot-background:\s*(#[0-9a-fA-F]{6})/)?.[1];
-      const bootMuted = body.match(/--boot-muted-foreground:\s*(#[0-9a-fA-F]{6})/)?.[1];
-      if (!bootBackground) {
-        continue;
-      }
-      const token = tokenBlocks.get(selector);
-      expect(token, `нет палитры ${selector} в tokens.css`).toBeTruthy();
-      expect(token?.background, `${selector}: фон`).toBe(bootBackground);
-      expect(token?.muted, `${selector}: приглушённый текст`).toBe(bootMuted);
-    }
+  it('повторяет цвета установленной темы без расхождений', () => {
+    // Статичный экран дублирует фон и приглушённый текст светлой и тёмной
+    // стороны темы (до бандла токены недоступны). Значения взяты из темы
+    // Skeleton `hamlindigo` и совпадают с `reader-theme.ts`.
+    const dark = ruleBody(indexHtml, ":root[data-mode='dark'] {");
+    expect(dark).toContain('--boot-background: #293247;');
+    expect(dark).toContain('--boot-muted-foreground: #c0c8dc;');
+    const light = ruleBody(indexHtml, '      :root {');
+    expect(light).toContain('--boot-background: #e8eaf1;');
+    expect(light).toContain('--boot-muted-foreground: #49597c;');
   });
 });

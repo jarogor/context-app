@@ -30,7 +30,6 @@ pub mod save_text_file;
 pub mod select_source_library;
 pub mod show_window;
 pub mod support_report;
-pub mod theme_palette;
 pub mod theme_preference;
 pub mod update;
 pub mod window_background_set;
@@ -171,10 +170,6 @@ pub use interface_scale::interface_scale;
 pub use theme_preference::__cmd__theme_preference;
 pub use theme_preference::__tauri_command_name_theme_preference;
 pub use theme_preference::theme_preference;
-
-pub use theme_palette::__cmd__theme_palette;
-pub use theme_palette::__tauri_command_name_theme_palette;
-pub use theme_palette::theme_palette;
 
 pub use interface_locale::__cmd__interface_locale;
 pub use interface_locale::__tauri_command_name_interface_locale;

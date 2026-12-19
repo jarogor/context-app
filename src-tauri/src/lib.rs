@@ -171,7 +171,6 @@ pub fn run() {
             commands::interface_mode,
             commands::interface_scale,
             commands::theme_preference,
-            commands::theme_palette,
             commands::interface_locale,
             commands::app_title_set,
             commands::reader_theme,

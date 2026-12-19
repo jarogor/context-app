@@ -11,11 +11,11 @@
     <script>
       /* Оформление экрана загрузки до бандла.
        *
-       * Значения берутся из `localStorage` (ключ `context.appearance`): там
-       * оболочка держит зеркало сохранённой темы и палитры, потому что до
-       * загрузки бандла ядро недоступно. Если зеркала ещё нет, экран следует
-       * системной теме и палитре по умолчанию. Так экран загрузки сразу
-       * совпадает с выбранным оформлением, а не мелькает чужим набором. */
+       * Значение берётся из `localStorage` (ключ `context.appearance`): там
+       * оболочка держит зеркало сохранённой темы, потому что до загрузки бандла
+       * ядро недоступно. Если зеркала ещё нет, экран следует системной теме.
+       * Так экран загрузки сразу совпадает с выбранным оформлением, а не
+       * мелькает чужой стороной. */
       (function () {
         var appearance = null;
         try {
@@ -23,29 +23,12 @@
         } catch (error) {
           appearance = null;
         }
-        var known = ['catppuccin', 'rose-pine'];
-        // Прежние имена палитр: сохранённое значение не сбрасывается.
-        var legacy = {
-          mist: 'catppuccin',
-          linen: 'catppuccin',
-          frost: 'catppuccin',
-          amber: 'rose-pine',
-          cobalt: 'catppuccin',
-          gruvbox: 'rose-pine',
-        };
-        var stored = appearance && appearance.palette;
-        if (stored && legacy[stored]) {
-          stored = legacy[stored];
-        }
-        var palette = known.indexOf(stored) >= 0 ? stored : 'catppuccin';
         var preference = appearance && appearance.theme ? appearance.theme : 'system';
         var dark =
           preference === 'dark' ||
-          (preference === 'system' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches);
+          (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         var root = document.documentElement;
-        root.dataset.palette = palette;
-        root.dataset.theme = dark ? 'dark' : 'light';
+        root.dataset.mode = dark ? 'dark' : 'light';
         /* Язык экрана загрузки: до бандла словари недоступны, поэтому оболочка
            держит выбранный язык в `localStorage` (ключ `context.locale`). Без
            зеркала экран русский — как и язык по умолчанию. */
@@ -64,30 +47,20 @@
          компоненте, потому что этот блок нужен ещё до бандла (пока грузится
          Svelte) и остаётся в документе после — поэтому и оболочечный экран
          (`BootstrapLoading`) рисуется теми же классами, и подмена одного экрана
-         другим незаметна. Цвета — токены активной палитры, выбранные скриптом
-         выше по сохранённому оформлению. Значения простые и намеренно не
-         зависят от собранного CSS. */
+         другим незаметна. Цвета — ступени темы `hamlindigo` для выбранной
+         скриптом выше стороны темы. Значения простые и намеренно не зависят от
+         собранного CSS. */
       :root {
         color-scheme: light;
-        --boot-background: #bcc0cc;
-        --boot-foreground: #4c4f69;
-        --boot-muted-foreground: #5c5f77;
+        --boot-background: #e8eaf1;
+        --boot-foreground: #293247;
+        --boot-muted-foreground: #49597c;
       }
-      :root[data-theme='dark'] {
+      :root[data-mode='dark'] {
         color-scheme: dark;
-        --boot-background: #11111b;
-        --boot-foreground: #cdd6f4;
-        --boot-muted-foreground: #a6adc8;
-      }
-      :root[data-palette='rose-pine'] {
-        --boot-background: #cecacd;
-        --boot-foreground: #464261;
-        --boot-muted-foreground: #797593;
-      }
-      :root[data-palette='rose-pine'][data-theme='dark'] {
-        --boot-background: #191724;
-        --boot-foreground: #e0def4;
-        --boot-muted-foreground: #908caa;
+        --boot-background: #293247;
+        --boot-foreground: #e8eaf1;
+        --boot-muted-foreground: #c0c8dc;
       }
       /* Шрифт и кегль экрана загрузки совпадают с приложением (`--font-sans` из
          `tokens.css`, `html { font-size: 16px }`). Значения дублируются, потому
@@ -98,8 +71,14 @@
       html,
       body {
         font-family:
-          system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-          Arial, sans-serif;
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
       }
       body {
         margin: 0;
@@ -146,7 +125,12 @@
       <div id="boot" class="boot-screen">
         <svg class="boot-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25" />
-          <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          <path
+            d="M12 2a10 10 0 0 1 10 10"
+            stroke="currentColor"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
         </svg>
         <p id="boot-text">Загрузка…</p>
       </div>
