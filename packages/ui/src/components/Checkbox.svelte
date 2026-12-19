@@ -42,7 +42,7 @@
  {disabled}
  onCheckedChange={handleChange}
  class={cn(
- 'data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground focus-visible:ring-ring/35 flex size-4 shrink-0 items-center justify-center rounded-[0.3rem] bg-[var(--field-surface)] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-5',
+ 'data-[state=checked]:bg-primary-500 data-[state=checked]:text-primary-contrast-500 focus-visible:ring-primary-500 flex size-4 shrink-0 items-center justify-center rounded-[0.3rem] bg-surface-50-950 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-5',
  className,
  )}
 >

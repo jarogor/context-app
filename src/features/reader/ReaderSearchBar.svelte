@@ -195,7 +195,7 @@
   </div>
 
   {#if counter || hint}
-    <div class="flex items-center gap-2 px-1 text-xs text-[var(--muted-foreground)]">
+    <div class="flex items-center gap-2 px-1 text-xs text-surface-700-300">
       {#if counter}
         <span
           class="shrink-0 whitespace-nowrap [font-variant-numeric:tabular-nums]"

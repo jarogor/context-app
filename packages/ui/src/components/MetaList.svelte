@@ -66,7 +66,7 @@
 
 <div
   class={cn(
-    'flex w-full role-caption text-[var(--meta-ink,var(--muted-foreground))]',
+    'flex w-full role-caption text-[var(--meta-ink,var(--color-surface-700-300))]',
     direction === 'column'
       ? 'flex-col items-start gap-y-1'
       : 'flex-wrap items-center gap-x-3 gap-y-1',
@@ -98,8 +98,8 @@
       <span
         class={cn(
           'min-w-0 truncate',
-          item.strong ? 'font-medium text-[var(--meta-strong-ink,var(--foreground))]' : '',
-          item.tone === 'danger' ? 'text-[var(--destructive)]' : '',
+          item.strong ? 'font-medium text-[var(--meta-strong-ink,var(--color-surface-950-50))]' : '',
+          item.tone === 'danger' ? 'text-error-700-300' : '',
           item.hint ? 'font-mono text-[0.85em] opacity-80' : '',
           item.mono ? 'font-mono text-[0.95em]' : '',
         )}

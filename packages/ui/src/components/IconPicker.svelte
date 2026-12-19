@@ -52,7 +52,7 @@
 -->
 <div
   class={cn(
-    'grid w-[calc(var(--spacing)*33)] justify-items-center gap-1 rounded-[var(--radius)] bg-[var(--picker-surface)] px-2 py-1',
+    'grid w-[calc(var(--spacing)*33)] justify-items-center gap-1 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 px-2 py-1',
     className,
   )}
   style="grid-template-columns: repeat({columns}, minmax(0, 1fr))"
@@ -63,9 +63,9 @@
   {#each icons as item (item.id)}
     <button
       type="button"
-      class="flex size-5 cursor-pointer items-center justify-center rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none {item.selected
-        ? 'bg-[var(--surface-selected-soft)] text-[var(--foreground)]'
-        : 'hover:bg-[var(--surface-hover)]'}"
+      class="flex size-5 cursor-pointer items-center justify-center rounded-[0.25rem] text-surface-700-300 transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none {item.selected
+        ? 'bg-surface-100 dark:bg-surface-800 text-surface-950-50'
+        : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
       title={item.label}
       aria-label={item.label}
       aria-pressed={item.selected ? 'true' : 'false'}

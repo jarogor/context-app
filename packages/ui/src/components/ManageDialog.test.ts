@@ -157,7 +157,7 @@ describe('окно управления списком', () => {
     expect(items[1].getAttribute('data-progress')).toBeNull();
     const fill = within(items[0]).getByTestId('progress-fill');
     expect(fill.style.width).toBe('40%');
-    expect(fill.style.background).toContain('--accent-fill-blue-soft');
+    expect(fill.style.background).toContain('--color-secondary-200-800');
   });
 
   it('показывает пользовательскую иконку перед названием пункта', () => {
@@ -191,7 +191,7 @@ describe('окно управления списком', () => {
     const item = screen.getAllByTestId('item')[0];
     const name = within(item).getByTestId('name');
     const icon = name.parentElement?.querySelector('svg') as SVGElement;
-    expect(icon.style.color).toContain('rgb(76, 147, 125)');
+    expect(icon.style.color).toContain('var(--color-success-500)');
 
     // Значок кнопки свойств остаётся цветом темы: цвет живёт на иконке строки.
     const properties = within(item).getByTestId('properties');
@@ -244,7 +244,7 @@ describe('окно управления списком', () => {
     // Наведение задаёт подпись для заливки наведения, а не для выбранной.
     expect(card.className).toContain('hover:text-[var(--row-ink-hover');
     // И без оформления сущности подпись наведения — пара к заливке наведения.
-    expect(card.className).toContain('var(--surface-selected-foreground)');
+    expect(card.className).toContain('var(--color-surface-950-50)');
   });
 
   it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
@@ -381,8 +381,8 @@ describe('окно вместо панели', () => {
     expect(back.className).not.toContain('w-full');
     // Возврат оформлен обычной кнопкой поверхности, как остальные действия
     // свойств: на полосе окна тихая клавиша сливалась с фоном.
-    expect(back.className).toContain('bg-[var(--control-surface)]');
-    expect(back.className).toContain('hover:bg-[var(--control-surface-hover)]');
+    expect(back.className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(back.className).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
     // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
     expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
 
@@ -400,12 +400,13 @@ describe('окно вместо панели', () => {
     expect(active.getAttribute('data-active')).toBe('true');
 
     const activeOpen = within(active).getByTestId('open');
-    expect(activeOpen.className).not.toContain('hover:bg-[var(--list-item-hover)]');
+    expect(activeOpen.className).not.toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
+
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeProperties.className).not.toContain('hover:bg-[var(--list-item-hover)]');
+    expect(activeProperties.className).toContain('bg-surface-50 dark:bg-surface-600');
 
     const otherOpen = within(other).getByTestId('open');
-    expect(otherOpen.className).toContain('hover:bg-[var(--list-item-hover)]');
+    expect(otherOpen.className).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {

@@ -73,7 +73,7 @@ describe('панель открытых книг: оформление', () => {
     // Цвет вкладки показывает кнопка меню: строка списка нейтральна, как и на
     // полосе вкладок, где цвет живёт только на номере.
     const menu = screen.getByLabelText('Оформление вкладки');
-    expect(menu.getAttribute('style') ?? '').toContain('var(--accent-fill-blue');
+    expect(menu.getAttribute('style') ?? '').toContain('var(--color-secondary-');
     expect(screen.getByTestId('open-books-item').getAttribute('style')).toBeNull();
     // Иконка вкладки стоит в строке рядом с названием.
     expect(screen.getByTestId('open-books-item').querySelector('svg')).toBeTruthy();
@@ -185,11 +185,11 @@ describe('панель открытых книг: оформление', () => {
     // Каждая строка на своей поверхности, поэтому список читается списком, а
     // не пустым фоном: активная — поверхность содержимого, неактивная —
     // промежуточная ступень, отделённая и от полосы, и от активной.
-    expect(items[0].className).toContain('bg-[var(--tab-inactive-surface)]');
-    expect(items[0].className).toContain('text-[var(--tab-inactive-foreground)]');
-    expect(items[0].className).not.toContain('bg-[var(--surface-selected)]');
-    expect(items[1].className).toContain('bg-[var(--surface-selected)]');
-    expect(items[1].className).toContain('text-[var(--surface-selected-foreground)]');
+    expect(items[0].className).toContain('bg-surface-50 dark:bg-surface-900');
+    expect(items[0].className).toContain('text-surface-700-300');
+    expect(items[0].className.split(' ')).not.toContain('bg-surface-50 dark:bg-surface-600');
+    expect(items[1].className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(items[1].className).toContain('text-surface-950-50');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
@@ -205,7 +205,7 @@ describe('панель открытых книг: оформление', () => {
     const row = screen.getAllByTestId('open-books-item')[1];
     // Наведение — та же заливка, что у пункта контекстного меню; обводки нет:
     // контур выглядел блёклым в светлой стороне и грязным в тёмной.
-    expect(row.className).toContain('hover:bg-[var(--surface-hover)]');
+    expect(row.className).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
     expect(row.className).not.toContain('outline');
   });
 
@@ -221,11 +221,11 @@ describe('панель открытых книг: оформление', () => {
     const items = screen.getAllByTestId('open-books-item');
     // Цвет вкладки на фон строки не влияет: активная на поверхности
     // содержимого, неактивная — на промежуточной ступени, как у строк без цвета.
-    expect(items[0].className).toContain('bg-[var(--surface-selected)]');
+    expect(items[0].className).toContain('bg-surface-50 dark:bg-surface-600');
     expect(items[0].className).not.toContain('bg-[var(--item-fill-active)]');
-    expect(items[1].className).toContain('bg-[var(--tab-inactive-surface)]');
-    expect(items[1].className).not.toContain('bg-[var(--surface-selected)]');
-    expect(items[1].className).toContain('text-[var(--tab-inactive-foreground)]');
+    expect(items[1].className).toContain('bg-surface-50 dark:bg-surface-900');
+    expect(items[1].className.split(' ')).not.toContain('bg-surface-50 dark:bg-surface-600');
+    expect(items[1].className).toContain('text-surface-700-300');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
@@ -244,7 +244,7 @@ describe('панель открытых книг: оформление', () => {
     const number = screen.getByTestId('open-books-item-number');
     expect(number.className).not.toContain('bg-[var(--item-mark-fill)]');
     const menu = screen.getByLabelText('Оформление вкладки');
-    expect(menu.getAttribute('style')).toContain('var(--accent-fill-blue');
+    expect(menu.getAttribute('style')).toContain('var(--color-secondary-');
   });
 });
 
@@ -589,7 +589,7 @@ describe('панель открытых книг: живой порядок пр
     expect(draft?.className).toContain('drag-draft');
     // Заливка активной и неактивной строки у наброска не применяется.
     expect(draft?.className).not.toContain('bg-[var(--tab-active-surface)]');
-    expect(draft?.className).not.toContain('bg-[var(--tab-inactive-surface)]');
+    expect(draft?.className).not.toContain('bg-surface-50 dark:bg-surface-900');
 
     dismissTopLayer();
   });
@@ -768,7 +768,7 @@ describe('панель открытых книг: лимит открытых в
     });
 
     expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain(
-      'text-destructive',
+      'text-error-700-300',
     );
 
     await rerender({
@@ -779,7 +779,7 @@ describe('панель открытых книг: лимит открытых в
     });
 
     const overTriggers = screen.getAllByLabelText('Оформление вкладки');
-    expect(overTriggers[0].className).toContain('text-destructive');
+    expect(overTriggers[0].className).toContain('text-error-700-300');
     expect(overTriggers[0].getAttribute('title')).toBe('Превышен лимит открытых вкладок');
 
     await rerender({
@@ -790,7 +790,7 @@ describe('панель открытых книг: лимит открытых в
     });
 
     expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain(
-      'text-destructive',
+      'text-error-700-300',
     );
   });
 });

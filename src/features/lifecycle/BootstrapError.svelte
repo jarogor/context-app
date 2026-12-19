@@ -17,17 +17,17 @@
   data-testid="bootstrap-error"
 >
   <span
-    class="bg-[var(--destructive-soft)] text-[var(--destructive)] flex size-12 items-center justify-center rounded-full"
+    class="bg-error-100-900 text-error-700-300 flex size-12 items-center justify-center rounded-full"
     aria-hidden="true"
   >
     <Icon name="flag" class="h-6 w-6" />
   </span>
-  <p class="role-heading text-[var(--foreground)]">{t('app.boot.error.title')}</p>
-  <p class="role-body text-[var(--muted-foreground)]">
+  <p class="role-heading text-surface-950-50">{t('app.boot.error.title')}</p>
+  <p class="role-body text-surface-700-300">
     {t('app.boot.error.description')}
   </p>
   {#if error}
-    <p class="max-w-[26.25rem] role-caption text-[var(--muted-foreground)]" title={error}>{error}</p>
+    <p class="max-w-[26.25rem] role-caption text-surface-700-300" title={error}>{error}</p>
   {/if}
   <Button variant="primary" onclick={onRetry}>{t('app.boot.error.retry')}</Button>
 </div>

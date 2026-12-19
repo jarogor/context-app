@@ -69,7 +69,7 @@
 </script>
 
 {#if diagnostics.length > 0}
-  <p class="text-destructive mb-2 text-xs" role="status">
+  <p class="text-error-700-300 mb-2 text-xs" role="status">
     {diagnostics.join('; ')}
   </p>
 {/if}
@@ -81,14 +81,14 @@
   -->
   <div class="mb-3 flex items-center gap-3" data-testid="settings-group-heading">
     {#if groupTitle}
-      <h2 class="role-heading shrink-0 text-[var(--foreground)]">
+      <h2 class="role-heading shrink-0 text-surface-950-50">
         {groupTitle}
       </h2>
     {/if}
     <span class="min-w-4 flex-1" aria-hidden="true"></span>
   </div>
   {#if groupDescription}
-    <p class="mb-3 text-muted-foreground role-body" data-testid="settings-group-description">
+    <p class="mb-3 text-surface-700-300 role-body" data-testid="settings-group-description">
       {groupDescription}
     </p>
   {/if}

@@ -82,17 +82,17 @@
   <div class="flex flex-col overflow-y-auto" style="max-height: {listHeight}">
     {#each visible as item (item.value)}
       <label
-        class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-[var(--surface-hover)]"
+        class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-surface-50 dark:hover:bg-surface-700"
       >
         <Checkbox checked={selected.includes(item.value)} onchange={() => onToggle(item.value)} />
         <span class="min-w-0 flex-1 truncate role-body">{item.label}</span>
         {#if item.count !== undefined}
-          <span class="role-caption text-[var(--muted-foreground)]">{item.count}</span>
+          <span class="role-caption text-surface-700-300">{item.count}</span>
         {/if}
       </label>
     {/each}
     {#if visible.length === 0}
-      <p class="m-0 px-2 py-1.5 role-caption text-[var(--muted-foreground)]">{emptyText}</p>
+      <p class="m-0 px-2 py-1.5 role-caption text-surface-700-300">{emptyText}</p>
     {/if}
   </div>
 </div>

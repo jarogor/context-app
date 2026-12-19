@@ -523,7 +523,7 @@
             только удлинял строку.
           -->
           <p
-            class="m-0 flex-none role-caption text-[var(--muted-foreground)]"
+            class="m-0 flex-none role-caption text-surface-700-300"
             data-testid="notes-summary"
           >
             {summary}
@@ -563,8 +563,8 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-            : 'bg-[var(--card)]'}"
+            ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
+            : 'bg-surface-100 dark:bg-surface-800'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -573,7 +573,7 @@
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
                 ? ''
-                : 'hover:bg-[var(--surface-hover)]'}"
+                : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
               data-testid="notes-library-set-toggle"
               aria-expanded={expanded}
               aria-current={selected ? 'true' : undefined}
@@ -582,7 +582,7 @@
               <span class="flex shrink-0 items-center pt-0.5" aria-hidden="true">
                 <Icon
                   name={expanded ? 'chevron-down' : 'chevron-right'}
-                  class="h-3.5 w-3.5 text-[var(--muted-foreground)]"
+                  class="h-3.5 w-3.5 text-surface-700-300"
                 />
               </span>
               <span class="flex min-w-0 flex-1 flex-col gap-1">
@@ -591,7 +591,7 @@
                     {set.name}
                   </span>
                   <span
-                    class="shrink-0 role-caption text-[var(--muted-foreground)]"
+                    class="shrink-0 role-caption text-surface-700-300"
                     data-testid="notes-library-count"
                   >
                     {noteCountLabel(set.noteItems.length)}
@@ -624,12 +624,12 @@
               сторонах темы.
             -->
             <div
-              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-[var(--surface-inset)] px-3 pt-2 pb-3"
+              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-surface-50 dark:bg-surface-900 px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}
                 <p
-                  class="m-0 role-body text-[var(--muted-foreground)]"
+                  class="m-0 role-body text-surface-700-300"
                   data-testid="notes-library-set-empty"
                 >
                   {t('app.notes.library.noNotesInSet')}
@@ -653,7 +653,7 @@
       книге хранилища.
     -->
     <p
-      class="m-0 px-1 role-caption text-[var(--muted-foreground)]"
+      class="m-0 px-1 role-caption text-surface-700-300"
       data-testid="notes-library-hint"
     >
       {t('app.notes.library.formatsHint')}
@@ -681,7 +681,7 @@
               одной.
             -->
             <code
-              class="block break-all rounded-[var(--radius)] bg-[var(--code-surface)] px-3 py-2 font-mono role-caption text-[var(--foreground)]"
+              class="block break-all rounded-[var(--radius)] bg-surface-50 dark:bg-surface-900 px-3 py-2 font-mono role-caption text-surface-950-50"
               data-testid="notes-set-book"
             >
               {bookFileName(selectedSet.bookKey)}
@@ -705,13 +705,13 @@
                 списка мест здесь сказано, что сделать. Книгу указывают кнопкой
                 внизу панели.
               -->
-              <p class="m-0 role-body text-[var(--muted-foreground)]" data-testid="notes-set-no-book">
+              <p class="m-0 role-body text-surface-700-300" data-testid="notes-set-no-book">
                 {t('app.notes.library.noBookHint')}
               </p>
             {:else}
             {#if filteredHistory.length > 0}
               <section class="flex flex-col gap-2">
-                <h3 class="role-subtitle text-[var(--muted-foreground)]">
+                <h3 class="role-subtitle text-surface-700-300">
                   {t('app.notes.library.history')}
                 </h3>
                 <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -736,7 +736,7 @@
                       {:else}
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
                           data-testid="notes-set-history-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -759,7 +759,7 @@
                 -->
                 <button
                   type="button"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-1 py-1 text-left role-subtitle text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-1 py-1 text-left role-subtitle text-surface-700-300 transition-colors [font-family:inherit] hover:text-surface-950-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                   aria-expanded={otherProjectsOpen}
                   data-testid="notes-set-others-toggle"
                   onclick={() => (otherProjectsOpen = !otherProjectsOpen)}
@@ -776,7 +776,7 @@
                       <li>
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
                           data-testid="notes-set-project-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -791,7 +791,7 @@
             {/if}
 
             {#if projectNotFound}
-              <p class="text-[var(--muted-foreground)]" data-testid="notes-set-project-empty">
+              <p class="text-surface-700-300" data-testid="notes-set-project-empty">
                 {t('app.notes.library.noProjectsFound')}
               </p>
             {/if}
@@ -848,7 +848,7 @@
                   />
                   <button
                     type="button"
-                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-[var(--radius)] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-[var(--radius)] text-surface-700-300 transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
                     title={t('app.notes.library.cancelCreate')}
                     aria-label={t('app.notes.library.cancelCreate')}
                     onclick={cancelCreating}
@@ -859,7 +859,7 @@
               {:else}
                 <button
                   type="button"
-                  class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-1 py-1 text-left role-body text-[var(--muted-foreground)] transition-colors [font-family:inherit] hover:text-[var(--foreground)]"
+                  class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-1 py-1 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:text-surface-950-50"
                   data-testid="notes-set-create-project"
                   onclick={startCreating}
                 >

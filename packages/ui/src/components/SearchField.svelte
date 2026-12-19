@@ -76,13 +76,13 @@
 
 <div
  class={cn(
- 'bg-[var(--field-surface)] focus-within:ring-[var(--ring)]/35 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
+ 'bg-surface-50-950 focus-within:ring-primary-500 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}
  data-search-field
 >
- <Icon name="search" class="text-muted-foreground h-4 w-4 shrink-0" />
+ <Icon name="search" class="text-surface-700-300 h-4 w-4 shrink-0" />
  <input
  bind:this={element}
  type="text"
@@ -92,11 +92,11 @@
  bind:value
  {oninput}
  {onkeydown}
- class="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 border-0 bg-transparent py-1 text-sm outline-none pointer-coarse:text-base"
+ class="text-surface-950-50 placeholder:text-surface-700-300 min-w-0 flex-1 border-0 bg-transparent py-1 text-sm outline-none pointer-coarse:text-base"
  />
  {#if showCounter && counterLabel}
  <span
- class="role-caption shrink-0 whitespace-nowrap text-[var(--muted-foreground)] tabular-nums"
+ class="role-caption shrink-0 whitespace-nowrap text-surface-700-300 tabular-nums"
  data-testid={counterTestId}
  >
  {counterLabel}
@@ -107,7 +107,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-muted-foreground hover:text-foreground flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-[var(--surface-hover)]"
+ class="text-surface-700-300 hover:text-surface-950-50 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-surface-50 dark:hover:bg-surface-700"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />

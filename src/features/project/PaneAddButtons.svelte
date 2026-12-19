@@ -65,7 +65,7 @@
     <Button
       variant="ghost"
       size="icon"
-      class="size-7 rounded-none [&_svg]:size-[0.875em] pointer-coarse:size-11"
+      class="size-7 rounded-none [&_svg]:size-3.5 pointer-coarse:size-11"
       title={titleFor(item.label)}
       ariaLabel={item.label}
       testId="open-books-pane-{item.direction}"

@@ -25,23 +25,23 @@
  * не получает скругления и чужого фона, как обычная кнопка.
  */
  export const buttonVariants = tv({
- base: 'focus-visible:ring-ring/35 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius)] text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+ base: 'focus-visible:ring-primary-500 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius)] text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0',
  variants: {
  variant: {
- primary: 'bg-primary text-primary-foreground hover:brightness-110',
+ primary: 'bg-primary-500 text-primary-contrast-500 hover:brightness-110',
  secondary:
- 'bg-[var(--control-surface)] text-foreground hover:bg-[var(--control-surface-hover)]',
- ghost: 'text-muted-foreground hover:bg-surface-hover hover:text-foreground',
- danger: 'bg-destructive text-destructive-foreground hover:brightness-110',
+ 'bg-surface-50 dark:bg-surface-600 text-surface-950-50 hover:bg-surface-50 dark:hover:bg-surface-700',
+ ghost: 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50',
+ danger: 'bg-error-500 text-error-contrast-500 hover:brightness-110',
  'ghost-danger':
- 'text-destructive hover:bg-destructive-soft ',
+ 'text-error-700-300 hover:bg-error-100-900 ',
  panel:
- 'rounded-none bg-transparent font-normal text-[var(--muted-foreground)] shadow-none hover:bg-[var(--panel-key-hover)] hover:text-[var(--foreground)] aria-pressed:bg-[var(--panel-key-active)] aria-pressed:text-[var(--foreground)] active:bg-[var(--panel-key-active)]',
+ 'rounded-none bg-transparent font-normal text-surface-700-300 shadow-none hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 aria-pressed:bg-surface-50 dark:aria-pressed:bg-surface-600 aria-pressed:text-surface-950-50 active:bg-surface-50 dark:active:bg-surface-600',
  },
  size: {
  md: 'h-9 px-4 py-2 pointer-coarse:min-h-11',
  sm: 'h-8 gap-1.5 px-3 pointer-coarse:min-h-11',
- icon: 'size-9 [&_svg]:size-[1.125em] pointer-coarse:size-11',
+ icon: 'size-9 [&_svg]:size-[1.125rem] pointer-coarse:size-11',
  },
  },
  defaultVariants: {

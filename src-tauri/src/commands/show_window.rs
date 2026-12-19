@@ -10,8 +10,8 @@ use tauri::{Theme, WebviewWindow};
 /// появиться на тёмной теме ОС.
 fn background_for(theme: Theme) -> Color {
     match theme {
-        Theme::Dark => Color(0x29, 0x32, 0x47, 0xff),
-        _ => Color(0xe8, 0xea, 0xf1, 0xff),
+        Theme::Dark => Color(0x09, 0x12, 0x24, 0xff),
+        _ => Color(0xff, 0xff, 0xff, 0xff),
     }
 }
 
@@ -24,8 +24,8 @@ fn background_for(theme: Theme) -> Color {
 /// тогда фон берётся по теме ОС.
 fn background_for_preference(preference: Option<&str>) -> Option<Color> {
     match preference {
-        Some("dark") => Some(Color(0x29, 0x32, 0x47, 0xff)),
-        Some("light") => Some(Color(0xe8, 0xea, 0xf1, 0xff)),
+        Some("dark") => Some(Color(0x09, 0x12, 0x24, 0xff)),
+        Some("light") => Some(Color(0xff, 0xff, 0xff, 0xff)),
         _ => None,
     }
 }

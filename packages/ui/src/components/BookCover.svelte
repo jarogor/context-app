@@ -46,7 +46,7 @@
 {#if showImage}
   <span
     class={cn(
-      'block aspect-[2/3] w-full overflow-hidden rounded-sm  bg-[var(--muted)]',
+      'block aspect-[2/3] w-full overflow-hidden rounded-sm  bg-surface-50 dark:bg-surface-600',
       className,
     )}
     data-testid={testId}

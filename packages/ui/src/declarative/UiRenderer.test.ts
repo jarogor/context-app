@@ -118,7 +118,7 @@ describe('UiRenderer', () => {
     // Название контрола — акцентным стилем, а не приглушённым серым текстом.
     const label = screen.getByText('Флаг').closest('label');
     expect(label?.className).toContain('font-medium');
-    expect(label?.className).not.toContain('text-muted-foreground');
+    expect(label?.className).not.toContain('text-surface-700-300');
   });
 
   it('подсвечивает поле, отличающееся от сохранённой базы', () => {
@@ -129,7 +129,7 @@ describe('UiRenderer', () => {
 
     const label = screen.getByText('Флаг').closest('label');
     expect(label?.getAttribute('data-changed')).toBe('true');
-    expect(label?.className).toContain('text-[var(--primary)]');
+    expect(label?.className).toContain('text-primary-700-300');
   });
 
   it('не подсвечивает поле, совпадающее с сохранённой базой', () => {
@@ -139,7 +139,7 @@ describe('UiRenderer', () => {
 
     const label = screen.getByText('Флаг').closest('label');
     expect(label?.getAttribute('data-changed')).toBe('false');
-    expect(label?.className).not.toContain('text-[var(--primary)]');
+    expect(label?.className).not.toContain('text-primary-700-300');
   });
 
   it('показывает пояснение поля компактно под контролом справа', () => {
@@ -157,7 +157,7 @@ describe('UiRenderer', () => {
 
     const descriptionNode = screen.getByText('Сколько штук');
     expect(descriptionNode.className).toContain('text-xs');
-    expect(descriptionNode.className).toContain('text-muted-foreground');
+    expect(descriptionNode.className).toContain('text-surface-700-300');
     // Пояснение стоит в одном блоке с полем после него, а не отдельным абзацем выше.
     const container = descriptionNode.closest('div');
     expect(container?.querySelector('input')).toBeTruthy();
@@ -196,7 +196,7 @@ describe('UiRenderer', () => {
     expect(heading.className).toContain('text-base');
     expect(heading.className).toContain('font-semibold');
     const sectionText = screen.getByText('Общие параметры');
-    expect(sectionText.className).toContain('text-muted-foreground');
+    expect(sectionText.className).toContain('text-surface-700-300');
     expect(sectionText.className).toContain('role-body');
   });
 });

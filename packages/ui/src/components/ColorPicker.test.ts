@@ -84,9 +84,8 @@ describe('ColorPicker', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Не `--control-surface` (фон страницы): на нём светлые оттенки сливались.
-    expect(picker.className).toContain('bg-[var(--picker-surface)]');
-    expect(picker.className).not.toContain('bg-[var(--control-surface)]');
+    // Своя ступень подложки отделяет палитру от поверхности меню.
+    expect(picker.className).toContain('bg-surface-50 dark:bg-surface-600');
   });
 
   it('делает выбранный цвет квадратом с закруглёнными углами', () => {

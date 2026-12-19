@@ -47,20 +47,20 @@
          компоненте, потому что этот блок нужен ещё до бандла (пока грузится
          Svelte) и остаётся в документе после — поэтому и оболочечный экран
          (`BootstrapLoading`) рисуется теми же классами, и подмена одного экрана
-         другим незаметна. Цвета — ступени темы `hamlindigo` для выбранной
+         другим незаметна. Цвета — ступени темы `wintry` для выбранной
          скриптом выше стороны темы. Значения простые и намеренно не зависят от
          собранного CSS. */
       :root {
         color-scheme: light;
-        --boot-background: #e8eaf1;
-        --boot-foreground: #293247;
-        --boot-muted-foreground: #49597c;
+        --boot-background: #ffffff;
+        --boot-foreground: #091224;
+        --boot-muted-foreground: #313e59;
       }
       :root[data-mode='dark'] {
         color-scheme: dark;
-        --boot-background: #293247;
-        --boot-foreground: #e8eaf1;
-        --boot-muted-foreground: #c0c8dc;
+        --boot-background: #091224;
+        --boot-foreground: #f7f7f7;
+        --boot-muted-foreground: #919aad;
       }
       /* Шрифт и кегль экрана загрузки совпадают с приложением (`--font-sans` из
          `tokens.css`, `html { font-size: 16px }`). Значения дублируются, потому

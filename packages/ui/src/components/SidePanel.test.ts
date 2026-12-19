@@ -31,7 +31,7 @@ describe('SidePanel', () => {
   it('использует фон панели, отделённый от фона области', () => {
     render(SidePanel, { props: { title: 'Панель', testId: 'panel' } });
 
-    expect(screen.getByTestId('panel').className).toContain('bg-[var(--panel)]');
+    expect(screen.getByTestId('panel').className).toContain('bg-surface-50 dark:bg-surface-900');
   });
 
   it('держит шапку одной высоты у всех панелей', () => {
@@ -57,7 +57,7 @@ describe('SidePanel', () => {
     const panel = screen.getByTestId('panel');
     expect(panel.getAttribute('data-side')).toBe('left');
     // Обводок нет: панель отделяется собственным фоном.
-    expect(panel.className).toContain('bg-[var(--panel)]');
+    expect(panel.className).toContain('bg-surface-50 dark:bg-surface-900');
     expect(panel.className).not.toContain('border');
   });
 
@@ -135,7 +135,7 @@ describe('SidePanel', () => {
 
     const panel = screen.getByTestId('panel');
     expect(panel.className).toContain('h-full');
-    expect(panel.className).toContain('bg-[var(--panel)]');
+    expect(panel.className).toContain('bg-surface-50 dark:bg-surface-900');
     expect(panel.getAttribute('data-flush')).toBe('true');
   });
 });

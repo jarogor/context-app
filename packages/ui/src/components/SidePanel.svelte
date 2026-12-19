@@ -137,8 +137,8 @@
       'flex h-full min-w-0 flex-none flex-col',
       // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
       // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
-      'bg-[var(--panel)]',
-      flush ? 'text-[var(--foreground)]' : '',
+      'bg-surface-50 dark:bg-surface-900',
+      flush ? 'text-surface-950-50' : '',
       positionClass,
       borderClass,
       className,
@@ -174,7 +174,7 @@
         <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -198,7 +198,7 @@
         <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)] flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -213,7 +213,7 @@
              опознаётся одним местом во всех разделах. -->
         <Icon name={icon} class="h-4 w-4 shrink-0 text-current opacity-80" />
       {/if}
-      <span class="role-heading min-w-0 truncate text-[var(--foreground)]">{title}</span>
+      <span class="role-heading min-w-0 truncate text-surface-950-50">{title}</span>
       {#if badge}
         {@render badge()}
       {/if}

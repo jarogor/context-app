@@ -160,7 +160,7 @@
 
   {#if open}
     <div
-      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-[var(--menu-surface)] p-2 shadow-overlay"
+      class="flex w-[13rem] flex-col gap-2 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-800 p-2 shadow-overlay"
       data-testid="note-tool-menu"
       role="dialog"
       aria-label={t('app.bookBar.tool')}

@@ -91,7 +91,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-[var(--card)] px-2 {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-surface-100 dark:bg-surface-800 px-2 {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"
@@ -106,7 +106,7 @@
   -->
   <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">
     <span
-      class="text-[var(--primary)] flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
+      class="text-primary-700-300 flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       role="img"
       aria-label={t('app.name')}
       title={t('app.name')}
@@ -115,7 +115,7 @@
       {@html logoMarkup}
     </span>
     {#if !collapsed}
-      <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{t('app.name')}</span>
+      <span class="min-w-0 truncate role-subtitle text-surface-950-50">{t('app.name')}</span>
     {/if}
   </div>
 
@@ -143,7 +143,7 @@
   <div class="flex flex-col gap-1" data-testid="side-nav-actions">
     <button
       type="button"
-      class="{buttonClass} text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+      class="{buttonClass} text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
       title={themeTitle}
       aria-label={t('app.theme.switch')}
       data-testid="nav-theme"
@@ -157,8 +157,8 @@
     <button
       type="button"
       class="{buttonClass} relative {settingsOpen
-        ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-        : 'text-muted-foreground hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]'}"
+        ? 'bg-primary-500 text-primary-contrast-500'
+        : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}
       aria-pressed={settingsOpen}
@@ -169,7 +169,7 @@
         <Icon name="gear" class="size-[calc(var(--spacing)*4.5)]" />
         {#if settingsAlert}
           <span
-            class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--destructive)]"
+            class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error-500"
             aria-hidden="true"
             data-testid="settings-alert-dot"
           ></span>

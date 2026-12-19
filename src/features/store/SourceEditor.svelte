@@ -163,11 +163,11 @@
   </div>
 
   {#if value}
-    <code class="break-all role-mono text-[var(--muted-foreground)]" data-testid={testId}
+    <code class="break-all role-mono text-surface-700-300" data-testid={testId}
       >{value}</code
     >
   {:else}
-    <p class="role-body text-[var(--muted-foreground)]">{t('app.store.appSourceNone')}</p>
+    <p class="role-body text-surface-700-300">{t('app.store.appSourceNone')}</p>
   {/if}
 
   <!-- Форма появляется ниже адреса: отступы и положение подписи не меняются. -->

@@ -457,8 +457,8 @@
           aria-selected={activeTab === item}
           class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption transition-colors {activeTab ===
  item
- ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
- : 'text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]'}"
+ ? 'bg-primary-500 text-primary-contrast-500'
+ : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
           data-testid="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
         >
@@ -517,19 +517,19 @@
               -->
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-[var(--surface-hover)]"
+                class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-50 dark:hover:bg-surface-700"
                 data-testid="properties-content-row"
                 onclick={() => onGoToChapter?.(chapter)}
               >
                 <Icon
                   name="list"
-                  class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)]"
+                  class="mt-0.5 h-3.5 w-3.5 shrink-0 text-surface-700-300"
                 />
                 <span class="min-w-0 flex-1 break-words">{chapter.title}</span>
               </button>
             </li>
           {:else}
-            <li class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]">
+            <li class="px-2 py-4 text-center role-body text-surface-700-300">
               {t('app.properties.contents.empty')}
             </li>
           {/each}
@@ -540,25 +540,25 @@
             <li style="padding-left: {row.level * 0.75}rem">
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-[var(--surface-hover)] disabled:cursor-default disabled:opacity-60"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 disabled:cursor-default disabled:opacity-60"
                 data-testid="properties-bookmark-row"
                 disabled={row.bookmark.page === null}
                 title={row.bookmark.title}
                 onclick={() => onGoToBookmark?.(row.bookmark)}
               >
-                <Icon name="bookmark" class="h-3.5 w-3.5 shrink-0 text-[var(--muted-foreground)]" />
+                <Icon name="bookmark" class="h-3.5 w-3.5 shrink-0 text-surface-700-300" />
                 <span class="min-w-0 flex-1 truncate">
                   {row.bookmark.title || t('app.properties.bookmarks.untitled')}
                 </span>
                 {#if row.bookmark.page !== null}
-                  <span class="shrink-0 role-caption text-[var(--muted-foreground)]"
+                  <span class="shrink-0 role-caption text-surface-700-300"
                     >{t('app.note.page', { page: row.bookmark.page })}</span
                   >
                 {/if}
               </button>
             </li>
           {:else}
-            <li class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]">
+            <li class="px-2 py-4 text-center role-body text-surface-700-300">
               {t('app.properties.bookmarks.empty')}
             </li>
           {/each}
@@ -571,7 +571,7 @@
         <div class="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
-            class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]"
+            class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
             data-testid="properties-pages-regenerate"
             onclick={() => onRegenerateThumbs?.()}
           >
@@ -605,8 +605,8 @@
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-[var(--radius)] p-1 transition-colors {currentPage ===
  page
- ? 'bg-[var(--surface-selected-soft)]'
- : 'hover:bg-[var(--surface-hover)]'}"
+ ? 'bg-surface-100 dark:bg-surface-800'
+ : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
               data-testid="properties-page"
@@ -620,7 +620,7 @@
                 />
               {:else}
                 <span
-                  class="flex min-h-0 w-full flex-1 items-center justify-center rounded-[0.25rem] bg-[var(--muted)] text-[var(--muted-foreground)]"
+                  class="flex min-h-0 w-full flex-1 items-center justify-center rounded-[0.25rem] bg-surface-50 dark:bg-surface-600 text-surface-700-300"
                   data-testid={page >= windowStart && page < windowStart + THUMB_WINDOW
                     ? 'properties-page-pending'
                     : 'properties-page-idle'}
@@ -628,7 +628,7 @@
                   <Icon name="book" />
                 </span>
               {/if}
-              <span class="shrink-0 role-caption text-[var(--muted-foreground)]">{page}</span>
+              <span class="shrink-0 role-caption text-surface-700-300">{page}</span>
             </button>
           {/each}
           {#if rowsAfter > 0}
@@ -678,7 +678,7 @@
             и «показано» не нужны: рядом стоит глаз, и пара чисел читается сразу.
           -->
           <span
-            class="min-w-0 flex-1 text-right role-caption tabular-nums text-[var(--muted-foreground)]"
+            class="min-w-0 flex-1 text-right role-caption tabular-nums text-surface-700-300"
             data-testid="properties-annotations-status"
             title={snapshot.annotationsDone
               ? t('app.properties.annotations.counter', {
@@ -715,7 +715,7 @@
           </Button>
         </div>
         {#if snapshot.annotationsError}
-          <p class="px-3 py-2 role-caption text-[var(--destructive)]">
+          <p class="px-3 py-2 role-caption text-error-700-300">
             {snapshot.annotationsError}
           </p>
         {/if}
@@ -734,15 +734,15 @@
               class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
-                ? 'bg-[var(--surface-selected-soft)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+                ? 'bg-surface-100 dark:bg-surface-800'
+                : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
             >
               <div class="flex items-start gap-2">
                 <input
                   type="checkbox"
-                  class="mt-[0.1875rem] size-4 shrink-0 cursor-pointer accent-[var(--primary)]"
+                  class="mt-[0.1875rem] size-4 shrink-0 cursor-pointer accent-[var(--color-primary-500)]"
                   checked={shownAnnotations.has(annotation.id)}
                   aria-label={t('app.properties.annotations.toggle', {
                     text: annotationHint(
@@ -780,7 +780,7 @@
                       {annotationKindLabel(annotation.kind)}
                     </Badge>
                     <span
-                      class="min-w-0 truncate role-caption text-[var(--muted-foreground)]"
+                      class="min-w-0 truncate role-caption text-surface-700-300"
                       data-testid="properties-annotation-place"
                       >{annotationPlace(annotation)}</span
                     >
@@ -801,7 +801,7 @@
                   </span>
                   {#if annotation.quote && annotation.comment}
                     <span
-                      class="line-clamp-2 break-words role-caption text-[var(--muted-foreground)]"
+                      class="line-clamp-2 break-words role-caption text-surface-700-300"
                       title={annotationHint(annotation.comment)}>{annotation.comment}</span
                     >
                   {/if}
@@ -809,7 +809,7 @@
               </div>
             </li>
           {:else}
-            <li class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]">
+            <li class="px-2 py-4 text-center role-body text-surface-700-300">
               {#if annotating}
                 <Skeleton rows={3} rowClass="h-10" />
               {:else if snapshot.annotationsError}

@@ -69,14 +69,14 @@
  * кегль 16px: так палец попадает в поле, а мобильный webview не приближает
  * страницу при фокусе (автозум срабатывает на кегле меньше 16px). */
  const fieldClass =
- 'bg-[var(--field-surface)] placeholder:text-muted-foreground focus-visible:ring-ring/35 box-border h-9 w-full min-w-0 rounded-[var(--radius)] text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base';
+ 'bg-surface-50-950 placeholder:text-surface-700-300 focus-visible:ring-primary-500 box-border h-9 w-full min-w-0 rounded-[var(--radius)] text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-base';
 </script>
 
 {#if icon}
  <div class={cn('relative', className)}>
  <Icon
  name={icon}
- class="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
+ class="text-surface-700-300 pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
  />
  <input
  bind:this={element}
@@ -97,7 +97,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-[var(--surface-hover)]"
+ class="text-surface-700-300 hover:text-surface-950-50 absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-surface-50 dark:hover:bg-surface-700"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />
@@ -125,7 +125,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-[var(--surface-hover)]"
+ class="text-surface-700-300 hover:text-surface-950-50 absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-surface-50 dark:hover:bg-surface-700"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />

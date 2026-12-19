@@ -25,7 +25,7 @@ describe('Button', () => {
     render(Button, { props: { variant: 'ghost-danger', size: 'icon', children } });
 
     const classes = screen.getByRole('button').className;
-    expect(classes).toContain('text-destructive');
+    expect(classes).toContain('text-error-700-300');
     expect(classes).not.toContain('border');
   });
 
@@ -44,8 +44,8 @@ describe('Button', () => {
     expect(classes).not.toContain('font-medium');
     // Подсветка — доля основного цвета текста в фоне полосы, а не готовая
     // ступень палитры: иначе в тёмных наборах шаг почти не виден.
-    expect(classes).toContain('hover:bg-[var(--panel-key-hover)]');
-    expect(classes).toContain('active:bg-[var(--panel-key-active)]');
+    expect(classes).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
+    expect(classes).toContain('active:bg-surface-50 dark:active:bg-surface-600');
   });
 
   it('показывает нажатой клавишу панели участком полосы, а не цветной плашкой', () => {
@@ -59,7 +59,7 @@ describe('Button', () => {
     const button = screen.getByRole('button');
     expect(button.getAttribute('aria-pressed')).toBe('true');
     const classes = button.className;
-    expect(classes).toContain('aria-pressed:bg-[var(--panel-key-active)]');
+    expect(classes).toContain('aria-pressed:bg-surface-50 dark:aria-pressed:bg-surface-600');
     expect(classes).toContain('rounded-none');
     expect(classes).not.toContain('bg-primary');
   });

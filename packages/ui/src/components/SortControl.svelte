@@ -96,7 +96,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 min-w-0 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-[var(--control-surface)] p-0.5 pointer-coarse:h-11',
+    'inline-flex h-9 min-w-0 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 p-0.5 pointer-coarse:h-11',
     className,
   )}
   data-testid={testId}
@@ -117,7 +117,7 @@
     title={directionLabel}
     ariaLabel={directionLabel}
     testId="{testId}-direction"
-    class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-[0.9375em] pointer-coarse:h-full"
+    class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-4 pointer-coarse:h-full"
     onclick={() => ondirection(nextDirection)}
   >
     <Icon name={directionIcon} />

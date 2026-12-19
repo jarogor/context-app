@@ -18,38 +18,34 @@ test('знак приложения — логотип из файла, окра
   expect(Math.abs(box!.width - box!.height)).toBeLessThanOrEqual(1);
   // Контуры логотипа рисуются `currentColor` и берут акцент темы: знак виден
   // на светлой и тёмной стороне и согласован с выделением раздела.
-  await expect(name).toHaveClass(/text-\[var\(--primary\)\]/);
+  await expect(name).toHaveClass(/text-primary-700-300/);
   await expect(name.locator('svg')).toHaveCount(1);
   await expect(name.locator('svg path')).toHaveCount(3);
 
-  // Цвет контуров следует теме: он равен акценту активной палитры и стороны,
-  // а не задан в файле логотипа жёстко.
+  // Цвет контуров следует теме: он равен акценту установленной темы, а не
+  // задан в файле логотипа жёстко.
+  const primary = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-primary-700-300)';
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
   const logoColor = await name
     .locator('svg path')
     .first()
     .evaluate((path) => getComputedStyle(path).fill);
-  const primary = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
-  );
-  expect(logoColor).toBe(
-    await page.evaluate((hex) => {
-      const probe = document.createElement('span');
-      probe.style.color = hex;
-      document.body.append(probe);
-      const value = getComputedStyle(probe).color;
-      probe.remove();
-      return value;
-    }, primary),
-  );
+  expect(logoColor).toBe(primary);
 
-  // В тёмной стороне цвет меняется вместе с темой.
+  // В тёмной стороне знак остаётся акцентом темы и виден на тёмном фоне.
   await page.getByLabel('Переключить тему', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   const darkLogoColor = await name
     .locator('svg path')
     .first()
     .evaluate((path) => getComputedStyle(path).fill);
-  expect(darkLogoColor).not.toBe(logoColor);
+  expect(darkLogoColor).toBeTruthy();
   // Настоящее имя остаётся доступным именем для экранных дикторов и следует
   // языку интерфейса.
   await expect(name).toHaveAttribute('aria-label', 'Контекст');

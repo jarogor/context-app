@@ -367,8 +367,8 @@
     // контекстного меню строки и группа добавления области берут один цвет:
     // это одна роль — управление внутри списка.
     return tab.id === activeTabId
-      ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-      : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)] hover:bg-[var(--surface-hover)]';
+      ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
+      : 'bg-surface-50 dark:bg-surface-900 text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
@@ -606,7 +606,7 @@
         -->
         <button
           type="button"
-          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none focus-visible:ring-inset"
+          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none focus-visible:ring-inset"
           aria-pressed={tab.id === activeTabId}
           aria-label={tabLabel(tab)}
           title={tabTooltip(tab)}
@@ -668,7 +668,7 @@
             <ActionMenu
               ariaLabel={t('app.project.area.tab.appearance')}
               title={overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.tab.appearance')}
-              class="h-7 w-7 {overLimit ? 'text-destructive' : ''}"
+              class="h-7 w-7 {overLimit ? 'text-error-700-300' : ''}"
               mark={tabColorMark(tab.color, { active: tab.id === activeTabId })}
               items={appearanceActions(tab)}
               icons={iconOptions(tab.icon)}
@@ -696,7 +696,7 @@
         {/if}
         {#if tab.description}
           <p
-            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-[var(--muted-foreground)]"
+            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-surface-700-300"
             data-testid="open-books-item-description"
           >
             {tab.description}
@@ -740,7 +740,7 @@
       </li>
     {:else}
       <li
-        class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]"
+        class="px-2 py-4 text-center role-body text-surface-700-300"
         data-testid={tabs.length > 0 ? 'open-books-search-empty' : 'open-books-empty'}
       >
         {tabs.length > 0 ? t('app.project.area.tabsNotFound') : t('app.project.area.noOpenBooks')}

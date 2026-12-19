@@ -38,8 +38,8 @@ describe('вид вкладки', () => {
   it('даёт цвет метки только для заданного цвета', () => {
     expect(tabColorMark(undefined)).toBeUndefined();
     // Метка — пара «заливка и подпись», а не один цвет: так она читается.
-    expect(tabColorMark('blue')?.fill).toContain('var(--accent-fill-blue');
-    expect(tabColorMark('blue')?.ink).toContain('var(--accent-ink-blue');
+    expect(tabColorMark('blue')?.fill).toContain('var(--color-secondary-');
+    expect(tabColorMark('blue')?.ink).toContain('var(--color-');
   });
 
   it('берёт цвет метки из общего реестра, а не подбирает оттенок на месте', () => {

@@ -29,11 +29,11 @@ describe('оформление проекта', () => {
     expect(projectPanelStyle(undefined)).toBe('');
     const style = projectPanelStyle('blue');
     // Панель заливается цветом проекта и берёт свою пару чернил, как вкладка.
-    expect(style).toContain('--row-fill-selected: var(--accent-fill-blue-active');
-    expect(style).toContain('--row-ink-selected: var(--accent-ink-blue-active');
+    expect(style).toContain('--row-fill-selected: var(--color-secondary-500)');
+    expect(style).toContain('--row-ink-selected: var(--color-surface-950-50)');
     // Наведение — своя ступень заливки, и подпись берётся для неё, а не для
     // выбранной: иначе при наведении текст сливался с фоном.
-    expect(style).toContain('--row-ink-hover: var(--accent-ink-blue-soft');
+    expect(style).toContain('--row-ink-hover: var(--color-secondary-200-800)');
   });
 
   it('предлагает общие с библиотеками образцы иконок и цветов', () => {

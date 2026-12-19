@@ -140,7 +140,7 @@
 <div class="flex flex-col gap-2 p-2" data-testid="notes-sets">
   {#if creating}
     <label class="flex flex-col gap-1">
-      <span class="role-caption text-[var(--muted-foreground)]"
+      <span class="role-caption text-surface-700-300"
         >{t('app.notes.sets.nameLabel')}</span
       >
       <Input
@@ -163,7 +163,7 @@
     </div>
   {:else if renaming}
     <label class="flex flex-col gap-1">
-      <span class="role-caption text-[var(--muted-foreground)]"
+      <span class="role-caption text-surface-700-300"
         >{t('app.notes.sets.newName')}</span
       >
       <Input

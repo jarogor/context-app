@@ -185,11 +185,11 @@ describe('страница настроек из декларации', () => {
     const checkbox = screen.getByRole('checkbox');
     await fireEvent.click(checkbox);
     expect(label()?.getAttribute('data-changed')).toBe('true');
-    expect(label()?.className).toContain('text-[var(--primary)]');
+    expect(label()?.className).toContain('text-primary-700-300');
 
     await fireEvent.click(checkbox);
     expect(label()?.getAttribute('data-changed')).toBe('false');
-    expect(label()?.className).not.toContain('text-[var(--primary)]');
+    expect(label()?.className).not.toContain('text-primary-700-300');
   });
 
   it('сохраняет все секции одной операцией и сообщает, что правок не осталось', async () => {

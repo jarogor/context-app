@@ -7,15 +7,15 @@
    * `muted` — приглушённый, `outline` — тонкий контур без заливки, `success` и
    * `warning` — состояния. */
   export const badgeVariants = tv({
-    base: ' focus-visible:ring-ring/50 inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full  px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow]',
+    base: ' focus-visible:ring-primary-500 inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full  px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[color,box-shadow]',
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground ',
-        muted: 'bg-muted text-muted-foreground ',
-        outline: ' text-muted-foreground bg-transparent',
-        success: ' bg-[var(--success)] text-[var(--primary-foreground)]',
-        warning: ' bg-[var(--warning)] text-[var(--primary-foreground)]',
-        danger: ' bg-[var(--destructive)] text-[var(--destructive-foreground)]',
+        default: 'bg-primary-500 text-primary-contrast-500 ',
+        muted: 'bg-surface-50 dark:bg-surface-600 text-surface-700-300 ',
+        outline: ' text-surface-700-300 bg-transparent',
+        success: ' bg-success-500 text-primary-contrast-500',
+        warning: ' bg-warning-500 text-primary-contrast-500',
+        danger: ' bg-error-500 text-error-contrast-500',
       },
     },
     defaultVariants: {

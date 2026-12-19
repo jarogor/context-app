@@ -328,7 +328,7 @@
   modal={!required}
   contained={required}
   showClose={false}
-  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 [--list-item-hover:var(--surface-hover)] [--list-item-surface:var(--overlay-surface)] tablet:p-0"
+  class="max-h-[85dvh] w-[min(34rem,calc(100%_-_1.5rem))] gap-3 overflow-hidden p-0 tablet:p-0"
   onOpenChange={(next) => !next && onClose?.()}
 >
   {#snippet header()}
@@ -368,7 +368,7 @@
     {:else}
       <div class="flex flex-none items-center gap-2 px-4 pt-4">
         <span class="role-title">{title}</span>
-        <span class="role-caption text-[var(--muted-foreground)]">{items.length}</span>
+        <span class="role-caption text-surface-700-300">{items.length}</span>
         <div class="grow"></div>
         <!--
           Порядок постоянен и повторяет другие списки: главное действие раздела
@@ -421,9 +421,9 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--surface-inset))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-surface-100-900))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--surface-selected))] hover:text-[var(--row-ink-hover,var(--surface-selected-foreground))]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-surface-50))] hover:text-[var(--row-ink-hover,var(--color-surface-950-50))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -555,7 +555,7 @@
         -->
         <li
           class="relative flex items-stretch gap-1 {isActive
-            ? 'text-[var(--surface-selected-foreground)] [--meta-ink:var(--surface-selected-foreground-muted)] [--meta-strong-ink:var(--surface-selected-foreground)]'
+            ? 'text-surface-950-50 [--meta-ink:var(--color-surface-700-300)] [--meta-strong-ink:var(--color-surface-950-50)]'
             : ''}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
@@ -570,7 +570,7 @@
               class="pointer-events-none absolute inset-y-0 left-0 rounded-[var(--radius)] transition-[width] duration-200"
               style="width: {Math.max(0, Math.min(100, itemProgress))}%; background: {itemColor
                 ? accentFill(itemColor, { strength: 'soft' })
-                : 'var(--secondary)'}"
+                : 'var(--color-surface-300-700)'}"
               data-testid={progressTestId}
               aria-hidden="true"
             ></span>
@@ -583,12 +583,12 @@
           <button
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-[var(--surface-selected)]'
-              : 'bg-[var(--list-item-surface)]'} {isDisabled
+              ? 'bg-surface-50 dark:bg-surface-600'
+              : 'bg-surface-50 dark:bg-surface-900'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'
-                : 'cursor-pointer hover:bg-[var(--list-item-hover)]'}"
+                : 'cursor-pointer hover:bg-surface-50 dark:hover:bg-surface-700'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -610,7 +610,7 @@
                 {/if}
                 <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
               </span>
-              <span class="min-w-0 truncate role-caption text-[var(--meta-ink,var(--muted-foreground))]">
+              <span class="min-w-0 truncate role-caption text-[var(--meta-ink,var(--color-surface-700-300))]">
                 {meta?.(item) ?? ''}
               </span>
             </span>
@@ -625,16 +625,16 @@
             title={propertiesTitle}
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
-            class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--muted-foreground))] {isActive
-              ? 'bg-[var(--surface-selected)]'
-              : 'bg-[var(--list-item-surface)] hover:bg-[var(--list-item-hover)]'}"
+            class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--color-surface-700-300))] {isActive
+              ? 'bg-surface-50 dark:bg-surface-600'
+              : 'bg-surface-50 dark:bg-surface-900 hover:bg-surface-50 dark:hover:bg-surface-700'}"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />
           </Button>
         </li>
       {:else}
-        <li class="px-2 py-3 text-center role-caption text-[var(--muted-foreground)]">
+        <li class="px-2 py-3 text-center role-caption text-surface-700-300">
           {loadingText || notFoundText}
         </li>
       {/each}

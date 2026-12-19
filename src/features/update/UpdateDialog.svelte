@@ -63,7 +63,7 @@
           <Badge variant="outline">{currentVersion} → {core.version}</Badge>
         </div>
         {#if core.notes}
-          <p class="role-caption text-[var(--muted-foreground)]">{core.notes}</p>
+          <p class="role-caption text-surface-700-300">{core.notes}</p>
         {/if}
       </div>
     {/if}
@@ -85,7 +85,7 @@
     {/if}
 
     {#if error}
-      <p class="role-body text-[var(--destructive)]" data-testid="update-error">{error}</p>
+      <p class="role-body text-error-700-300" data-testid="update-error">{error}</p>
     {/if}
 
     <div class="flex flex-wrap justify-end gap-2">
@@ -98,7 +98,7 @@
       </Button>
     </div>
   {:else}
-    <p class="role-body text-[var(--muted-foreground)]">{t('app.update.none')}</p>
+    <p class="role-body text-surface-700-300">{t('app.update.none')}</p>
     <div class="flex justify-end">
       <Button variant="secondary" onclick={onLater}>{t('app.update.dialog.close')}</Button>
     </div>

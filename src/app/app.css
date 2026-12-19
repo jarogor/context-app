@@ -2,7 +2,7 @@
 @import '@context/ui/tokens.css';
 @import '@skeletonlabs/skeleton';
 @import '@skeletonlabs/skeleton-svelte';
-@import '@skeletonlabs/skeleton/themes/hamlindigo';
+@import '@skeletonlabs/skeleton/themes/wintry';
 
 /* Классы компонентов дизайн-системы должны попадать в сборку оболочки. */
 @source '../../packages/ui/src';
@@ -45,9 +45,9 @@
 
 /*
  * Обводок в интерфейсе нет: границы блоков, полей и карточек не рисуются
- * контуром. Отделение одного блока от другого задаётся фоном (ступени
- * `--background` → `--panel` → `--card` → `--control-surface`) и тенью у
- * всплывающих слоёв. Поэтому цвет границ по умолчанию задавать нечему.
+ * контуром. Отделение одного блока от другого задаётся фоном ступеней темы
+ * Skeleton и тенью у всплывающих слоёв. Поэтому цвет границ по умолчанию
+ * задавать нечему.
  */
 
 * {
@@ -69,7 +69,7 @@ body,
 }
 
 .notes-scroll::-webkit-scrollbar-thumb {
-  background: var(--muted-foreground);
+  background: var(--color-surface-700-300);
   border-radius: 999px;
 }
 
@@ -82,7 +82,7 @@ html {
   /* Фон есть и у корня документа, а не только у `body`: при уменьшении окна
    * WebKit успевает показать ещё не перерисованную полосу, и без заливки корня
    * она мелькает системным тёмным цветом поверх интерфейса. */
-  background: var(--background);
+  background: var(--color-surface-50-950);
   font-size: 16px;
   /* На телефоне адресная строка и экранная клавиатура меняют высоту окна;
    * запрет автоподбора размера текста сохраняет выбранную плотность. */
@@ -94,8 +94,8 @@ body {
   /* Прокрутка живёт в областях (`ScrollArea`), а не в документе: у документа
    * её быть не должно, иначе панели и нижняя навигация «уезжают». */
   overflow: hidden;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-surface-50-950);
+  color: var(--color-surface-950-50);
   font-family: var(--font-sans);
   line-height: 1.5;
 }

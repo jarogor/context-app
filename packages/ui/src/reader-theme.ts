@@ -4,7 +4,7 @@
  * наследует CSS оболочки. Поэтому значения темы задаются здесь как данные, а не
  * CSS-токенами оболочки: хост передаёт их плагину сообщением.
  *
- * Цвета взяты из установленной темы Skeleton `hamlindigo`: светлая и тёмная
+ * Цвета взяты из установленной темы Skeleton `wintry`: светлая и тёмная
  * сторона — соответствующие ступени её палитры. Сторона выбирается независимо
  * от темы интерфейса. Модуль чист от Svelte и DOM: только данные и нормализация.
  */
@@ -104,26 +104,26 @@ export function readerThemeTokens(id: ReaderThemeId): ReaderThemeTokens {
   // куда читатель перешёл из списка, и плотный цвет поверх текста делал бы
   // строку нечитаемой — выделение должно показывать место, а не закрывать его.
   return id === 'dark'
-    ? { ...base, search: 'rgba(97, 151, 163, 0.45)', searchActive: 'rgba(150, 186, 193, 0.55)' }
-    : { ...base, search: 'rgba(217, 169, 67, 0.55)', searchActive: 'rgba(217, 169, 67, 0.7)' };
+    ? { ...base, search: 'rgba(1, 165, 234, 0.4)', searchActive: 'rgba(82, 201, 242, 0.55)' }
+    : { ...base, search: 'rgba(234, 179, 18, 0.55)', searchActive: 'rgba(234, 179, 18, 0.7)' };
 }
 
-/** Светлые тона заметок: ступени 200 установленной темы. */
+/** Светлые тона заметок: ступени 300 установленной темы. */
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
-  yellow: '#e9d2a0',
-  green: '#9fccc0',
-  blue: '#b1ccd2',
-  red: '#d6b5be',
-  purple: '#d1dcf8',
+  yellow: '#f3d13e',
+  green: '#b5e04a',
+  blue: '#77b3fa',
+  red: '#e662aa',
+  purple: '#ada5ff',
 };
 
-/** Тёмные тона заметок: ступени 300 установленной темы с прозрачностью. */
+/** Тёмные тона заметок: ступени 400 установленной темы с прозрачностью. */
 const DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(230, 196, 122, 0.35)',
-  green: 'rgba(132, 184, 169, 0.35)',
-  blue: 'rgba(150, 186, 193, 0.38)',
-  red: 'rgba(199, 151, 166, 0.38)',
-  purple: 'rgba(196, 210, 244, 0.38)',
+  yellow: 'rgba(243, 209, 62, 0.35)',
+  green: 'rgba(181, 224, 74, 0.35)',
+  blue: 'rgba(91, 154, 245, 0.38)',
+  red: 'rgba(222, 60, 144, 0.38)',
+  purple: 'rgba(151, 148, 252, 0.38)',
 };
 
 /** Пара оформления подсветки цитаты: заливка и цвет её текста.
@@ -144,18 +144,18 @@ export const NOTE_HIGHLIGHTS: Record<
   Record<ReaderNoteColorId, ReaderNoteHighlight>
 > = {
   light: {
-    yellow: { fill: '#d9a943', ink: '#000000' },
-    green: { fill: '#4c937d', ink: '#000000' },
-    blue: { fill: '#6197a3', ink: '#000000' },
-    red: { fill: '#a36075', ink: '#ffffff' },
-    purple: { fill: '#a7bef3', ink: '#000000' },
+    yellow: { fill: '#eab312', ink: '#091224' },
+    green: { fill: '#85cc21', ink: '#091224' },
+    blue: { fill: '#01a5ea', ink: '#091224' },
+    red: { fill: '#d31b76', ink: '#f7f7f7' },
+    purple: { fill: '#8281fd', ink: '#091224' },
   },
   dark: {
-    yellow: { fill: '#d9a943', ink: '#000000' },
-    green: { fill: '#4c937d', ink: '#000000' },
-    blue: { fill: '#6197a3', ink: '#000000' },
-    red: { fill: '#a36075', ink: '#ffffff' },
-    purple: { fill: '#a7bef3', ink: '#000000' },
+    yellow: { fill: '#eab312', ink: '#091224' },
+    green: { fill: '#85cc21', ink: '#091224' },
+    blue: { fill: '#01a5ea', ink: '#091224' },
+    red: { fill: '#d31b76', ink: '#f7f7f7' },
+    purple: { fill: '#8281fd', ink: '#091224' },
   },
 };
 
@@ -245,8 +245,8 @@ export interface ReaderPageColors {
 
 /** Тёмная бумага и светлый текст установленной темы для страницы в тёмной теме. */
 const DARK_PAGE: ReaderPageColors = {
-  paper: '#313a50',
-  ink: '#e8eaf1',
+  paper: '#182135',
+  ink: '#f7f7f7',
 };
 
 /** Цвета перекраски страницы для тёмной стороны темы. */
@@ -259,23 +259,23 @@ type ReaderBaseTokens = Omit<ReaderThemeTokens, 'search' | 'searchActive'>;
 
 /** Светлые токены области чтения. */
 const LIGHT_READER_TOKENS: ReaderBaseTokens = {
-  background: '#e8eaf1',
-  text: '#293247',
-  muted: '#49597c',
-  link: '#5c6987',
-  selection: 'rgba(163, 142, 94, 0.28)',
-  selectionEdge: 'rgba(163, 142, 94, 0.9)',
+  background: '#f7f7f7',
+  text: '#091224',
+  muted: '#313e59',
+  link: '#001d7b',
+  selection: 'rgba(58, 130, 247, 0.28)',
+  selectionEdge: 'rgba(58, 130, 247, 0.9)',
   selectionEdgeWidth: 1,
 };
 
 /** Тёмные токены области чтения. */
 const DARK_READER_TOKENS: ReaderBaseTokens = {
-  background: '#313a50',
-  text: '#e8eaf1',
-  muted: '#c0c8dc',
-  link: '#a7bef3',
-  selection: 'rgba(167, 190, 243, 0.32)',
-  selectionEdge: 'rgba(167, 190, 243, 0.9)',
+  background: '#182135',
+  text: '#f7f7f7',
+  muted: '#919aad',
+  link: '#77b3fa',
+  selection: 'rgba(119, 179, 250, 0.32)',
+  selectionEdge: 'rgba(119, 179, 250, 0.9)',
   selectionEdgeWidth: 1,
 };
 

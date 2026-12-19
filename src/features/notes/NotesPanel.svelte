@@ -235,7 +235,7 @@
           </NoteEntry>
         {:else}
           <li
-            class="px-2 py-4 text-center role-body text-[var(--muted-foreground)]"
+            class="px-2 py-4 text-center role-body text-surface-700-300"
             data-testid="notes-list-empty"
           >
             {query ? t('app.notes.panel.empty') : t('app.notes.panel.emptyHint')}

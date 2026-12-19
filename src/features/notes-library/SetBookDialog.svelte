@@ -87,13 +87,13 @@
 >
   {#if target}
     <div class="flex flex-col gap-1">
-      <p class="role-body text-[var(--foreground)]" data-testid="bind-set-name">
+      <p class="role-body text-surface-950-50" data-testid="bind-set-name">
         {t('app.notes.library.bindSetName', { name: target.name })}
       </p>
-      <p class="role-caption text-[var(--muted-foreground)]" data-testid="bind-set-notes">
+      <p class="role-caption text-surface-700-300" data-testid="bind-set-notes">
         {t('app.note.count', { count: target.noteCount })}
       </p>
-      <p class="role-body text-[var(--muted-foreground)]" data-testid="bind-set-hint">
+      <p class="role-body text-surface-700-300" data-testid="bind-set-hint">
         {target.bookHint
           ? t('app.notes.library.bindKnownBook', { name: target.bookHint })
           : t('app.notes.library.bindKnownBookUnknown')}
@@ -109,21 +109,21 @@
     />
 
     {#if error}
-      <p class="role-body text-[var(--destructive)]" data-testid="bind-books-error">{error}</p>
+      <p class="role-body text-error-700-300" data-testid="bind-books-error">{error}</p>
     {:else if loading}
       <p
-        class="flex items-center gap-2 role-body text-[var(--muted-foreground)]"
+        class="flex items-center gap-2 role-body text-surface-700-300"
         data-testid="bind-books-loading"
       >
         <Spinner class="h-4 w-4" />
         {t('app.loading')}
       </p>
     {:else if books.length === 0}
-      <p class="role-body text-[var(--muted-foreground)]" data-testid="bind-books-empty">
+      <p class="role-body text-surface-700-300" data-testid="bind-books-empty">
         {t('app.notes.library.bindNoBooks')}
       </p>
     {:else if filtered.length === 0}
-      <p class="role-body text-[var(--muted-foreground)]" data-testid="bind-books-not-found">
+      <p class="role-body text-surface-700-300" data-testid="bind-books-not-found">
         {t('app.notes.library.bindNotFound')}
       </p>
     {:else}
@@ -136,14 +136,14 @@
             <button
               type="button"
               data-testid="bind-book-item"
-              class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] bg-[var(--card)] px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-[var(--surface-hover)]"
+              class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700"
               title={book.key}
               onclick={() => onSelect({ key: book.key, title: book.title })}
             >
-              <Icon name="book" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />
+              <Icon name="book" class="mt-0.5 h-4 w-4 shrink-0 text-surface-700-300" />
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate">{book.title || book.name}</span>
-                <span class="truncate font-mono role-caption text-[var(--muted-foreground)]">
+                <span class="truncate font-mono role-caption text-surface-700-300">
                   {book.name}
                 </span>
               </span>

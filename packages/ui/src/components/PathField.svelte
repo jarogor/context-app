@@ -81,7 +81,7 @@
 
 <div class={cn('flex min-w-0 flex-col gap-1', fit ? 'w-full' : 'w-fit max-w-full', className)}>
   {#if label}
-    <span class="role-caption text-[var(--muted-foreground)]">{label}</span>
+    <span class="role-caption text-surface-700-300">{label}</span>
   {/if}
   <!--
     Расположение — одна подложка: копирование и адрес внутри неё. Подложка
@@ -101,8 +101,8 @@
   <div
     class="flex min-w-0 items-start gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
     'danger'
-      ? 'bg-[var(--destructive-soft)] text-[var(--destructive)]'
-      : 'bg-[var(--path-surface)] text-[var(--foreground)]'}"
+      ? 'bg-error-100-900 text-error-700-300'
+      : 'bg-surface-100 dark:bg-surface-800 text-surface-950-50'}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на
@@ -112,7 +112,7 @@
       size="icon"
       class="h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)] shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
       'danger'
-        ? 'text-[var(--destructive)] hover:text-[var(--destructive)]'
+        ? 'text-error-700-300 hover:text-error-700'
         : ''}"
       title={copied ? t('app.library.book.pathCopied') : t('app.library.book.copyPath')}
       ariaLabel={t('app.library.book.copyPath')}
@@ -137,8 +137,8 @@
   {#if note}
     <span
       class="role-caption {tone === 'danger'
-        ? 'text-[var(--destructive)]'
-        : 'text-[var(--muted-foreground)]'}"
+        ? 'text-error-700-300'
+        : 'text-surface-700-300'}"
     >
       {note}
     </span>

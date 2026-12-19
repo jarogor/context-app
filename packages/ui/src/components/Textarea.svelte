@@ -50,7 +50,7 @@
  {onkeydown}
  spellcheck="false"
  class={cn(
- 'bg-[var(--field-surface)] placeholder:text-muted-foreground focus-visible:ring-ring/35 box-border w-full rounded-[var(--radius)] px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
+ 'bg-surface-50-950 placeholder:text-surface-700-300 focus-visible:ring-primary-500 box-border w-full rounded-[var(--radius)] px-3 py-2 text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
  className,
  )}
 ></textarea>

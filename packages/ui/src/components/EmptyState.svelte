@@ -44,15 +44,15 @@
 >
   {#if icon}
     <span
-      class="text-[var(--muted-foreground)] flex size-12 items-center justify-center rounded-full bg-[var(--card)]"
+      class="text-surface-700-300 flex size-12 items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800"
       aria-hidden="true"
     >
       <Icon name={icon} class="h-6 w-6" />
     </span>
   {/if}
-  <p class="role-heading mt-1 text-[var(--foreground)]">{title}</p>
+  <p class="role-heading mt-1 text-surface-950-50">{title}</p>
   {#if description}
-    <p class="max-w-[28rem] role-body text-[var(--muted-foreground)]">{description}</p>
+    <p class="max-w-[28rem] role-body text-surface-700-300">{description}</p>
   {/if}
   {#if action}
     <div class="mt-2">{@render action()}</div>

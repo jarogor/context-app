@@ -41,8 +41,8 @@
   class={cn(
     'w-full cursor-pointer rounded-[var(--radius)] px-3 py-2 text-left text-sm transition-colors [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
     active
-      ? 'bg-[var(--surface-selected)] font-semibold text-[var(--surface-selected-foreground)]'
-      : 'text-[var(--muted-foreground)] hover:bg-[var(--surface-hover)] hover:text-[var(--foreground)]',
+      ? 'bg-surface-50 dark:bg-surface-600 font-semibold text-surface-950-50'
+      : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50',
     className,
   )}
 >

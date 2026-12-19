@@ -42,7 +42,7 @@
 </script>
 
 <div
-  class="absolute z-[var(--layer-popup)] flex flex-col gap-1 rounded-[var(--radius)] bg-[var(--menu-surface)] p-1 text-[var(--foreground)] shadow-overlay"
+  class="absolute z-[var(--layer-popup)] flex flex-col gap-1 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-800 p-1 text-surface-950-50 shadow-overlay"
   data-testid="footnote-menu"
   {style}
 >

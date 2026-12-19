@@ -62,12 +62,12 @@ describe('SectionNav', () => {
     const library = screen.getByTestId('nav-library');
 
     // В покое все кнопки шапки одного тона: приглушённый цвет текста.
-    expect(library.className).toContain('text-muted-foreground');
+    expect(library.className).toContain('text-surface-700-300');
     // Активный раздел выделен плотной акцентной заливкой — так же, как
     // активная вкладка книги: одно выделение на всё приложение.
-    expect(project.className).toContain('bg-[var(--primary)]');
-    expect(project.className).toContain('text-[var(--primary-foreground)]');
-    expect(library.className).not.toContain('bg-[var(--primary)]');
+    expect(project.className).toContain('bg-primary-500');
+    expect(project.className).toContain('text-primary-contrast-500');
+    expect(library.className).not.toContain('bg-primary-500');
   });
 
   it('на телефоне показывает нижнюю навигацию с разделами и служебными действиями', () => {

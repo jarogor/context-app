@@ -137,8 +137,8 @@
         <li
           class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] {index ===
           matchIndex
-            ? 'bg-[var(--surface-selected)] text-[var(--surface-selected-foreground)]'
-            : 'bg-[var(--tab-inactive-surface)] text-[var(--tab-inactive-foreground)]'}"
+            ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
+            : 'bg-surface-50 dark:bg-surface-900 text-surface-700-300'}"
           data-testid="search-match"
           data-active={index === matchIndex ? 'true' : 'false'}
         >
@@ -151,7 +151,7 @@
             selected={index === matchIndex}
             buttonTestId="search-match-open"
             title={previewText(match.preview)}
-            style="--row-fill: transparent; --row-fill-selected: transparent; --row-ink: var(--tab-inactive-foreground); --row-ink-selected: var(--tab-active-foreground);"
+            style="--row-fill: transparent; --row-fill-selected: transparent; --row-ink: var(--color-surface-700-300); --row-ink-selected: var(--color-surface-950-50);"
             onclick={() => selectMatchAt(match, index)}
           >
             {#snippet titleContent()}
@@ -166,7 +166,7 @@
                 не открывая вкладку.
               -->
               <span
-                class="shrink-0 whitespace-nowrap tabular-nums role-caption text-[var(--muted-foreground)]"
+                class="shrink-0 whitespace-nowrap tabular-nums role-caption text-surface-700-300"
                 data-testid="search-match-place"
                 >{placeLabel(match.place)}</span
               >
@@ -178,10 +178,10 @@
                 видно, что именно совпало, не открывая вкладку.
               -->
               <span
-                class="line-clamp-2 min-w-0 break-words role-caption text-[var(--muted-foreground)]"
+                class="line-clamp-2 min-w-0 break-words role-caption text-surface-700-300"
                 data-testid="search-match-preview"
                 >{#each match.preview as piece, pieceIndex (pieceIndex)}{#if piece.match}<mark
-                      class="rounded-[2px] bg-[var(--surface-selected-soft)] px-0.5 text-[var(--foreground)]"
+                      class="rounded-[2px] bg-surface-100 dark:bg-surface-800 px-0.5 text-surface-950-50"
                       data-testid="search-match-hit">{piece.text}</mark
                     >{:else}{piece.text}{/if}{/each}</span
               >

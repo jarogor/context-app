@@ -57,7 +57,7 @@
       sideOffset={6}
       data-testid={testId}
       class={cn(
-        'bg-[var(--menu-surface)] text-popover-foreground z-[var(--layer-popup)] min-w-[calc(var(--spacing)*48)] rounded-[var(--radius)] p-2 shadow-overlay outline-none',
+        'bg-surface-50 dark:bg-surface-800 text-surface-950-50 z-[var(--layer-popup)] min-w-[calc(var(--spacing)*48)] rounded-[var(--radius)] p-2 shadow-overlay outline-none',
         className,
       )}
     >

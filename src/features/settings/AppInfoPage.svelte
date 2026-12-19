@@ -98,20 +98,20 @@
           data-testid={`app-path-${path.key}`}
         >
           <span class="flex flex-wrap items-baseline gap-x-2">
-            <span class="role-title text-[var(--foreground)]">{localize(path.title)}</span>
+            <span class="role-title text-surface-950-50">{localize(path.title)}</span>
             <!--
               Размер стоит рядом с названием: пользователь приходит сюда, чтобы
               понять, сколько место занимает состояние приложения и журнал.
             -->
             {#if formatBytes(path.size_bytes)}
-              <span class="role-caption text-[var(--muted-foreground)]" data-testid={`app-path-size-${path.key}`}>
+              <span class="role-caption text-surface-700-300" data-testid={`app-path-size-${path.key}`}>
                 {formatBytes(path.size_bytes)}
               </span>
             {/if}
           </span>
-          <code class="break-all role-mono text-[var(--muted-foreground)]">{path.path}</code>
+          <code class="break-all role-mono text-surface-700-300">{path.path}</code>
           {#if localize(path.note)}
-            <span class="role-caption text-[var(--muted-foreground)]">{localize(path.note)}</span>
+            <span class="role-caption text-surface-700-300">{localize(path.note)}</span>
           {/if}
           {#if path.key === 'diagnostics'}
             <!--
@@ -140,10 +140,10 @@
 
     {#if exportedPath}
       <p
-        class="mt-3 flex items-start gap-2 break-all rounded-[var(--radius)] bg-[var(--surface-inset)] px-3 py-2 role-caption"
+        class="mt-3 flex items-start gap-2 break-all rounded-[var(--radius)] bg-surface-50 dark:bg-surface-900 px-3 py-2 role-caption"
         data-testid="support-report-saved"
       >
-        <Icon name="check" class="mt-[0.125rem] h-3.5 w-3.5 flex-none text-[var(--success)]" />
+        <Icon name="check" class="mt-[0.125rem] h-3.5 w-3.5 flex-none text-success-700-300" />
         <span>{t('app.support.saved', { path: exportedPath })}</span>
       </p>
     {/if}

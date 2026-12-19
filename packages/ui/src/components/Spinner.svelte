@@ -10,7 +10,7 @@
 </script>
 
 <svg
-  class={cn('text-muted-foreground h-4 w-4 animate-spin', className)}
+  class={cn('text-surface-700-300 h-4 w-4 animate-spin', className)}
   viewBox="0 0 24 24"
   fill="none"
   aria-hidden="true"

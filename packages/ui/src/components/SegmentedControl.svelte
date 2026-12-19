@@ -46,7 +46,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-[var(--control-surface)] p-0.5 pointer-coarse:h-11',
+    'inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 p-0.5 pointer-coarse:h-11',
     className,
   )}
   role="group"
@@ -59,7 +59,7 @@
       title={item.label}
       ariaLabel={item.label}
       ariaPressed={value === item.value}
-      class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-[1em] pointer-coarse:h-full"
+      class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-4 pointer-coarse:h-full"
       onclick={() => onchange(item.value)}
     >
       <Icon name={item.icon} />

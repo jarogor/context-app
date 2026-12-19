@@ -695,7 +695,7 @@
 <div class="h-full w-full" data-testid="project-content">
   {#if error}
     <div class="mx-auto max-w-[35rem] p-6 text-center">
-      <p class="text-[var(--destructive)]" data-testid="project-error">{error}</p>
+      <p class="text-error-700-300" data-testid="project-error">{error}</p>
     </div>
   {:else}
     <iframe

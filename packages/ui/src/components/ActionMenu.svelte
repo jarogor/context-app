@@ -189,8 +189,8 @@
       // Без плашки кнопка наследует и фон, и цвет владельца: на цветной вкладке
       // значок остаётся контрастным ей, а не спорит с ней собственной заливкой.
       plain
-        ? ' bg-transparent text-current shadow-none hover:bg-[var(--surface-hover)] data-[state=open]:bg-[var(--surface-hover)]'
-        : 'text-[var(--muted-foreground)]',
+        ? ' bg-transparent text-current shadow-none hover:bg-surface-50 dark:hover:bg-surface-700 data-[state=open]:bg-surface-50 dark:data-[state=open]:bg-surface-700'
+        : 'text-surface-700-300',
       className,
     ),
   );
@@ -222,7 +222,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-[var(--menu-surface)] text-popover-foreground z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-md p-1 shadow-overlay"
+      class="bg-surface-50 dark:bg-surface-800 text-surface-950-50 z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-md p-1 shadow-overlay"
     >
       {#if colors.length > 0 || icons.length > 0}
         <!--
@@ -240,7 +240,7 @@
         <div class="flex w-fit flex-col">
           {#if colors.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-[var(--picker-surface)] {icons.length >
+              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 {icons.length >
               0
                 ? 'rounded-b-none'
                 : ''}"
@@ -255,7 +255,7 @@
               {#if oncolorreset}
                 <button
                   type="button"
-                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-surface-700-300 transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                   title={colorResetLabel}
                   aria-label={colorResetLabel}
                   data-testid="menu-color-reset"
@@ -268,7 +268,7 @@
           {/if}
           {#if icons.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-[var(--picker-surface)] {colors.length >
+              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 {colors.length >
               0
                 ? 'rounded-t-none'
                 : ''}"
@@ -283,7 +283,7 @@
               {#if oniconreset}
                 <button
                   type="button"
-                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-[var(--muted-foreground)] transition-colors hover:bg-[var(--menu-hover)] hover:text-[var(--foreground)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none"
+                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-surface-700-300 transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                   title={iconResetLabel}
                   aria-label={iconResetLabel}
                   data-testid="menu-icon-reset"
@@ -297,19 +297,19 @@
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
-        <div class="my-1 h-px bg-[var(--menu-separator)]"></div>
+        <div class="my-1 h-px bg-surface-50 dark:bg-surface-600"></div>
       {/if}
       {#each items as item (item.id)}
         {#if item.separatorBefore && item.id !== items[0]?.id}
-          <div class="my-1 h-px bg-[var(--menu-separator)]" aria-hidden="true"></div>
+          <div class="my-1 h-px bg-surface-50 dark:bg-surface-600" aria-hidden="true"></div>
         {/if}
         <DropdownMenu.Item
           disabled={item.disabled}
           onSelect={() => onselect?.(item.id)}
           class={cn(
-            'data-[highlighted]:bg-[var(--menu-hover)] flex cursor-pointer items-center rounded-sm px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            'data-[highlighted]:bg-surface-100 dark:data-[highlighted]:bg-surface-700 flex cursor-pointer items-center rounded-sm px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
             item.destructive &&
-              'text-destructive data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive',
+              'text-error-700-300 data-[highlighted]:bg-error-100-900 data-[highlighted]:text-error-700-300',
           )}
         >
           {#if menuActionIcon(item.id, item.icon)}
@@ -321,7 +321,7 @@
               name={menuActionIcon(item.id, item.icon)!}
               class={cn(
                 'mr-2 size-4 shrink-0',
-                item.dangerIcon ? 'text-[var(--destructive)] opacity-100' : 'opacity-70',
+                item.dangerIcon ? 'text-error-700-300 opacity-100' : 'opacity-70',
               )}
             />
           {/if}

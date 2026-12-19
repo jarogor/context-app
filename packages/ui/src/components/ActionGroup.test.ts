@@ -51,7 +51,7 @@ describe('ActionGroup', () => {
     });
 
     const group = screen.getByTestId('group');
-    expect(group.className).toContain('bg-[var(--control-surface)]');
+    expect(group.className).toContain('bg-surface-50 dark:bg-surface-600');
     expect(group.className).not.toContain('border');
   });
 });

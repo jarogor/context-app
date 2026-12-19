@@ -1299,7 +1299,7 @@
   <div class="min-h-0 flex-1 overflow-hidden">
     {#if loading}
       <div
-        class="flex h-full items-center justify-center gap-2 text-[var(--muted-foreground)]"
+        class="flex h-full items-center justify-center gap-2 text-surface-700-300"
         data-testid="reader-loading"
       >
         <Spinner />

@@ -457,7 +457,7 @@
       <dl class="m-0 flex flex-col gap-2">
         {#if item.createdAtMillis}
           <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-[var(--muted-foreground)]">
+            <dt class="role-caption text-surface-700-300">
               {t('app.project.panel.created')}
             </dt>
             <dd class="m-0 role-body" data-testid="project-meta">
@@ -467,7 +467,7 @@
         {/if}
         {#if item.openedAtMillis}
           <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-[var(--muted-foreground)]">
+            <dt class="role-caption text-surface-700-300">
               {t('app.project.panel.opened')}
             </dt>
             <dd class="m-0 role-body">{formatDateTime(item.openedAtMillis)}</dd>
@@ -489,7 +489,7 @@
       </dl>
 
       <section class="flex flex-col gap-2">
-        <h3 class="role-subtitle text-[var(--muted-foreground)]">
+        <h3 class="role-subtitle text-surface-700-300">
           {t('app.project.panel.books')}
         </h3>
         {#if bookPaths(item).length > 0}
@@ -508,7 +508,7 @@
             {/each}
           </ul>
         {:else}
-          <p class="m-0 role-body text-[var(--muted-foreground)]">
+          <p class="m-0 role-body text-surface-700-300">
             {t('app.project.panel.noBooks')}
           </p>
         {/if}

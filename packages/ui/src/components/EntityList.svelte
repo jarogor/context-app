@@ -166,13 +166,13 @@
 {/snippet}
 
 {#if notFound}
-  <p class="text-[var(--muted-foreground)]" data-testid={notFoundTestId}>
+  <p class="text-surface-700-300" data-testid={notFoundTestId}>
     {notFoundText ?? t('app.list.notFound')}
   </p>
 {:else if container === 'div'}
   <div
     class={cn(
-      'flex flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)]',
+      'flex flex-col overflow-hidden rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800',
       className,
     )}
   >
@@ -188,7 +188,7 @@
 {:else}
   <ul
     class={cn(
-      'flex min-w-0 list-none flex-col overflow-hidden rounded-[var(--radius)] bg-[var(--card)] p-0',
+      'flex min-w-0 list-none flex-col overflow-hidden rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 p-0',
       className,
     )}
   >

@@ -85,7 +85,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-[var(--radius)] bg-[var(--picker-surface)] px-2 py-1',
+    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600 px-2 py-1',
     size === 'sm' && 'h-8 gap-[calc(var(--spacing)*0.75)] py-[0.1875rem]',
     className,
   )}
@@ -97,7 +97,7 @@
   {#each colors as color (color.id)}
     <button
       type="button"
-      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:outline-none {size ===
+      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none {size ===
       'sm'
         ? 'size-4'
         : 'size-5'}"

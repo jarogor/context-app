@@ -69,7 +69,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-[var(--panel)] px-3 tablet:gap-4"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-surface-50 dark:bg-surface-900 px-3 tablet:gap-4"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
@@ -86,7 +86,7 @@
   -->
   {#if mobile}
     <span
-      class="text-[var(--primary)] flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
+      class="text-primary-700-300 flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       data-testid="app-name"
       role="img"
       aria-label={t('app.name')}
@@ -123,11 +123,11 @@
       class="size-[calc(var(--spacing)*4)] shrink-0"
       style={sectionColor ? `color: ${sectionColor}` : undefined}
     />
-    <span class="min-w-0 truncate role-subtitle text-[var(--foreground)]">{section}</span>
+    <span class="min-w-0 truncate role-subtitle text-surface-950-50">{section}</span>
   {/snippet}
 
   <span
-    class="flex min-w-0 items-center gap-1 role-caption text-[var(--muted-foreground)]"
+    class="flex min-w-0 items-center gap-1 role-caption text-surface-700-300"
     data-testid="app-context"
     title={contextTitle}
   >

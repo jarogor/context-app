@@ -40,7 +40,7 @@
   {#each indices as index (index)}
     <div
       class={cn(
-        'animate-pulse rounded-[var(--radius)]  bg-[var(--muted)]',
+        'animate-pulse rounded-[var(--radius)]  bg-surface-50 dark:bg-surface-600',
         rowClass,
       )}
       aria-hidden="true"
