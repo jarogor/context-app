@@ -16,74 +16,83 @@ export const ACCENT_COLORS = ['yellow', 'green', 'blue', 'red', 'purple'] as con
 /** Идентификатор цвета оформления. */
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
-/** Семейства ступеней темы Skeleton для пользовательских цветов. */
-const ACCENT_FAMILIES: Record<AccentColor, string> = {
-  yellow: 'warning',
-  green: 'success',
-  blue: 'secondary',
-  red: 'error',
-  purple: 'tertiary',
-};
-
-/** Образцы выбора цвета: ступени 500 установленной темы Skeleton. */
+/** Насыщенные акценты палитры: образцы выбора цвета (панель, меню, список).
+ *
+ * Один набор на все области выбора. Образец — сам цвет в узнаваемой точке того же
+ * тона (OKLCH 88°/145°/252°/25°/318°), что и заливка, но насыщеннее: по нему
+ * сразу видно, какой это цвет, а не его выцветшая копия.
+ */
 export const ACCENT_COLOR_SWATCHES: Record<AccentColor, string> = {
-  yellow: 'var(--color-warning-500)',
-  green: 'var(--color-success-500)',
-  blue: 'var(--color-secondary-500)',
-  red: 'var(--color-error-500)',
-  purple: 'var(--color-tertiary-500)',
+  yellow: '#f8c506',
+  green: '#56bf00',
+  blue: '#007ce4',
+  red: '#df4729',
+  purple: '#6938cc',
 };
 
 /** Ступень силы цвета в заливке объекта. */
 export type AccentStrength = 'tint' | 'soft' | 'active';
 
-/** Готовые цвета заливки по ступеням и стороне темы (парные ступени Skeleton). */
+/** Готовые цвета заливки по ступеням и стороне темы.
+ *
+ * Заливка — сам цвет, а не его примесь к фону: насыщенность держится в полосе
+ * C 0.04–0.24, поэтому красный остаётся красным, жёлтый — жёлтым, а синий,
+ * зелёный и фиолетовый различимы между собой. Приглушённые значения давали
+ * обратное: красный уходил в бледно-бордовый, жёлтый — в светло-коричневый, а
+ * синий с зелёным и красный с фиолетовым становились почти неразличимы.
+ *
+ * Ступени разводятся светлотой: в светлой стороне от лёгкого оттенка к плотному
+ * цвету, в тёмной — от глубокого к насыщенному. Жёлтый в тёмной стороне остаётся
+ * золотым: на низкой светлоте он неизбежно становится коричневым, каким и
+ * выглядел раньше.
+ */
 export const ACCENT_FILL_COLORS: Record<
   'light' | 'dark',
   Record<AccentColor, Record<AccentStrength, string>>
-> = Object.fromEntries(
-  (['light', 'dark'] as const).map((side) => [
-    side,
-    Object.fromEntries(
-      ACCENT_COLORS.map((color) => {
-        const family = ACCENT_FAMILIES[color];
-        return [
-          color,
-          {
-            tint: `var(--color-${family}-50-950)`,
-            soft: `var(--color-${family}-200-800)`,
-            active: `var(--color-${family}-500)`,
-          },
-        ];
-      }),
-    ),
-  ]),
-) as Record<'light' | 'dark', Record<AccentColor, Record<AccentStrength, string>>>;
+> = {
+  light: {
+    yellow: { tint: '#ffecba', soft: '#fed047', active: '#f2c10d' },
+    green: { tint: '#c5ffaa', soft: '#91f259', active: '#79e134' },
+    blue: { tint: '#bddafc', soft: '#9ac8fe', active: '#76b5fe' },
+    red: { tint: '#fdd3ca', soft: '#f9bbad', active: '#ff9a84' },
+    purple: { tint: '#e0daff', soft: '#cdc3ff', active: '#b7a7fe' },
+  },
+  dark: {
+    yellow: { tint: '#c4a651', soft: '#e1b942', active: '#face4e' },
+    green: { tint: '#2d5118', soft: '#356a0e', active: '#3b7d01' },
+    blue: { tint: '#194779', soft: '#1b5c9f', active: '#106dc5' },
+    red: { tint: '#782819', soft: '#9d301b', active: '#be351a' },
+    purple: { tint: '#4a3387', soft: '#6040af', active: '#744cd4' },
+  },
+};
 
-/** Готовые цвета подписи на заливке (ступени и контраст Skeleton). */
+/** Готовые цвета подписи на заливке: пара «цвет и ступень» задаёт её сама.
+ *
+ * Подпись выбрана по контрасту с заливкой, а не по стороне темы: жёлтый светел
+ * по природе и требует тёмных чернил даже в тёмной стороне, а глубокие зелёный,
+ * синий, красный и фиолетовый — светлых. Контраст каждой пары не ниже 4.6, и на
+ * одной заливке подпись всегда одна: строка списка, карточка и вкладка одного
+ * элемента подписаны одинаково.
+ */
 export const ACCENT_INK_COLORS: Record<
   'light' | 'dark',
   Record<AccentColor, Record<AccentStrength, string>>
-> = Object.fromEntries(
-  (['light', 'dark'] as const).map((side) => [
-    side,
-    Object.fromEntries(
-      ACCENT_COLORS.map((color) => {
-        const family = ACCENT_FAMILIES[color];
-        const contrast =
-          color === 'red' ? `var(--color-${family}-contrast-500)` : 'var(--color-surface-950-50)';
-        return [
-          color,
-          {
-            tint: `var(--color-${family}-50-950)`,
-            soft: `var(--color-${family}-200-800)`,
-            active: contrast,
-          },
-        ];
-      }),
-    ),
-  ]),
-) as Record<'light' | 'dark', Record<AccentColor, Record<AccentStrength, string>>>;
+> = {
+  light: {
+    yellow: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    green: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    blue: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    red: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    purple: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+  },
+  dark: {
+    yellow: { tint: '#23180a', soft: '#23180a', active: '#23180a' },
+    green: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
+    blue: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
+    red: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
+    purple: { tint: '#f7f3ec', soft: '#f7f3ec', active: '#f7f3ec' },
+  },
+};
 
 /** Доля цвета в цветной обводке, в процентах. */
 const ACCENT_LINE_PERCENT = 28;
@@ -109,7 +118,7 @@ export function accentFill(
     return undefined;
   }
   const strength = options.strength ?? 'tint';
-  return ACCENT_FILL_COLORS.light[color][strength];
+  return `var(--accent-fill-${color}-${strength}, ${ACCENT_FILL_COLORS.light[color][strength]})`;
 }
 
 /** CSS-цвет подписи на заливке объекта; отсутствует без цвета.
@@ -125,7 +134,7 @@ export function accentText(
     return undefined;
   }
   const strength = options.strength ?? 'tint';
-  return ACCENT_INK_COLORS.light[color][strength];
+  return `var(--accent-ink-${color}-${strength}, ${ACCENT_INK_COLORS.light[color][strength]})`;
 }
 
 /** Готовая пара «заливка и подпись» для небольшой цветной метки.
@@ -159,8 +168,8 @@ export function accentMark(
   }
   const strength = options.strength ?? 'soft';
   return {
-    fill: ACCENT_FILL_COLORS.light[color][strength],
-    ink: ACCENT_INK_COLORS.light[color][strength],
+    fill: `var(--accent-fill-${color}-${strength}, ${ACCENT_FILL_COLORS.light[color][strength]})`,
+    ink: `var(--accent-ink-${color}-${strength}, ${ACCENT_INK_COLORS.light[color][strength]})`,
   };
 }
 

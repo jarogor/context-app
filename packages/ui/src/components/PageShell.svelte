@@ -149,7 +149,7 @@
       не перетягивая внимание с содержимого.
     -->
     <header
-      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-surface-50 dark:bg-surface-900 px-3 py-1.5 tablet:gap-x-4"
+      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-surface-100 dark:bg-surface-900 px-3 py-1.5 tablet:gap-x-4"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -181,7 +181,7 @@
       поверхность контрола (`--strip-control-surface`).
     -->
     <div
-      class="flex flex-none flex-wrap items-center gap-3 bg-surface-50 dark:bg-surface-900 px-4 py-2 tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 bg-surface-100 dark:bg-surface-900 px-4 py-2 tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}

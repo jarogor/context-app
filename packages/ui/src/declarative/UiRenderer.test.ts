@@ -38,12 +38,16 @@ describe('UiRenderer', () => {
     expect(line?.className).toContain('flex-1');
   });
 
-  it('даёт телу группы отступ слева', () => {
+  it('выравнивает тело группы по заголовку, без лишнего отступа слева', () => {
+    // Поля стоят в тех же границах, что и заголовок группы: настройки читаются
+    // одним блоком, как карточки остальных разделов.
     render(UiRenderer, {
       props: { declaration: declaration(), showGroup: true, onintent: vi.fn() },
     });
 
-    expect(screen.getByTestId('settings-group-body').className).toContain('pl-4');
+    const body = screen.getByTestId('settings-group-body');
+    expect(body.className).not.toContain('pl-4');
+    expect(body.className).toContain('gap-5');
   });
 
   it('сообщает наружу текущие значения через onvalues', async () => {

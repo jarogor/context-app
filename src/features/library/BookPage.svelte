@@ -828,11 +828,11 @@
               data-testid="book-formats-loading"
             >
               <span
-                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600"
+                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-200 dark:bg-surface-700"
                 aria-hidden="true"
               ></span>
               <span
-                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-50 dark:bg-surface-600"
+                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-200 dark:bg-surface-700"
                 aria-hidden="true"
               ></span>
             </div>

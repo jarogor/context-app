@@ -91,7 +91,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-surface-100 dark:bg-surface-800 px-2 {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-surface-100 dark:bg-surface-900 px-2 {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left));"
@@ -143,7 +143,7 @@
   <div class="flex flex-col gap-1" data-testid="side-nav-actions">
     <button
       type="button"
-      class="{buttonClass} text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+      class="{buttonClass} text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
       title={themeTitle}
       aria-label={t('app.theme.switch')}
       data-testid="nav-theme"
@@ -158,7 +158,7 @@
       type="button"
       class="{buttonClass} relative {settingsOpen
         ? 'bg-primary-500 text-primary-contrast-500'
-        : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+        : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}
       aria-pressed={settingsOpen}

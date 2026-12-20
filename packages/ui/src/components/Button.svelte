@@ -30,13 +30,13 @@
  variant: {
  primary: 'bg-primary-500 text-primary-contrast-500 hover:brightness-110',
  secondary:
- 'bg-surface-50 dark:bg-surface-600 text-surface-950-50 hover:bg-surface-50 dark:hover:bg-surface-700',
- ghost: 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50',
+ 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50 hover:bg-surface-200 dark:hover:bg-surface-700',
+ ghost: 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50',
  danger: 'bg-error-500 text-error-contrast-500 hover:brightness-110',
  'ghost-danger':
  'text-error-700-300 hover:bg-error-100-900 ',
  panel:
- 'rounded-none bg-transparent font-normal text-surface-700-300 shadow-none hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 aria-pressed:bg-surface-50 dark:aria-pressed:bg-surface-600 aria-pressed:text-surface-950-50 active:bg-surface-50 dark:active:bg-surface-600',
+ 'rounded-none bg-transparent font-normal text-surface-700-300 shadow-none hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 aria-pressed:bg-surface-300-700 aria-pressed:text-surface-950-50 active:bg-surface-300-700',
  },
  size: {
  md: 'h-9 px-4 py-2 pointer-coarse:min-h-11',

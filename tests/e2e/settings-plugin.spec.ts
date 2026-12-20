@@ -86,7 +86,7 @@ test('журнал для разбора находится в сведения�
   await expect(log.getByRole('button', { name: 'Открыть' })).toBeVisible();
 });
 
-test('секция рисуется группой с заголовком и отступом содержимого', async ({ page }) => {
+test('секция рисуется группой: поля выровнены по заголовку', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
 
@@ -99,10 +99,10 @@ test('секция рисуется группой с заголовком и о
     ),
   );
   expect(borders.every((width) => width === 0)).toBe(true);
-  // Тело группы имеет отступ слева.
+  // Поля стоят в тех же границах, что и заголовок: без двойного отступа.
   const body = page.getByTestId('settings-group-body').first();
   const padding = await body.evaluate((el) => getComputedStyle(el).paddingLeft);
-  expect(Number.parseFloat(padding)).toBeGreaterThan(0);
+  expect(Number.parseFloat(padding)).toBe(0);
 });
 
 test('оформление собрано в блоке «Интерфейс», общие параметры — отдельно', async ({ page }) => {
@@ -116,12 +116,7 @@ test('оформление собрано в блоке «Интерфейс», 
     .getByTestId('settings-section')
     .filter({ has: page.getByRole('heading', { name: 'Интерфейс' }) });
   await expect(interfaceBlock).toHaveCount(1);
-  for (const label of [
-    'Язык интерфейса',
-    'Тема оформления',
-    'Палитра оформления',
-    'Режим интерфейса',
-  ]) {
+  for (const label of ['Язык интерфейса', 'Тема оформления', 'Режим интерфейса']) {
     await expect(interfaceBlock.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(interfaceBlock.getByText('Лимит открытых вкладок', { exact: true })).toHaveCount(0);
@@ -313,11 +308,11 @@ test('поле настроек имеет акцентное название �
 
   // Пояснение проверяется на поле, у которого оно есть: у темы и языка его нет —
   // там всё понятно из названия.
-  const nameLabel = page.locator('main label', { hasText: 'Палитра оформления' });
+  const nameLabel = page.locator('main label', { hasText: 'Режим интерфейса' });
   const nameFont = await nameLabel.evaluate((el) => getComputedStyle(el).fontSize);
   const nameColor = await nameLabel.evaluate((el) => getComputedStyle(el).color);
 
-  const description = page.locator('main p').filter({ hasText: 'Набор светлых и тёмных цветов' });
+  const description = page.locator('main p').filter({ hasText: 'Какой вид интерфейса включить' });
   await expect(description).toBeVisible();
   const descFont = await description.evaluate((el) => getComputedStyle(el).fontSize);
   const descColor = await description.evaluate((el) => getComputedStyle(el).color);

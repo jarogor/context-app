@@ -111,7 +111,7 @@ describe('библиотека заметок', () => {
     // обычной кнопки (`secondary`), а не акцентная `primary`.
     render(NotesLibraryPage, { props: { sets: [] } });
     const button = screen.getByRole('button', { name: 'Импорт' });
-    expect(button.className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(button.className).toContain('bg-root-bg-light dark:bg-surface-600');
     expect(button.className).not.toContain('bg-primary');
   });
 
@@ -595,11 +595,11 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
+    expect(toggle(0).className).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-root-bg-light dark:bg-surface-600');
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',

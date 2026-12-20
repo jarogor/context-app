@@ -76,7 +76,7 @@
 
 <div
  class={cn(
- 'bg-surface-50-950 focus-within:ring-primary-500 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
+ 'bg-root-bg-light dark:bg-surface-950 focus-within:ring-primary-500 box-border flex h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius)] px-2.5 transition-[color,box-shadow] focus-within:ring-[3px] pointer-coarse:min-h-11',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}
@@ -107,7 +107,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-surface-700-300 hover:text-surface-950-50 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-surface-50 dark:hover:bg-surface-700"
+ class="text-surface-700-300 hover:text-surface-950-50 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius)] hover:bg-surface-200 dark:hover:bg-surface-700"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />

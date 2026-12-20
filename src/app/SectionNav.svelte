@@ -135,7 +135,7 @@
       ? 'w-10 justify-center self-center'
       : 'w-full px-2'} {item.active
       ? 'bg-primary-500 text-primary-contrast-500'
-      : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+      : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -161,7 +161,7 @@
     type="button"
     class="flex h-9 min-w-0 shrink cursor-pointer items-center gap-2 rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 {item.active
  ? 'bg-primary-500 text-primary-contrast-500'
- : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'} px-2 tablet:px-3"
+ : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'} px-2 tablet:px-3"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -186,7 +186,7 @@
     type="button"
     class="relative flex min-h-[var(--touch-target)] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius)] px-1 py-1 transition-colors [font-family:inherit] {item.active
  ? 'bg-primary-500 text-primary-contrast-500'
- : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+ : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
     aria-pressed={item.active}
     aria-label={item.title}
     title={item.title}
@@ -236,7 +236,7 @@
     панель на телефоне это меню не дублирует.
   -->
   <nav
-    class="flex w-full flex-none items-stretch gap-1 bg-surface-50 dark:bg-surface-900 px-1 pt-1 {className}"
+    class="flex w-full flex-none items-stretch gap-1 bg-surface-100 dark:bg-surface-900 px-1 pt-1 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

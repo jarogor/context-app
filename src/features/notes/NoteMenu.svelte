@@ -88,7 +88,7 @@
   <ActionGroup
     ariaLabel={t('app.note.menu.label')}
     testId="note-menu-actions"
-    class="bg-surface-50 dark:bg-surface-800 shadow-overlay"
+    class="bg-root-bg-light dark:bg-surface-600 shadow-overlay"
   >
     {#if type === 'quote'}
       <Button

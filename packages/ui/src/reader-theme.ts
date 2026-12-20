@@ -104,26 +104,25 @@ export function readerThemeTokens(id: ReaderThemeId): ReaderThemeTokens {
   // куда читатель перешёл из списка, и плотный цвет поверх текста делал бы
   // строку нечитаемой — выделение должно показывать место, а не закрывать его.
   return id === 'dark'
-    ? { ...base, search: 'rgba(1, 165, 234, 0.4)', searchActive: 'rgba(82, 201, 242, 0.55)' }
-    : { ...base, search: 'rgba(234, 179, 18, 0.55)', searchActive: 'rgba(234, 179, 18, 0.7)' };
+    ? { ...base, search: 'rgba(96, 140, 200, 0.4)', searchActive: 'rgba(125, 190, 255, 0.45)' }
+    : { ...base, search: 'rgba(236, 196, 66, 0.55)', searchActive: 'rgba(236, 196, 66, 0.7)' };
 }
 
-/** Светлые тона заметок: ступени 300 установленной темы. */
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
-  yellow: '#f3d13e',
-  green: '#b5e04a',
-  blue: '#77b3fa',
-  red: '#e662aa',
-  purple: '#ada5ff',
+  yellow: '#f2cd52',
+  green: '#82d991',
+  blue: '#84adf0',
+  red: '#ef817b',
+  purple: '#bba0e8',
 };
 
-/** Тёмные тона заметок: ступени 400 установленной темы с прозрачностью. */
+/** Тёмные тона заметок: те же цвета, приглушённые прозрачностью. */
 const DARK_NOTE_TONES: ReaderNoteTones = {
-  yellow: 'rgba(243, 209, 62, 0.35)',
-  green: 'rgba(181, 224, 74, 0.35)',
-  blue: 'rgba(91, 154, 245, 0.38)',
-  red: 'rgba(222, 60, 144, 0.38)',
-  purple: 'rgba(151, 148, 252, 0.38)',
+  yellow: 'rgba(242, 205, 82, 0.4)',
+  green: 'rgba(130, 217, 145, 0.45)',
+  blue: 'rgba(132, 173, 240, 0.5)',
+  red: 'rgba(239, 129, 123, 0.4)',
+  purple: 'rgba(187, 160, 232, 0.45)',
 };
 
 /** Пара оформления подсветки цитаты: заливка и цвет её текста.
@@ -144,18 +143,18 @@ export const NOTE_HIGHLIGHTS: Record<
   Record<ReaderNoteColorId, ReaderNoteHighlight>
 > = {
   light: {
-    yellow: { fill: '#eab312', ink: '#091224' },
-    green: { fill: '#85cc21', ink: '#091224' },
-    blue: { fill: '#01a5ea', ink: '#091224' },
-    red: { fill: '#d31b76', ink: '#f7f7f7' },
-    purple: { fill: '#8281fd', ink: '#091224' },
+    yellow: { fill: '#f2cd52', ink: '#23180a' },
+    green: { fill: '#82d991', ink: '#23180a' },
+    blue: { fill: '#106dc5', ink: '#f7f3ec' },
+    red: { fill: '#ef817b', ink: '#23180a' },
+    purple: { fill: '#bba0e8', ink: '#23180a' },
   },
   dark: {
-    yellow: { fill: '#eab312', ink: '#091224' },
-    green: { fill: '#85cc21', ink: '#091224' },
-    blue: { fill: '#01a5ea', ink: '#091224' },
-    red: { fill: '#d31b76', ink: '#f7f7f7' },
-    purple: { fill: '#8281fd', ink: '#091224' },
+    yellow: { fill: '#f2cd52', ink: '#23180a' },
+    green: { fill: '#3b7d01', ink: '#f7f3ec' },
+    blue: { fill: '#106dc5', ink: '#f7f3ec' },
+    red: { fill: '#be351a', ink: '#f7f3ec' },
+    purple: { fill: '#744cd4', ink: '#f7f3ec' },
   },
 };
 
@@ -262,9 +261,9 @@ const LIGHT_READER_TOKENS: ReaderBaseTokens = {
   background: '#f7f7f7',
   text: '#091224',
   muted: '#313e59',
-  link: '#001d7b',
-  selection: 'rgba(58, 130, 247, 0.28)',
-  selectionEdge: 'rgba(58, 130, 247, 0.9)',
+  link: '#2563eb',
+  selection: 'rgba(37, 99, 235, 0.25)',
+  selectionEdge: 'rgba(37, 99, 235, 0.9)',
   selectionEdgeWidth: 1,
 };
 
@@ -273,9 +272,9 @@ const DARK_READER_TOKENS: ReaderBaseTokens = {
   background: '#182135',
   text: '#f7f7f7',
   muted: '#919aad',
-  link: '#77b3fa',
-  selection: 'rgba(119, 179, 250, 0.32)',
-  selectionEdge: 'rgba(119, 179, 250, 0.9)',
+  link: '#60a5fa',
+  selection: 'rgba(96, 165, 250, 0.32)',
+  selectionEdge: 'rgba(96, 165, 250, 0.9)',
   selectionEdgeWidth: 1,
 };
 

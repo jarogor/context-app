@@ -85,7 +85,7 @@ describe('ColorPicker', () => {
 
     const picker = screen.getByTestId('color-picker');
     // Своя ступень подложки отделяет палитру от поверхности меню.
-    expect(picker.className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(picker.className).toContain('bg-surface-100 dark:bg-surface-600');
   });
 
   it('делает выбранный цвет квадратом с закруглёнными углами', () => {

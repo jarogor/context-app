@@ -227,7 +227,7 @@
         {#each recentQueries as suggestion (suggestion)}
           <button
             type="button"
-            class="cursor-pointer rounded-full bg-surface-50 dark:bg-surface-600 px-2 py-0.5 role-caption text-surface-950-50 transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+            class="cursor-pointer rounded-full bg-root-bg-light dark:bg-surface-600 px-2 py-0.5 role-caption text-surface-950-50 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
             data-testid="add-book-suggestion"
             onclick={() => {
               query = suggestion;
@@ -259,7 +259,7 @@
         {#each choices as choice (choice.key)}
           {@const openNumber = openPaths[choice.key]}
           <li
-            class="flex items-center gap-2 rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 px-2.5 py-2"
+            class="flex items-center gap-2 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-800 px-2.5 py-2"
             data-testid="add-book-item"
             data-open={openNumber ? 'true' : undefined}
           >

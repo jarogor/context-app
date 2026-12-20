@@ -176,12 +176,12 @@ describe('нормализация', () => {
     // «заливка и подпись». Синий плотный и подписан светлым, остальные цвета
     // светлые и подписаны тёмным — как их выделение на странице.
     const blue = noteColorMark('blue');
-    expect(blue.fill).toContain('--color-secondary-500');
-    expect(blue.ink).toContain('--color-surface-950-50');
+    expect(blue.fill).toContain('--note-mark-blue-fill');
+    expect(blue.ink).toContain('--note-mark-blue-ink');
     for (const color of NOTE_COLORS) {
       const mark = noteColorMark(color);
-      expect(mark.fill, color).toMatch(/var\(--color-/);
-      expect(mark.ink, color).toMatch(/var\(--color-/);
+      expect(mark.fill, color).toBe(`var(--note-mark-${color}-fill)`);
+      expect(mark.ink, color).toBe(`var(--note-mark-${color}-ink)`);
     }
   });
 

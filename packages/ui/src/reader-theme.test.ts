@@ -185,7 +185,7 @@ describe('blendNoteToneOverBackground', () => {
   });
 
   it('непрозрачный тон оставляет как есть', () => {
-    expect(blendNoteToneOverBackground('#f3d13e', '#ffffff')).toBe('rgb(243, 209, 62)');
+    expect(blendNoteToneOverBackground('#f2cd52', '#ffffff')).toBe('rgb(242, 205, 82)');
   });
 
   it('неизвестный формат возвращает исходное значение', () => {

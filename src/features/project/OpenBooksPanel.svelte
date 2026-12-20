@@ -367,8 +367,8 @@
     // контекстного меню строки и группа добавления области берут один цвет:
     // это одна роль — управление внутри списка.
     return tab.id === activeTabId
-      ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
-      : 'bg-surface-50 dark:bg-surface-900 text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700';
+      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50'
+      : 'bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
@@ -677,6 +677,10 @@
               colors={colorOptions(tab.color)}
               colorsLabel={t('app.project.area.tab.colorLabel')}
               oncolorselect={(color) => onEditAppearance(tab.id, { color: color as TabColor })}
+              colorResetLabel={t('app.project.area.tab.resetColor')}
+              oncolorreset={() => onEditAppearance(tab.id, { color: undefined })}
+              iconResetLabel={t('app.project.area.tab.resetIcon')}
+              oniconreset={() => onEditAppearance(tab.id, { icon: undefined })}
               onselect={(action) => runAppearanceAction(tab, action)}
             />
           </RowActions>

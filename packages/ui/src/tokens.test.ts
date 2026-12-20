@@ -7,10 +7,17 @@ import { describe, expect, it } from 'vitest';
 const tokens = readFileSync(resolve(process.cwd(), 'src/tokens.css'), 'utf8');
 
 describe('токены оформления', () => {
-  it('не задаёт собственных цветов: все роли ссылаются на установленную тему', () => {
-    // Цвета принадлежат теме Skeleton `wintry`, подключённой в оболочке.
-    expect(tokens).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  it('не задаёт собственных цветов интерфейса: роли ссылаются на тему', () => {
+    // Цвета интерфейса принадлежат теме Skeleton `wintry`, подключённой в оболочке.
+    // Собственные значения допустимы только у пользовательских цветов
+    // (метки заметок и заливки вкладок), которых нет в теме.
     expect(tokens).not.toMatch(/\boklch\(/);
+    const ownColors = [...tokens.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((match) => match[0]);
+    for (const color of ownColors) {
+      expect(color, `собственный цвет ${color}`).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    expect(tokens).toMatch(/--note-mark-yellow-fill: #f2cd52;/);
+    expect(tokens).toMatch(/--accent-fill-blue-tint: #bddafc;/);
   });
 
   it('не объявляет собственных цветовых токенов', () => {

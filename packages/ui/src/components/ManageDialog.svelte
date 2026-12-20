@@ -423,7 +423,7 @@
         type="button"
         class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-surface-100-900))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-surface-50))] hover:text-[var(--row-ink-hover,var(--color-surface-950-50))]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-surface-200-800))] hover:text-[var(--row-ink-hover,var(--color-surface-950-50))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -583,12 +583,12 @@
           <button
             type="button"
             class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-surface-50 dark:bg-surface-600'
-              : 'bg-surface-50 dark:bg-surface-900'} {isDisabled
+              ? 'bg-root-bg-light dark:bg-surface-600'
+              : 'bg-transparent'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'
-                : 'cursor-pointer hover:bg-surface-50 dark:hover:bg-surface-700'}"
+                : 'cursor-pointer hover:bg-surface-200 dark:hover:bg-surface-500'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -626,8 +626,8 @@
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
             class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--color-surface-700-300))] {isActive
-              ? 'bg-surface-50 dark:bg-surface-600'
-              : 'bg-surface-50 dark:bg-surface-900 hover:bg-surface-50 dark:hover:bg-surface-700'}"
+              ? 'bg-root-bg-light dark:bg-surface-600'
+              : 'bg-transparent hover:bg-surface-200 dark:hover:bg-surface-500'}"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />

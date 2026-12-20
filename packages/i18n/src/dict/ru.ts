@@ -267,6 +267,8 @@ export const ru = {
   'app.project.area.tab.addDescription': 'Добавить описание',
   'app.project.area.tab.editDescription': 'Редактировать описание',
   'app.project.area.tab.reset': 'Сбросить все изменения',
+  'app.project.area.tab.resetColor': 'Сбросить цвет',
+  'app.project.area.tab.resetIcon': 'Сбросить иконку',
   'app.project.area.tab.nameLabel': 'Название вкладки',
   'app.project.area.tab.descriptionLabel': 'Описание вкладки',
   'app.project.area.tab.iconLabel': 'Иконка вкладки',

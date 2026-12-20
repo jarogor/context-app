@@ -86,8 +86,8 @@
   class="group relative flex shrink-0 flex-col rounded-[var(--radius)] px-3 py-2.5 {isStatic
     ? 'bg-surface-100 dark:bg-surface-800 text-surface-950-50'
     : selected
-      ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50 transition-[background-color,color]'
-      : 'bg-surface-100 dark:bg-surface-800 text-surface-950-50 transition-[background-color,color] hover:bg-surface-50 dark:hover:bg-surface-700'}"
+      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50 transition-[background-color,color]'
+      : 'bg-surface-50 dark:bg-surface-800 text-surface-950-50 transition-[background-color,color] hover:bg-surface-200 dark:hover:bg-surface-700'}"
   data-testid="notes-item"
   data-color={item.note.color}
   data-selected={selected ? 'true' : 'false'}

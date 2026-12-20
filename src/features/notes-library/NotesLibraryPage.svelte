@@ -563,7 +563,7 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
+            ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50'
             : 'bg-surface-100 dark:bg-surface-800'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
@@ -573,7 +573,7 @@
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
                 ? ''
-                : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
+                : 'hover:bg-surface-200 dark:hover:bg-surface-700'}"
               data-testid="notes-library-set-toggle"
               aria-expanded={expanded}
               aria-current={selected ? 'true' : undefined}
@@ -681,7 +681,7 @@
               одной.
             -->
             <code
-              class="block break-all rounded-[var(--radius)] bg-surface-50 dark:bg-surface-900 px-3 py-2 font-mono role-caption text-surface-950-50"
+              class="block break-all rounded-[var(--radius)] bg-surface-50 dark:bg-surface-950 px-3 py-2 font-mono role-caption text-surface-950-50"
               data-testid="notes-set-book"
             >
               {bookFileName(selectedSet.bookKey)}
@@ -736,7 +736,7 @@
                       {:else}
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
                           data-testid="notes-set-history-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -776,7 +776,7 @@
                       <li>
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
                           data-testid="notes-set-project-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -848,7 +848,7 @@
                   />
                   <button
                     type="button"
-                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-[var(--radius)] text-surface-700-300 transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-[var(--radius)] text-surface-700-300 transition-colors hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
                     title={t('app.notes.library.cancelCreate')}
                     aria-label={t('app.notes.library.cancelCreate')}
                     onclick={cancelCreating}

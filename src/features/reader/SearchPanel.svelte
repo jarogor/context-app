@@ -137,8 +137,8 @@
         <li
           class="relative flex shrink-0 flex-col overflow-hidden rounded-[var(--radius)] {index ===
           matchIndex
-            ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
-            : 'bg-surface-50 dark:bg-surface-900 text-surface-700-300'}"
+            ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50'
+            : 'bg-surface-50 dark:bg-surface-800 text-surface-700-300'}"
           data-testid="search-match"
           data-active={index === matchIndex ? 'true' : 'false'}
         >
@@ -181,7 +181,7 @@
                 class="line-clamp-2 min-w-0 break-words role-caption text-surface-700-300"
                 data-testid="search-match-preview"
                 >{#each match.preview as piece, pieceIndex (pieceIndex)}{#if piece.match}<mark
-                      class="rounded-[2px] bg-surface-100 dark:bg-surface-800 px-0.5 text-surface-950-50"
+                      class="rounded-[2px] bg-surface-200 dark:bg-surface-600 px-0.5 text-surface-950-50"
                       data-testid="search-match-hit">{piece.text}</mark
                     >{:else}{piece.text}{/if}{/each}</span
               >

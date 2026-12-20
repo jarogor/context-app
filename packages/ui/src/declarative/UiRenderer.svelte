@@ -93,7 +93,7 @@
     </p>
   {/if}
 {/if}
-<div class="@container flex flex-col gap-5 pl-4" data-testid="settings-group-body">
+<div class="@container flex flex-col gap-5" data-testid="settings-group-body">
   {#each declaration.nodes as node}
     {#if node.type !== '#text'}
       <UiNodeView {node} {values} {baseline} onvalue={setValue} onaction={dispatch} />

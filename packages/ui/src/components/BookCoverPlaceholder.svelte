@@ -26,7 +26,7 @@
 
 <div
   class={cn(
-    'flex aspect-[2/3] w-full items-center justify-center rounded-sm  bg-surface-50 dark:bg-surface-600 text-surface-700-300',
+    'flex aspect-[2/3] w-full items-center justify-center rounded-sm  bg-surface-200 dark:bg-surface-700 text-surface-700-300',
     className,
   )}
   data-testid={testId}

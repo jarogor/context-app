@@ -137,7 +137,7 @@
       'flex h-full min-w-0 flex-none flex-col',
       // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
       // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
-      'bg-surface-50 dark:bg-surface-900',
+      'bg-surface-100 dark:bg-surface-900',
       flush ? 'text-surface-950-50' : '',
       positionClass,
       borderClass,
@@ -174,7 +174,7 @@
         <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -198,7 +198,7 @@
         <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"

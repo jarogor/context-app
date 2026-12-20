@@ -18,7 +18,7 @@
 <ProgressPrimitive.Root
   value={clamped}
   max={100}
-  class={cn('bg-surface-50 dark:bg-surface-600 relative h-1.5 w-full overflow-hidden rounded-full', className)}
+  class={cn('bg-root-bg-light dark:bg-surface-600 relative h-1.5 w-full overflow-hidden rounded-full', className)}
 >
   <div
     class="bg-primary-500 h-full w-full flex-1 transition-transform duration-200"

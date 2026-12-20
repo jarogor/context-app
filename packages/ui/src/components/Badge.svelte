@@ -11,7 +11,7 @@
     variants: {
       variant: {
         default: 'bg-primary-500 text-primary-contrast-500 ',
-        muted: 'bg-surface-50 dark:bg-surface-600 text-surface-700-300 ',
+        muted: 'bg-root-bg-light dark:bg-surface-600 text-surface-700-300 ',
         outline: ' text-surface-700-300 bg-transparent',
         success: ' bg-success-500 text-primary-contrast-500',
         warning: ' bg-warning-500 text-primary-contrast-500',

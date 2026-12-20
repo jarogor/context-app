@@ -136,7 +136,7 @@
             <button
               type="button"
               data-testid="bind-book-item"
-              class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700"
+              class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-500"
               title={book.key}
               onclick={() => onSelect({ key: book.key, title: book.title })}
             >

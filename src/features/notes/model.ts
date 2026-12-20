@@ -51,22 +51,11 @@ export const NOTE_COLOR_SWATCHES: Record<NoteColor, string> = ACCENT_COLOR_SWATC
  * Пара берётся из ступеней установленной темы Skeleton (`--note-mark-*-*`),
  * поэтому метка и подсветка цитаты читаются одним цветом на обеих сторонах темы.
  */
-const NOTE_FAMILIES: Record<NoteColor, string> = {
-  yellow: 'warning',
-  green: 'success',
-  blue: 'secondary',
-  red: 'error',
-  purple: 'tertiary',
-};
-
+/** Метка цвета заметки в списке: заливка и подпись на ней. */
 export function noteColorMark(color: NoteColor): AccentMarkStyle {
-  const family = NOTE_FAMILIES[color];
   return {
-    fill: `var(--color-${family}-500)`,
-    ink:
-      color === 'red'
-        ? `var(--color-${family}-contrast-500)`
-        : 'var(--color-surface-950-50)',
+    fill: `var(--note-mark-${color}-fill)`,
+    ink: `var(--note-mark-${color}-ink)`,
   };
 }
 

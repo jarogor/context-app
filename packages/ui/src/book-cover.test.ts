@@ -12,7 +12,7 @@ describe('заглушка обложки', () => {
     render(BookCoverPlaceholder, { props: { testId: 'ph' } });
 
     const box = screen.getByTestId('ph');
-    expect(box.className).toContain('bg-surface-50 dark:bg-surface-600');
+    expect(box.className).toContain('bg-surface-200 dark:bg-surface-700');
     expect(box.className).not.toContain('border');
   });
 });

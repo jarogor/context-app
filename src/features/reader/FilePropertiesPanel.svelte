@@ -458,7 +458,7 @@
           class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption transition-colors {activeTab ===
  item
  ? 'bg-primary-500 text-primary-contrast-500'
- : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+ : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
           data-testid="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
         >
@@ -517,7 +517,7 @@
               -->
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-50 dark:hover:bg-surface-700"
+                class="flex w-full cursor-pointer items-start gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-200 dark:hover:bg-surface-700"
                 data-testid="properties-content-row"
                 onclick={() => onGoToChapter?.(chapter)}
               >
@@ -540,7 +540,7 @@
             <li style="padding-left: {row.level * 0.75}rem">
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-50 dark:hover:bg-surface-700 disabled:cursor-default disabled:opacity-60"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left role-body transition-colors hover:bg-surface-200 dark:hover:bg-surface-700 disabled:cursor-default disabled:opacity-60"
                 data-testid="properties-bookmark-row"
                 disabled={row.bookmark.page === null}
                 title={row.bookmark.title}
@@ -571,7 +571,7 @@
         <div class="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
-            class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+            class="cursor-pointer rounded-[var(--radius)] px-2 py-1 role-caption text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
             data-testid="properties-pages-regenerate"
             onclick={() => onRegenerateThumbs?.()}
           >
@@ -605,8 +605,8 @@
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-[var(--radius)] p-1 transition-colors {currentPage ===
  page
- ? 'bg-surface-100 dark:bg-surface-800'
- : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
+ ? 'bg-root-bg-light dark:bg-surface-600'
+ : 'hover:bg-surface-200 dark:hover:bg-surface-700'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
               data-testid="properties-page"
@@ -620,7 +620,7 @@
                 />
               {:else}
                 <span
-                  class="flex min-h-0 w-full flex-1 items-center justify-center rounded-[0.25rem] bg-surface-50 dark:bg-surface-600 text-surface-700-300"
+                  class="flex min-h-0 w-full flex-1 items-center justify-center rounded-[0.25rem] bg-root-bg-light dark:bg-surface-600 text-surface-700-300"
                   data-testid={page >= windowStart && page < windowStart + THUMB_WINDOW
                     ? 'properties-page-pending'
                     : 'properties-page-idle'}
@@ -734,8 +734,8 @@
               class="rounded-[var(--radius)] px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
-                ? 'bg-surface-100 dark:bg-surface-800'
-                : 'hover:bg-surface-50 dark:hover:bg-surface-700'}"
+                ? 'bg-root-bg-light dark:bg-surface-600'
+                : 'hover:bg-surface-200 dark:hover:bg-surface-700'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
             >

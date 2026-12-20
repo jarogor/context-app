@@ -14,7 +14,7 @@
 
 <div
   class={cn(
-    'bg-surface-50 dark:bg-surface-800 text-surface-950-50 rounded-[var(--radius)]  p-4',
+    'bg-surface-100 dark:bg-surface-800 text-surface-950-50 rounded-[var(--radius)]  p-4',
     className,
   )}
 >

@@ -1045,7 +1045,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 bg-surface-50 dark:bg-surface-900 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-surface-100 dark:bg-surface-900 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -1134,7 +1134,7 @@
             >
               <!-- Обложка — обычный флажок: сворачивать нечего. -->
               <label
-                class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-surface-50 dark:hover:bg-surface-700"
+                class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-surface-200 dark:hover:bg-surface-700"
               >
                 <Checkbox
                   checked={filters.withoutCover}
@@ -1158,14 +1158,14 @@
                   <section
                     class="flex flex-col gap-1 rounded-[var(--radius)] transition-colors {highlightedFacet ===
  id
- ? 'bg-surface-100 dark:bg-surface-800 '
+ ? 'bg-surface-200 dark:bg-surface-800 '
  : ''}"
                     use:registerFacet={id}
                     data-testid="library-facet-section-{id}"
                   >
                     <button
                       type="button"
-                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
                       aria-expanded={isFacetExpanded(id)}
                       aria-controls="library-facet-{id}"
                       data-testid="library-facet-toggle-{id}"
@@ -1260,7 +1260,7 @@
                    две строки. -->
               <li class="flex flex-col">
                 <button
-                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700"
+                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1307,10 +1307,10 @@
           >
             {#each pageBooksWithCovers as book (book.id)}
               <li
-                class="even:bg-surface-100 dark:even:bg-surface-900"
+                class="even:bg-surface-50 dark:even:bg-surface-900"
               >
                 <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-50 dark:hover:bg-surface-700"
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1365,7 +1365,7 @@
       -->
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-surface-50 dark:bg-surface-900 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-surface-100 dark:bg-surface-900 px-4 tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

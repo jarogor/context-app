@@ -116,6 +116,93 @@
   --app-bar-height-wide: calc(3.5rem * var(--ui-scale));
   --context-bar-height: calc(3.5rem * var(--ui-scale));
 
+  /* Пользовательские цвета оформления: не зависят от темы. */
+  --on-accent-fill: #23180a;
+  --note-mark-yellow-fill: #f2cd52;
+  --note-mark-yellow-ink: #23180a;
+  --note-mark-green-fill: #82d991;
+  --note-mark-green-ink: #23180a;
+  --note-mark-blue-fill: #106dc5;
+  --note-mark-blue-ink: #f7f3ec;
+  --note-mark-red-fill: #ef817b;
+  --note-mark-red-ink: #23180a;
+  --note-mark-purple-fill: #bba0e8;
+  --note-mark-purple-ink: #23180a;
+  --accent-fill-yellow-tint: #ffecba;
+  --accent-fill-yellow-soft: #fed047;
+  --accent-fill-yellow-active: #f2c10d;
+  --accent-fill-green-tint: #c5ffaa;
+  --accent-fill-green-soft: #91f259;
+  --accent-fill-green-active: #79e134;
+  --accent-fill-blue-tint: #bddafc;
+  --accent-fill-blue-soft: #9ac8fe;
+  --accent-fill-blue-active: #76b5fe;
+  --accent-fill-red-tint: #fdd3ca;
+  --accent-fill-red-soft: #f9bbad;
+  --accent-fill-red-active: #ff9a84;
+  --accent-fill-purple-tint: #e0daff;
+  --accent-fill-purple-soft: #cdc3ff;
+  --accent-fill-purple-active: #b7a7fe;
+  --accent-ink-yellow-tint: #23180a;
+  --accent-ink-yellow-soft: #23180a;
+  --accent-ink-yellow-active: #23180a;
+  --accent-ink-green-tint: #23180a;
+  --accent-ink-green-soft: #23180a;
+  --accent-ink-green-active: #23180a;
+  --accent-ink-blue-tint: #23180a;
+  --accent-ink-blue-soft: #23180a;
+  --accent-ink-blue-active: #23180a;
+  --accent-ink-red-tint: #23180a;
+  --accent-ink-red-soft: #23180a;
+  --accent-ink-red-active: #23180a;
+  --accent-ink-purple-tint: #23180a;
+  --accent-ink-purple-soft: #23180a;
+  --accent-ink-purple-active: #23180a;
+}
+
+/* Пользовательские цвета в тёмной стороне темы. */
+:root[data-mode='dark'] {
+  --on-accent-fill: #23180a;
+  --accent-fill-yellow-tint: #c4a452;
+  --accent-fill-yellow-soft: #e3b843;
+  --accent-fill-yellow-active: #fdce50;
+  --accent-fill-green-tint: #2d5118;
+  --accent-fill-green-soft: #356a0e;
+  --accent-fill-green-active: #3b7d01;
+  --accent-fill-blue-tint: #194779;
+  --accent-fill-blue-soft: #1b5c9f;
+  --accent-fill-blue-active: #106dc5;
+  --accent-fill-red-tint: #782819;
+  --accent-fill-red-soft: #9d301b;
+  --accent-fill-red-active: #be351a;
+  --accent-fill-purple-tint: #4a3387;
+  --accent-fill-purple-soft: #6040af;
+  --accent-fill-purple-active: #744cd4;
+  --accent-ink-yellow-tint: #23180a;
+  --accent-ink-yellow-soft: #23180a;
+  --accent-ink-yellow-active: #23180a;
+  --accent-ink-green-tint: #f7f3ec;
+  --accent-ink-green-soft: #f7f3ec;
+  --accent-ink-green-active: #f7f3ec;
+  --accent-ink-blue-tint: #f7f3ec;
+  --accent-ink-blue-soft: #f7f3ec;
+  --accent-ink-blue-active: #f7f3ec;
+  --accent-ink-red-tint: #f7f3ec;
+  --accent-ink-red-soft: #f7f3ec;
+  --accent-ink-red-active: #f7f3ec;
+  --accent-ink-purple-tint: #f7f3ec;
+  --accent-ink-purple-soft: #f7f3ec;
+  --accent-ink-purple-active: #f7f3ec;
+  --note-mark-yellow-fill: #f2cd52;
+  --note-mark-yellow-ink: #23180a;
+  --note-mark-green-fill: #3b7d01;
+  --note-mark-green-ink: #f7f3ec;
+  --note-mark-blue-fill: #106dc5;
+  --note-mark-blue-ink: #f7f3ec;
+  --note-mark-red-fill: #be351a;
+  --note-mark-red-ink: #f7f3ec;
+  --note-mark-purple-fill: #744cd4;
+  --note-mark-purple-ink: #f7f3ec;
 }
 
 @theme inline {
@@ -149,7 +236,7 @@
   /* Тень только у всплывающих слоёв (меню, диалоги); плоские панели и списки
    * тени не несут. */
   --shadow-raised: none;
-  --shadow-overlay: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
 /* Роли размера текста: единый набор вместо произвольных кеглей.

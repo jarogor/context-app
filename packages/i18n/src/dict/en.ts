@@ -289,6 +289,8 @@ export const en: Dictionary = {
   'app.project.area.tab.addDescription': 'Add description',
   'app.project.area.tab.editDescription': 'Edit description',
   'app.project.area.tab.reset': 'Reset all changes',
+  'app.project.area.tab.resetColor': 'Reset color',
+  'app.project.area.tab.resetIcon': 'Reset icon',
   'app.project.area.tab.nameLabel': 'Tab name',
   'app.project.area.tab.descriptionLabel': 'Tab description',
   'app.project.area.tab.iconLabel': 'Tab icon',

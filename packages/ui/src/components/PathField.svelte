@@ -102,7 +102,7 @@
     class="flex min-w-0 items-start gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
     'danger'
       ? 'bg-error-100-900 text-error-700-300'
-      : 'bg-surface-100 dark:bg-surface-800 text-surface-950-50'}"
+      : 'bg-surface-200 dark:bg-surface-800 text-surface-950-50'}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на

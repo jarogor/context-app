@@ -1365,7 +1365,7 @@
       нужно. Полоса показывает номер и название, «+» открывает добавление.
     -->
     <div
-      class="flex flex-none items-center gap-1 overflow-x-auto bg-surface-50 dark:bg-surface-900 px-2 py-1 large-tablet:hidden"
+      class="flex flex-none items-center gap-1 overflow-x-auto bg-surface-100 dark:bg-surface-900 px-2 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
@@ -1373,8 +1373,8 @@
           type="button"
           class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 [font-family:inherit] {item.id ===
           project.activeTabId
-            ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
-            : 'text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700'}"
+            ? 'bg-root-bg-light dark:bg-surface-600 font-medium text-surface-950-50 shadow-sm'
+            : 'bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700'}"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
@@ -1384,7 +1384,7 @@
           <span
             class="flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold {item.color
               ? 'bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
-              : 'bg-surface-50 dark:bg-surface-900'}"
+              : 'bg-surface-100 dark:bg-surface-900'}"
             >{index + 1}</span
           >
           <span class="max-w-[9rem] truncate role-caption">{tabStripLabel(item)}</span>
@@ -1496,7 +1496,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface-50 dark:bg-surface-900"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-surface-100 dark:bg-surface-900"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1551,7 +1551,7 @@
             панели накладные, поэтому отступ там не меняется.
           -->
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-surface-50 dark:bg-surface-900 {!focusMode && booksOpen
+            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-surface-100 dark:bg-surface-900 {!focusMode && booksOpen
               ? 'large-tablet:pl-0'
               : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
               ? 'large-tablet:pr-0'
@@ -1601,8 +1601,8 @@
                   <div
                     class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 {item.id ===
                     project.activeTabId
-                      ? 'bg-surface-50 dark:bg-surface-600 text-surface-950-50'
-                      : 'bg-surface-50 dark:bg-surface-900 text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700'}">
+                      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50 shadow-sm'
+                      : 'bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт

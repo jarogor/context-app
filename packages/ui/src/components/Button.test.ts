@@ -44,8 +44,8 @@ describe('Button', () => {
     expect(classes).not.toContain('font-medium');
     // Подсветка — доля основного цвета текста в фоне полосы, а не готовая
     // ступень палитры: иначе в тёмных наборах шаг почти не виден.
-    expect(classes).toContain('hover:bg-surface-50 dark:hover:bg-surface-700');
-    expect(classes).toContain('active:bg-surface-50 dark:active:bg-surface-600');
+    expect(classes).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
+    expect(classes).toContain('active:bg-surface-300-700');
   });
 
   it('показывает нажатой клавишу панели участком полосы, а не цветной плашкой', () => {
@@ -59,7 +59,7 @@ describe('Button', () => {
     const button = screen.getByRole('button');
     expect(button.getAttribute('aria-pressed')).toBe('true');
     const classes = button.className;
-    expect(classes).toContain('aria-pressed:bg-surface-50 dark:aria-pressed:bg-surface-600');
+    expect(classes).toContain('aria-pressed:bg-surface-300-700');
     expect(classes).toContain('rounded-none');
     expect(classes).not.toContain('bg-primary');
   });

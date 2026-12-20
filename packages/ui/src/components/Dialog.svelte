@@ -72,7 +72,7 @@
 
   /** Оформление самого окна: центр экрана, полоса заголовка, тень. */
   const windowClass =
-    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-surface-50 dark:bg-surface-800 p-4 role-body text-surface-950-50 outline-none tablet:p-5 shadow-overlay';
+    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-surface-100 dark:bg-surface-700 p-4 role-body text-surface-950-50 outline-none tablet:p-5 shadow-overlay';
 
   /**
    * Обычное окно стоит по центру окна приложения.
@@ -165,7 +165,7 @@
         {#if showClose}
           <DialogPrimitive.Close
             aria-label={t('app.modal.close')}
-            class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+            class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
           >
             <Icon name="close" />
           </DialogPrimitive.Close>
@@ -207,7 +207,7 @@
           <button
             type="button"
             aria-label={t('app.modal.close')}
-            class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-surface-700-300 hover:bg-surface-50 dark:hover:bg-surface-700 hover:text-surface-950-50"
+            class="absolute top-4 right-4 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
             onclick={() => {
               open = false;
               onOpenChange?.(false);
