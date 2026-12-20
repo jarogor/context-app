@@ -563,8 +563,8 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50'
-            : 'bg-surface-100 dark:bg-surface-800'}"
+            ? 'bg-surface-200 dark:bg-surface-600 text-surface-950-50'
+            : 'bg-root-bg-light dark:bg-surface-800'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -573,7 +573,7 @@
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
                 ? ''
-                : 'hover:bg-surface-200 dark:hover:bg-surface-700'}"
+                : 'hover:bg-surface-100 dark:hover:bg-surface-700'}"
               data-testid="notes-library-set-toggle"
               aria-expanded={expanded}
               aria-current={selected ? 'true' : undefined}
@@ -624,7 +624,7 @@
               сторонах темы.
             -->
             <div
-              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-surface-50 dark:bg-surface-900 px-3 pt-2 pb-3"
+              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-surface-100 dark:bg-surface-700 px-3 pt-2 pb-3"
               data-testid="notes-library-notes"
             >
               {#if set.noteItems.length === 0}
@@ -646,18 +646,6 @@
         </li>
       {/each}
     </ul>
-
-    <!--
-      Подсказка внизу реестра: набор одинаков для любого формата, потому что
-      принадлежит книге, а не файлу. Импортированный набор привязывается к
-      книге хранилища.
-    -->
-    <p
-      class="m-0 px-1 role-caption text-surface-700-300"
-      data-testid="notes-library-hint"
-    >
-      {t('app.notes.library.formatsHint')}
-    </p>
 
     {#snippet side()}
     {#if selectedSet && showPanel}

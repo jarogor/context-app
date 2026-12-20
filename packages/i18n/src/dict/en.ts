@@ -528,8 +528,6 @@ export const en: Dictionary = {
     many: '{count} books',
     other: '{count} books',
   },
-  'app.notes.library.formatsHint':
-    'The same set for EPUB, FB2, PDF and DjVu: quote, text, shape. An imported set is bound to a book in the library.',
   'app.notes.library.empty.description': 'Select a text fragment in the book to create a note.',
   'app.notes.library.notFound.title': 'Nothing found for the query',
   'app.notes.library.noNotesInSet': 'No notes in the set.',

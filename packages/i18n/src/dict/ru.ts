@@ -507,8 +507,6 @@ export const ru = {
     many: '{count} книг',
     other: '{count} книги',
   },
-  'app.notes.library.formatsHint':
-    'Набор одинаков для EPUB, FB2, PDF и DjVu: цитата, текст, фигура. Импортированный набор привязывается к книге хранилища.',
   'app.notes.library.empty.description': 'Выделите фрагмент текста в книге, чтобы создать заметку.',
   'app.notes.library.notFound.title': 'По запросу ничего не найдено',
   'app.notes.library.noNotesInSet': 'В наборе нет заметок.',

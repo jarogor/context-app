@@ -553,12 +553,12 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Раскрытый список визуально отделён от карточки набора: своя врезка,
     // ограничение высоты и явная прокрутка.
-    expect(notes.className).toContain('bg-surface-50 dark:bg-surface-900');
+    expect(notes.className).toContain('bg-surface-100 dark:bg-surface-700');
     expect(notes.className).toContain('overflow-y-auto');
     expect(notes.className).toContain('max-h-[');
     // Сама заметка внутри — отдельная карточка с собственным фоном.
     const entry = within(notes).getByTestId('notes-item');
-    expect(entry.className).toContain('bg-surface-100 dark:bg-surface-800');
+    expect(entry.className).toContain('bg-root-bg-light dark:bg-surface-800');
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).not.toContain('bg-[');
   });
@@ -580,7 +580,7 @@ describe('библиотека заметок', () => {
     expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
       expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-surface-100 dark:bg-surface-800');
+      expect(row.className).toContain('bg-root-bg-light dark:bg-surface-800');
     }
   });
 
@@ -595,11 +595,13 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
+    expect(toggle(0).className).toContain('hover:bg-surface-100 dark:hover:bg-surface-700');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-root-bg-light dark:bg-surface-600');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain(
+      'bg-surface-200 dark:bg-surface-600',
+    );
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',
