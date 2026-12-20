@@ -563,8 +563,8 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-surface-100 dark:bg-surface-700 text-surface-950-50'
-            : 'bg-root-bg-light dark:bg-surface-800'}"
+            ? 'bg-surface-100 dark:bg-surface-900 text-surface-950-50'
+            : 'bg-surface-200 dark:bg-surface-700 text-surface-950-50'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -573,7 +573,7 @@
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
                 ? ''
-                : 'hover:bg-surface-100 dark:hover:bg-surface-700'}"
+                : 'hover:bg-surface-300 dark:hover:bg-surface-600'}"
               data-testid="notes-library-set-toggle"
               aria-expanded={expanded}
               aria-current={selected ? 'true' : undefined}
@@ -624,7 +624,7 @@
               сторонах темы.
             -->
             <div
-              class="bg-surface-100 dark:bg-surface-700 p-3"
+              class="bg-surface-100 dark:bg-surface-900 p-3"
               data-testid="notes-library-notes"
             >
               <div class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto">

@@ -553,7 +553,7 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Рамка раскрытого набора держит одинаковый отступ со всех сторон: при
     // прокрутке список обрезается внутри рамки, а не по её краю.
-    expect(notes.className).toContain('bg-surface-100 dark:bg-surface-700');
+    expect(notes.className).toContain('bg-surface-100 dark:bg-surface-900');
     expect(notes.className).toContain('p-3');
     const scroller = notes.firstElementChild as HTMLElement;
     expect(scroller.className).toContain('notes-scroll');
@@ -583,7 +583,7 @@ describe('библиотека заметок', () => {
     expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
       expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-root-bg-light dark:bg-surface-800');
+      expect(row.className).toContain('bg-surface-200 dark:bg-surface-700');
     }
   });
 
@@ -598,12 +598,12 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-surface-100 dark:hover:bg-surface-700');
+    expect(toggle(0).className).toContain('hover:bg-surface-300 dark:hover:bg-surface-600');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
     expect(screen.getAllByTestId('notes-library-set')[0].className).toContain(
-      'bg-surface-100 dark:bg-surface-700',
+      'bg-surface-100 dark:bg-surface-900',
     );
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(

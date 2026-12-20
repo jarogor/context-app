@@ -31,4 +31,23 @@ describe('Select', () => {
 
     expect(screen.getByRole('combobox').textContent).toContain('Выберите');
   });
+
+  it('держит активный пункт на фоне панелей, неактивный отделяет от фона, наведение — следующей ступенью', async () => {
+    render(Select, { props: { value: 'a', items: ITEMS } });
+
+    await fireEvent.pointerDown(screen.getByRole('combobox'), { button: 0 });
+    const options = screen.getAllByRole('option');
+    // Активный пункт — цвет панелей, как активный набор реестра; неактивный
+    // отличён от фона списка и от активного, наведение — ступень выше.
+    for (const option of options) {
+      expect(option.className).toContain('bg-surface-200 dark:bg-surface-700');
+    }
+    expect(screen.getByRole('listbox').className).toContain('bg-root-bg-light dark:bg-surface-950');
+    expect(options[0].className).toContain(
+      'data-[selected]:bg-surface-100 dark:data-[selected]:bg-surface-900',
+    );
+    expect(options[0].className).toContain(
+      'data-[highlighted]:bg-surface-300 dark:data-[highlighted]:bg-surface-600',
+    );
+  });
 });
