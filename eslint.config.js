@@ -26,7 +26,6 @@ const IGNORES = [
   'src-wasm-plugins/**/target/**',
   '_tmp/**',
   // Временные эскизы и скрипты-снимки: не исходники приложения.
-  '.stuff/**',
   'dev_data/**',
   'src-tauri/resources/plugins/**',
   'src-tauri/resources/base-plugins/**',

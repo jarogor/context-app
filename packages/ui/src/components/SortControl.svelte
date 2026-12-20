@@ -106,7 +106,7 @@
     {items}
     {ariaLabel}
     class={cn(
-      'h-full min-w-0 border-0 bg-transparent px-2 hover:border-0 focus-visible:ring-0',
+      'h-full min-w-0 border-0 bg-transparent dark:bg-transparent px-2 hover:border-0 focus-visible:ring-0',
       selectClass,
     )}
     onchange={(next) => onchange(next)}

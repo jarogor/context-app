@@ -65,7 +65,7 @@
  {id}
  aria-label={ariaLabel}
  class={cn(
- 'bg-root-bg-light dark:bg-surface-950 text-surface-950-50 focus-visible:ring-primary-500 data-[placeholder]:text-surface-700-300 box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+ 'bg-root-bg-light dark:bg-surface-700 text-surface-950-50 focus-visible:ring-primary-500 data-[placeholder]:text-surface-700-300 box-border flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] px-3 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
  size === 'sm'? 'h-8 role-caption': 'h-9 text-sm',
  className,
  )}
@@ -75,7 +75,7 @@
  </SelectPrimitive.Trigger>
  <SelectPrimitive.Portal>
  <SelectPrimitive.Content
- class="bg-surface-50 dark:bg-surface-700 text-surface-950-50 z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-[var(--radius)] shadow-overlay"
+ class="bg-root-bg-light dark:bg-surface-700 text-surface-950-50 z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-[var(--radius)] shadow-overlay"
  sideOffset={4}
  >
  <SelectPrimitive.Viewport class="p-1">
@@ -84,7 +84,7 @@
  value={item.value}
  label={item.label}
  disabled={item.disabled}
- class="data-[highlighted]:bg-surface-100 dark:data-[highlighted]:bg-surface-600 data-[selected]:bg-surface-100 dark:data-[selected]:bg-surface-600 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[selected]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+ class="data-[highlighted]:bg-surface-50 dark:data-[highlighted]:bg-surface-600 data-[selected]:bg-surface-100 dark:data-[selected]:bg-surface-600 flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[selected]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
  >
  {#snippet children({ selected })}
  <span class="flex-1 truncate text-left">{item.label}</span>
