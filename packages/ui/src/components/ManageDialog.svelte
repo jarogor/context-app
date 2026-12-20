@@ -431,12 +431,12 @@
         disabled={disabled?.(selected) ?? false}
         onclick={() => onSelect(selected)}
       >
-        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="flex min-w-0 flex-1 flex-col gap-2">
           <span class="flex min-w-0 items-center gap-2">
             {#if icon?.(selected)}
               {@const selectedIcon = icon(selected)}
               {#if selectedIcon}
-                <Icon name={selectedIcon} class="h-4 w-4 shrink-0" />
+                <Icon name={selectedIcon} class="h-5 w-5 shrink-0" />
               {/if}
             {/if}
             <span class="min-w-0 flex-1 truncate role-heading" data-testid={cardNameTestId}>

@@ -72,7 +72,7 @@
 
   /** Оформление самого окна: центр экрана, полоса заголовка, тень. */
   const windowClass =
-    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-surface-100 dark:bg-surface-700 p-4 role-body text-surface-950-50 outline-none tablet:p-5 shadow-overlay';
+    'flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] flex-col gap-4 overflow-y-auto rounded-lg  bg-surface-100 dark:bg-surface-800 p-4 role-body text-surface-950-50 outline-none tablet:p-5 shadow-overlay';
 
   /**
    * Обычное окно стоит по центру окна приложения.
@@ -149,7 +149,7 @@
 {#if modal}
   <DialogPrimitive.Root bind:open onOpenChange={(value) => onOpenChange?.(value)}>
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay class="fixed inset-0 bg-black/40 {layerClass}" />
+      <DialogPrimitive.Overlay class="fixed inset-0 bg-black/60 {layerClass}" />
       <DialogPrimitive.Content
         bind:ref={content}
         data-testid={testId}

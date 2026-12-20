@@ -96,7 +96,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 min-w-0 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 p-0.5 pointer-coarse:h-11',
+    'inline-flex h-9 min-w-0 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-surface-50 dark:bg-surface-800 p-0.5 pointer-coarse:h-11',
     className,
   )}
   data-testid={testId}

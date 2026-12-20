@@ -383,7 +383,7 @@ describe('окно вместо панели', () => {
     expect(back.className).not.toContain('w-full');
     // Возврат оформлен обычной кнопкой поверхности, как остальные действия
     // свойств: на полосе окна тихая клавиша сливалась с фоном.
-    expect(back.className).toContain('bg-root-bg-light dark:bg-surface-600');
+    expect(back.className).toContain('bg-surface-50 dark:bg-surface-900');
     expect(back.className).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
     // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
     expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
