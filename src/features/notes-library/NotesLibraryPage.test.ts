@@ -551,11 +551,14 @@ describe('библиотека заметок', () => {
     // Раскрывается сам элемент списка: раскрытие — его продолжение, а не блок
     // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Раскрытый список визуально отделён от карточки набора: своя врезка,
-    // ограничение высоты и явная прокрутка.
+    // Рамка раскрытого набора держит одинаковый отступ со всех сторон: при
+    // прокрутке список обрезается внутри рамки, а не по её краю.
     expect(notes.className).toContain('bg-surface-100 dark:bg-surface-700');
-    expect(notes.className).toContain('overflow-y-auto');
-    expect(notes.className).toContain('max-h-[');
+    expect(notes.className).toContain('p-3');
+    const scroller = notes.firstElementChild as HTMLElement;
+    expect(scroller.className).toContain('notes-scroll');
+    expect(scroller.className).toContain('overflow-y-auto');
+    expect(scroller.className).toContain('max-h-[');
     // Сама заметка внутри — отдельная карточка с собственным фоном.
     const entry = within(notes).getByTestId('notes-item');
     expect(entry.className).toContain('bg-root-bg-light dark:bg-surface-800');
@@ -600,7 +603,7 @@ describe('библиотека заметок', () => {
 
     await fireEvent.click(toggle(0));
     expect(screen.getAllByTestId('notes-library-set')[0].className).toContain(
-      'bg-surface-200 dark:bg-surface-600',
+      'bg-surface-100 dark:bg-surface-700',
     );
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(

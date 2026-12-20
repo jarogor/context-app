@@ -563,7 +563,7 @@
         {@const selected = selectedSetId === set.id}
         <li
           class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-surface-200 dark:bg-surface-600 text-surface-950-50'
+            ? 'bg-surface-100 dark:bg-surface-700 text-surface-950-50'
             : 'bg-root-bg-light dark:bg-surface-800'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
@@ -624,23 +624,25 @@
               сторонах темы.
             -->
             <div
-              class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto bg-surface-100 dark:bg-surface-700 px-3 pt-2 pb-3"
+              class="bg-surface-100 dark:bg-surface-700 p-3"
               data-testid="notes-library-notes"
             >
-              {#if set.noteItems.length === 0}
-                <p
-                  class="m-0 role-body text-surface-700-300"
-                  data-testid="notes-library-set-empty"
-                >
-                  {t('app.notes.library.noNotesInSet')}
-                </p>
-              {:else}
-                <ul class="m-0 flex list-none flex-col gap-2 p-0">
-                  {#each set.noteItems as item (item.note.id)}
-                    <NoteEntry {item} static />
-                  {/each}
-                </ul>
-              {/if}
+              <div class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto">
+                {#if set.noteItems.length === 0}
+                  <p
+                    class="m-0 role-body text-surface-700-300"
+                    data-testid="notes-library-set-empty"
+                  >
+                    {t('app.notes.library.noNotesInSet')}
+                  </p>
+                {:else}
+                  <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                    {#each set.noteItems as item (item.note.id)}
+                      <NoteEntry {item} static />
+                    {/each}
+                  </ul>
+                {/if}
+              </div>
             </div>
           {/if}
         </li>
