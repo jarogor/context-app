@@ -53,7 +53,7 @@
   рядом с вкладкой, — и читаются одним блоком. Кнопки стоят вплотную, без зазора
   и без собственного скругления: форму задаёт сама группа (скругление и обрезка
   по краю), поэтому половинки не выглядят двумя плашками рядом, а одна сплошная
-  поверхность делится на два действия. Высота группы приведена к кнопкам строки
+  фон делится на два действия. Высота группы приведена к кнопкам строки
   (`h-7`), поэтому она не выше меню оформления рядом.
 -->
 <ActionGroup
@@ -63,9 +63,9 @@
 >
   {#each directions as item (item.direction)}
     <Button
-      variant="ghost"
+      variant="secondary"
       size="icon"
-      class="size-7 rounded-none [&_svg]:size-3.5 pointer-coarse:size-11"
+      class="join-item size-7 [&_svg]:size-3.5 pointer-coarse:size-11"
       title={titleFor(item.label)}
       ariaLabel={item.label}
       testId="open-books-pane-{item.direction}"

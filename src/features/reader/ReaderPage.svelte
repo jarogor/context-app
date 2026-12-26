@@ -1299,7 +1299,7 @@
   <div class="min-h-0 flex-1 overflow-hidden">
     {#if loading}
       <div
-        class="flex h-full items-center justify-center gap-2 text-surface-700-300"
+        class="flex h-full items-center justify-center gap-2 text-base-content/70"
         data-testid="reader-loading"
       >
         <Spinner />
@@ -1500,7 +1500,7 @@
             <NoteColorMenu
               labelPrefix={t('app.reader.note.createPrefix')}
               onpick={confirmProjectQuote}
-              class="shadow-overlay"
+              class="shadow-lg"
             />
           </div>
         {/if}

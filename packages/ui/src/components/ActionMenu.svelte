@@ -189,8 +189,8 @@
       // Без плашки кнопка наследует и фон, и цвет владельца: на цветной вкладке
       // значок остаётся контрастным ей, а не спорит с ней собственной заливкой.
       plain
-        ? ' bg-transparent text-current shadow-none hover:bg-surface-200 dark:hover:bg-surface-700 data-[state=open]:bg-surface-200 dark:data-[state=open]:bg-surface-700'
-        : 'text-surface-700-300',
+        ? ' border-transparent bg-transparent text-current shadow-none hover:border-transparent hover:bg-base-content/10 data-[state=open]:bg-base-content/10'
+        : 'text-base-content/70',
       className,
     ),
   );
@@ -222,7 +222,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-root-bg-light dark:bg-surface-700 text-surface-950-50 z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-md p-1 shadow-overlay"
+      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 shadow-lg"
     >
       {#if colors.length > 0 || icons.length > 0}
         <!--
@@ -240,7 +240,7 @@
         <div class="flex w-fit flex-col">
           {#if colors.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-surface-100 dark:bg-surface-600 {icons.length >
+              class="flex items-stretch overflow-hidden rounded-field bg-base-200 {icons.length >
               0
                 ? 'rounded-b-none'
                 : ''}"
@@ -255,7 +255,7 @@
               {#if oncolorreset}
                 <button
                   type="button"
-                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-surface-950-50 transition-colors hover:bg-surface-200 dark:hover:bg-surface-500 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:border-transparent hover:bg-base-content/10"
                   title={colorResetLabel}
                   aria-label={colorResetLabel}
                   data-testid="menu-color-reset"
@@ -268,7 +268,7 @@
           {/if}
           {#if icons.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-[var(--radius)] bg-surface-100 dark:bg-surface-600 {colors.length >
+              class="flex items-stretch overflow-hidden rounded-field bg-base-200 {colors.length >
               0
                 ? 'rounded-t-none'
                 : ''}"
@@ -283,7 +283,7 @@
               {#if oniconreset}
                 <button
                   type="button"
-                  class="m-1 flex size-7 shrink-0 cursor-pointer items-center justify-center self-start rounded-[0.25rem] text-surface-950-50 transition-colors hover:bg-surface-200 dark:hover:bg-surface-500 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:border-transparent hover:bg-base-content/10"
                   title={iconResetLabel}
                   aria-label={iconResetLabel}
                   data-testid="menu-icon-reset"
@@ -297,19 +297,19 @@
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
-        <div class="my-1 h-px bg-surface-100 dark:bg-surface-600"></div>
+        <div class="my-1 h-px bg-base-200"></div>
       {/if}
       {#each items as item (item.id)}
         {#if item.separatorBefore && item.id !== items[0]?.id}
-          <div class="my-1 h-px bg-surface-100 dark:bg-surface-600" aria-hidden="true"></div>
+          <div class="my-1 h-px bg-base-200" aria-hidden="true"></div>
         {/if}
         <DropdownMenu.Item
           disabled={item.disabled}
           onSelect={() => onselect?.(item.id)}
           class={cn(
-            'data-[highlighted]:bg-surface-200 dark:data-[highlighted]:bg-surface-500 flex cursor-pointer items-center rounded-sm px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            'data-[highlighted]:bg-base-content/10 flex cursor-pointer items-center rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
             item.destructive &&
-              'text-error-700-300 data-[highlighted]:bg-error-100-900 data-[highlighted]:text-error-700-300',
+              'text-error data-[highlighted]:bg-error/10 data-[highlighted]:text-error',
           )}
         >
           {#if menuActionIcon(item.id, item.icon)}
@@ -321,7 +321,7 @@
               name={menuActionIcon(item.id, item.icon)!}
               class={cn(
                 'mr-2 size-4 shrink-0',
-                item.dangerIcon ? 'text-error-700-300 opacity-100' : 'opacity-70',
+                item.dangerIcon ? 'text-error opacity-100' : 'opacity-70',
               )}
             />
           {/if}

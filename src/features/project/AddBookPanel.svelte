@@ -214,7 +214,7 @@
       oninput={schedule}
     />
     {#if blocked}
-      <p class="m-0 px-1 role-caption text-warning-700-300" data-testid="add-book-limit">
+      <p class="m-0 px-1 role-caption text-warning" data-testid="add-book-limit">
         {blockedTitle}
       </p>
     {/if}
@@ -227,7 +227,7 @@
         {#each recentQueries as suggestion (suggestion)}
           <button
             type="button"
-            class="cursor-pointer rounded-full bg-root-bg-light dark:bg-surface-600 px-2 py-0.5 role-caption text-surface-950-50 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:border-transparent hover:bg-base-content/10"
             data-testid="add-book-suggestion"
             onclick={() => {
               query = suggestion;
@@ -241,7 +241,7 @@
 
   <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
     {#if error}
-      <p class="m-0 px-1 role-body text-error-700-300" data-testid="add-book-error">
+      <p class="m-0 px-1 role-body text-error" data-testid="add-book-error">
         {t('app.project.area.addPanel.loadError')}
       </p>
     {:else if loading && choices.length === 0}
@@ -249,7 +249,7 @@
         <Skeleton rows={4} rowClass="h-10" />
       </div>
     {:else if choices.length === 0}
-      <p class="m-0 px-1 role-body text-surface-700-300" data-testid="add-book-empty">
+      <p class="m-0 px-1 role-body text-base-content/70" data-testid="add-book-empty">
         {total === 0 && !query.trim()
           ? t('app.project.area.addPanel.noLibrary')
           : t('app.project.area.addPanel.empty')}
@@ -259,7 +259,7 @@
         {#each choices as choice (choice.key)}
           {@const openNumber = openPaths[choice.key]}
           <li
-            class="flex items-center gap-2 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-800 px-2.5 py-2"
+            class="flex items-center gap-2 rounded-field bg-base-100 px-2.5 py-2"
             data-testid="add-book-item"
             data-open={openNumber ? 'true' : undefined}
           >
@@ -267,14 +267,14 @@
               <span class="min-w-0 truncate role-body" data-testid="add-book-title">
                 {choice.title}
               </span>
-              <span class="flex min-w-0 items-center gap-1.5 role-caption text-surface-700-300">
+              <span class="flex min-w-0 items-center gap-1.5 role-caption text-base-content/70">
                 <span class="min-w-0 truncate">{subtitle(choice)}</span>
                 {#if choice.format}
                   <span class="shrink-0 uppercase tracking-wide">{choice.format}</span>
                 {/if}
                 {#if openNumber}
                   <span
-                    class="shrink-0 rounded-full bg-surface-50 dark:bg-surface-900 px-1.5 tabular-nums"
+                    class="shrink-0 rounded-full bg-base-300 px-1.5 tabular-nums"
                     title={t('app.project.area.addPanel.alreadyOpen', { number: openNumber })}
                     data-testid="add-book-open-number"
                   >
@@ -305,14 +305,14 @@
     добавление, и не должен спорить с ним за внимание.
   -->
   <div
-    class="flex flex-none flex-col gap-1.5 border-t border-surface-300-700 p-2"
+    class="flex flex-none flex-col gap-1.5 border-t border-base-300 p-2"
     data-testid="add-book-deep"
   >
     <Button variant="secondary" class="w-full justify-start" onclick={onOpenLibrary}>
       <Icon name="library" />
       {t('app.project.area.addPanel.openLibrary')}
     </Button>
-    <p class="m-0 px-1 role-caption text-surface-700-300">
+    <p class="m-0 px-1 role-caption text-base-content/70">
       {t('app.project.area.addPanel.openLibraryHint')}
     </p>
     <Button variant="ghost" size="sm" class="justify-start" onclick={onAddFile}>

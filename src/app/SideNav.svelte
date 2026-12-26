@@ -1,6 +1,6 @@
 <script lang="ts">
   import { t } from '@context/i18n';
-  import { Button, cn, Icon, type IconName, type ResolvedTheme } from '@context/ui';
+  import { cn, Icon, type IconName, type ResolvedTheme } from '@context/ui';
   import logoMarkup from './context-logo.svg?raw';
   import SectionNav from './SectionNav.svelte';
 
@@ -84,17 +84,17 @@
   /** Классы кнопки меню: свёрнутая кнопка — квадрат по центру полосы. */
   const buttonClass = $derived(
     cn(
-      'flex h-9 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11',
-      collapsed ? 'w-10 justify-center self-center' : 'w-full px-2',
+      'btn h-9 min-w-0 shrink-0 items-center justify-start gap-2 px-2 pointer-coarse:h-11',
+      collapsed ? 'w-10 justify-center self-center px-0' : 'w-full',
     ),
   );
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-surface-100 dark:bg-surface-900 px-2 {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-neutral px-2 text-neutral-content {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
-  style="padding-left: max(0.5rem, var(--safe-left));"
+  style="padding-left: max(0.5rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
 >
   <!--
     Знак приложения. В свёрнутом меню он остаётся один: по нему узнают
@@ -106,7 +106,7 @@
   -->
   <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">
     <span
-      class="text-primary-700-300 flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
+      class="text-primary flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       role="img"
       aria-label={t('app.name')}
       title={t('app.name')}
@@ -115,7 +115,7 @@
       {@html logoMarkup}
     </span>
     {#if !collapsed}
-      <span class="min-w-0 truncate role-subtitle text-surface-950-50">{t('app.name')}</span>
+      <span class="min-w-0 truncate role-subtitle">{t('app.name')}</span>
     {/if}
   </div>
 
@@ -140,10 +140,10 @@
     Служебные действия внизу: тема, настройки, сворачивание. Порядок снизу
     вверх — от редкого к частому: сворачивание у самого края, настройки выше.
   -->
-  <div class="flex flex-col gap-1" data-testid="side-nav-actions">
+  <div class="flex flex-col gap-1.5" data-testid="side-nav-actions">
     <button
       type="button"
-      class="{buttonClass} text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
+      class="{buttonClass} btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content"
       title={themeTitle}
       aria-label={t('app.theme.switch')}
       data-testid="nav-theme"
@@ -156,9 +156,7 @@
     </button>
     <button
       type="button"
-      class="{buttonClass} relative {settingsOpen
-        ? 'bg-primary-500 text-primary-contrast-500'
-        : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+      class="{buttonClass} relative {settingsOpen ? 'btn-primary' : 'btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}
       aria-pressed={settingsOpen}
@@ -169,7 +167,7 @@
         <Icon name="gear" class="size-[calc(var(--spacing)*4.5)]" />
         {#if settingsAlert}
           <span
-            class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error-500"
+            class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error"
             aria-hidden="true"
             data-testid="settings-alert-dot"
           ></span>
@@ -179,22 +177,13 @@
         <span class="min-w-0 truncate role-subtitle">{t('app.settings.short')}</span>
       {/if}
     </button>
-    <!--
-      Кнопка сворачивания — клавиша полосы: она идёт от края до края и внизу
-      примыкает к краю меню, поэтому её подложка шире остальных кнопок. Значок
-      при этом стоит на тех местах, что у соседей: слева — на линии их значков,
-      сверху — на общей высоте ряда (`pt-2` против `pb-3` у прежнего вида: при
-      высоте 48 значок съезжал на 13 вместо 9 у соседей).
-    -->
-    <Button
-      variant="panel"
-      class="h-12 w-[calc(100%+1rem)] min-w-0 -mx-2 gap-2 pt-0 pb-3 [font-family:inherit] pointer-coarse:h-14 {collapsed
-        ? 'justify-center px-2'
-        : 'justify-start pl-4 pr-2'}"
+    <button
+      type="button"
+      class="{buttonClass} btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
-      ariaLabel={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
-      ariaExpanded={!collapsed}
-      testId="nav-collapse"
+      aria-label={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
+      aria-expanded={!collapsed}
+      data-testid="nav-collapse"
       onclick={onToggleCollapsed}
     >
       <Icon
@@ -204,6 +193,6 @@
       {#if !collapsed}
         <span class="min-w-0 truncate role-subtitle">{t('app.sideNav.collapse')}</span>
       {/if}
-    </Button>
+    </button>
   </div>
 </aside>

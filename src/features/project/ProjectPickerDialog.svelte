@@ -48,7 +48,7 @@
     onOpenChange?.(value);
   }}
 >
-  <p class="role-body text-surface-700-300">
+  <p class="role-body text-base-content/70">
     {t('app.picker.description')}
   </p>
   <SearchCreate
@@ -61,7 +61,7 @@
   />
 
   {#if filtered.length === 0}
-    <p class="role-body text-surface-700-300" data-testid="project-picker-empty">
+    <p class="role-body text-base-content/70" data-testid="project-picker-empty">
       {projects.length === 0 ? t('app.picker.noProjects') : t('app.picker.notFound')}
     </p>
   {:else}
@@ -74,11 +74,11 @@
           <button
             type="button"
             data-testid="project-picker-item"
-            class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-500"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-field bg-base-200 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-base-300"
             title={item.name}
             onclick={() => onSelect(item.id)}
           >
-            <Icon name="project" class="h-4 w-4 shrink-0 text-surface-700-300" />
+            <Icon name="project" class="h-4 w-4 shrink-0 text-base-content/70" />
             <span class="min-w-0 flex-1 truncate">{item.name}</span>
           </button>
         </li>

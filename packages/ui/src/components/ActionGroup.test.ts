@@ -45,13 +45,12 @@ describe('ActionGroup', () => {
     expect(screen.getByTestId('group').className).toContain('h-9');
   });
 
-  it('держит кнопки в общей подложке без рамки', () => {
+  it('собирает кнопки общим join daisyUI', () => {
     render(ActionGroup, {
       props: { ariaLabel: 'Действия', testId: 'group', children: buttons() },
     });
 
     const group = screen.getByTestId('group');
-    expect(group.className).toContain('bg-root-bg-light dark:bg-surface-600');
-    expect(group.className).not.toContain('border');
+    expect(group.className).toContain('join');
   });
 });

@@ -1020,7 +1020,7 @@
           выбирают несколько книг подряд.
         -->
         <div
-          class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-primary-500 px-4 py-2 text-primary-contrast-500 tablet:px-6"
+          class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-primary px-4 py-2 text-primary-content tablet:px-6"
           data-testid="library-add-target"
         >
           <Icon name="tabs" class="h-4 w-4 shrink-0" />
@@ -1034,9 +1034,9 @@
           {/if}
           <div class="grow"></div>
           <Button
-            variant="panel"
+            variant="ghost"
             size="sm"
-            class="text-primary-contrast-500 hover:bg-[var(--color-primary-contrast-500)]/15"
+            class="text-primary-content hover:bg-primary-content/15"
             testId="library-add-return"
             onclick={() => onReturnToProject?.()}
           >
@@ -1045,7 +1045,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 bg-surface-100 dark:bg-surface-900 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-base-200 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -1134,7 +1134,7 @@
             >
               <!-- Обложка — обычный флажок: сворачивать нечего. -->
               <label
-                class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 hover:bg-surface-200 dark:hover:bg-surface-700"
+                class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-base-content/10"
               >
                 <Checkbox
                   checked={filters.withoutCover}
@@ -1156,16 +1156,16 @@
                     фильтрует список.
                   -->
                   <section
-                    class="flex flex-col gap-1 rounded-[var(--radius)] transition-colors {highlightedFacet ===
+                    class="flex flex-col gap-1 rounded-field transition-colors {highlightedFacet ===
  id
- ? 'bg-surface-200 dark:bg-surface-800 '
+ ? 'bg-base-100 '
  : ''}"
                     use:registerFacet={id}
                     data-testid="library-facet-section-{id}"
                   >
                     <button
                       type="button"
-                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-field px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-base-content/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                       aria-expanded={isFacetExpanded(id)}
                       aria-controls="library-facet-{id}"
                       data-testid="library-facet-toggle-{id}"
@@ -1173,14 +1173,14 @@
                     >
                       <Icon
                         name={isFacetExpanded(id) ? 'chevron-down' : 'chevron-right'}
-                        class="h-3.5 w-3.5 shrink-0 text-surface-700-300"
+                        class="h-3.5 w-3.5 shrink-0 text-base-content/70"
                       />
-                      <span class="min-w-0 flex-1 truncate role-caption text-surface-700-300">
+                      <span class="min-w-0 flex-1 truncate role-caption text-base-content/70">
                         {t(FACET_LABELS[id])}
                       </span>
                       {#if selected.length > 0}
                         <span
-                          class="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary-500 px-1 text-[0.625rem] font-semibold text-primary-contrast-500"
+                          class="badge badge-primary badge-xs h-4 min-w-4 p-0"
                           title={t('app.library.filters.selected', { count: selected.length })}
                           data-testid="library-facet-count-{id}"
                         >
@@ -1260,7 +1260,7 @@
                    две строки. -->
               <li class="flex flex-col">
                 <button
-                  class="group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-[var(--radius)] p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700"
+                  class="card card-border border-base-300 group flex w-full flex-1 cursor-pointer flex-col gap-2 bg-base-100 p-2 text-left hover:bg-base-content/10"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1269,14 +1269,14 @@
                     Обложка без метки формата: у книги бывает несколько
                     форматов, и подпись одним из них была бы ложной.
                   -->
-                  <span class="relative block overflow-hidden rounded-[var(--radius)]">
+                  <span class="relative block overflow-hidden rounded-field">
                     <BookCover
                       src={book.coverUri ?? null}
                     />
                   </span>
                   <div class="min-w-0">
                     <h2 class="line-clamp-2 role-subtitle" title={book.title}>{book.title}</h2>
-                    <p class="mt-1 truncate role-caption text-surface-700-300">
+                    <p class="mt-1 truncate role-caption text-base-content/70">
                       {authorNames(book)}
                     </p>
                   </div>
@@ -1302,29 +1302,27 @@
           </ul>
         {:else}
           <ul
-            class="m-0 flex list-none flex-col overflow-hidden rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 p-0"
+            class="card card-border border-base-300 m-0 flex list-none flex-col overflow-hidden bg-base-100 p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
-              <li
-                class="even:bg-surface-50 dark:even:bg-surface-900"
-              >
+              <li>
                 <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700"
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-base-content/10"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
                 >
                   <span class="block h-[calc(var(--spacing)*18)] w-[calc(var(--spacing)*12)] shrink-0">
-                    <BookCover src={book.coverUri ?? null} class="h-full w-[calc(var(--spacing)*12)] rounded-sm" />
+                    <BookCover src={book.coverUri ?? null} class="h-full w-[calc(var(--spacing)*12)] rounded-selector" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate role-title">{book.title}</span>
-                    <span class="mt-0.5 block truncate role-caption text-surface-700-300">
+                    <span class="mt-0.5 block truncate role-caption text-base-content/70">
                       {authorNames(book)}
                     </span>
                   </span>
-                  <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-surface-700-300" />
+                  <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-base-content/70" />
                 </button>
                 {#if addingToProject}
                   <div class="px-2 pb-2">
@@ -1365,7 +1363,7 @@
       -->
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-surface-100 dark:bg-surface-900 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-200 px-4 tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >
@@ -1378,7 +1376,7 @@
             />
           {/if}
           <span
-            class="ml-auto hidden truncate role-caption text-surface-700-300 large-tablet:block"
+            class="ml-auto hidden truncate role-caption text-base-content/70 large-tablet:block"
           >
             {t('app.library.page.status', { page: currentPage, total: totalPages })}
           </span>

@@ -88,13 +88,13 @@
   <ActionGroup
     ariaLabel={t('app.note.menu.label')}
     testId="note-menu-actions"
-    class="bg-root-bg-light dark:bg-surface-600 shadow-overlay"
+    class="rounded-field bg-base-100 shadow-lg"
   >
     {#if type === 'quote'}
       <Button
-        variant="ghost"
+        variant="secondary"
         size="icon"
-        class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)]"
+        class="join-item aspect-square h-full w-auto min-w-0 shrink-0"
         title={t('app.note.menu.copy')}
         ariaLabel={t('app.note.menu.copy')}
         onclick={copyQuote}
@@ -102,9 +102,9 @@
         <Icon name="copy" />
       </Button>
       <Button
-        variant="ghost"
+        variant="secondary"
         size="icon"
-        class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)]"
+        class="join-item aspect-square h-full w-auto min-w-0 shrink-0"
         title={t('app.note.menu.resize')}
         ariaLabel={t('app.note.menu.resize')}
         onclick={onResize}
@@ -114,9 +114,9 @@
     {:else}
       {#if type === 'text'}
         <Button
-          variant="ghost"
+          variant="secondary"
           size="icon"
-          class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)]"
+          class="join-item aspect-square h-full w-auto min-w-0 shrink-0"
           title={t('app.note.menu.editText')}
           ariaLabel={t('app.note.menu.editText')}
           onclick={onEditText}
@@ -125,9 +125,9 @@
         </Button>
       {/if}
       <Button
-        variant="ghost"
+        variant="secondary"
         size="icon"
-        class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)]"
+        class="join-item aspect-square h-full w-auto min-w-0 shrink-0"
         title={t('app.note.menu.move')}
         ariaLabel={t('app.note.menu.move')}
         onclick={onMove}

@@ -471,7 +471,7 @@
             пальца. Полный текст причин — в подсказке.
           -->
           <span
-            class="role-caption truncate text-surface-700-300"
+            class="role-caption truncate text-base-content/70"
             title={[...(appMessage ? [appMessage] : []), ...appErrors].join('\n')}
             data-testid="app-update-message"
           >
@@ -494,7 +494,7 @@
 
       <div class="flex flex-wrap items-center gap-2">
         {#if updateStatus}
-          <Badge variant="outline">{updateStatus.current_version}</Badge>
+          <Badge variant="muted">{updateStatus.current_version}</Badge>
         {/if}
         <!-- Проверка при запуске стоит при версии: это свойство обновлений,
              а не отдельное действие в заголовке. -->
@@ -503,11 +503,11 @@
             checked={checkOnStartup}
             onchange={(event) => toggleCheckOnStartup(event.currentTarget.checked)}
           />
-          <span class="role-caption text-surface-700-300">{t('app.store.checkOnStartup')}</span>
+          <span class="role-caption text-base-content/70">{t('app.store.checkOnStartup')}</span>
         </label>
         {#if availableCore}
-          <span class="role-caption text-surface-700-300">→</span>
-          <Badge variant="outline">{availableCore.version}</Badge>
+          <span class="role-caption text-base-content/70">→</span>
+          <Badge variant="muted">{availableCore.version}</Badge>
           {#if !coreReady}
             <Button variant="primary" size="sm" onclick={applyCore}>
               {t('app.store.update')}
@@ -524,7 +524,7 @@
       {#if availableCore?.notes}
         <!-- Заметки о выпуске — тоже уведомление: место у версии, а не отдельной
              строкой, которая сдвигает источник и установленное ниже. -->
-        <p class="mt-1 role-caption text-surface-700-300">{availableCore.notes}</p>
+        <p class="mt-1 role-caption text-base-content/70">{availableCore.notes}</p>
       {/if}
 
       <div class="mt-4 pt-3">
@@ -554,7 +554,7 @@
             содержимое вниз. Полный текст причин — в подсказке.
           -->
           <span
-            class="role-caption truncate text-surface-700-300"
+            class="role-caption truncate text-base-content/70"
             title={[...(pluginsMessage ? [pluginsMessage] : []), ...pluginErrors].join('\n')}
             data-testid="plugin-update-message"
           >
@@ -601,7 +601,7 @@
 
         {#if extraPluginSources.length > 0}
           <div class="flex flex-col gap-2">
-            <span class="role-caption text-surface-700-300"
+            <span class="role-caption text-base-content/70"
               >{t('app.store.pluginSourcesExtra')}</span
             >
             <ul class="flex list-none flex-col p-0" data-testid="store-plugin-sources">
@@ -609,7 +609,7 @@
                 <li
                   class="flex items-center justify-between gap-3 py-2 [&:not(:first-child)]:"
                 >
-                  <code class="break-all role-mono text-surface-700-300">{store.location || '—'}</code>
+                  <code class="break-all role-mono text-base-content/70">{store.location || '—'}</code>
                   <IconButton
                     action="delete"
                     title={t('app.store.removeSource')}
@@ -624,7 +624,7 @@
       </div>
 
       {#if plugins.length === 0}
-        <div class="p-4 text-center role-body text-surface-700-300">{t('app.store.noPlugins')}</div>
+        <div class="p-4 text-center role-body text-base-content/70">{t('app.store.noPlugins')}</div>
       {:else}
         <ul class="flex list-none flex-col p-0" data-testid="store-plugins">
           {#each plugins as plugin (plugin.id)}
@@ -644,7 +644,7 @@
                     к нему, а не ко всему разделу.
                   -->
                   {#if update}
-                    <span class="role-caption text-surface-700-300">
+                    <span class="role-caption text-base-content/70">
                       {t('app.store.updateAvailable', {
                         version: update.package.version || '—',
                       })}
@@ -654,14 +654,14 @@
               </label>
               <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
                 {#if update}
-                  <Badge variant="outline">
+                  <Badge variant="muted">
                     {plugin.version || '—'} → {update.package.version || '—'}
                   </Badge>
                   <Button variant="primary" size="sm" onclick={() => updatePlugin(update)}>
                     {t('app.store.update')}
                   </Button>
                 {:else if plugin.version}
-                  <Badge variant="outline">{plugin.version}</Badge>
+                  <Badge variant="muted">{plugin.version}</Badge>
                 {/if}
                 {#if plugin.removable}
                   <IconButton

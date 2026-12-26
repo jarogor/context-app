@@ -70,7 +70,7 @@ describe('цвета оформления', () => {
     // заметной, но не превращаться в яркую рамку.
     const line = accentLine('purple');
     expect(line).toContain(ACCENT_COLOR_SWATCHES.purple);
-    expect(line).toContain('var(--color-surface-300-700)');
+    expect(line).toContain('var(--color-base-300)');
   });
 
   it('делает слабую обводку заметно тише обычной', () => {

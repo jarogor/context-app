@@ -111,8 +111,8 @@ describe('библиотека заметок', () => {
     // обычной кнопки (`secondary`), а не акцентная `primary`.
     render(NotesLibraryPage, { props: { sets: [] } });
     const button = screen.getByRole('button', { name: 'Импорт' });
-    expect(button.className).toContain('bg-surface-50 dark:bg-surface-900');
-    expect(button.className).not.toContain('bg-primary');
+    expect(button.className).toContain('btn');
+    expect(button.className).not.toContain('btn-primary');
   });
 
   it('принимает набор сразу, без вопроса о книге', async () => {
@@ -553,7 +553,7 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Рамка раскрытого набора держит одинаковый отступ со всех сторон: при
     // прокрутке список обрезается внутри рамки, а не по её краю.
-    expect(notes.className).toContain('bg-surface-100 dark:bg-surface-900');
+    expect(notes.className).toContain('bg-base-200');
     expect(notes.className).toContain('p-3');
     const scroller = notes.firstElementChild as HTMLElement;
     expect(scroller.className).toContain('notes-scroll');
@@ -561,7 +561,7 @@ describe('библиотека заметок', () => {
     expect(scroller.className).toContain('max-h-[');
     // Сама заметка внутри — отдельная карточка с собственным фоном.
     const entry = within(notes).getByTestId('notes-item');
-    expect(entry.className).toContain('bg-surface-50 dark:bg-surface-800');
+    expect(entry.className).toContain('bg-base-100');
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).not.toContain('bg-[');
   });
@@ -578,12 +578,12 @@ describe('библиотека заметок', () => {
     const rows = screen.getAllByTestId('notes-library-set');
     const list = rows[0].parentElement as HTMLElement;
     expect(list.className).not.toContain('overflow-hidden');
-    expect(list.className).not.toContain('bg-surface-100 dark:bg-surface-800');
+    expect(list.className).not.toContain('bg-base-100');
     expect(list.className).not.toContain('rounded');
     expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
-      expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-surface-50 dark:bg-surface-950');
+      expect(row.className).toContain('card-border');
+      expect(row.className).toContain('bg-base-100');
     }
   });
 
@@ -598,14 +598,12 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-surface-100 dark:hover:bg-surface-900');
+    expect(toggle(0).className).toContain('hover:bg-base-content/10');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain(
-      'bg-surface-100 dark:bg-surface-900',
-    );
-    expect(toggle(0).className).not.toContain('surface-selected');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-base-content/20');
+    expect(toggle(0).className).not.toContain('ring-2');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',
     );

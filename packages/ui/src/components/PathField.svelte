@@ -3,7 +3,7 @@
    * Поле пути к файлу или каталогу.
    *
    * Путь показывается **одним неразрывным блоком**: адрес лежит на своей
-   * подложке (`--path-surface`), а действие копирования стоит рядом, но вне
+   * подложке (`bg-base-100`), а действие копирования стоит рядом, но вне
    * неё. Без подложки у адресов с пробелами не видно, где путь начинается и
    * заканчивается; собственная ступень палитры отделяет путь и на карточке, и
    * на полосе в каждом из восьми наборов.
@@ -81,11 +81,11 @@
 
 <div class={cn('flex min-w-0 flex-col gap-1', fit ? 'w-full' : 'w-fit max-w-full', className)}>
   {#if label}
-    <span class="role-caption text-surface-700-300">{label}</span>
+    <span class="role-caption text-base-content/70">{label}</span>
   {/if}
   <!--
     Расположение — одна подложка: копирование и адрес внутри неё. Подложка
-    взята из ступени палитры (`--path-surface`), поэтому путь отделяется от
+    взята из поля ввода daisyUI (`input`), поэтому путь отделяется от
     карточки и полосы в обеих сторонах темы. У отсутствующей библиотеки
     подложка, текст и кнопка получают один предупреждающий тон.
 
@@ -99,10 +99,10 @@
     на одном строке оба выравнивания совпадают.
   -->
   <div
-    class="flex min-w-0 border-1 border-surface-200 dark:border-surface-700 items-start gap-1 rounded-[calc(var(--radius)*0.6)] px-0.5 py-0.5 {tone ===
+    class="input h-auto min-h-0 flex min-w-0 items-start gap-1 whitespace-normal px-0.5 py-0.5 {tone ===
     'danger'
-      ? 'bg-error-100-900 text-error-700-300'
-      : 'bg-surface-100 dark:bg-surface-800 text-surface-950-50'}"
+      ? 'border-error text-error'
+      : ''}"
   >
     <!-- Копирование внутри подложки: ряд кнопки совпадает со строкой адреса, а
          иконка растёт вместе со шкалой: раньше размер был зашит в rem и на
@@ -110,9 +110,9 @@
     <Button
       variant="ghost"
       size="icon"
-      class="h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)] shrink-0 gap-0 rounded-[calc(var(--radius)*0.6)] p-0 {tone ===
+      class="h-[calc(var(--spacing)*4.5)] w-[calc(var(--spacing)*5)] shrink-0 gap-0 rounded-field p-0 {tone ===
       'danger'
-        ? 'text-error-700-300 hover:text-error-700'
+        ? 'text-error hover:text-error'
         : ''}"
       title={copied ? t('app.library.book.pathCopied') : t('app.library.book.copyPath')}
       ariaLabel={t('app.library.book.copyPath')}
@@ -137,8 +137,8 @@
   {#if note}
     <span
       class="role-caption {tone === 'danger'
-        ? 'text-error-700-300'
-        : 'text-surface-700-300'}"
+        ? 'text-error'
+        : 'text-base-content/70'}"
     >
       {note}
     </span>

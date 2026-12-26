@@ -124,7 +124,7 @@
    */
   const positionClass = $derived(
     overlay
-      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] shadow-overlay'
+      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] shadow-lg'
       : responsive
         ? 'max-large-tablet:absolute max-large-tablet:inset-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-auto'
         : '',
@@ -137,8 +137,8 @@
       'flex h-full min-w-0 flex-none flex-col',
       // Колонка раздела читается отдельной панелью, как главное меню: тот же фон
       // полосы оболочки, поэтому панель не выглядит карточкой внутри списка.
-      'bg-surface-100 dark:bg-surface-900',
-      flush ? 'text-surface-950-50' : '',
+      'bg-base-200',
+      flush ? `text-base-content ${side === 'left' ? 'border-r' : 'border-l'} border-base-300` : '',
       positionClass,
       borderClass,
       className,
@@ -174,7 +174,7 @@
         <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:border-transparent hover:bg-base-content/10"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -198,7 +198,7 @@
         <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 pointer-coarse:w-11"
+            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:border-transparent hover:bg-base-content/10"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -213,7 +213,7 @@
              опознаётся одним местом во всех разделах. -->
         <Icon name={icon} class="h-4 w-4 shrink-0 text-current opacity-80" />
       {/if}
-      <span class="role-heading min-w-0 truncate text-surface-950-50">{title}</span>
+      <span class="role-heading min-w-0 truncate text-base-content">{title}</span>
       {#if badge}
         {@render badge()}
       {/if}

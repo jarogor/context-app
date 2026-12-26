@@ -4,9 +4,9 @@
  * наследует CSS оболочки. Поэтому значения темы задаются здесь как данные, а не
  * CSS-токенами оболочки: хост передаёт их плагину сообщением.
  *
- * Цвета взяты из установленной темы Skeleton `wintry`: светлая и тёмная
- * сторона — соответствующие ступени её палитры. Сторона выбирается независимо
- * от темы интерфейса. Модуль чист от Svelte и DOM: только данные и нормализация.
+ * Цвета взяты из тем daisyUI `cmyk` (светлая) и `dracula` (тёмная). Сторона
+ * выбирается независимо от темы интерфейса. Модуль чист от Svelte и DOM:
+ * только данные и нормализация.
  */
 
 /** Сторона темы области чтения. */
@@ -104,8 +104,8 @@ export function readerThemeTokens(id: ReaderThemeId): ReaderThemeTokens {
   // куда читатель перешёл из списка, и плотный цвет поверх текста делал бы
   // строку нечитаемой — выделение должно показывать место, а не закрывать его.
   return id === 'dark'
-    ? { ...base, search: 'rgba(96, 140, 200, 0.4)', searchActive: 'rgba(125, 190, 255, 0.45)' }
-    : { ...base, search: 'rgba(236, 196, 66, 0.55)', searchActive: 'rgba(236, 196, 66, 0.7)' };
+    ? { ...base, search: 'rgba(139, 233, 253, 0.4)', searchActive: 'rgba(139, 233, 253, 0.45)' }
+    : { ...base, search: 'rgba(238, 129, 52, 0.55)', searchActive: 'rgba(238, 129, 52, 0.7)' };
 }
 
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
@@ -242,10 +242,10 @@ export interface ReaderPageColors {
   ink: string;
 }
 
-/** Тёмная бумага и светлый текст установленной темы для страницы в тёмной теме. */
+/** Тёмная бумага и светлый текст темы dracula для страницы в тёмной теме. */
 const DARK_PAGE: ReaderPageColors = {
-  paper: '#182135',
-  ink: '#f7f7f7',
+  paper: '#1f202a',
+  ink: '#f8f8f3',
 };
 
 /** Цвета перекраски страницы для тёмной стороны темы. */
@@ -256,25 +256,25 @@ export function readerPageColors(): ReaderPageColors {
 /** Токены области чтения без тонов поиска: основа стороны. */
 type ReaderBaseTokens = Omit<ReaderThemeTokens, 'search' | 'searchActive'>;
 
-/** Светлые токены области чтения. */
+/** Светлые токены области чтения из темы cmyk. */
 const LIGHT_READER_TOKENS: ReaderBaseTokens = {
-  background: '#f7f7f7',
-  text: '#091224',
-  muted: '#313e59',
-  link: '#2563eb',
-  selection: 'rgba(37, 99, 235, 0.25)',
-  selectionEdge: 'rgba(37, 99, 235, 0.9)',
+  background: '#ffffff',
+  text: '#161616',
+  muted: '#4e4e4e',
+  link: '#45aeee',
+  selection: 'rgba(69, 174, 238, 0.25)',
+  selectionEdge: 'rgba(69, 174, 238, 0.9)',
   selectionEdgeWidth: 1,
 };
 
-/** Тёмные токены области чтения. */
+/** Тёмные токены области чтения из темы dracula. */
 const DARK_READER_TOKENS: ReaderBaseTokens = {
-  background: '#182135',
-  text: '#f7f7f7',
-  muted: '#919aad',
-  link: '#60a5fa',
-  selection: 'rgba(96, 165, 250, 0.32)',
-  selectionEdge: 'rgba(96, 165, 250, 0.9)',
+  background: '#282a36',
+  text: '#f8f8f3',
+  muted: '#b2b2b3',
+  link: '#ff79c6',
+  selection: 'rgba(255, 121, 198, 0.3)',
+  selectionEdge: 'rgba(255, 121, 198, 0.9)',
   selectionEdgeWidth: 1,
 };
 

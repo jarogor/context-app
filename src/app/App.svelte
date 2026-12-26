@@ -1739,7 +1739,7 @@
           выход на уровень выше. Со страницы книги — к её книгам.
         -->
         <Button
-          variant="panel"
+          variant="ghost"
           class="h-auto self-stretch px-3"
           title={t('app.library.book.back')}
           ariaLabel={t('app.library.book.back')}

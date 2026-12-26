@@ -18,13 +18,11 @@ describe('кнопки добавления области', () => {
     render(PaneAddButtons, { props: { layout: 'columns' } });
 
     const group = screen.getByTestId('open-books-pane-buttons');
-    // Дефект: кнопки стояли двумя плашками с зазором внутри общей подложки.
-    // Теперь форма у группы одна: зазора нет, кнопки без своего скругления,
-    // а край обрезает группа.
+    // Кнопки собраны общим join daisyUI: зазора нет, скругление задаёт группа.
+    expect(group.className).toContain('join');
     expect(group.className).toContain('gap-0');
-    expect(group.className).toContain('overflow-hidden');
     for (const button of group.querySelectorAll('button')) {
-      expect(button.className).toContain('rounded-none');
+      expect(button.className).toContain('join-item');
     }
   });
 

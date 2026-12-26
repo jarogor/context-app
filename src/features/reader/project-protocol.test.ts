@@ -253,7 +253,7 @@ describe('протокол проекта: тема области чтения'
   it('для светлой стороны отдаёт светлые токены и тона', () => {
     const light = buildReaderThemeMessage('light');
     expect(light.value.id).toBe('light');
-    expect(light.value.tokens.background).toBe('#f7f7f7');
+    expect(light.value.tokens.background).toBe('#ffffff');
     expect(light.value.notes.yellow).toBe('#f2cd52');
   });
 

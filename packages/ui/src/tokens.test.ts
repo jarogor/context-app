@@ -8,7 +8,7 @@ const tokens = readFileSync(resolve(process.cwd(), 'src/tokens.css'), 'utf8');
 
 describe('токены оформления', () => {
   it('не задаёт собственных цветов интерфейса: роли ссылаются на тему', () => {
-    // Цвета интерфейса принадлежат теме Skeleton `wintry`, подключённой в оболочке.
+    // Цвета интерфейса принадлежат темам daisyUI `cmyk`/`dracula`, подключённым в оболочке.
     // Собственные значения допустимы только у пользовательских цветов
     // (метки заметок и заливки вкладок), которых нет в теме.
     expect(tokens).not.toMatch(/\boklch\(/);
@@ -28,13 +28,15 @@ describe('токены оформления', () => {
 
   it('ставит набросок переноса на ступени темы', () => {
     expect(tokens).toMatch(
-      /@utility drag-draft\s*\{[\s\S]*background-color: light-dark\(var\(--color-surface-200\), var\(--color-surface-800\)\)/,
+      /@utility drag-draft\s*\{[\s\S]*background-color: var\(--color-base-300\)/,
     );
   });
 
-  it('объявляет единый набор теней и выводит его в утилиты', () => {
-    expect(tokens).toContain('--shadow-raised:');
-    expect(tokens).toContain('--shadow-overlay:');
+  it('берёт радиусы тем daisyUI и масштабирует их', () => {
+    for (const token of ['--radius-selector', '--radius-field', '--radius-box']) {
+      const line = tokens.split('\n').find((item) => item.trim().startsWith(`${token}:`));
+      expect(line, token).toContain('var(--ui-scale)');
+    }
   });
 
   it('объявляет роли размера текста с размером, интервалом и насыщенностью', () => {
@@ -66,7 +68,13 @@ describe('токены оформления', () => {
 
   it('масштаб задаётся множителем, а не шириной окна', () => {
     expect(tokens).toContain('--ui-scale: 1;');
-    for (const token of ['--spacing', '--role-body-size', '--radius']) {
+    for (const token of [
+      '--spacing',
+      '--role-body-size',
+      '--radius-selector',
+      '--radius-field',
+      '--radius-box',
+    ]) {
       const line = tokens.split('\n').find((item) => item.trim().startsWith(`${token}:`));
       expect(line, token).toContain('var(--ui-scale)');
     }

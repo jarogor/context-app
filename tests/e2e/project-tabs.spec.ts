@@ -353,7 +353,7 @@ test('при лимите, равном числу вкладок, открыт�
     'title',
     'Достигнут лимит открытых вкладок',
   );
-  await expect(add).not.toHaveClass(/text-error-700-300/);
+  await expect(add).not.toHaveClass(/text-error/);
 });
 
 test('уменьшение лимита сохраняет вкладки и помечает превышение', async ({ page }) => {
@@ -376,7 +376,7 @@ test('уменьшение лимита сохраняет вкладки и п�
     'title',
     'Превышен лимит открытых вкладок',
   );
-  await expect(add).toHaveClass(/text-error-700-300/);
+  await expect(add).toHaveClass(/text-error/);
 
   // Повышение лимита возвращает доступность и снимает выделение превышения.
   await openSettings(page);
@@ -384,7 +384,7 @@ test('уменьшение лимита сохраняет вкладки и п�
   await closeSettings(page);
 
   await expect(add).toBeEnabled();
-  await expect(add).not.toHaveClass(/text-error-700-300/);
+  await expect(add).not.toHaveClass(/text-error/);
   await expect(tooltip(page, 'Добавить книгу')).toHaveAttribute('title', 'Добавить книгу');
   await expect(page.getByLabel('Дублировать вкладку')).toHaveCount(0);
 });

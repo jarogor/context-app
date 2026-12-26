@@ -98,12 +98,13 @@ describe('applyAppReaderTheme', () => {
 });
 
 describe('applyAppTheme', () => {
-  it('выставляет data-mode для явной темы', () => {
+  it('выставляет data-mode и тему daisyUI для явной темы', () => {
     const root = { dataset: {} } as unknown as HTMLElement;
 
     applyAppTheme('dark', root, fakeMedia(false));
 
     expect(root.dataset.mode).toBe('dark');
+    expect(root.dataset.theme).toBe('dracula');
   });
 
   it('разрешает system по теме ОС и следит за ней', () => {

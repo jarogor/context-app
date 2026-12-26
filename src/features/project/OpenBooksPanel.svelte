@@ -356,19 +356,19 @@
 
   /** Классы пункта с учётом активности.
    *
-   * Каждая строка на своей поверхности, поэтому список читается списком, а не
-   * пустым фоном: неактивная — тихая ступень на полосе, наведение — поверхность
-   * контрола, выбор — поверхность содержимого. Так же выглядят строки заметок:
-   * это одна и та же роль, и разойтись они не должны.
+   * Каждая строка на своей подложке, поэтому список читается списком, а не
+   * пустым фоном: неактивная прозрачна, наведение — доля чернил, выбор —
+   * подложка содержимого. Так же выглядят строки заметок: это одна и та же
+   * роль, и разойтись они не должны.
    */
   function itemFillClass(tab: ProjectTab): string {
-    // Две ступени по порядку смысла: неактивная сливается с полосой, наведение —
-    // поверхность контрола, выбор — поднятая поверхность. Наведение, кнопка
-    // контекстного меню строки и группа добавления области берут один цвет:
-    // это одна роль — управление внутри списка.
+    // Неактивная сливается с полосой, наведение — доля чернил, выбор —
+    // подложка содержимого. Наведение, кнопка контекстного меню строки и
+    // группа добавления области берут один цвет: это одна роль — управление
+    // внутри списка.
     return tab.id === activeTabId
-      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50'
-      : 'bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700';
+      ? 'bg-base-content/20 text-base-content'
+      : 'bg-transparent text-base-content/70 hover:bg-base-content/10';
   }
 
   /** Начало переноса вкладки в списке: запоминается нажатие до сдвига.
@@ -534,7 +534,7 @@
   onClose={onClosePanel}
 >
   {#snippet headerActions()}
-    <Badge variant={overLimit ? 'warning' : 'outline'}>{tabs.length} / {openTabsLimit}</Badge>
+    <Badge variant={overLimit ? 'warning' : 'muted'}>{tabs.length} / {openTabsLimit}</Badge>
     <!--
       Открытие книги — действие над составом вкладок, поэтому живёт здесь, рядом
       со списком: новую вкладку создаёт новая книга.
@@ -588,7 +588,7 @@
         один и тот же перенос выглядел бы по-разному в зависимости от места.
       -->
       <li
-        class="relative flex shrink-0 cursor-grab flex-col overflow-hidden rounded-[var(--radius)] px-3 py-2.5 transition-[background-color,color,box-shadow] {draggingId ===
+        class="relative flex shrink-0 cursor-grab flex-col overflow-hidden rounded-field px-3 py-2.5 transition-[background-color,color,box-shadow] {draggingId ===
         tab.id
           ? 'drag-draft'
           : itemFillClass(tab)}"
@@ -606,7 +606,7 @@
         -->
         <button
           type="button"
-          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none focus-visible:ring-inset"
+          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
           aria-pressed={tab.id === activeTabId}
           aria-label={tabLabel(tab)}
           title={tabTooltip(tab)}
@@ -668,7 +668,7 @@
             <ActionMenu
               ariaLabel={t('app.project.area.tab.appearance')}
               title={overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.tab.appearance')}
-              class="h-7 w-7 {overLimit ? 'text-error-700-300' : ''}"
+              class="h-7 w-7 {overLimit ? 'text-error' : ''}"
               mark={tabColorMark(tab.color, { active: tab.id === activeTabId })}
               items={appearanceActions(tab)}
               icons={iconOptions(tab.icon)}
@@ -700,7 +700,7 @@
         {/if}
         {#if tab.description}
           <p
-            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-surface-700-300"
+            class="pointer-events-none whitespace-pre-wrap break-words pb-1.5 role-caption text-base-content/70"
             data-testid="open-books-item-description"
           >
             {tab.description}
@@ -744,7 +744,7 @@
       </li>
     {:else}
       <li
-        class="px-2 py-4 text-center role-body text-surface-700-300"
+        class="px-2 py-4 text-center role-body text-base-content/70"
         data-testid={tabs.length > 0 ? 'open-books-search-empty' : 'open-books-empty'}
       >
         {tabs.length > 0 ? t('app.project.area.tabsNotFound') : t('app.project.area.noOpenBooks')}

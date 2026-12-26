@@ -27,8 +27,8 @@ export function readAppBackground(): string | null {
   if (typeof document === 'undefined') {
     return null;
   }
-  // Вычисленный цвет корня разрешается темой Skeleton в rgb(); токен-переменная
-  // может остаться выражением `light-dark()`, поэтому берём итоговый цвет.
+  // Вычисленный цвет корня разрешается темой daisyUI в rgb(); токен-переменная
+  // может остаться выражением `oklch()`, поэтому берём итоговый цвет.
   const value = getComputedStyle(document.documentElement).backgroundColor.trim();
   const rgb = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
   if (rgb) {

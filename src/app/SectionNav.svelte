@@ -131,11 +131,9 @@
   -->
   <button
     type="button"
-    class="flex h-9 min-w-0 shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 {collapsed
-      ? 'w-10 justify-center self-center'
-      : 'w-full px-2'} {item.active
-      ? 'bg-primary-500 text-primary-contrast-500'
-      : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+    class="btn h-9 min-w-0 shrink-0 items-center justify-start gap-2 px-2 pointer-coarse:h-11 {collapsed
+      ? 'w-10 justify-center self-center px-0'
+      : 'w-full'} {item.active ? 'btn-primary' : 'btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -159,9 +157,9 @@
   -->
   <button
     type="button"
-    class="flex h-9 min-w-0 shrink cursor-pointer items-center gap-2 rounded-[var(--radius)] transition-colors [font-family:inherit] pointer-coarse:h-11 {item.active
- ? 'bg-primary-500 text-primary-contrast-500'
- : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'} px-2 tablet:px-3"
+    class="btn h-9 min-w-0 shrink items-center gap-2 px-2 tablet:px-3 pointer-coarse:h-11 {item.active
+ ? 'btn-primary'
+ : 'btn-ghost text-base-content/70 hover:text-base-content hover:border-transparent hover:bg-base-content/10'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -184,9 +182,9 @@
 })}
   <button
     type="button"
-    class="relative flex min-h-[var(--touch-target)] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius)] px-1 py-1 transition-colors [font-family:inherit] {item.active
- ? 'bg-primary-500 text-primary-contrast-500'
- : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50'}"
+    class="btn h-auto min-h-[var(--touch-target)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 {item.active
+ ? 'btn-primary'
+ : 'btn-ghost text-base-content/70 hover:text-base-content hover:border-transparent hover:bg-base-content/10'}"
     aria-pressed={item.active}
     aria-label={item.title}
     title={item.title}
@@ -201,7 +199,7 @@
       <Icon name={item.icon} class="size-[calc(var(--spacing)*5.5)]" />
       {#if item.alert}
         <span
-          class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error-500"
+          class="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error"
           aria-hidden="true"
           data-testid="settings-alert-dot"
         ></span>
@@ -218,7 +216,7 @@
     сюда не входят.
   -->
   <nav
-    class="flex w-full flex-none flex-col gap-0.5 {className}"
+    class="flex w-full flex-none flex-col gap-1.5 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="false"
@@ -236,7 +234,7 @@
     панель на телефоне это меню не дублирует.
   -->
   <nav
-    class="flex w-full flex-none items-stretch gap-1 bg-surface-100 dark:bg-surface-900 px-1 pt-1 {className}"
+    class="flex w-full flex-none items-stretch gap-1 bg-base-200 px-1 pt-1 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

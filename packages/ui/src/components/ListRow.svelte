@@ -77,10 +77,10 @@
     cn(
       'transition-colors',
       selected
-        ? 'bg-[var(--row-fill-selected,var(--color-surface-50))] text-[var(--row-ink-selected,var(--color-surface-950-50))]'
+        ? 'bg-[var(--row-fill-selected,var(--color-base-300))] text-[var(--row-ink-selected,var(--color-base-content))]'
         : onclick && !disabled
-          ? 'bg-[var(--row-fill,var(--color-surface-200-800))] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--color-surface-300-700))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--color-surface-700-300))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--color-surface-950-50))]'
-          : 'bg-[var(--row-fill,var(--color-surface-200-800))] text-[var(--row-ink,inherit)]',
+          ? 'bg-[var(--row-fill,transparent)] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--color-base-200))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--color-base-content))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--color-base-content))]'
+          : 'bg-[var(--row-fill,transparent)] text-[var(--row-ink,inherit)]',
     ),
   );
 
@@ -94,7 +94,7 @@
    */
   const rowStyle = $derived(
     style
-      ? `${style}; --meta-ink: var(${selected ? '--row-ink-selected' : '--row-ink'}, var(--color-surface-700-300)); --meta-strong-ink: var(${selected ? '--row-ink-selected' : '--row-ink'}, var(--color-surface-950-50));`
+      ? `${style}; --meta-ink: var(${selected ? '--row-ink-selected' : '--row-ink'}, var(--color-base-content)); --meta-strong-ink: var(${selected ? '--row-ink-selected' : '--row-ink'}, var(--color-base-content));`
       : undefined,
   );
 </script>

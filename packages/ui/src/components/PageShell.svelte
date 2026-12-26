@@ -143,26 +143,26 @@
 {#snippet header()}
   {#if hasHeader}
     <!--
-      Шапка страницы стоит на той же полосе (`--panel`), что и строка контекста
+      Шапка страницы стоит на той же полосе (`bg-base-200`), что и строка контекста
       разделов: все разделы читаются одним каркасом, а не отдельным окном.
       Заголовок — роль подписи раздела, а не крупный дисплей: он называет место,
       не перетягивая внимание с содержимого.
     -->
     <header
-      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-surface-100 dark:bg-surface-900 px-3 py-1.5 tablet:gap-x-4"
+      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-base-200 px-3 py-1.5 tablet:gap-x-4"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 items-center gap-2">
         {#if eyebrow}
-          <span class="role-caption text-surface-700-300">{eyebrow}</span>
+          <span class="role-caption text-base-content/70">{eyebrow}</span>
         {/if}
         {#if title}
-          <h1 class="truncate role-subtitle text-surface-950-50" data-testid="page-title">
+          <h1 class="truncate role-subtitle text-base-content" data-testid="page-title">
             {title}
           </h1>
         {/if}
         {#if subtitle}
-          <span class="truncate role-caption text-surface-700-300">{subtitle}</span>
+          <span class="truncate role-caption text-base-content/70">{subtitle}</span>
         {/if}
       </div>
       {#if actions}
@@ -175,13 +175,13 @@
 {#snippet controlStrip()}
   {#if controls}
     <!--
-      Полоса управления — та же полоса оболочки (`--panel`), что у каталога
+      Полоса управления — та же полоса оболочки (`bg-base-200`), что у каталога
       библиотеки и шапок разделов: она стыкуется с шапкой и с панелью раздела
       без разрыва и цвета страницы между ними. Поля и кнопки на полосе берут
-      поверхность контрола (`--strip-control-surface`).
+      фон полосы.
     -->
     <div
-      class="flex flex-none flex-wrap items-center gap-3 bg-surface-100 dark:bg-surface-900 px-4 py-2 tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 bg-base-200 px-4 py-2 tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}
@@ -196,7 +196,7 @@
     {:else}
       <Skeleton rows={4} testId={loadingTestId} />
       {#if loadingText}
-        <p class="mt-2 role-caption text-surface-700-300" aria-hidden="true">
+        <p class="mt-2 role-caption text-base-content/70" aria-hidden="true">
           {loadingText ?? t('app.loading')}
         </p>
       {/if}

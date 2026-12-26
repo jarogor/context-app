@@ -316,7 +316,7 @@ test('полоса вкладки стоит на фоне панелей и п�
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  // Неактивная полоса прозрачна: поверхность панели видна насквозь, между
+  // Неактивная полоса прозрачна: фон панели виден насквозь, между
   // вкладками и панелью нет чужой плашки.
   expect(inactive.head).toBe('rgba(0, 0, 0, 0)');
   expect(colors.panel).toBe(colors.panels);

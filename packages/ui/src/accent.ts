@@ -186,7 +186,7 @@ export function accentLine(
   if (!color) {
     return undefined;
   }
-  const base = options.base ?? 'var(--color-surface-300-700)';
+  const base = options.base ?? 'var(--color-base-300)';
   const percent = options.strong === false ? ACCENT_LINE_WEAK_PERCENT : ACCENT_LINE_PERCENT;
   return `color-mix(in oklab, ${ACCENT_COLOR_SWATCHES[color]} ${percent}%, ${base})`;
 }

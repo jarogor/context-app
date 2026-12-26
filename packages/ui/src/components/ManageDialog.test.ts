@@ -246,7 +246,7 @@ describe('окно управления списком', () => {
     // Наведение задаёт подпись для заливки наведения, а не для выбранной.
     expect(card.className).toContain('hover:text-[var(--row-ink-hover');
     // И без оформления сущности подпись наведения — пара к заливке наведения.
-    expect(card.className).toContain('var(--color-surface-950-50)');
+    expect(card.className).toContain('var(--color-base-content)');
   });
 
   it('ставит метку состояния и меню действий отдельной полосой под названием', () => {
@@ -381,10 +381,10 @@ describe('окно вместо панели', () => {
 
     const back = screen.getByTestId('back');
     expect(back.className).not.toContain('w-full');
-    // Возврат оформлен обычной кнопкой поверхности, как остальные действия
+    // Возврат оформлен обычной кнопкой, как остальные действия
     // свойств: на полосе окна тихая клавиша сливалась с фоном.
-    expect(back.className).toContain('bg-surface-50 dark:bg-surface-900');
-    expect(back.className).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
+    expect(back.className).toContain('btn');
+    expect(back.className).not.toContain('btn-primary');
     // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
     expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
 
@@ -402,13 +402,13 @@ describe('окно вместо панели', () => {
     expect(active.getAttribute('data-active')).toBe('true');
 
     const activeOpen = within(active).getByTestId('open');
-    expect(activeOpen.className).not.toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
+    expect(activeOpen.className).not.toContain('hover:bg-base-content/10');
 
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeProperties.className).toContain('bg-root-bg-light dark:bg-surface-600');
+    expect(activeProperties.className).toContain('bg-base-content/20');
 
     const otherOpen = within(other).getByTestId('open');
-    expect(otherOpen.className).toContain('hover:bg-surface-200 dark:hover:bg-surface-500');
+    expect(otherOpen.className).toContain('hover:bg-base-content/10');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {

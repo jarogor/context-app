@@ -13,7 +13,7 @@
    * содержимому (свернуть меню, вернуться к списку). В покое у неё нет ни
    * заливки, ни тени, ни обводки, ни скругления — только подпись и значок, поэтому
    * она читается частью полосы. Наведение и нажатие подсвечивают её долей
-   * основного цвета текста в фоне полосы (`--panel-key-*`): на светлой стороне
+   * основного цвета текста в фоне полосы (`bg-base-content/10`): на светлой стороне
    * полоса темнеет, на тёмной светлеет. Подсветка не спорит с формой полосы, а
    * показывает её участок — поэтому клавиша раскладывается по полосе без полей
    * (`self-stretch`, отступы родителя снимаются на месте использования), а не
@@ -25,20 +25,19 @@
    * не получает скругления и чужого фона, как обычная кнопка.
    */
   export const buttonVariants = tv({
-    base: 'focus-visible:ring-primary-500 inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius)] text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0',
+    base: 'btn text-sm',
     variants: {
       variant: {
-        primary: 'bg-primary-500 text-primary-contrast-500 hover:brightness-110',
-        secondary: 'bg-surface-50 dark:bg-surface-900 text-surface-950-50 hover:bg-surface-200 dark:hover:bg-surface-700',
-        ghost: 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-800 hover:text-surface-950-50',
-        danger: 'bg-error-500 text-error-contrast-500 hover:brightness-110',
-        'ghost-danger': 'text-error-700-300 hover:bg-error-100-900 ',
-        panel: 'rounded-none bg-transparent font-normal text-surface-700-300 shadow-none hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50 aria-pressed:bg-surface-300-700 aria-pressed:text-surface-950-50 active:bg-surface-300-700'
+        primary: 'btn-primary',
+        secondary: 'btn-outline border-base-content/20 hover:border-base-content/40 hover:bg-base-content/10',
+        ghost: 'btn-ghost hover:border-transparent hover:bg-base-content/10',
+        danger: 'btn-error',
+        'ghost-danger': 'btn-ghost text-error hover:border-transparent hover:bg-error/10'
       },
       size: {
-        md: 'h-9 px-4 py-2 pointer-coarse:min-h-11',
-        sm: 'h-8 gap-1.5 px-3 pointer-coarse:min-h-11',
-        icon: 'size-9 [&_svg]:size-[1.125rem] pointer-coarse:size-11'
+        md: 'h-9 px-4 pointer-coarse:min-h-11',
+        sm: 'h-8 px-3 pointer-coarse:min-h-11',
+        icon: 'size-9 pointer-coarse:size-11'
       }
     },
     defaultVariants: {
@@ -57,7 +56,7 @@
 
   interface Props {
     /** Вариант оформления. */
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger' | 'panel';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger';
     /** Размер кнопки. */
     size?: 'md' | 'sm' | 'icon';
     /** Тип кнопки. */

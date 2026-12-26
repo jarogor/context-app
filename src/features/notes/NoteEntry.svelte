@@ -12,9 +12,9 @@
    * снипетами.
    *
    * Строка заметки — отдельная карточка в любом списке: в панели она стоит на
-   * полосе (`--panel`), в раскрытом наборе — на поверхности набора (`--panel`),
-   * и собственный фон (`--card`) отделяет её от окружения. Выбранная заметка
-   * получает поверхность выбора, наведение — ступень наведения. Без своего
+   * полосе (`bg-base-200`), в раскрытом наборе — на фоне набора (`bg-base-100`),
+   * и собственный фон (`bg-base-100`) отделяет её от окружения. Выбранная заметка
+   * получает акцентную обводку, наведение — ступень наведения. Без своего
    * фона заметки сливались с подложкой и друг с другом, особенно короткие
    * цитаты в одну букву.
    *
@@ -83,11 +83,11 @@
 {/snippet}
 
 <li
-  class="group relative flex shrink-0 flex-col rounded-[var(--radius)] px-3 py-2.5 {isStatic
-    ? 'bg-surface-50 dark:bg-surface-800 text-surface-950-50'
+  class="card card-border border-base-300 group relative flex shrink-0 flex-col px-3 py-2.5 text-base-content transition-[background-color,color] {isStatic
+    ? 'bg-base-100'
     : selected
-      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50 transition-[background-color,color]'
-      : 'bg-surface-50 dark:bg-surface-800 text-surface-950-50 transition-[background-color,color] hover:bg-surface-200 dark:hover:bg-surface-700'}"
+      ? 'bg-base-content/20 text-base-content'
+      : 'bg-base-100 hover:bg-base-content/10'}"
   data-testid="notes-item"
   data-color={item.note.color}
   data-selected={selected ? 'true' : 'false'}

@@ -39,10 +39,7 @@
 >
   {#each indices as index (index)}
     <div
-      class={cn(
-        'animate-pulse rounded-[var(--radius)]  bg-surface-200 dark:bg-surface-700',
-        rowClass,
-      )}
+      class={cn('skeleton', rowClass)}
       aria-hidden="true"
     ></div>
   {/each}

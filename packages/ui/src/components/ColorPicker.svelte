@@ -85,7 +85,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-[var(--radius)] bg-surface-100 dark:bg-surface-600 px-2 py-1',
+    'inline-flex h-9 items-center gap-[calc(var(--spacing)*1)] rounded-field bg-base-200 px-2 py-1',
     size === 'sm' && 'h-8 gap-[calc(var(--spacing)*0.75)] py-[0.1875rem]',
     className,
   )}
@@ -97,7 +97,7 @@
   {#each colors as color (color.id)}
     <button
       type="button"
-      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none {size ===
+      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none {size ===
       'sm'
         ? 'size-4'
         : 'size-5'}"
@@ -116,7 +116,7 @@
       -->
       <span
         class="transition-[width,height,border-radius] duration-100 {color.selected
-          ? 'size-full rounded-[0.25rem]'
+          ? 'size-full rounded-selector'
           : 'size-[60%] rounded-full group-hover:size-full'}"
         style="background: {color.value}"
         aria-hidden="true"

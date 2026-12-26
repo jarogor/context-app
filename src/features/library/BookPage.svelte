@@ -137,7 +137,7 @@
    * размера, что у мелких тегов.
    */
   const linkClass =
-    'cursor-pointer bg-transparent text-left underline decoration-dotted decoration-[var(--color-surface-700-300)] decoration-[1px] underline-offset-[0.3em] transition-colors [font-family:inherit] hover:text-primary-700-300 hover:decoration-[var(--color-primary-500)] focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none';
+    'cursor-pointer bg-transparent text-left underline decoration-dotted decoration-base-content/70 decoration-[1px] underline-offset-[0.3em] transition-colors [font-family:inherit] hover:text-primary hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none';
 
   /** Компактная кнопка правки поля: одна и та же на всей странице. */
   const fieldButtonClass = 'h-7 shrink-0 px-1.5';
@@ -462,7 +462,7 @@
         class="contents @min-spread:flex @min-spread:w-[14rem] @min-spread:shrink-0 @min-spread:flex-col @min-spread:gap-8 desktop:w-[16rem] large-desktop:w-[18rem]"
       >
         <div class="w-full [grid-area:cover] @min-spread:w-[14rem] desktop:w-[16rem] large-desktop:w-[18rem]">
-          <BookCover src={book.coverUri ?? null} class="rounded-[var(--radius)]" />
+          <BookCover src={book.coverUri ?? null} class="rounded-field" />
         </div>
 
         <!--
@@ -476,7 +476,7 @@
                 {#if published || editing}
                   <div class="flex min-w-0 flex-col gap-0.5">
                     <dt
-                      class="flex min-w-0 items-center gap-2 role-caption text-surface-700-300"
+                      class="flex min-w-0 items-center gap-2 role-caption text-base-content/70"
                     >
                       <span class="shrink-0">{t('app.library.book.published')}</span>
                       <span
@@ -511,7 +511,7 @@
                 {#if book.language || editing}
                   <div class="flex min-w-0 flex-col gap-0.5">
                     <dt
-                      class="flex min-w-0 items-center gap-2 role-caption text-surface-700-300"
+                      class="flex min-w-0 items-center gap-2 role-caption text-base-content/70"
                     >
                       <span class="shrink-0">{t('app.library.book.language')}</span>
                       <span
@@ -545,7 +545,7 @@
                             {book.language}
                           </button>
                         {:else}
-                          <span class="min-w-0 role-body text-surface-700-300">—</span>
+                          <span class="min-w-0 role-body text-base-content/70">—</span>
                         {/if}
                       </dd>
                     {/if}
@@ -555,7 +555,7 @@
                 {#if book.publisher || editing}
                   <div class="flex min-w-0 flex-col gap-0.5">
                     <dt
-                      class="flex min-w-0 items-center gap-2 role-caption text-surface-700-300"
+                      class="flex min-w-0 items-center gap-2 role-caption text-base-content/70"
                     >
                       <span class="shrink-0">{t('app.library.book.publisher')}</span>
                       <span
@@ -590,7 +590,7 @@
                 {#if book.identifier || editing}
                   <div class="flex min-w-0 flex-col gap-0.5">
                     <dt
-                      class="flex min-w-0 items-center gap-2 role-caption text-surface-700-300"
+                      class="flex min-w-0 items-center gap-2 role-caption text-base-content/70"
                     >
                       <span class="shrink-0">{t('app.library.book.identifier')}</span>
                       <span
@@ -690,7 +690,7 @@
             <p class="m-0 role-heading">
               <button
                 type="button"
-                class="{linkClass} text-surface-700-300"
+                class="{linkClass} text-base-content/70"
                 title={t('app.library.book.filterBy', { value: authors.join(', ') })}
                 data-testid="book-author-link"
                 onclick={() => onFilterBy('author', authors[0])}
@@ -707,7 +707,7 @@
               {#if editing}
                 {@render fieldActions(t('app.library.book.field.title'), editTitle)}
               {/if}
-              <h1 class="min-w-0 role-display text-surface-950-50" data-testid="book-title">
+              <h1 class="min-w-0 role-display text-base-content" data-testid="book-title">
                 {book.title}
               </h1>
             </div>
@@ -782,7 +782,7 @@
               {#each tags as tag, index (tag)}
                 {#if index > 0}
                   <span
-                    class="mx-2 text-surface-700-300"
+                    class="mx-2 text-base-content/70"
                     aria-hidden="true">·</span
                   >
                 {/if}
@@ -806,7 +806,7 @@
         -->
         {#if noteCount > 0}
           <p
-            class="m-0 flex flex-wrap items-center gap-2 role-caption text-surface-700-300"
+            class="m-0 flex flex-wrap items-center gap-2 role-caption text-base-content/70"
             data-testid="book-notes"
           >
             <Icon name="note" class="h-3.5 w-3.5 shrink-0" />
@@ -828,11 +828,11 @@
               data-testid="book-formats-loading"
             >
               <span
-                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-200 dark:bg-surface-700"
+                class="skeleton h-9 w-full max-w-[18rem]"
                 aria-hidden="true"
               ></span>
               <span
-                class="h-9 w-full max-w-[18rem] animate-pulse rounded-[var(--radius)] bg-surface-200 dark:bg-surface-700"
+                class="skeleton h-9 w-full max-w-[18rem]"
                 aria-hidden="true"
               ></span>
             </div>
@@ -844,7 +844,7 @@
               её как единый блок, и мало, чтобы она спорила с содержимым.
             -->
             <div
-              class="flex flex-col rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800"
+              class="card card-border border-base-300 flex flex-col bg-base-100"
               role="list"
               data-testid="book-formats"
             >
@@ -902,7 +902,7 @@
 
           {#if !formatsLoading && !canRead}
             <p
-              class="flex items-start gap-2 role-body text-warning-700-300"
+              class="flex items-start gap-2 role-body text-warning"
               data-testid="book-unsupported"
             >
               <Icon name="flag" class="mt-0.5 h-4 w-4 shrink-0" />
@@ -919,7 +919,7 @@
                 {#if editing && activeField !== 'description'}
                   {@render fieldActions(t('app.library.book.field.description'), editDescription)}
                 {/if}
-                <h2 id="book-about-title" class="role-title text-surface-950-50">
+                <h2 id="book-about-title" class="role-title text-base-content">
                   {t('app.library.book.description')}
                 </h2>
               </div>
@@ -927,7 +927,7 @@
                 {@render editor(t('app.library.book.descriptionField'), () => commitActive(), true)}
               {:else if description}
                 <p
-                  class="m-0 max-w-[68ch] break-words whitespace-pre-line role-body text-surface-950-50"
+                  class="m-0 max-w-[68ch] break-words whitespace-pre-line role-body text-base-content"
                   data-testid="book-description"
                 >
                   {description}
@@ -966,7 +966,7 @@
                 {/if}
                 {#if book.size !== undefined}
                   <span
-                    class="inline-flex items-center gap-1.5 role-caption text-surface-700-300"
+                    class="inline-flex items-center gap-1.5 role-caption text-base-content/70"
                     title={t('app.library.book.size')}
                     aria-label={`${t('app.library.book.size')}: ${formatBytes(book.size)}`}
                   >
@@ -976,7 +976,7 @@
                 {/if}
                 {#if added}
                   <span
-                    class="inline-flex items-center gap-1.5 role-caption text-surface-700-300"
+                    class="inline-flex items-center gap-1.5 role-caption text-base-content/70"
                     title={t('app.library.book.added')}
                     aria-label={`${t('app.library.book.added')}: ${added}`}
                   >

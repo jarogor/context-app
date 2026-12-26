@@ -69,7 +69,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-surface-100 dark:bg-surface-900 px-3 tablet:gap-4"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-base-200 px-3 tablet:gap-4"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
@@ -86,7 +86,7 @@
   -->
   {#if mobile}
     <span
-      class="text-primary-700-300 flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
+      class="text-primary flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       data-testid="app-name"
       role="img"
       aria-label={t('app.name')}
@@ -123,11 +123,11 @@
       class="size-[calc(var(--spacing)*4)] shrink-0"
       style={sectionColor ? `color: ${sectionColor}` : undefined}
     />
-    <span class="min-w-0 truncate role-subtitle text-surface-950-50">{section}</span>
+    <span class="min-w-0 truncate role-subtitle text-base-content">{section}</span>
   {/snippet}
 
   <span
-    class="flex min-w-0 items-center gap-1 role-caption text-surface-700-300"
+    class="flex min-w-0 items-center gap-1 role-caption text-base-content/70"
     data-testid="app-context"
     title={contextTitle}
   >
@@ -141,8 +141,8 @@
         Открытая книга уточняет название после него.
       -->
       <Button
-        variant="panel"
-        class="h-auto min-h-0 max-w-full gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        variant="ghost"
+        class="h-auto min-h-0 max-w-full gap-1.5 px-2 py-1"
         title={section}
         ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"
@@ -163,7 +163,7 @@
         одинаково.
       -->
       <span
-        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-[var(--radius)] px-2 py-1"
+        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-field px-2 py-1"
         data-testid="app-context-name"
         title={section}
       >

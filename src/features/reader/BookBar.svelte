@@ -148,7 +148,7 @@
 </script>
 
 <div
-  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 overflow-hidden bg-surface-100 dark:bg-surface-900 px-1.5 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5 large-tablet:px-2"
+  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 overflow-hidden bg-base-200 px-1.5 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5 large-tablet:px-2"
   data-testid="book-bar"
   role="toolbar"
   aria-label={t('app.bookBar.label')}
@@ -170,7 +170,7 @@
       самой кнопки, а не отдельной строкой.
     -->
     <span
-      class="ml-1.5 shrink-0 role-caption text-surface-700-300"
+      class="ml-1.5 shrink-0 role-caption text-base-content/70"
       data-testid="book-bar-panes"
     >
       {t('app.bookBar.panes', { count: paneCount })}
@@ -186,7 +186,7 @@
   -->
   {#if pages && page !== null}
     <div
-      class="flex shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 p-0.5"
+      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-100 p-0.5"
       data-testid="reader-pages"
     >
       <Button
@@ -210,7 +210,7 @@
       -->
       <Input
         bind:element={pageInput}
-        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-surface-950-50 transition-colors hover:bg-surface-200 dark:hover:bg-surface-700 focus:cursor-text focus-visible:bg-surface-300 dark:focus-visible:bg-surface-700"
+        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-base-content transition-colors hover:bg-base-content/10 focus:cursor-text focus-visible:bg-base-300"
         ariaLabel={t('app.reader.currentPage')}
         value={pageValue}
         style="width: {pageInputWidth}"
@@ -230,7 +230,7 @@
         onblur={commitPage}
       />
       <span
-        class="inline-block shrink-0 whitespace-nowrap text-left text-sm text-surface-700-300"
+        class="inline-block shrink-0 whitespace-nowrap text-left text-sm text-base-content/70"
         data-testid="reader-page-count"
         >/ {pageCount ?? '?'}</span
       >
@@ -252,7 +252,7 @@
       сообщил свои возможности: это место «где я», и пустым оно быть не должно.
     -->
     <span
-      class="inline-block shrink-0 text-right whitespace-nowrap text-sm text-surface-700-300"
+      class="inline-block shrink-0 text-right whitespace-nowrap text-sm text-base-content/70"
       data-testid="reader-progress"
       >{Math.round(progress)}%</span
     >
@@ -260,7 +260,7 @@
 
   {#if showZoom}
     <div
-      class="flex shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 p-0.5"
+      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-100 p-0.5"
       data-testid="reader-zoom-group"
     >
       <!--

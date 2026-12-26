@@ -1,7 +1,6 @@
 <script lang="ts">
  import { Checkbox as CheckboxPrimitive } from 'bits-ui';
  import { cn } from '../utils';
- import Icon from './Icon.svelte';
 
  interface Props {
  /** Состояние флажка. */
@@ -42,15 +41,11 @@
  {disabled}
  onCheckedChange={handleChange}
  class={cn(
- 'data-[state=checked]:bg-primary-500 data-[state=checked]:text-primary-contrast-500 focus-visible:ring-primary-500 flex size-4 shrink-0 items-center justify-center rounded-[0.3rem] bg-surface-50 dark:bg-surface-600 transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-5',
+ 'checkbox checkbox-primary',
  className,
  )}
 >
- {#snippet children({ checked })}
- <span class="text-current">
- {#if checked}
- <Icon name="check" class="h-3.5 w-3.5" />
- {/if}
- </span>
+ {#snippet children(_)}
+ <span class="sr-only"></span>
  {/snippet}
 </CheckboxPrimitive.Root>

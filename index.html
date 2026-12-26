@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="wintry">
+<html lang="ru" data-theme="cmyk" data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -29,6 +29,7 @@
           (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         var root = document.documentElement;
         root.dataset.mode = dark ? 'dark' : 'light';
+        root.dataset.theme = dark ? 'dracula' : 'cmyk';
         /* Язык экрана загрузки: до бандла словари недоступны, поэтому оболочка
            держит выбранный язык в `localStorage` (ключ `context.locale`). Без
            зеркала экран русский — как и язык по умолчанию. */
@@ -47,20 +48,20 @@
          компоненте, потому что этот блок нужен ещё до бандла (пока грузится
          Svelte) и остаётся в документе после — поэтому и оболочечный экран
          (`BootstrapLoading`) рисуется теми же классами, и подмена одного экрана
-         другим незаметна. Цвета — ступени темы `wintry` для выбранной
-         скриптом выше стороны темы. Значения простые и намеренно не зависят от
-         собранного CSS. */
+         другим незаметна. Цвета — ступени тем daisyUI `cmyk` и `dracula` для
+         выбранной скриптом выше стороны темы. Значения простые и намеренно не
+         зависят от собранного CSS. */
       :root {
         color-scheme: light;
-        --boot-background: #ffffff;
-        --boot-foreground: #091224;
-        --boot-muted-foreground: #313e59;
+        --boot-background: #eeeeee;
+        --boot-foreground: #161616;
+        --boot-muted-foreground: #4e4e4e;
       }
       :root[data-mode='dark'] {
         color-scheme: dark;
-        --boot-background: #091224;
-        --boot-foreground: #f7f7f7;
-        --boot-muted-foreground: #919aad;
+        --boot-background: #232530;
+        --boot-foreground: #f8f8f3;
+        --boot-muted-foreground: #b2b2b3;
       }
       /* Шрифт и кегль экрана загрузки совпадают с приложением (`--font-sans` из
          `tokens.css`, `html { font-size: 16px }`). Значения дублируются, потому

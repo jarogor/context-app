@@ -66,7 +66,7 @@
 
 <div
   class={cn(
-    'flex w-full role-caption text-[var(--meta-ink,var(--color-surface-700-300))]',
+    'flex w-full role-caption text-[var(--meta-ink,var(--color-base-content))]',
     direction === 'column'
       ? 'flex-col items-start gap-y-1'
       : 'flex-wrap items-center gap-x-3 gap-y-1',
@@ -87,7 +87,7 @@
       {/if}
       {#if item.badge}
         <!-- Метка вместо иконки: короткое служебное значение (формат файла).
-             Подложка метки выводится из подписи, а не из поверхности темы: на
+             Подложка метки выводится из подписи, а не из фона темы: на
              цветной заливке светлая подложка со светлой подписью не читалась.
              Вид метки — общий компонент системы, тот же, что в строке книги. -->
         <FormatBadge label={item.badge} testId={`${item.testId ?? 'meta'}-badge`} />
@@ -98,8 +98,8 @@
       <span
         class={cn(
           'min-w-0 truncate',
-          item.strong ? 'font-medium text-[var(--meta-strong-ink,var(--color-surface-950-50))]' : '',
-          item.tone === 'danger' ? 'text-error-700-300' : '',
+          item.strong ? 'font-medium text-[var(--meta-strong-ink,var(--color-base-content))]' : '',
+          item.tone === 'danger' ? 'text-error' : '',
           item.hint ? 'font-mono text-[0.85em] opacity-80' : '',
           item.mono ? 'font-mono text-[0.95em]' : '',
         )}

@@ -84,15 +84,15 @@ describe('ColorPicker', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Своя ступень подложки отделяет палитру от поверхности меню.
-    expect(picker.className).toContain('bg-surface-100 dark:bg-surface-600');
+    // Своя ступень подложки отделяет палитру от фона меню.
+    expect(picker.className).toContain('bg-base-200');
   });
 
   it('делает выбранный цвет квадратом с закруглёнными углами', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const shape = figure('yellow');
-    expect(shape.className).toContain('rounded-[0.25rem]');
+    expect(shape.className).toContain('rounded-selector');
     expect(shape.className).toContain('size-full');
     expect(shape.className).not.toContain('rounded-full');
   });

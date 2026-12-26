@@ -368,7 +368,7 @@
     {:else}
       <div class="flex flex-none items-center gap-2 px-4 pt-4">
         <span class="role-title">{title}</span>
-        <span class="role-caption text-surface-700-300">{items.length}</span>
+        <span class="role-caption text-base-content/70">{items.length}</span>
         <div class="grow"></div>
         <!--
           Порядок постоянен и повторяет другие списки: главное действие раздела
@@ -421,9 +421,9 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-surface-100-900))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-base-200))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-surface-200-800))] hover:text-[var(--row-ink-hover,var(--color-surface-950-50))]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-base-300))] hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -555,7 +555,7 @@
         -->
         <li
           class="relative flex items-stretch gap-1 {isActive
-            ? 'text-surface-950-50 [--meta-ink:var(--color-surface-700-300)] [--meta-strong-ink:var(--color-surface-950-50)]'
+            ? 'text-base-content [--meta-ink:var(--color-base-content)] [--meta-strong-ink:var(--color-base-content)]'
             : ''}"
           data-testid={itemTestId}
           data-active={isActive ? 'true' : undefined}
@@ -567,10 +567,10 @@
               занятость и её долю своим цветом, а не отдельной полосой.
             -->
             <span
-              class="pointer-events-none absolute inset-y-0 left-0 rounded-[var(--radius)] transition-[width] duration-200"
+              class="pointer-events-none absolute inset-y-0 left-0 rounded-field transition-[width] duration-200"
               style="width: {Math.max(0, Math.min(100, itemProgress))}%; background: {itemColor
                 ? accentFill(itemColor, { strength: 'soft' })
-                : 'var(--color-surface-300-700)'}"
+                : 'var(--color-base-300)'}"
               data-testid={progressTestId}
               aria-hidden="true"
             ></span>
@@ -582,13 +582,13 @@
           -->
           <button
             type="button"
-            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-root-bg-light dark:bg-surface-600'
+            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-field px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
+              ? 'bg-base-content/20'
               : 'bg-transparent'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'
-                : 'cursor-pointer hover:bg-surface-200 dark:hover:bg-surface-500'}"
+                : 'cursor-pointer hover:bg-base-content/10'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -610,7 +610,7 @@
                 {/if}
                 <span class="min-w-0 truncate role-body" data-testid={nameTestId}>{label(item)}</span>
               </span>
-              <span class="min-w-0 truncate role-caption text-[var(--meta-ink,var(--color-surface-700-300))]">
+              <span class="min-w-0 truncate role-caption text-[var(--meta-ink,var(--color-base-content))]">
                 {meta?.(item) ?? ''}
               </span>
             </span>
@@ -625,16 +625,16 @@
             title={propertiesTitle}
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
-            class="h-auto w-9 shrink-0 rounded-[var(--radius)] text-[var(--meta-strong-ink,var(--color-surface-700-300))] {isActive
-              ? 'bg-root-bg-light dark:bg-surface-600'
-              : 'bg-transparent hover:bg-surface-200 dark:hover:bg-surface-500'}"
+            class="h-auto w-9 shrink-0 rounded-field text-[var(--meta-strong-ink,var(--color-base-content))] {isActive
+              ? 'bg-base-content/20'
+              : 'bg-transparent hover:bg-base-content/10'}"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />
           </Button>
         </li>
       {:else}
-        <li class="px-2 py-3 text-center role-caption text-surface-700-300">
+        <li class="px-2 py-3 text-center role-caption text-base-content/70">
           {loadingText || notFoundText}
         </li>
       {/each}

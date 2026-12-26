@@ -18,7 +18,7 @@ test('знак приложения — логотип из файла, окра
   expect(Math.abs(box!.width - box!.height)).toBeLessThanOrEqual(1);
   // Контуры логотипа рисуются `currentColor` и берут акцент темы: знак виден
   // на светлой и тёмной стороне и согласован с выделением раздела.
-  await expect(name).toHaveClass(/text-primary-700-300/);
+  await expect(name).toHaveClass(/text-primary/);
   await expect(name.locator('svg')).toHaveCount(1);
   await expect(name.locator('svg path')).toHaveCount(3);
 
@@ -26,7 +26,7 @@ test('знак приложения — логотип из файла, окра
   // задан в файле логотипа жёстко.
   const primary = await page.evaluate(() => {
     const probe = document.createElement('span');
-    probe.style.color = 'var(--color-primary-700-300)';
+    probe.style.color = 'var(--color-primary)';
     document.body.append(probe);
     const value = getComputedStyle(probe).color;
     probe.remove();

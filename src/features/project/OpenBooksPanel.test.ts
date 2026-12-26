@@ -182,14 +182,14 @@ describe('панель открытых книг: оформление', () => {
     });
 
     const items = screen.getAllByTestId('open-books-item');
-    // Каждая строка на своей поверхности, поэтому список читается списком, а
-    // не пустым фоном: активная — поверхность содержимого, неактивная —
-    // промежуточная ступень, отделённая и от полосы, и от активной.
+    // Каждая строка на своей подложке, поэтому список читается списком, а
+    // не пустым фоном: активная — подложка содержимого, неактивная —
+    // прозрачная, отделённая от полосы и от активной.
     expect(items[0].className).toContain('bg-transparent');
-    expect(items[0].className).toContain('text-surface-700-300');
-    expect(items[0].className).not.toContain('bg-root-bg-light dark:bg-surface-600');
-    expect(items[1].className).toContain('bg-root-bg-light dark:bg-surface-600');
-    expect(items[1].className).toContain('text-surface-950-50');
+    expect(items[0].className).toContain('text-base-content/70');
+    expect(items[0].className).not.toContain('bg-base-200');
+    expect(items[1].className).toContain('bg-base-content/20');
+    expect(items[1].className).toContain('text-base-content');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
@@ -201,11 +201,11 @@ describe('панель открытых книг: оформление', () => {
     });
 
     // Неактивная строка — та, что отзывается на курсор: у выбранной вкладки
-    // своей подсветки не нужно, она и так стоит на своей поверхности.
+    // своей подсветки не нужно, она и так стоит на своей подложке.
     const row = screen.getAllByTestId('open-books-item')[1];
     // Наведение — та же заливка, что у пункта контекстного меню; обводки нет:
     // контур выглядел блёклым в светлой стороне и грязным в тёмной.
-    expect(row.className).toContain('hover:bg-surface-200 dark:hover:bg-surface-700');
+    expect(row.className).toContain('hover:bg-base-content/10');
     expect(row.className).not.toContain('outline');
   });
 
@@ -219,13 +219,13 @@ describe('панель открытых книг: оформление', () => {
     });
 
     const items = screen.getAllByTestId('open-books-item');
-    // Цвет вкладки на фон строки не влияет: активная на поверхности
-    // содержимого, неактивная — на промежуточной ступени, как у строк без цвета.
-    expect(items[0].className).toContain('bg-root-bg-light dark:bg-surface-600');
+    // Цвет вкладки на фон строки не влияет: активная на подложке
+    // содержимого, неактивная — прозрачная, как у строк без цвета.
+    expect(items[0].className).toContain('bg-base-content/20');
     expect(items[0].className).not.toContain('bg-[var(--item-fill-active)]');
     expect(items[1].className).toContain('bg-transparent');
-    expect(items[1].className).not.toContain('bg-root-bg-light dark:bg-surface-600');
-    expect(items[1].className).toContain('text-surface-700-300');
+    expect(items[1].className).not.toContain('bg-base-200');
+    expect(items[1].className).toContain('text-base-content/70');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
@@ -588,7 +588,7 @@ describe('панель открытых книг: живой порядок пр
       .find((item) => item.dataset.tabId === 't2');
     expect(draft?.className).toContain('drag-draft');
     // Заливка активной и неактивной строки у наброска не применяется.
-    expect(draft?.className).not.toContain('bg-[var(--tab-active-surface)]');
+    expect(draft?.className).not.toContain('ring-2');
     expect(draft?.className).not.toContain('bg-transparent');
 
     dismissTopLayer();
@@ -767,9 +767,7 @@ describe('панель открытых книг: лимит открытых в
       },
     });
 
-    expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain(
-      'text-error-700-300',
-    );
+    expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain('text-error');
 
     await rerender({
       ...handlers(),
@@ -779,7 +777,7 @@ describe('панель открытых книг: лимит открытых в
     });
 
     const overTriggers = screen.getAllByLabelText('Оформление вкладки');
-    expect(overTriggers[0].className).toContain('text-error-700-300');
+    expect(overTriggers[0].className).toContain('text-error');
     expect(overTriggers[0].getAttribute('title')).toBe('Превышен лимит открытых вкладок');
 
     await rerender({
@@ -789,8 +787,6 @@ describe('панель открытых книг: лимит открытых в
       openTabsLimit: 2,
     });
 
-    expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain(
-      'text-error-700-300',
-    );
+    expect(screen.getAllByLabelText('Оформление вкладки')[0].className).not.toContain('text-error');
   });
 });

@@ -402,7 +402,7 @@
   searchCounterTestId="libraries-filter-counter"
 >
   {#snippet statusAside(entry)}
-    <Badge variant="outline">{providerLabel(entry.providerName)}</Badge>
+    <Badge variant="muted">{providerLabel(entry.providerName)}</Badge>
   {/snippet}
 
   {#snippet details(entry)}
@@ -410,7 +410,7 @@
       <dl class="m-0 flex flex-col gap-3">
         {#if entry.bookCount !== undefined}
           <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-surface-700-300">
+            <dt class="role-caption text-base-content/70">
               {t('app.library.libraries.booksTitle')}
             </dt>
             <dd class="m-0 role-body" data-testid="library-card-books">
@@ -420,7 +420,7 @@
         {/if}
         {#if entry.addedAtMillis}
           <div class="flex flex-col gap-0.5">
-            <dt class="role-caption text-surface-700-300">
+            <dt class="role-caption text-base-content/70">
               {t('app.library.libraries.openedLabel')}
             </dt>
             <dd class="m-0 role-body">

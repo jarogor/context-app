@@ -61,13 +61,11 @@ describe('SectionNav', () => {
     const project = screen.getByTestId('nav-project');
     const library = screen.getByTestId('nav-library');
 
-    // В покое все кнопки шапки одного тона: приглушённый цвет текста.
-    expect(library.className).toContain('text-surface-700-300');
-    // Активный раздел выделен плотной акцентной заливкой — так же, как
-    // активная вкладка книги: одно выделение на всё приложение.
-    expect(project.className).toContain('bg-primary-500');
-    expect(project.className).toContain('text-primary-contrast-500');
-    expect(library.className).not.toContain('bg-primary-500');
+    // В покое все кнопки шапки — ghost-кнопки daisyUI.
+    expect(library.className).toContain('btn-ghost');
+    // Активный раздел — primary-кнопка daisyUI.
+    expect(project.className).toContain('btn-primary');
+    expect(library.className).not.toContain('btn-primary');
   });
 
   it('на телефоне показывает нижнюю навигацию с разделами и служебными действиями', () => {

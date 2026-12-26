@@ -97,7 +97,7 @@ describe('ActionMenu', () => {
     expect(iconReset.parentElement).toBe(screen.getByTestId('menu-icon-picker').parentElement);
     // Фон плашки у выбора оформления один: его задаёт строка палитры, в которой
     // стоят и образцы, и кнопка сброса.
-    expect(colorReset.parentElement?.className).toContain('bg-surface-100 dark:bg-surface-600');
+    expect(colorReset.parentElement?.className).toContain('bg-base-200');
 
     await fireEvent.click(colorReset);
     await fireEvent.click(iconReset);
@@ -122,9 +122,9 @@ describe('ActionMenu', () => {
 
     const colorReset = screen.getByTestId('menu-color-reset');
     const iconReset = screen.getByTestId('menu-icon-reset');
-    // Обе кнопки — один квадрат по центру своего ряда, без растяжения по высоте.
-    expect(colorReset.className).toContain('size-7');
-    expect(iconReset.className).toContain('size-7');
+    // Обе кнопки — квадратные btn daisyUI по центру своего ряда.
+    expect(colorReset.className).toContain('btn-square');
+    expect(iconReset.className).toContain('btn-square');
     expect(colorReset.className).not.toContain('self-stretch');
     expect(colorReset.querySelector('svg')?.getAttribute('class')).toContain('h-4');
     expect(iconReset.querySelector('svg')?.getAttribute('class')).toContain('h-4');
@@ -149,7 +149,7 @@ describe('ActionMenu', () => {
     const separators = Array.from(document.querySelectorAll('div.h-px')) as HTMLElement[];
     expect(separators.length).toBeGreaterThan(0);
     for (const separator of separators) {
-      expect(separator.classList.contains('bg-surface-100')).toBe(true);
+      expect(separator.classList.contains('bg-base-200')).toBe(true);
     }
   });
 
@@ -177,6 +177,6 @@ describe('ActionMenu', () => {
     expect(iconRow?.className).toContain('rounded-t-none');
     // Фон палитры — самая светлая ступень палитры: на ней цветные образцы
     // держат контраст, а на сером фоне страницы светлые оттенки сливались.
-    expect(colorRow?.className).toContain('bg-surface-100 dark:bg-surface-600');
+    expect(colorRow?.className).toContain('bg-base-200');
   });
 });

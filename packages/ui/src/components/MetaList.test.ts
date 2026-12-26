@@ -35,9 +35,8 @@ describe('MetaList', () => {
     expect(badge.textContent).toBe('PDF');
     // Подложка — нейтральная врезка системы: на цветном тексте подложка из
     // `currentColor` съедала контраст подписи, и метка становилась нечитаемой.
-    expect(badge.className).toContain('bg-surface-50 dark:bg-surface-900');
-    expect(badge.className).toContain('rounded');
-    expect(badge.className).not.toContain('border');
+    expect(badge.className).toContain('badge-ghost');
+    expect(badge.className).toContain('badge');
   });
 
   it('начинает элемент с новой строки по breakBefore только в строковой раскладке', async () => {

@@ -455,7 +455,6 @@
     testId="notes-library"
     panel
     width="full"
-    class="bg-surface-50 dark:bg-surface-950"
     panelOpen={showPanel}
     {loading}
     {error}
@@ -524,7 +523,7 @@
             только удлинял строку.
           -->
           <p
-            class="m-0 flex-none role-caption text-surface-700-300"
+            class="m-0 flex-none role-caption text-base-content/70"
             data-testid="notes-summary"
           >
             {summary}
@@ -563,9 +562,9 @@
         {@const expanded = isExpanded(set.id)}
         {@const selected = selectedSetId === set.id}
         <li
-          class="overflow-hidden rounded-[var(--radius)] transition-colors {selected
-            ? 'bg-surface-100 dark:bg-surface-900 text-surface-950-50'
-            : 'bg-surface-50 dark:bg-surface-950 text-surface-950-50'}"
+          class="card card-border border-base-300 overflow-hidden text-base-content transition-colors {selected
+            ? 'bg-base-content/20 text-base-content'
+            : 'bg-base-100'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
         >
@@ -574,7 +573,7 @@
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-3.5 py-3 text-left transition-colors [font-family:inherit] {selected
                 ? ''
-                : 'hover:bg-surface-100 dark:hover:bg-surface-900'}"
+                : 'hover:bg-base-content/10'}"
               data-testid="notes-library-set-toggle"
               aria-expanded={expanded}
               aria-current={selected ? 'true' : undefined}
@@ -583,7 +582,7 @@
               <span class="flex shrink-0 items-center pt-0.5" aria-hidden="true">
                 <Icon
                   name={expanded ? 'chevron-down' : 'chevron-right'}
-                  class="h-3.5 w-3.5 text-surface-700-300"
+                  class="h-3.5 w-3.5 opacity-70"
                 />
               </span>
               <span class="flex min-w-0 flex-1 flex-col gap-1">
@@ -592,7 +591,7 @@
                     {set.name}
                   </span>
                   <span
-                    class="shrink-0 role-caption text-surface-700-300"
+                    class="shrink-0 role-caption opacity-70"
                     data-testid="notes-library-count"
                   >
                     {noteCountLabel(set.noteItems.length)}
@@ -620,18 +619,18 @@
           {#if expanded}
             <!--
               Раскрытые заметки — продолжение той же карточки набора, а не
-              отдельная врезка: одна поверхность с шапкой набора, внутри — карточки
-              заметок (`--card`). Так рамка и список читаются одним блоком в обеих
+              отдельная врезка: один фон с шапкой набора, внутри — карточки
+              заметок (`bg-base-200`). Так рамка и список читаются одним блоком в обеих
               сторонах темы.
             -->
             <div
-              class="bg-surface-100 dark:bg-surface-900 p-3"
+              class="bg-base-200 p-3 text-base-content"
               data-testid="notes-library-notes"
             >
               <div class="notes-scroll max-h-[min(50vh,17rem)] overflow-y-auto">
                 {#if set.noteItems.length === 0}
                   <p
-                    class="m-0 role-body text-surface-700-300"
+                    class="m-0 role-body text-base-content/70"
                     data-testid="notes-library-set-empty"
                   >
                     {t('app.notes.library.noNotesInSet')}
@@ -672,7 +671,7 @@
               одной.
             -->
             <code
-              class="block break-all rounded-[var(--radius)] bg-surface-50 dark:bg-surface-950 px-3 py-2 font-mono role-caption text-surface-950-50"
+              class="block break-all rounded-field bg-base-100 px-3 py-2 font-mono role-caption text-base-content"
               data-testid="notes-set-book"
             >
               {bookFileName(selectedSet.bookKey)}
@@ -696,13 +695,13 @@
                 списка мест здесь сказано, что сделать. Книгу указывают кнопкой
                 внизу панели.
               -->
-              <p class="m-0 role-body text-surface-700-300" data-testid="notes-set-no-book">
+              <p class="m-0 role-body text-base-content/70" data-testid="notes-set-no-book">
                 {t('app.notes.library.noBookHint')}
               </p>
             {:else}
             {#if filteredHistory.length > 0}
               <section class="flex flex-col gap-2">
-                <h3 class="role-subtitle text-surface-700-300">
+                <h3 class="role-subtitle text-base-content/70">
                   {t('app.notes.library.history')}
                 </h3>
                 <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -727,7 +726,7 @@
                       {:else}
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-1.5 text-left role-body text-base-content/70 transition-colors [font-family:inherit] hover:bg-base-content/10 hover:text-base-content"
                           data-testid="notes-set-history-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -750,7 +749,7 @@
                 -->
                 <button
                   type="button"
-                  class="flex cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-1 py-1 text-left role-subtitle text-surface-700-300 transition-colors [font-family:inherit] hover:text-surface-950-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-field px-1 py-1 text-left role-subtitle text-base-content/70 transition-colors [font-family:inherit] hover:text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                   aria-expanded={otherProjectsOpen}
                   data-testid="notes-set-others-toggle"
                   onclick={() => (otherProjectsOpen = !otherProjectsOpen)}
@@ -767,7 +766,7 @@
                       <li>
                         <button
                           type="button"
-                          class="flex w-full cursor-pointer items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                          class="flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-1.5 text-left role-body text-base-content/70 transition-colors [font-family:inherit] hover:bg-base-content/10 hover:text-base-content"
                           data-testid="notes-set-project-item"
                           onclick={() => chooseProject(item.id)}
                         >
@@ -782,7 +781,7 @@
             {/if}
 
             {#if projectNotFound}
-              <p class="text-surface-700-300" data-testid="notes-set-project-empty">
+              <p class="text-base-content/70" data-testid="notes-set-project-empty">
                 {t('app.notes.library.noProjectsFound')}
               </p>
             {/if}
@@ -839,7 +838,7 @@
                   />
                   <button
                     type="button"
-                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-[var(--radius)] text-surface-700-300 transition-colors hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50"
+                    class="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-field text-base-content/70 transition-colors hover:bg-base-content/10 hover:text-base-content"
                     title={t('app.notes.library.cancelCreate')}
                     aria-label={t('app.notes.library.cancelCreate')}
                     onclick={cancelCreating}
@@ -850,7 +849,7 @@
               {:else}
                 <button
                   type="button"
-                  class="flex cursor-pointer items-center gap-2 rounded-[var(--radius)] px-1 py-1 text-left role-body text-surface-700-300 transition-colors [font-family:inherit] hover:text-surface-950-50"
+                  class="flex cursor-pointer items-center gap-2 rounded-field px-1 py-1 text-left role-body text-base-content/70 transition-colors [font-family:inherit] hover:text-base-content"
                   data-testid="notes-set-create-project"
                   onclick={startCreating}
                 >

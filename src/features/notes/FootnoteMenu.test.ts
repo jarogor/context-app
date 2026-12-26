@@ -59,8 +59,8 @@ describe('меню сноски', () => {
 
     const menu = screen.getByTestId('footnote-menu');
     // Меню приложения: подложка и тень — интерфейсные, не тема книги.
-    expect(menu.className).toContain('bg-root-bg-light dark:bg-surface-600');
-    expect(menu.className).toContain('shadow-overlay');
+    expect(menu.className).toContain('rounded-box bg-base-100');
+    expect(menu.className).toContain('shadow-lg');
     expect(menu.getAttribute('data-reader-theme')).toBeNull();
   });
 });

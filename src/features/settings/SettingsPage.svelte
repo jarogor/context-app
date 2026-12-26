@@ -228,14 +228,14 @@
 
 {#snippet sectionsContent()}
   {#if visible.length === 0}
-    <div class="p-6 text-center role-body text-surface-700-300">
+    <div class="p-6 text-center role-body text-base-content/70">
       {t('app.settings.empty')}
     </div>
   {:else}
     {#each visible as item, index (item.declaration?.id ?? index)}
       {#if item.declaration}
         <section
-          class="rounded-[var(--radius)] bg-surface-100 dark:bg-surface-800 p-5"
+          class="card card-border border-base-300 bg-base-100 p-5"
           data-testid="settings-section"
         >
           <UiRenderer

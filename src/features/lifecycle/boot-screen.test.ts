@@ -53,12 +53,12 @@ describe('экран загрузки', () => {
   it('повторяет цвета установленной темы без расхождений', () => {
     // Статичный экран дублирует фон и приглушённый текст светлой и тёмной
     // стороны темы (до бандла токены недоступны). Значения взяты из темы
-    // Skeleton `wintry` и совпадают с `reader-theme.ts`.
+    // daisyUI `cmyk`/`dracula` и совпадают с `reader-theme.ts`.
     const dark = ruleBody(indexHtml, ":root[data-mode='dark'] {");
-    expect(dark).toContain('--boot-background: #091224;');
-    expect(dark).toContain('--boot-muted-foreground: #919aad;');
+    expect(dark).toContain('--boot-background: #232530;');
+    expect(dark).toContain('--boot-muted-foreground: #b2b2b3;');
     const light = ruleBody(indexHtml, '      :root {');
-    expect(light).toContain('--boot-background: #ffffff;');
-    expect(light).toContain('--boot-muted-foreground: #313e59;');
+    expect(light).toContain('--boot-background: #eeeeee;');
+    expect(light).toContain('--boot-muted-foreground: #4e4e4e;');
   });
 });

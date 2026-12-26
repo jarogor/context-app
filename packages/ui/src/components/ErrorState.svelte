@@ -35,7 +35,7 @@
 
 <div
   class={cn(
-    ' bg-error-100-900 text-error-700-300 flex flex-wrap items-center gap-2 rounded-[var(--radius)]  px-3 py-2 role-body',
+    'alert alert-error alert-soft flex flex-wrap items-center gap-2 px-3 py-2 role-body',
     className,
   )}
   data-testid={testId}

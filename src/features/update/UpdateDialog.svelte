@@ -60,10 +60,10 @@
       <div class="flex flex-col gap-1" data-testid="update-core">
         <div class="flex flex-wrap items-center gap-2">
           <span class="role-title">{t('app.update.application')}</span>
-          <Badge variant="outline">{currentVersion} → {core.version}</Badge>
+          <Badge variant="muted">{currentVersion} → {core.version}</Badge>
         </div>
         {#if core.notes}
-          <p class="role-caption text-surface-700-300">{core.notes}</p>
+          <p class="role-caption text-base-content/70">{core.notes}</p>
         {/if}
       </div>
     {/if}
@@ -75,7 +75,7 @@
           {#each plugins as plugin (plugin.store + ':' + plugin.name)}
             <li class="flex flex-wrap items-center gap-2">
               <span class="role-body">{plugin.package.name || plugin.name}</span>
-              <Badge variant="outline">
+              <Badge variant="muted">
                 {plugin.current_version} → {plugin.package.version || '—'}
               </Badge>
             </li>
@@ -85,7 +85,7 @@
     {/if}
 
     {#if error}
-      <p class="role-body text-error-700-300" data-testid="update-error">{error}</p>
+      <p class="role-body text-error" data-testid="update-error">{error}</p>
     {/if}
 
     <div class="flex flex-wrap justify-end gap-2">
@@ -98,7 +98,7 @@
       </Button>
     </div>
   {:else}
-    <p class="role-body text-surface-700-300">{t('app.update.none')}</p>
+    <p class="role-body text-base-content/70">{t('app.update.none')}</p>
     <div class="flex justify-end">
       <Button variant="secondary" onclick={onLater}>{t('app.update.dialog.close')}</Button>
     </div>

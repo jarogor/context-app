@@ -46,7 +46,7 @@
 -->
 <div
   class={cn(
-    'inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-700 p-0.5 pointer-coarse:h-11',
+    'join h-9 shrink-0 pointer-coarse:h-11',
     className,
   )}
   role="group"
@@ -54,12 +54,12 @@
 >
   {#each items as item (item.value)}
     <Button
-      variant={value === item.value ? 'primary' : 'ghost'}
+      variant={value === item.value ? 'primary' : 'secondary'}
       size="icon"
       title={item.label}
       ariaLabel={item.label}
       ariaPressed={value === item.value}
-      class="aspect-square h-full w-auto min-w-0 shrink-0 rounded-[calc(var(--radius)-0.125rem)] [&_svg]:size-4 pointer-coarse:h-full"
+      class="join-item aspect-square h-full w-auto min-w-0 shrink-0 [&_svg]:size-4 pointer-coarse:h-full"
       onclick={() => onchange(item.value)}
     >
       <Icon name={item.icon} />

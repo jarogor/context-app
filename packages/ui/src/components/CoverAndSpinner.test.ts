@@ -16,11 +16,11 @@ describe('BookCoverPlaceholder', () => {
 });
 
 describe('Spinner', () => {
-  it('рисует анимированный индикатор', () => {
+  it('рисует индикатор daisyUI', () => {
     const { container } = render(Spinner);
 
-    const svg = container.querySelector('svg');
-    expect(svg).toBeTruthy();
-    expect(svg?.classList.contains('animate-spin')).toBe(true);
+    const spinner = container.firstElementChild as HTMLElement;
+    expect(spinner.classList.contains('loading')).toBe(true);
+    expect(spinner.classList.contains('loading-spinner')).toBe(true);
   });
 });

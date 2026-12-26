@@ -79,7 +79,7 @@
    *
    * Масштабируется **шкала целиком**, а не отдельные роли: переопределяются
    * переменные, из которых Tailwind строит все утилиты (`--spacing` — отступы,
-   * высоты и ширины; `--text-*` — кегли; `--radius` — скругления). Поэтому растут
+   * высоты и ширины; `--text-*` — кегли; `--radius-*` — скругления). Поэтому растут
    * кнопки, поля, карточки, списки и панели во всём приложении, а не только текст.
    *
    * Базовый кегль `html` не меняется: масштабируется шкала утилит, а не документ,
@@ -98,7 +98,14 @@
   --text-lg: calc(1.125rem * var(--ui-scale));
   --text-xl: calc(1.25rem * var(--ui-scale));
   --text-2xl: calc(1.5rem * var(--ui-scale));
-  --radius: calc(0.5rem * var(--ui-scale));
+
+  /* Радиусы берутся из тем daisyUI (`cmyk`, `dracula`) и растут вместе со
+   * шкалой интерфейса: селекторы, поля и блоки. */
+  --radius-selector: calc(1rem * var(--ui-scale));
+  --radius-field: calc(0.5rem * var(--ui-scale));
+  --radius-box: calc(1rem * var(--ui-scale));
+  --size-selector: calc(0.25rem * var(--ui-scale));
+  --size-field: calc(0.25rem * var(--ui-scale));
 
   /* Роли текста повторяют шкалу. */
   --role-display-size: calc(1.5rem * var(--ui-scale));
@@ -117,7 +124,6 @@
   --context-bar-height: calc(3.5rem * var(--ui-scale));
 
   /* Пользовательские цвета оформления: не зависят от темы. */
-  --on-accent-fill: #23180a;
   --note-mark-yellow-fill: #f2cd52;
   --note-mark-yellow-ink: #23180a;
   --note-mark-green-fill: #82d991;
@@ -161,8 +167,7 @@
 }
 
 /* Пользовательские цвета в тёмной стороне темы. */
-:root[data-mode='dark'] {
-  --on-accent-fill: #23180a;
+:root[data-theme='dracula'] {
   --accent-fill-yellow-tint: #c4a452;
   --accent-fill-yellow-soft: #e3b843;
   --accent-fill-yellow-active: #fdce50;
@@ -227,16 +232,6 @@
   --container-field: 18rem;
   --container-columns: 34rem;
   --container-spread: 56rem;
-
-  --radius-sm: calc(var(--radius) * 0.55);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.5);
-
-  /* Тень только у всплывающих слоёв (меню, диалоги); плоские панели и списки
-   * тени не несут. */
-  --shadow-raised: none;
-  --shadow-overlay: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
 /* Роли размера текста: единый набор вместо произвольных кеглей.
@@ -309,8 +304,8 @@
  * одинаковую роль. */
 @utility drag-draft {
   background-image: repeating-linear-gradient(135deg, transparent 0 3px, transparent 3px 6px);
-  background-color: light-dark(var(--color-surface-200), var(--color-surface-800));
-  color: light-dark(var(--color-surface-700), var(--color-surface-300));
-  outline: 2px dashed light-dark(var(--color-surface-700), var(--color-surface-300));
+  background-color: var(--color-base-300);
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  outline: 2px dashed color-mix(in oklab, var(--color-base-content) 50%, transparent);
   outline-offset: -1px;
 }

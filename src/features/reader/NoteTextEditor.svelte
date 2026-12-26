@@ -88,7 +88,7 @@
 
 
 <div
-  class="z-[var(--layer-popup)] w-[26.25rem] max-w-[90%] rounded-[var(--radius)] bg-root-bg-light dark:bg-surface-600 p-3 shadow-overlay {placement.class}"
+  class="z-[var(--layer-popup)] w-[26.25rem] max-w-[90%] rounded-box bg-base-100 p-3 shadow-lg {placement.class}"
   style={placement.style}
   data-testid="text-card-editor"
 >

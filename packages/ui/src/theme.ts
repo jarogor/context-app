@@ -1,9 +1,9 @@
 /** Тема оформления приложения: предпочтение пользователя и его применение.
  *
- * Владелец шва оформления — установленная тема Skeleton (`data-theme` на корне
- * документа задаёт тему, `data-mode` — её светлую или тёмную сторону). Модуль
- * не знает о компонентах и о том, откуда пришло предпочтение: его применяет
- * оболочка, прочитав настройку.
+ * Владелец шва оформления — daisyUI (`data-theme` на корне документа задаёт
+ * тему `cmyk` или `dracula`, `data-mode` — её светлую или тёмную сторону).
+ * Модуль не знает о компонентах и о том, откуда пришло предпочтение: его
+ * применяет оболочка, прочитав настройку.
  */
 
 /** Предпочтение темы: явная светлая, явная тёмная или следование теме ОС. */
@@ -53,9 +53,10 @@ export function oppositeTheme(theme: ResolvedTheme): ResolvedTheme {
 
 /** Применение стороны темы к корню документа.
  *
- * Устанавливает атрибут `data-mode` с разрешённой стороной и, если предпочтение
- * `system`, следит за изменением темы операционной системы. Возвращает функцию
- * снятия подписки; для явных тем она ничего не делает.
+ * Устанавливает атрибуты `data-mode` (сторона) и `data-theme` (тема daisyUI:
+ * `cmyk` для светлой, `dracula` для тёмной) и, если предпочтение `system`,
+ * следит за изменением темы операционной системы. Возвращает функцию снятия
+ * подписки; для явных тем она ничего не делает.
  */
 export function applyTheme(
   preference: ThemePreference,
@@ -63,7 +64,9 @@ export function applyTheme(
   media: MediaQueryList = window.matchMedia('(prefers-color-scheme: dark)'),
 ): UnsubscribeTheme {
   const apply = () => {
-    root.dataset.mode = resolveTheme(preference, media.matches);
+    const resolved = resolveTheme(preference, media.matches);
+    root.dataset.mode = resolved;
+    root.dataset.theme = resolved === 'dark' ? 'dracula' : 'cmyk';
   };
   apply();
   if (preference !== 'system') {

@@ -6,8 +6,8 @@
    * Пункт бокового меню раздела — та же строка списка, что и `ListRow`.
    *
    * Меню навигации не вводит собственного вида: выбранный пункт отмечается
-   * фоном (`--surface-selected`) и акцентным начертанием, наведение — фоном
-   * `--surface-hover`, скругление — общий `--radius`. Контурная полоса слева
+   * фоном (`bg-base-content/20`) и акцентным начертанием, наведение — фоном
+   * `bg-base-content/10`, скругление — `rounded-field`. Контурная полоса слева
    * раньше выбивалась из остальных списков и делала пункт «квадратным» в
    * противовес мягким карточкам интерфейса.
    */
@@ -39,10 +39,10 @@
   aria-current={active ? 'page' : undefined}
   {onclick}
   class={cn(
-    'w-full cursor-pointer rounded-[var(--radius)] px-3 py-2 text-left text-sm transition-colors [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+    'w-full cursor-pointer rounded-field px-3 py-2 text-left text-sm transition-colors [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
     active
-      ? 'bg-root-bg-light dark:bg-surface-600 font-semibold text-surface-950-50'
-      : 'text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700 hover:text-surface-950-50',
+      ? 'bg-base-content/20 font-semibold text-base-content'
+      : 'text-base-content/70 hover:bg-base-content/10 hover:text-base-content',
     className,
   )}
 >

@@ -13,10 +13,7 @@
 </script>
 
 <div
-  class={cn(
-    'bg-surface-100 dark:bg-surface-800 text-surface-950-50 rounded-[var(--radius)]  p-4',
-    className,
-  )}
+  class={cn('card card-border border-base-300 bg-base-100 p-4', className)}
 >
   {@render children()}
 </div>

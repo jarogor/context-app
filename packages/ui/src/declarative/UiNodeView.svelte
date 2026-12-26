@@ -62,7 +62,7 @@
   const changed = $derived(name !== '' && !sameValue(values[name], baseline?.[name]));
   /** Классы названия поля: изменённое поле выделяется акцентным цветом. */
   const labelClass = $derived(
-    cn('text-sm font-medium', changed ? 'text-primary-700-300' : 'text-surface-950-50'),
+    cn('text-sm font-medium', changed ? 'text-primary' : 'text-base-content'),
   );
 
   /** Сравнение значений по сериализации с приведением отсутствия к `null`. */
@@ -89,7 +89,7 @@
     title={changed ? t('app.settings.changed') : undefined}
   >
     {label}{#if changed}<span
-        class="bg-primary-500 ml-1.5 inline-block size-1.5 rounded-full align-middle"
+        class="bg-primary ml-1.5 inline-block size-1.5 rounded-full align-middle"
         aria-hidden="true"
       ></span>{/if}
   </label>
@@ -109,7 +109,7 @@
     {localize(String(node.props?.text ?? ''))}
   </svelte:element>
 {:else if node.type === 'Text'}
-  <p class="text-surface-700-300 mb-2 role-body">
+  <p class="text-base-content/70 mb-2 role-body">
     {localize(String(node.props?.text ?? ''))}
   </p>
 {:else if node.type === 'Checkbox'}
@@ -128,7 +128,7 @@
         }}
       />
       {#if description}
-        <p class="text-surface-700-300 text-xs">{description}</p>
+        <p class="text-base-content/70 text-xs">{description}</p>
       {/if}
     </div>
   </div>
@@ -152,7 +152,7 @@
         }}
       />
       {#if description}
-        <p class="text-surface-700-300 text-xs">{description}</p>
+        <p class="text-base-content/70 text-xs">{description}</p>
       {/if}
     </div>
   </div>
@@ -175,7 +175,7 @@
         }}
       />
       {#if description}
-        <p class="text-surface-700-300 text-xs">{description}</p>
+        <p class="text-base-content/70 text-xs">{description}</p>
       {/if}
     </div>
   </div>
@@ -200,7 +200,7 @@
         }}
       />
       {#if description}
-        <p class="text-surface-700-300 text-xs">{description}</p>
+        <p class="text-base-content/70 text-xs">{description}</p>
       {/if}
     </div>
   </div>
@@ -220,7 +220,7 @@
     {localize(String(node.props?.label ?? ''))}
   </Button>
 {:else}
-  <span class={cn('text-surface-700-300 role-body')}>
+  <span class={cn('text-base-content/70 role-body')}>
     {t('app.settings.unknownComponent', { type: node.type })}
   </span>
 {/if}

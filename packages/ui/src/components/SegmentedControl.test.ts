@@ -50,7 +50,7 @@ describe('SegmentedControl', () => {
     const button = screen.getByRole('button', { name: 'Плитка' });
     expect(button.className).toContain('h-full');
     expect(button.className).toContain('aspect-square');
-    expect(button.className).toContain('rounded-[calc(var(--radius)-0.125rem)]');
+    expect(button.className).toContain('join-item');
     expect(button.className).toContain('[&_svg]:size-4');
   });
 });
