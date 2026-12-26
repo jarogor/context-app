@@ -1585,24 +1585,23 @@
                 role="presentation">
                 {#if shown}
                   <!--
-                    Шапка области и её содержимое — два самостоятельных блока:
-                    у каждого свои скругления по всему периметру. Между ними
-                    узкий зазор: в светлых наборах шапка активной вкладки и
-                    страница книги одного тона, и без зазора они читались одним
-                    блоком — вкладка «прилипала» к области чтения. Высота шапки
-                    постоянна: кнопка закрытия есть только в раскладке, и без неё
-                    шапка не должна становиться ниже — иначе полоса «прыгает»
-                    при смене режима.
+                    У активной вкладки у шапки скруглены только верхние углы, а
+                    у области чтения — только нижние: на стыке углы прямые, и
+                    шапка читается приставленной к области. Между ними остаётся
+                    узкий зазор. У неактивной вкладки шапка прозрачна, поэтому
+                    её скругление не видно. Высота шапки постоянна: кнопка
+                    закрытия есть только в раскладке, и без неё шапка не должна
+                    становиться ниже — иначе полоса «прыгает» при смене режима.
 
                     Наведение внутри полосы — доля чернил, а не `--surface-hover`:
                     полоса вкладки стоит на полосе области, и общий шаг наведения
                     на ней почти не виден, особенно в тёмных палитрах.
                   -->
                   <div
-                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-[var(--radius)] p-0.5 {item.id ===
+                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 p-0.5 {item.id ===
                     project.activeTabId
-                      ? 'bg-root-bg-light dark:bg-surface-600 text-surface-950-50 shadow-sm'
-                      : 'bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700'}">
+                      ? 'rounded-t-[var(--radius)] bg-root-bg-light dark:bg-surface-600 text-surface-950-50 shadow-sm'
+                      : 'rounded-[var(--radius)] bg-transparent text-surface-700-300 hover:bg-surface-200 dark:hover:bg-surface-700'}">
                     <!--
                       Полоса области: номер и подпись вкладки одной строкой. Она
                       есть всегда, включая одну область: заголовок книги живёт
@@ -1653,7 +1652,10 @@
                   </div>
                 {/if}
                 <div
-                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--radius)]"
+                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden {item.id ===
+                  project.activeTabId
+                    ? 'rounded-b-[var(--radius)]'
+                    : 'rounded-[var(--radius)]'}"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
                   data-active={item.id === project.activeTabId ? 'true' : 'false'}
