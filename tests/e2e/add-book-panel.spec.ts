@@ -21,8 +21,7 @@ test.beforeEach(async ({ page }) => {
 async function openAddPanel(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
-  // Панели закрыты по умолчанию: добавление живёт в панели вкладок.
-  await page.getByTestId('project-books-toggle').click();
+  // Панель вкладок открыта по умолчанию: добавление живёт в ней.
   await expect(booksPanel(page)).toBeVisible();
   await page.getByLabel('Добавить книгу').click();
   await expect(page.getByTestId('add-book-panel')).toBeVisible();

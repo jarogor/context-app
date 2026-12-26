@@ -23,7 +23,7 @@ async function openLibraryFromProject(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  await page.getByTestId('project-books-toggle').click();
+  await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await page.getByLabel('Добавить книгу').click();
   await expect(page.getByTestId('add-book-panel')).toBeVisible();
   await page.getByText('Открыть библиотеку и выбрать…').click();

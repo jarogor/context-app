@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { projectButton, showLibraryBookList } from './project-area';
+import { hideBooksPanel, projectButton, showLibraryBookList } from './project-area';
 
 /** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
@@ -131,8 +131,9 @@ test('открытие панели заметок не сбивает чита�
   await body.evaluate((element) => {
     element.ownerDocument.scrollingElement?.scrollTo(0, 900);
   });
-  // Панели закрыты по умолчанию: книге отдано всё место, и сравнение ширины
-  // начинается с чистого чтения.
+  // Панель вкладок закрывается перед замером: книге отдано всё место, и
+  // сравнение ширины начинается с чистого чтения.
+  await hideBooksPanel(page);
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
 
   const before = await body.evaluate(snapshot);
@@ -287,7 +288,7 @@ test('возврат к библиотеке сохраняет состояни
 
   // Сложный сценарий ведёт в каталог библиотеки: кнопка внизу панели
   // добавления, а не отдельный раздел меню.
-  await page.getByTestId('project-books-toggle').click();
+  await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await page.getByLabel('Добавить книгу').click();
   await expect(page.getByTestId('add-book-panel')).toBeVisible();
   await page.getByText('Открыть библиотеку и выбрать…').click();

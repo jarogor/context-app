@@ -412,10 +412,8 @@ describe('тема области чтения в оболочке', () => {
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
-    // Кнопка добавления живёт в панели вкладок: панели закрыты по умолчанию,
-    // поэтому сначала открываем её клавишей.
-    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
-
+    // Кнопка добавления живёт в панели вкладок: при открытии проекта она
+    // открыта по умолчанию.
     // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
     // Подпись встречается и в полосе вкладок телефона, поэтому берётся кнопка
     // панели вкладок — именно у неё есть подсказка о лимите.
@@ -845,10 +843,9 @@ describe('комбинации клавиш в оболочке', () => {
   it('Escape закрывает настройки и из поля ввода: закрытие слоя разрешено в поле', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Поле берётся из списка вкладок: он открывается клавишей и стоит в
+    // Поле берётся из списка вкладок: он открыт по умолчанию и стоит в
     // области проекта, не перекрывая настройки модальным слоем.
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
-    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     const field = document.querySelector('input');
     expect(field).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-settings'));
@@ -861,14 +858,14 @@ describe('комбинации клавиш в оболочке', () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
-    // Панели закрыты по умолчанию: книге отдаётся всё место. Клавиша
-    // открывает список вкладок — единственное место, где виден состав проекта,
-    // — и закрывает его снова.
-    expect(screen.queryByTestId('open-books-panel')).toBeNull();
-    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
+    // Панель открыта при открытии проекта: состав виден сразу. Клавиша
+    // скрывает список вкладок — единственное место, где виден состав проекта,
+    // — и открывает его снова.
     expect(screen.getByTestId('open-books-panel')).toBeTruthy();
     await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     expect(screen.queryByTestId('open-books-panel')).toBeNull();
+    await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
+    expect(screen.getByTestId('open-books-panel')).toBeTruthy();
   });
 
   it('Escape закрывает поиск по книге', async () => {

@@ -233,7 +233,7 @@ async function openAddBookPanel(page: Page) {
   ) {
     return;
   }
-  // Добавление книги живёт в панели вкладок: панели закрыты по умолчанию.
+  // Добавление книги живёт в панели вкладок: она открыта по умолчанию.
   if (
     !(await page
       .getByTestId('open-books-panel')

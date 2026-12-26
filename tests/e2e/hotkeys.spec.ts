@@ -127,9 +127,7 @@ test('книга прокручивается клавишами к началу
 test('панели проекта переключаются клавишами', async ({ page }) => {
   await openDemoBook(page);
 
-  // Панели закрыты по умолчанию: клавиша открывает список вкладок и закрывает снова.
-  await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
-  await page.keyboard.press('Control+b');
+  // Панель вкладок открыта по умолчанию: клавиша закрывает её и открывает снова.
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await page.keyboard.press('Control+b');
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
