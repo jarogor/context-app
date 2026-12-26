@@ -23,6 +23,12 @@
 - плагины — `https://raw.githubusercontent.com/jarogor/context-app/master/updates/plugins`,
   каталог `updates/plugins` репозитория с прод-индексом `store-index.json`.
 
+Версия релиза задаётся только тегом `vX.Y.Z`: перед сборкой workflow вызывает
+`scripts/set-version.mjs`, который проставляет её в `src-tauri/tauri.conf.json`,
+`src-tauri/Cargo.toml` и `src-tauri/Cargo.lock`; `update-index.json` читает
+версию из `tauri.conf.json`. Отдельно править версию приложения в файлах для
+выпуска не нужно.
+
 Ядро переопределяется при сборке `CONTEXT_UPDATE_URL`, оба источника —
 переменными `CONTEXT_UPDATE_SOURCE` и `CONTEXT_PLUGIN_SOURCE` в формате
 `file:/путь` или `network:https://адрес`.

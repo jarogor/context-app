@@ -7,12 +7,19 @@
 // сборки пакетов: ему достаточно каталога с готовыми файлами AppImage и NSIS.
 //
 // Использование:
-//   node scripts/update-index.mjs --version v1.2.3 \
+//   node scripts/update-index.mjs \
 //     --artifacts <каталог с пакетами> --output update-index.json [--notes "..."]
+//
+// Версия берётся из `src-tauri/tauri.conf.json`: перед сборкой её туда ставит
+// `scripts/set-version.mjs` из тега релиза.
 
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Корень проекта. */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Чтение значения параметра командной строки. */
 function option(name, fallback = '') {
@@ -53,24 +60,26 @@ function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-/** Нормализация версии: тег `v1.2.3` даёт `1.2.3`. */
-function normalizeVersion(value) {
-  const version = value.trim().replace(/^v/i, '');
+/** Чтение версии приложения из tauri.conf.json. */
+function readVersion() {
+  const path = join(ROOT, 'src-tauri', 'tauri.conf.json');
+  const config = JSON.parse(readFileSync(path, 'utf8'));
+  const version = String(config.version ?? '').trim();
   if (!version) {
-    throw new Error('не указана версия выпуска (--version)');
+    throw new Error(`в ${path} не указана версия приложения`);
   }
   return version;
 }
 
 /** Точка входа. */
 function main() {
-  const version = normalizeVersion(option('--version'));
+  const version = readVersion();
   const artifacts = option('--artifacts');
   const output = option('--output');
   const notes = option('--notes');
   if (!artifacts || !output) {
     throw new Error(
-      'использование: node scripts/update-index.mjs --version <версия> --artifacts <каталог> --output <файл>',
+      'использование: node scripts/update-index.mjs --artifacts <каталог> --output <файл>',
     );
   }
   const artifactsDir = resolve(artifacts);
