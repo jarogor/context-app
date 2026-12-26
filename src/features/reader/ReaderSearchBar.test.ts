@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ReaderSearchBar from './ReaderSearchBar.svelte';
 import { createSearchScheduler, SEARCH_DEBOUNCE_MS, SEARCH_MIN_LENGTH } from './search-scheduler';
-import { EMPTY_SEARCH_STATE, stepMatchIndex, stepSearchIndex, withSearchIndex } from './search-state';
+import {
+  EMPTY_SEARCH_STATE,
+  stepMatchIndex,
+  stepSearchIndex,
+  withSearchIndex,
+} from './search-state';
 
 describe('панель поиска, планировщик и состояние', () => {
   beforeEach(() => {
@@ -123,9 +128,9 @@ describe('панель поиска, планировщик и состояни�
     });
 
     // По умолчанию ищется текущая книга: это обычное продолжение чтения.
-    expect(
-      screen.getByTestId('reader-search-scope-book').getAttribute('aria-pressed'),
-    ).toBe('true');
+    expect(screen.getByTestId('reader-search-scope-book').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     expect(screen.getByTestId('reader-search-scope-all').getAttribute('aria-pressed')).toBe(
       'false',
     );

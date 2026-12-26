@@ -225,6 +225,12 @@ export function createNotesController(
     if (!key || nextSetId === setId) {
       return;
     }
+    // Выбор вкладки меняется синхронно, до чтения заметок: иначе фоновый
+    // `load` с прежним выбором вкладки успевал перетереть только что
+    // выбранный набор, пока `getSet` ещё не ответил.
+    if (tabSetOf() !== nextSetId) {
+      onTabSet(nextSetId);
+    }
     const token = ++loadToken;
     const cached = loadedNotesSets[nextSetId];
     if (cached !== undefined) {

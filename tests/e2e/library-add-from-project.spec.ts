@@ -73,7 +73,11 @@ test('возврат ведёт в проект с добавленной кни
 test('на странице книги действие называется «Добавить вкладкой»', async ({ page }) => {
   await openLibraryFromProject(page);
 
-  await page.locator('main').getByRole('button', { name: /Вторая книга/ }).first().click();
+  await page
+    .locator('main')
+    .getByRole('button', { name: /Вторая книга/ })
+    .first()
+    .click();
 
   await expect(page.getByTestId('book-read-fb2')).toContainText('Добавить вкладкой');
 });

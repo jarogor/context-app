@@ -37,7 +37,11 @@ test('страница книги показывает число заметок
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  await page.locator('main').getByRole('button', { name: /Демо-книга/ }).first().click();
+  await page
+    .locator('main')
+    .getByRole('button', { name: /Демо-книга/ })
+    .first()
+    .click();
 
   const notes = page.getByTestId('book-notes');
   await expect(notes).toBeVisible();
@@ -49,7 +53,11 @@ test('у книги без заметок подписи нет', async ({ page 
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  await page.locator('main').getByRole('button', { name: /Вторая книга/ }).first().click();
+  await page
+    .locator('main')
+    .getByRole('button', { name: /Вторая книга/ })
+    .first()
+    .click();
   await expect(page.getByTestId('book-title')).toBeVisible();
 
   await expect(page.getByTestId('book-notes')).toHaveCount(0);

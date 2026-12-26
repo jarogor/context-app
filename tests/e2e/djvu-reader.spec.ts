@@ -173,7 +173,9 @@ test('DjVu открывается плагином страницами с те�
   await expect(page.getByTestId('reader-page-count')).toHaveText('/ 1');
 });
 
-test('поиск по книге DjVu: находит текст, показывает список и место по выбору', async ({ page }) => {
+test('поиск по книге DjVu: находит текст, показывает список и место по выбору', async ({
+  page,
+}) => {
   await openDjvu(page);
 
   await page.getByTestId('reader-search-toggle').click();

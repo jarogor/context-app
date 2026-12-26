@@ -227,7 +227,7 @@
         position: untrack(() => initialPosition),
         zoom,
       });
-      sendNotes();
+      sendNotes(true);
       // Выбор показа пометок отправляется и после открытия книги: открытие
       // снимает в модуле найденное прежней книги, а сами пометки с их местами
       // приходят из кэша вместе с выбором. Без этого показанная пометка
@@ -264,25 +264,35 @@
       onError?.(error);
     }
   }
+  /** Последний отправленный набор заметок: одинаковый набор не шлётся заново.
+   *
+   * Смена выбранной заметки или служебного состояния вкладки пересчитывает
+   * проп `notes`, но содержимое остаётся прежним; лишнее сообщение заставляло бы
+   * модуль рисования перерисовывать растр страницы без причины. */
+  let sentNotes = '';
+
   /** Передача плагину непрозрачных якорей заметок книги. */
-  function sendNotes() {
+  function sendNotes(force = false) {
     if (!ready) {
       return;
     }
-    post({
-      type: 'notes',
-      value: notes.map((note) => ({
-        id: note.id,
-        type: note.type,
-        anchor: note.anchor,
-        quote: note.quote,
-        color: note.color,
-        page: note.page,
-        text: note.text,
-        shape: note.shape,
-        geometry: note.geometry,
-      })),
-    });
+    const value = notes.map((note) => ({
+      id: note.id,
+      type: note.type,
+      anchor: note.anchor,
+      quote: note.quote,
+      color: note.color,
+      page: note.page,
+      text: note.text,
+      shape: note.shape,
+      geometry: note.geometry,
+    }));
+    const encoded = JSON.stringify(value);
+    if (!force && encoded === sentNotes) {
+      return;
+    }
+    sentNotes = encoded;
+    post({ type: 'notes', value });
   }
 
   /** Передача плагину активного инструмента создания заметок. */

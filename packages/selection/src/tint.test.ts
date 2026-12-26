@@ -8,7 +8,10 @@ import { tintPaper } from './tint';
  * арифметика тонирования: какая доля тона достаётся бумаге и достаётся ли она
  * чернилам.
  */
-function fakeContext(pixels: number[][]): { context: CanvasRenderingContext2D; read: () => number[][] } {
+function fakeContext(pixels: number[][]): {
+  context: CanvasRenderingContext2D;
+  read: () => number[][];
+} {
   const data = new Uint8ClampedArray(pixels.length * 4);
   pixels.forEach((pixel, index) => {
     data[index * 4] = pixel[0];
@@ -41,7 +44,13 @@ describe('тонирование бумаги под подсветкой', () =
       [0, 0, 0],
     ]);
 
-    tintPaper(context, { x: 0, y: 0, width: 2, height: 1 }, { r: 236, g: 196, b: 66 }, 0.55, LIGHT_SCALE);
+    tintPaper(
+      context,
+      { x: 0, y: 0, width: 2, height: 1 },
+      { r: 236, g: 196, b: 66 },
+      0.55,
+      LIGHT_SCALE,
+    );
 
     const [paper, ink] = read();
     // Бумага приняла тон: красный канал остаётся высоким, синий падает.
@@ -58,7 +67,13 @@ describe('тонирование бумаги под подсветкой', () =
       [128, 128, 128],
     ]);
 
-    tintPaper(context, { x: 0, y: 0, width: 2, height: 1 }, { r: 236, g: 66, b: 0 }, 0.5, LIGHT_SCALE);
+    tintPaper(
+      context,
+      { x: 0, y: 0, width: 2, height: 1 },
+      { r: 236, g: 66, b: 0 },
+      0.5,
+      LIGHT_SCALE,
+    );
 
     const [paper, half] = read();
     // Пиксель сдвигается к тону на долю своей бумажности: белая бумага
@@ -75,13 +90,10 @@ describe('тонирование бумаги под подсветкой', () =
       [230, 230, 230],
     ]);
 
-    tintPaper(
-      context,
-      { x: 0, y: 0, width: 2, height: 1 },
-      { r: 96, g: 140, b: 200 },
-      0.5,
-      { paper: 34, ink: 230 },
-    );
+    tintPaper(context, { x: 0, y: 0, width: 2, height: 1 }, { r: 96, g: 140, b: 200 }, 0.5, {
+      paper: 34,
+      ink: 230,
+    });
 
     const [paper, ink] = read();
     expect(paper[2]).toBeGreaterThan(38);

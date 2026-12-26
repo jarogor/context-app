@@ -98,6 +98,16 @@ export function clearBands(
 ): void {
   for (const box of boxes) {
     context.clearRect(box.x, box.y, box.width, box.height);
-    context.drawImage(base, box.x, box.y, box.width, box.height, box.x, box.y, box.width, box.height);
+    context.drawImage(
+      base,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+    );
   }
 }

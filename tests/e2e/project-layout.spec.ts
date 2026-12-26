@@ -316,9 +316,9 @@ test('полоса вкладки стоит на фоне панелей и п�
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  // Неактивная полоса — та же поверхность, что у панелей вокруг: между
-  // вкладками и панелью нет ни зазора, ни чужой плашки.
-  expect(inactive.head).toBe(colors.panel);
+  // Неактивная полоса прозрачна: поверхность панели видна насквозь, между
+  // вкладками и панелью нет чужой плашки.
+  expect(inactive.head).toBe('rgba(0, 0, 0, 0)');
   expect(colors.panel).toBe(colors.panels);
   // Выбранная книга отличается от прочих вкладок и от полосы.
   expect(active.head).not.toBe(inactive.head);
@@ -349,8 +349,7 @@ test('номер вкладки — круглая метка с равными 
       numberRadius: Number.parseFloat(numberStyle.borderTopLeftRadius),
       numberFont: Number.parseFloat(numberStyle.fontSize),
       labelFont: Number.parseFloat(
-        getComputedStyle(head.querySelector('[data-testid="project-tab"]') as HTMLElement)
-          .fontSize,
+        getComputedStyle(head.querySelector('[data-testid="project-tab"]') as HTMLElement).fontSize,
       ),
       padding: {
         top: Number.parseFloat(style.paddingTop),
@@ -429,9 +428,12 @@ test('шапка области одной высоты в раскладке и
   await expect(page.getByTestId('project-pane-remove').first()).toBeVisible();
 });
 
-test('шапка и содержимое области — два блока со своими скруглениями', async ({ page }) => {
-  // Шапка и книга читаются двумя самостоятельными блоками: у каждого свои
-  // скруглённые углы по всему периметру, и между ними узкий зазор.
+test('шапка и содержимое области — единый блок со скруглёнными внешними углами', async ({
+  page,
+}) => {
+  // Шапка и книга активной вкладки читаются одним блоком: у шапки скруглены
+  // только верхние углы, у содержимого — только нижние, на стыке углы прямые.
+  // Между ними узкий зазор.
   await projectWithTabs(page);
   await page.getByTestId('project-layout-single').click();
 
@@ -461,10 +463,15 @@ test('шапка и содержимое области — два блока с
     };
   });
 
-  // Скруглены все четыре угла, а не только верхние.
-  for (const value of [...metrics.stripRadius, ...metrics.pageRadius]) {
-    expect(value).toBeGreaterThan(0);
-  }
+  // Внешние углы скруглены: верхние у шапки, нижние у содержимого.
+  expect(metrics.stripRadius[0]).toBeGreaterThan(0);
+  expect(metrics.stripRadius[1]).toBeGreaterThan(0);
+  expect(metrics.stripRadius[2]).toBe(0);
+  expect(metrics.stripRadius[3]).toBe(0);
+  expect(metrics.pageRadius[0]).toBe(0);
+  expect(metrics.pageRadius[1]).toBe(0);
+  expect(metrics.pageRadius[2]).toBeGreaterThan(0);
+  expect(metrics.pageRadius[3]).toBeGreaterThan(0);
   // Между шапкой и книгой есть зазор: в светлых наборах они одного тона, и без
   // него вкладка сливалась с областью чтения.
   expect(metrics.gap).toBeGreaterThanOrEqual(1);

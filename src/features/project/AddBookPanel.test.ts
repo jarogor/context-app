@@ -78,9 +78,7 @@ describe('панель добавления книги', () => {
     const field = screen.getByLabelText('Название или автор') as HTMLInputElement;
     await fireEvent.input(field, { target: { value: 'Демо' } });
 
-    await waitFor(() =>
-      expect(search).toHaveBeenCalledWith({ query: 'Демо', limit: 8 }),
-    );
+    await waitFor(() => expect(search).toHaveBeenCalledWith({ query: 'Демо', limit: 8 }));
     // Набор текста не порождает запрос на каждую букву.
     expect(search).toHaveBeenCalledTimes(2);
   });

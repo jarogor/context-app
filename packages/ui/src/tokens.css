@@ -308,11 +308,7 @@
  * цвета берутся из токенов наброска, поэтому светлая и тёмная сторона дают
  * одинаковую роль. */
 @utility drag-draft {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 3px,
-    transparent 3px 6px
-  );
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, transparent 3px 6px);
   background-color: light-dark(var(--color-surface-200), var(--color-surface-800));
   color: light-dark(var(--color-surface-700), var(--color-surface-300));
   outline: 2px dashed light-dark(var(--color-surface-700), var(--color-surface-300));

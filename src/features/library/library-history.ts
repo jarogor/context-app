@@ -145,4 +145,3 @@ export function providerLabel(provider: string): string {
 export function libraryBooksLabel(count: number): string {
   return t('app.library.libraries.booksCount', { count });
 }
-

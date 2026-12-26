@@ -104,9 +104,7 @@ test('строки списка показывают вкладку так же,
     'Черновик · Демо-книга',
   );
   // Строка списка скруглена, как строки других списков: обводки у неё нет.
-  const radius = await matches
-    .first()
-    .evaluate((el) => getComputedStyle(el).borderRadius);
+  const radius = await matches.first().evaluate((el) => getComputedStyle(el).borderRadius);
   expect(radius).not.toBe('0px');
 });
 

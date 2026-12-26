@@ -108,7 +108,9 @@ describe('ListRow', () => {
     });
 
     const row = screen.getByTestId('row');
-    expect(row.className).toContain('hover:bg-[var(--row-fill-hover,var(--color-surface-300-700))]');
+    expect(row.className).toContain(
+      'hover:bg-[var(--row-fill-hover,var(--color-surface-300-700))]',
+    );
   });
 
   it('не задаёт подпись вторичного текста строке без оформления', () => {

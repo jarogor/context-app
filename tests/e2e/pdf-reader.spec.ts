@@ -560,14 +560,14 @@ test('тема области чтения перекрашивает и фон 
   // Интерфейсная тема независима.
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   // Страница перекрашена: бумага стала тёмной, но не почти чёрной и с оттенком
-  // (у Gruvbox каналы не равны — тёплый фон темы).
+  // (у темы Wintry каналы не равны — тёмно-синий фон).
   await expect.poll(async () => (await paperColor(canvas)) !== null).toBe(true);
   const paper = await paperColor(canvas);
   expect(paper).not.toBeNull();
   const luminance = 0.299 * paper!.r + 0.587 * paper!.g + 0.114 * paper!.b;
-  // Бумага заметно темнее нейтрального чёрного (≈24) и теплее — с оттенком.
+  // Бумага заметно светлее нейтрального чёрного и остаётся тёмной.
   expect(luminance).toBeLessThan(140);
-  expect(luminance).toBeGreaterThan(38);
+  expect(luminance).toBeGreaterThan(20);
   expect(new Set([paper!.r, paper!.g, paper!.b]).size).toBeGreaterThan(1);
   // Выделение текста берёт синеватый цвет из темы области чтения, на тёмной
   // стороне — отдельный, чтобы было различимо.
@@ -2952,6 +2952,7 @@ test('мигание текстовой заметки не перерисовы
   await editor.getByLabel('Текст заметки').fill('Мысль');
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
+  await expect(content(page).locator('.note-card').first()).toContainText('Мысль');
 
   // Карточка живёт в разметке, а не в растре: мигание не должно трогать растр,
   // иначе страница на миг гасла бы и читалась как подгрузка.

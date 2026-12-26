@@ -111,7 +111,7 @@ describe('библиотека заметок', () => {
     // обычной кнопки (`secondary`), а не акцентная `primary`.
     render(NotesLibraryPage, { props: { sets: [] } });
     const button = screen.getByRole('button', { name: 'Импорт' });
-    expect(button.className).toContain('bg-root-bg-light dark:bg-surface-600');
+    expect(button.className).toContain('bg-surface-50 dark:bg-surface-900');
     expect(button.className).not.toContain('bg-primary');
   });
 
@@ -553,7 +553,7 @@ describe('библиотека заметок', () => {
     expect(notes.parentElement).toBe(section);
     // Рамка раскрытого набора держит одинаковый отступ со всех сторон: при
     // прокрутке список обрезается внутри рамки, а не по её краю.
-    expect(notes.className).toContain('bg-surface-50 dark:bg-surface-950');
+    expect(notes.className).toContain('bg-surface-100 dark:bg-surface-900');
     expect(notes.className).toContain('p-3');
     const scroller = notes.firstElementChild as HTMLElement;
     expect(scroller.className).toContain('notes-scroll');
@@ -561,7 +561,7 @@ describe('библиотека заметок', () => {
     expect(scroller.className).toContain('max-h-[');
     // Сама заметка внутри — отдельная карточка с собственным фоном.
     const entry = within(notes).getByTestId('notes-item');
-    expect(entry.className).toContain('bg-surface-100 dark:bg-surface-900');
+    expect(entry.className).toContain('bg-surface-50 dark:bg-surface-800');
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
     expect(list.className).not.toContain('bg-[');
   });
@@ -583,11 +583,11 @@ describe('библиотека заметок', () => {
     expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
       expect(row.className).toContain('rounded-[var(--radius)]');
-      expect(row.className).toContain('bg-surface-100 dark:bg-surface-900');
+      expect(row.className).toContain('bg-surface-50 dark:bg-surface-950');
     }
   });
 
-  it('выбранный набор — самая светлая ступень, неактивный — карточка с наведением', async () => {
+  it('выбранный набор выделяется фоном, неактивный — карточка с наведением', async () => {
     render(NotesLibraryPage, {
       props: {
         sets: [
@@ -598,12 +598,12 @@ describe('библиотека заметок', () => {
     });
     const toggle = (index: number) =>
       screen.getAllByTestId('notes-library-set-toggle')[index] as HTMLElement;
-    expect(toggle(0).className).toContain('hover:bg-surface-50 dark:hover:bg-surface-950');
+    expect(toggle(0).className).toContain('hover:bg-surface-100 dark:hover:bg-surface-900');
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
     expect(screen.getAllByTestId('notes-library-set')[0].className).toContain(
-      'bg-surface-50 dark:bg-surface-950',
+      'bg-surface-100 dark:bg-surface-900',
     );
     expect(toggle(0).className).not.toContain('surface-selected');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(

@@ -182,9 +182,7 @@ test('текст книги не прижимается к левому краю
 
 // Кнопка шрифта относится к текучему тексту: у постраничных форматов (PDF,
 // DjVu) текст — часть растра, и выбор гарнитуры там ничего не меняет.
-test('кнопка шрифта есть у EPUB и висит в левом нижнем углу области чтения', async ({
-  page,
-}) => {
+test('кнопка шрифта есть у EPUB и висит в левом нижнем углу области чтения', async ({ page }) => {
   await openBook(page);
   // У текучей книги выбирать тип заметки нечего — только цитата, — поэтому на
   // месте меню инструмента стоит переключатель гарнитуры.
@@ -208,7 +206,9 @@ test('кнопка шрифта есть у EPUB и висит в левом н�
   // не спорит с текстом, который начинается сверху.
   const leftGap = layout.toggleLeft - layout.areaLeft;
   expect(leftGap).toBeGreaterThan(0);
-  expect(layout.areaBottom - layout.toggleBottom).toBeLessThan(layout.toggleBottom - layout.toggleTop);
+  expect(layout.areaBottom - layout.toggleBottom).toBeLessThan(
+    layout.toggleBottom - layout.toggleTop,
+  );
   // Кнопка не акцентная, но с фоном: прозрачная сливалась с текстом страницы.
   expect(layout.background).not.toBe('rgba(0, 0, 0, 0)');
   // В строке книги её больше нет: там управление чтением.
