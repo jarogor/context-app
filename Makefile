@@ -8,7 +8,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help plugins artifacts check-artifacts dev dev-test build release run-release \
+.PHONY: help plugins demo-plugins verify-updates artifacts check-artifacts dev dev-test build release run-release \
         check test test-rust e2e rust-check verify clean
 
 help: ## Показать список команд
@@ -17,6 +17,14 @@ help: ## Показать список команд
 
 plugins: ## Собрать WASM-плагины и разложить артефакты в ресурсы
 	bash scripts/build-wasm-plugins.sh
+
+demo-plugins: ## Собрать демо-плагины для проверки обновлений в _tmp
+	node scripts/build-demo-plugins.mjs
+
+verify-updates: ## Проверить обновление ядра и демо-плагинов через локальный сервер
+	$(MAKE) plugins
+	node scripts/build-demo-plugins.mjs
+	cargo run --manifest-path src-tauri/Cargo.toml --example verify-updates
 
 artifacts: ## Разложить артефакты из уже собранных WASM (без Cargo)
 	node scripts/plugin-artifacts.mjs build

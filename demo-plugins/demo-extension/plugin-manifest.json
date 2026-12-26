@@ -1,0 +1,16 @@
+{
+  "contract_version": 1,
+  "level": "application",
+  "kind": "extension",
+  "id": "0a7f1d2e-4b3c-4d5e-8f90-1234567890ab",
+  "name": "demo-extension",
+  "description": "Демо-плагин расширения для проверки обновлений (не для поставки)",
+  "version": "0.2.0",
+  "module": "demo_extension.wasm",
+  "export": "invoke",
+  "host_functions": [
+    "log"
+  ],
+  "provides": [],
+  "requires": []
+}

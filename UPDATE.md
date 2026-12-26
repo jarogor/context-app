@@ -15,10 +15,17 @@
 Источник добавляется в настройках в разделе «Система» (обновления приложения и
 плагинов). По умолчанию:
 в разработке — `dev_data/updates` для ядра и `dev_data/plugin-updates` для
-плагинов, в выпуске — `https://updates.jarogor.ru/context` и
-`.../plugins`. Ядро переопределяется при сборке `CONTEXT_UPDATE_URL`, оба
-источника — переменными `CONTEXT_UPDATE_SOURCE` и `CONTEXT_PLUGIN_SOURCE`
-в формате `file:/путь` или `network:https://адрес`.
+плагинов, в выпуске — GitHub:
+
+- ядро — `https://github.com/jarogor/context-app/releases/latest/download`,
+  где в ассетах последнего опубликованного релиза лежат `update-index.json` и
+  пакеты платформ; индекс и пакеты прикрепляет `.github/workflows/release.yml`;
+- плагины — `https://raw.githubusercontent.com/jarogor/context-app/master/updates/plugins`,
+  каталог `updates/plugins` репозитория с прод-индексом `store-index.json`.
+
+Ядро переопределяется при сборке `CONTEXT_UPDATE_URL`, оба источника —
+переменными `CONTEXT_UPDATE_SOURCE` и `CONTEXT_PLUGIN_SOURCE` в формате
+`file:/путь` или `network:https://адрес`.
 
 Источник — каталог или базовый адрес с двумя независимыми индексами:
 
@@ -99,3 +106,11 @@
 служебное состояние (оно хранится отдельно). Для сетевого стора `sha256`
 обязательна. Подпись пакетов издателя — следующий шаг перед публичным сетевым
 стором.
+
+Прод-стор лежит в `updates/plugins/store-index.json` и не содержит
+демо-плагинов. Демо-плагины для разработки и проверки обновления хранятся
+отдельно в `demo-plugins/` (не в `src-wasm-plugins/`), поэтому в ресурсы
+приложения и релиз не попадают. Пакеты и тестовые индексы версий собирает
+`node scripts/build-demo-plugins.mjs` в `_tmp/demo-plugins`; сквозная проверка
+обновления ядра и демо-плагинов через локальный HTTP-сервер —
+`make verify-updates`.

@@ -1,0 +1,13 @@
+[package]
+name = "demo-extension"
+version = "0.2.0"
+description = "Демонстрационный extension-плагин для проверки обновлений"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+extism-pdk = "1.4.1"
+serde_json = "1"

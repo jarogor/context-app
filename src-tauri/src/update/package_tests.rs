@@ -93,3 +93,64 @@ fn install_target_is_executable_directory() {
     let path = PathBuf::from("/opt/context/context");
     assert_eq!(install_target(&path), PathBuf::from("/opt/context"));
 }
+
+/// Штатный Unix-помощник заменяет каталог установки и запускает новую версию.
+#[cfg(not(windows))]
+#[test]
+fn portable_helper_replaces_install_and_starts_application() {
+    use std::time::{Duration, Instant};
+
+    let root = test_util::test_root("update-package-helper");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).expect("каталог подготовки");
+    let payload = root.join("payload");
+    fs::create_dir_all(&payload).expect("распакованный пакет");
+    let target = root.join("install");
+    fs::create_dir_all(&target).expect("каталог установки");
+    fs::write(target.join("old.txt"), b"old").expect("старый файл");
+
+    let marker = root.join("started");
+    let application = format!("#!/bin/sh\nprintf started > '{}'\n", marker.display());
+    fs::write(payload.join("context"), application).expect("новая версия");
+    let executable = target.join("context");
+    let log = staging.join("apply.log");
+
+    let mut finished = Command::new("sh")
+        .arg("-c")
+        .arg("exit 0")
+        .spawn()
+        .expect("процесс-заглушка");
+    let pid = finished.id().to_string();
+    let _ = finished.wait();
+
+    let mut helper = helper_command(
+        &staging,
+        &[
+            &pid,
+            "portable",
+            &payload.to_string_lossy(),
+            &target.to_string_lossy(),
+            &executable.to_string_lossy(),
+            &log.to_string_lossy(),
+            "",
+        ],
+    )
+    .expect("команда помощника");
+    assert!(
+        helper.status().expect("запуск помощника").success(),
+        "помощник завершился без ошибки"
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !marker.is_file() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(!target.join("old.txt").exists(), "старое содержимое убрано");
+    assert!(
+        executable.is_file(),
+        "новая версия приложения наложена на каталог"
+    );
+    assert!(marker.is_file(), "новая версия приложения запущена");
+    assert!(log.is_file(), "журнал применения создан");
+    test_util::cleanup(&root);
+}

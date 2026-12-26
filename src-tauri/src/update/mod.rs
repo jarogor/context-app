@@ -34,17 +34,22 @@ const NETWORK_TIMEOUT_SECS: u64 = 30;
 
 /// Сетевой адрес обновлений приложения по умолчанию для выпуска.
 ///
+/// Последний опубликованный релиз GitHub: в его ассетах лежат
+/// `update-index.json` и пакеты платформ (см. `.github/workflows/release.yml`).
 /// Может быть переопределён при сборке переменной `CONTEXT_UPDATE_URL`.
 #[cfg(not(debug_assertions))]
-const DEFAULT_NETWORK_UPDATE_SOURCE: &str = "https://updates.jarogor.ru/context";
+const DEFAULT_NETWORK_UPDATE_SOURCE: &str =
+    "https://github.com/jarogor/context-app/releases/latest/download";
 
 /// Сетевой адрес обновлений плагинов по умолчанию для выпуска.
 ///
-/// Плагины обновляются из собственного каталога: у них своя линейка выпусков и
-/// свой индекс (`store-index.json`), поэтому адрес отличается от адреса
-/// приложения.
+/// Плагины обновляются из собственного каталога репозитория: у них своя
+/// линейка выпусков и свой индекс (`store-index.json`), поэтому адрес
+/// отличается от адреса приложения. В каталоге лежит только прод-стор; демо-
+/// плагины из `demo-plugins/` туда не попадают.
 #[cfg(not(debug_assertions))]
-const DEFAULT_NETWORK_PLUGIN_SOURCE: &str = "https://updates.jarogor.ru/plugins";
+const DEFAULT_NETWORK_PLUGIN_SOURCE: &str =
+    "https://raw.githubusercontent.com/jarogor/context-app/master/updates/plugins";
 
 /// Загрузка состояния обновлений с источником по умолчанию.
 ///
@@ -310,6 +315,8 @@ pub fn relaunch() -> Result<(), String> {
 }
 
 /// Источник обновлений плагинов по умолчанию.
+///
+/// Сетевой источник плагинов в выпуске: каталог `updates/plugins` репозитория.
 ///
 /// Это **отдельный** адрес, а не адрес приложения: у плагинов свой индекс
 /// (`store-index.json`) и своя линейка выпусков. В разработке — каталог
