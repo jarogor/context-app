@@ -9,11 +9,15 @@
 # project, который Cargo собирает как path-зависимости плагинов, поэтому
 # отдельная сборка SDK здесь не нужна.
 #
-# Требования: установленная цель wasm32-unknown-unknown
-#   rustup target add wasm32-unknown-unknown
+# Требования: Rust с целью wasm32-unknown-unknown. Цель ставится автоматически,
+# если её ещё нет в установленном toolchain.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+if ! rustup target list --installed | grep -qx 'wasm32-unknown-unknown'; then
+  rustup target add wasm32-unknown-unknown
+fi
 
 cd "$ROOT/src-wasm-plugins"
 cargo build --release --target wasm32-unknown-unknown

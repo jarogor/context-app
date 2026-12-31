@@ -11,18 +11,26 @@
     "src-wasm-plugins/format-fb2/frontend"
   ],
   "scripts": {
+    "deps": "node scripts/ensure-deps.mjs",
+    "predev": "npm run deps",
     "dev": "npm run check:tauri && npm run build:plugins && vite",
+    "predev:test": "npm run deps",
     "dev:test": "npm run build:plugins && VITE_MOCK_BRIDGE=1 vite",
     "tauri": "tauri",
+    "prebuild": "npm run deps",
     "build": "npm run check:tauri && npm run build:plugins && vite build",
     "build:plugins": "bash ./scripts/build-wasm-plugins.sh",
     "check:tauri": "node scripts/check-tauri-versions.mjs",
     "check:artifacts": "node scripts/plugin-artifacts.mjs check",
     "preview": "vite preview",
+    "pretest": "npm run deps",
     "test": "npm run test:unit",
     "test:unit": "vitest run && npm test -w @context/ui && npm test -w @context/ui-schema && npm test -w @context/i18n && npm test -w format-pdf-viewer && npm test -w format-djvu-viewer && npm test -w format-epub-viewer && npm test -w format-fb2-viewer && npm test -w @context/selection && npm test -w @context/flash",
+    "pretest:e2e": "npm run deps",
     "test:e2e": "npm run build:plugins && npm run check:artifacts && playwright test",
+    "precheck": "npm run deps",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && npm run check -w format-pdf-viewer && npm run check -w format-djvu-viewer && npm run check -w format-epub-viewer && npm run check -w format-fb2-viewer",
+    "prelint": "npm run deps",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format:ts": "prettier \"src/**/*.{ts,js,json,css}\" \"tests/**/*.ts\" \"packages/*/src/**/*.{ts,js,json,css}\" \"scripts/*.mjs\" \"*.{ts,json,mjs}\" --write",
@@ -34,7 +42,7 @@
     "@playwright/test": "^1.65.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/cli": "~2.12.6",
+    "@tauri-apps/cli": "~2.13.1",
     "@testing-library/svelte": "^5.4.2",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^26.6.11",
@@ -58,8 +66,8 @@
   "dependencies": {
     "@context/i18n": "*",
     "@context/ui": "*",
-    "@tauri-apps/api": "~2.12.5",
-    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/api": "~2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "pdfjs-dist": "^6.5.438"
   }
 }
