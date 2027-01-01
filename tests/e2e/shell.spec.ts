@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureLibraryRail, openCurrentProject, showLibraryBookList } from './project-area';
 
-/** Показ списка книг библиотеки через раздел «Библиотеки». */
 async function showLibrary(page: import('@playwright/test').Page) {
   await showLibraryBookList(page);
 }
@@ -11,19 +10,13 @@ test('знак приложения — логотип из файла, окра
   const name = page.getByTestId('app-name');
   await expect(name).toBeVisible();
 
-  // Знак — логотип `context-logo.svg`: квадратная область того же размера,
-  // что прежняя плашка, поэтому шапка не меняет высоту.
   const box = await name.boundingBox();
   expect(box).not.toBeNull();
   expect(Math.abs(box!.width - box!.height)).toBeLessThanOrEqual(1);
-  // Контуры логотипа рисуются `currentColor` и берут акцент темы: знак виден
-  // на светлой и тёмной стороне и согласован с выделением раздела.
   await expect(name).toHaveClass(/text-primary/);
   await expect(name.locator('svg')).toHaveCount(1);
   await expect(name.locator('svg path')).toHaveCount(3);
 
-  // Цвет контуров следует теме: он равен акценту установленной темы, а не
-  // задан в файле логотипа жёстко.
   const primary = await page.evaluate(() => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--color-primary)';
@@ -38,7 +31,6 @@ test('знак приложения — логотип из файла, окра
     .evaluate((path) => getComputedStyle(path).fill);
   expect(logoColor).toBe(primary);
 
-  // В тёмной стороне знак остаётся акцентом темы и виден на тёмном фоне.
   await page.getByLabel('Переключить тему', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   const darkLogoColor = await name
@@ -46,8 +38,6 @@ test('знак приложения — логотип из файла, окра
     .first()
     .evaluate((path) => getComputedStyle(path).fill);
   expect(darkLogoColor).toBeTruthy();
-  // Настоящее имя остаётся доступным именем для экранных дикторов и следует
-  // языку интерфейса.
   await expect(name).toHaveAttribute('aria-label', 'Контекст');
 });
 
@@ -57,7 +47,6 @@ test('оболочка показывает панель и переключае
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('project-area')).toBeVisible();
 
-  // Настройки — страница справа от меню: меню остаётся на месте.
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('section-nav')).toBeVisible();
 
@@ -66,8 +55,6 @@ test('оболочка показывает панель и переключае
   await expect(menu.getByRole('button', { name: 'Система' })).toBeVisible();
 
   await menu.getByRole('button', { name: 'Система' }).click();
-  // Раздел «Система» открывается на обновлениях: приложение и плагины —
-  // два отдельных раздела.
   await expect(page.locator('main').getByRole('heading', { name: 'Приложение' })).toBeVisible();
   await expect(
     page.locator('main').getByRole('heading', { name: 'Плагины', exact: true }),
@@ -91,26 +78,21 @@ test('разделы меню показывают активный раздел
   await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(libraries).toHaveAttribute('aria-pressed', 'false');
 
-  // Настройки — такая же страница, как остальные разделы: меню остаётся.
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
   await expect(page.getByTestId('section-nav')).toBeVisible();
 });
 
 test('левое меню запоминает свёрнутость между запусками', async ({ page }) => {
-  // Дефект: значение записывалось, но не читалось — ключ объявлялся ниже вызова,
-  // и чтение падало в `catch`, оставляя меню развёрнутым при каждом запуске.
   await page.goto('/');
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
 
   await page.getByTestId('nav-collapse').click();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
 
-  // Перезапуск приложения — перезагрузка окна с тем же хранилищем.
   await page.reload();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
 
-  // Обратно: развёрнутое состояние тоже запоминается.
   await page.getByTestId('nav-collapse').click();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
   await page.reload();
@@ -122,9 +104,6 @@ test('при запуске раздел проектов открыт, но п�
 
   await expect(page.getByLabel('Проекты', { exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
-  // Последний проект при запуске не открывается: пользователь выбирает его
-  // сам в окне, которое без проекта открыто и обязательно. Полоса одна и без
-  // проекта: название раздела — клавиша списка.
   await expect(page.getByTestId('project-not-selected')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('project-pane-head')).toHaveCount(0);
@@ -132,7 +111,6 @@ test('при запуске раздел проектов открыт, но п�
   await expect(page.getByTestId('project-switcher')).toBeVisible();
   await page.getByTestId('project-open').first().click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
-  // Выбор проекта закрывает окно: это ответ, ради которого его открывали.
   await expect(page.getByTestId('project-switcher')).toHaveCount(0);
 });
 
@@ -167,7 +145,6 @@ test('кнопка проекта возвращает к проекту из р
   await openCurrentProject(page);
 
   await page.getByTestId('nav-library').click();
-  // Раздел сразу показывает каталог: панель библиотек стоит слева.
   await expect(page.getByTestId('library-page')).toBeVisible();
 
   await page.getByLabel('Проекты', { exact: true }).click();
@@ -180,15 +157,12 @@ test('кнопка проекта нажата, пока раздел откры
 
   const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: раздел проектов открыт, показывается проект — кнопка нажата.
   await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
-  // Уход в другой раздел снимает нажатие.
   await page.getByTestId('nav-library').click();
   await expect(project).toHaveAttribute('aria-pressed', 'false');
 
-  // Возврат снова делает кнопку нажатой.
   await project.click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(project).toHaveAttribute('aria-pressed', 'true');
@@ -200,7 +174,6 @@ test('панель библиотек показывает историю с в�
   await page.getByTestId('nav-library').click();
   await ensureLibraryRail(page);
 
-  // Навигационный текст в шапке называет раздел, пока библиотека не выбрана.
   await expect(page.getByTestId('app-context')).toContainText('Библиотеки');
   const entry = page
     .getByTestId('library-switcher-item')
@@ -221,8 +194,6 @@ test('без активной библиотеки каталог пуст, а �
   await page.getByTestId('nav-library').click();
   await ensureLibraryRail(page);
 
-  // Отдельной страницы списка нет: открывается каталог, а библиотеку выбирают
-  // или добавляют в панели слева.
   await expect(page.getByTestId('library-page')).toBeVisible();
   await expect(page.getByTestId('library-not-selected')).toBeVisible();
   await expect(page.getByTestId('library-switcher-item').first()).toBeVisible();
@@ -241,12 +212,9 @@ test('кнопка проекта не «отжимается» и не увод
 
   const project = page.getByLabel('Проекты', { exact: true });
 
-  // Старт: раздел проектов открыт — кнопка нажата.
   await expect(project).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
-  // Повторное нажатие ничего не меняет: проект остаётся, кнопка нажата,
-  // страница «Библиотека не открыта» не показывается.
   await project.click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(project).toHaveAttribute('aria-pressed', 'true');
@@ -261,19 +229,16 @@ test('раздел остаётся открытым при повторном �
   const notes = page.getByTestId('nav-notes');
   const project = page.getByRole('button', { name: 'Проекты', exact: true });
 
-  // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
   await libraries.click();
   await expect(page.getByTestId('library-page')).toBeVisible();
   await libraries.click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Раздел «Заметки»: то же поведение.
   await notes.click();
   await expect(page.getByTestId('notes-library')).toBeVisible();
   await notes.click();
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
-  // Возврат к проекту — своей кнопкой.
   await project.click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 });
@@ -286,7 +251,6 @@ test('окно библиотек одно на узком и широком о�
       },
     };
   });
-  // Панелей больше нет: список — одно окно по центру на любой ширине.
   for (const width of [600, 1400]) {
     await page.setViewportSize({ width, height: 700 });
     await page.goto('/');
@@ -298,7 +262,6 @@ test('окно библиотек одно на узком и широком о�
     await expect(dialog).toBeVisible();
     await expect(dialog.getByPlaceholder('Поиск библиотеки')).toBeVisible();
 
-    // Окно по центру области раздела и не даёт горизонтальной прокрутки.
     const center = await dialog.evaluate((el) => {
       const box = el.getBoundingClientRect();
       const area = (el.parentElement as HTMLElement).getBoundingClientRect();
@@ -328,32 +291,19 @@ test('меню разделов показывает разделы левого
   await page.goto('/');
 
   const nav = page.getByTestId('section-nav');
-  // Разделы левого меню показывают названия.
   await expect(nav).toHaveAttribute('data-mobile', 'false');
   await expect(nav.getByText('Заметки')).toBeVisible();
   await expect(page.getByTestId('nav-notes')).toHaveAttribute('aria-label', 'Заметки');
 
-  // Выбор раздела отмечает вкладку нажатой.
   await page.getByTestId('nav-notes').click();
   await expect(page.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('значок сворачивания стоит на линии значков соседних кнопок', async ({ page }) => {
-  // Кнопка сворачивания — клавиша полосы: её подложка шире прочих и идёт от
-  // края до края. Значок при этом обязан стоять там же, где у соседей: по
-  // левому краю на их линии, а внутри своей кнопки — на той же высоте. Иначе в
-  // развёрнутом меню он прижимался к краю, а в свёрнутом стоял ниже остальных.
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto('/');
 
-  /**
-   * Место значка: общий левый край и отступ от верхнего края своей кнопки.
-   *
-   * Левый край сравнивается по странице: подложка кнопки сворачивания шире
-   * остальных (она идёт от края до края), поэтому отсчёт от её левого края
-   * показал бы разницу там, где значки выровнены.
-   */
   async function iconPlace(testId: string) {
     const button = page.getByTestId(testId);
     const buttonBox = await button.boundingBox();
@@ -368,8 +318,6 @@ test('значок сворачивания стоит на линии знач�
   expect(collapse.left).toBe(neighbour.left);
   expect(collapse.top).toBe(neighbour.top);
 
-  // Свёрнутое состояние: значок по центру полосы у всех кнопок, включая
-  // сворачивание.
   await page.getByTestId('nav-collapse').click();
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'true');
 
@@ -385,13 +333,8 @@ test('значок сворачивания стоит на линии знач�
 test('подписи и ширина меню меняются одновременно, без отдельного движения панели', async ({
   page,
 }) => {
-  // Дефект: ширина колонки шла переходом, а подписи исчезали в первом же кадре.
-  // Кнопки прыгали к центру ещё широкой панели, и только потом она доезжала —
-  // читалось как два разных движения. Теперь ширина меняется сразу, вместе с
-  // подписями: переход ширины у колонки не задан.
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/');
-  // Меню монтируется после готовности оболочки: до неё кнопок ещё нет.
   await expect(page.getByTestId('side-nav')).toHaveAttribute('data-collapsed', 'false');
 
   const measured = await page.evaluate(async () => {
@@ -404,7 +347,6 @@ test('подписи и ширина меню меняются одноврем�
       transition: getComputedStyle(side).transitionProperty,
     };
     button.click();
-    // Один кадр после нажатия: переход ширины успел бы только начаться.
     await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     return {
       before,
@@ -417,14 +359,11 @@ test('подписи и ширина меню меняются одноврем�
 
   expect(measured.before.label).toBe(true);
   expect(measured.before.transition).not.toContain('width');
-  // В первом же кадре колонка уже узкая, и подписи уже скрыты.
   expect(measured.after.label).toBe(false);
   expect(measured.after.width).toBeLessThan(measured.before.width / 2);
 });
 
 test('левое меню держит разделы и действия внутри своих границ', async ({ page }) => {
-  // Разделы стоят сверху, служебные действия — внизу меню: колонка не обрезает
-  // ни то, ни другое.
   await page.setViewportSize({ width: 1600, height: 800 });
   await page.goto('/');
 
@@ -438,7 +377,6 @@ test('левое меню держит разделы и действия вну
   expect(navBox).not.toBeNull();
   expect(settingsBox).not.toBeNull();
 
-  // Разделы сверху, действия — ниже них и внутри меню.
   expect(navBox!.y).toBeGreaterThanOrEqual(sideBox!.y - 1);
   expect(settingsBox!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height - 1);
   expect(settingsBox!.y + settingsBox!.height).toBeLessThanOrEqual(
@@ -447,7 +385,6 @@ test('левое меню держит разделы и действия вну
   expect(settingsBox!.x).toBeGreaterThanOrEqual(sideBox!.x - 1);
   expect(settingsBox!.x + settingsBox!.width).toBeLessThanOrEqual(sideBox!.x + sideBox!.width + 1);
 
-  // Порядок разделов слева направо: проекты, библиотека, заметки.
   const order = await nav
     .getByRole('button')
     .evaluateAll((nodes) =>
@@ -458,8 +395,6 @@ test('левое меню держит разделы и действия вну
 });
 
 test('на узком окне шапка показывает только имя выбранного, без раздела', async ({ page }) => {
-  // Планшетная ширина: меню разделов уже иконками, а название раздела в тексте
-  // шапки дублировало бы его и занимало место.
   await page.setViewportSize({ width: 800, height: 800 });
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -471,15 +406,11 @@ test('на узком окне шапка показывает только им
   await page.goto('/');
   await showLibraryBookList(page);
 
-  // Открыта библиотека: в шапке только имя библиотеки, без названия раздела —
-  // на узком окне раздел показывают иконки меню.
   const context = page.getByTestId('app-context');
   await expect(context).toHaveText('demo-library');
   await expect(context).not.toContainText('Библиотеки');
-  // Полный путь с разделом остаётся в подсказке.
   await expect(context).toHaveAttribute('title', 'demo-library');
 
-  // Открыто проект: то же правило.
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();
   await library.getByRole('button', { name: /Читать/ }).click();
@@ -488,7 +419,5 @@ test('на узком окне шапка показывает только им
     await picker.first().click();
   }
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
-  // В проекте шапки с контекстом нет: сверху стоит панель активной
-  // вкладки, и она называет книгу.
   await expect(page.getByTestId('app-context')).toHaveCount(0);
 });

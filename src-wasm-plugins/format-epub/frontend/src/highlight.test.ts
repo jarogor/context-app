@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { clearNoteMarks, highlightTextRange } from './highlight';
 
-/** Раздел главы с одним абзацем: текст доступен как смещения символов. */
 function chapterRoot(html: string): HTMLElement {
     const root = document.createElement('section');
     root.innerHTML = html;
@@ -10,7 +9,6 @@ function chapterRoot(html: string): HTMLElement {
     return root;
 }
 
-/** Число текстовых узлов в разделе. */
 function textNodes(root: Node): number {
     const walker = (root.ownerDocument ?? document).createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let count = 0;
@@ -24,15 +22,11 @@ describe('clearNoteMarks', () => {
     it('склеивает текстовые узлы, разрезанные подсветкой', () => {
         const root = chapterRoot('<p>Первый абзац книги для проверки.</p>');
         const before = textNodes(root);
-        // Подсветка середины абзаца разрезает текстовый узел на три части.
         highlightTextRange(root, 7, 12, 'context-note', 'note-1');
         expect(textNodes(root)).toBeGreaterThan(before);
 
         clearNoteMarks(root, 'mark.context-note');
 
-        /* Каждое движение указателя при правке границ показывает и снимает
-           подсветку заново. Без склейки число узлов росло с каждым шагом, обход
-           текста замедлялся в разы, и правка «зависала». */
         expect(textNodes(root)).toBe(before);
         expect(root.textContent).toBe('Первый абзац книги для проверки.');
     });

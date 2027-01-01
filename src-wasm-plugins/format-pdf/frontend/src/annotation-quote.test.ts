@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { highlightQuoteOf } from './annotations';
 
-/** Элемент текстового слоя pdf.js в координатах страницы 612×792. */
 function item(str: string, x: number, baseline: number, width: number) {
   return {
     str,
@@ -12,7 +11,6 @@ function item(str: string, x: number, baseline: number, width: number) {
 }
 
 describe('текст встроенного выделения по геометрии', () => {
-  // Страница 612×792: строка с базовой линией 700 (сверху 92 px от верха).
   const items = [
     item('Первое', 50, 700, 60),
     item('слово', 112, 700, 50),
@@ -22,7 +20,6 @@ describe('текст встроенного выделения по геомет
   const width = 612;
 
   it('собирает слова, попавшие в прямоугольники выделения', () => {
-    // Полоса первой строки: от 92 до 106 px от верха страницы.
     const rects = [{ x: 0.05, y: 0.1, width: 0.3, height: 0.018 }];
     expect(highlightQuoteOf(items, rects, width, height)).toBe('Первое слово');
   });

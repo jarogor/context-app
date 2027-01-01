@@ -6,33 +6,19 @@
   import { annotationHint, propertyTabs } from '../reader/file-properties';
 
   interface Props {
-    /** Снимок свойств открытой книги. */
     snapshot: FilePropertiesSnapshot;
-    /** Выбранная пользователем вкладка панели; `null` — первая доступная. */
     tab: PropertiesTabId | null;
-    /** Текущая страница чтения для отметки в превью. */
     currentPage: number | null;
-    /** Пометка, к которой нужно прокрутить список после клика по её полосе. */
     revealAnnotationId?: string | null;
-    /** Переход к главе текучей книги. */
     onGoToChapter?: (chapter: FileChapter) => void;
-    /** Переход к странице по закладке. */
     onGoToBookmark?: (bookmark: FileBookmark) => void;
-    /** Переход к странице из превью. */
     onGoToPage?: (page: number) => void;
-    /** Выбор вкладки панели. */
     onSelectTab?: (tab: PropertiesTabId) => void;
-    /** Запрос миниатюр для перечисленных страниц. */
     onRequestThumbs?: (pages: number[], width: number) => void;
-    /** Запуск анализа встроенных пометок. */
     onAnalyzeAnnotations?: () => void;
-    /** Остановка анализа встроенных пометок. */
     onStopAnnotations?: () => void;
-    /** Переключение показа встроенной пометки на странице. */
     onToggleAnnotation?: (annotation: FileAnnotation, shown: boolean) => void;
-    /** Перегенерация превью страниц (кэш картинок удаляется). */
     onRegenerateThumbs?: () => void;
-    /** Закрытие панели (на узком окне панель перекрывает содержимое). */
     onClose?: () => void;
   }
 
@@ -53,20 +39,12 @@
     onClose,
   }: Props = $props();
 
-  /** Доступные вкладки панели книги для снимка. */
   const tabs = $derived(propertyTabs(snapshot));
 
-  /** Действующая вкладка: выбранная, если доступна, иначе первая доступная. */
   const activeTab = $derived(tab && tabs.includes(tab) ? tab : (tabs[0] ?? null));
 
-  /** Пометки, показ которых включён на страницах.
-   *
-   * Набор приходит в снимке свойств: его хранит читалка. Панель пересоздаётся
-   * при смене вкладки и закрытии, и собственный набор терялся бы вместе с ней.
-   */
   const shownAnnotations = $derived(new Set(snapshot.shownAnnotations));
 
-  /** Заголовки вкладок. */
   const TAB_TITLES: Record<PropertiesTabId, string> = $derived({
     contents: t('app.properties.contents'),
     bookmarks: t('app.properties.bookmarks'),
@@ -74,60 +52,35 @@
     annotations: t('app.properties.annotations'),
   });
 
-  /** Поиск по текущему списку. */
   let query = $state('');
 
-  /** Список страниц для превью: контейнер прокрутки и первая видимая страница. */
   let pagesListEl: HTMLDivElement | undefined = $state();
 
-  /** Номер первой видимой страницы (по прокрутке списка). */
   let windowStart = $state(1);
 
-  /** Страницы книги для превью: список строится один раз на снимок. */
   const pageNumbers = $derived.by(() =>
     Array.from({ length: snapshot.pageCount ?? 0 }, (_, index) => index + 1),
   );
 
-  /** Сколько узлов держать в разметке: окно прокрутки плюс запас. */
   const VISIBLE_PAGES = 60;
 
-  /** Число колонок сетки превью и высота строки (измеряются по разметке). */
   let columns = $state(4);
   let rowHeight = $state(176);
 
-  /** Последняя страница окна в разметке. */
   const windowEnd = $derived(
     Math.min(pageNumbers.length, windowStart + VISIBLE_PAGES - 1),
   );
 
-  /** Страницы в разметке.
-   *
-   * Для книги в тысячу страниц разметка всех узлов (картинка, подпись, кнопка)
-   * — это тысячи элементов, которые движок раскладывает при каждом обновлении.
-   * В разметке живёт только окно вокруг прокрутки; пропущенные строки заменены
-   * распорками той же высоты, поэтому полоса прокрутки и положение страниц
-   * остаются верными.
-   *
-   * Окно выровнено по границе строки: тогда распорка до него — целое число
-   * строк и превью не съезжают по колонкам.
-   */
   const visiblePages = $derived.by(() =>
     pageNumbers.slice(windowStart - 1, windowEnd),
   );
 
-  /** Строк до окна в разметке. */
   const rowsBefore = $derived(Math.floor((windowStart - 1) / columns));
 
-  /** Строк после окна в разметке. */
   const rowsAfter = $derived(
     Math.ceil(Math.max(0, pageNumbers.length - windowEnd) / columns),
   );
 
-  /** Измерение сетки превью: колонки и высота строки.
-   *
-   * Размеры зависят от ширины панели и масштаба интерфейса, поэтому берутся у
-   * отрисованного узла, а не задаются числом.
-   */
   $effect(() => {
     if (activeTab !== 'pages') {
       return;
@@ -150,13 +103,10 @@
     }
   });
 
-  /** Сколько страниц держать заказанными от первой видимой. */
   const THUMB_WINDOW = 24;
 
-  /** Ширина миниатюры в пикселях: заказывается у модуля и задаёт слот превью. */
   const THUMB_WIDTH = 96;
 
-  /** Пункты содержания с фильтром по запросу. */
   const contents = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) {
@@ -165,12 +115,10 @@
     return snapshot.chapters.filter((chapter) => chapter.title.toLowerCase().includes(needle));
   });
 
-  /** Плоский список закладок в порядке обхода с уровнем вложенности. */
   const bookmarkRows = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     const rows: Array<{ bookmark: FileBookmark; level: number; key: string }> = [];
 
-    /** Обход дерева закладок. */
     function walk(items: FileBookmark[], level: number, prefix: string) {
       for (let index = 0; index < items.length; index += 1) {
         const bookmark = items[index];
@@ -178,8 +126,6 @@
         if (!needle || bookmark.title.toLowerCase().includes(needle)) {
           rows.push({ bookmark, level, key });
         }
-        // Дети обходятся всегда: пункт без совпадения может держать совпавшие
-        // вложенные пункты, и терять их при поиске нельзя.
         walk(bookmark.children, level + 1, key);
       }
     }
@@ -188,7 +134,6 @@
     return rows;
   });
 
-  /** Встроенные пометки с фильтром по тексту, комментарию и автору. */
   const annotations = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) {
@@ -202,26 +147,15 @@
     );
   });
 
-  /** Подпись вида встроенной пометки. */
   function annotationKindLabel(kind: FileAnnotation['kind']): string {
     return t(`app.properties.annotation.${kind}`);
   }
 
-  /** Место пометки и её автор: подпись справа от метки типа. */
   function annotationPlace(annotation: FileAnnotation): string {
     const page = t('app.note.page', { page: annotation.page });
     return annotation.author ? `${page} · ${annotation.author}` : page;
   }
 
-  /** Включение и выключение показа пометки на странице.
-   *
-   * Пометка включается явно: кликом по галочке или кнопкой «Показать». При
-   * включении страница чтения переходит к её месту — иначе пометка на другой
-   * странице оказалась бы вне экрана и включение выглядело бы безрезультатным.
-   *
-   * Сам набор показа хранит читалка: панель пересоздаётся при смене вкладки и
-   * закрытии, и собственный набор терялся бы вместе с ней.
-   */
   function setAnnotationShown(annotation: FileAnnotation, shown: boolean) {
     if (shown) {
       onGoToPage?.(annotation.page);
@@ -229,11 +163,6 @@
     onToggleAnnotation?.(annotation, shown);
   }
 
-  /** Показ всех пометок файла.
-   *
-   * Пометок бывает много, и включать их по одной долго. Показанные остаются
-   * показанными: включаются недостающие, а не заменяется весь набор.
-   */
   function showAllAnnotations() {
     const added: FileAnnotation[] = [];
     for (const annotation of annotations) {
@@ -249,7 +178,6 @@
     }
   }
 
-  /** Снятие показа всех пометок файла. */
   function hideAllAnnotations() {
     const shown = snapshot.annotations.filter((annotation) =>
       shownAnnotations.has(annotation.id),
@@ -259,11 +187,6 @@
     }
   }
 
-  /** Показ только этой пометки, остальные снимаются.
-   *
-   * Уже показанные пометки снимаются по одной: формат рисует их пачкой по
-   * списку, и одной команды «покажи другую» недостаточно.
-   */
   function showOnlyAnnotation(annotation: FileAnnotation) {
     const shown = snapshot.annotations.filter(
       (candidate) => candidate.id !== annotation.id && shownAnnotations.has(candidate.id),
@@ -275,38 +198,16 @@
     onToggleAnnotation?.(annotation, true);
   }
 
-  /** Признак незавершённого анализа пометок. */
   const annotating = $derived(
     snapshot.annotationsSupported &&
       !snapshot.annotationsDone &&
       snapshot.annotationsProcessed > 0,
   );
 
-  /** Заказ недостающих миниатюр видимого окна списка.
-   *
-   * Заказываются только страницы, которые читатель видит, плюс небольшой запас
-   * вперёд: у книги на тысячи страниц заказ всей книги заранее занял бы минуты
-   * и память. Окно следует за прокруткой списка, поэтому при листании
-   * дорисовывается только новое.
-   *
-   * Каждая страница заказывается **один раз**: запрос отмечается сразу, поэтому
-   * обновление снимка (пришедшая порция) не запускает новый заказ тех же
-   * страниц. Без этого панель заказывала бы снова и снова всё, что ещё не
-   * нарисовано, — а страницу, которую формат не может нарисовать, это
-   * превращало в бесконечный цикл отрисовки.
-   */
   let requestedThumbs = new Set<number>();
 
-  /** Номер перегенерации, для которого набран набор заказов. */
   let requestedEpoch = $state(-1);
 
-  /** Начало нового набора заказов после перегенерации превью.
-   *
-   * Перегенерация меняет номер в снимке: прежние заказы забываются, и панель
-   * снова просит все страницы видимого окна. Без этого уже заказанные страницы
-   * оставались бы в наборе, и после «Обновить» не появлялись бы ни они, ни
-   * прежде пропущенные.
-   */
   $effect(() => {
     const epoch = snapshot.thumbsEpoch;
     if (epoch !== requestedEpoch) {
@@ -316,7 +217,6 @@
     }
   });
 
-  /** Самая дальняя просмотренная страница: до неё заказ добирает пропуски. */
   let reachedPage = $state(1);
 
   $effect(() => {
@@ -328,7 +228,6 @@
     if (end > reachedPage) {
       reachedPage = end;
     }
-    // Первыми идут видимые страницы: их ждёт пользователь.
     const visible = pageNumbers
       .filter(
         (page) =>
@@ -338,9 +237,6 @@
           !requestedThumbs.has(page),
       )
       .slice(0, 12);
-    // Затем — пропуски до просмотренного места по возрастанию: прыжок
-    // прокрутки перескакивает окно, и страницы между старым и новым окном
-    // иначе не попали бы в заказ никогда — на их месте оставалась «дыра».
     const gap = pageNumbers
       .filter(
         (page) =>
@@ -360,15 +256,6 @@
     onRequestThumbs?.(missing, THUMB_WIDTH);
   });
 
-  /** Догрузка превью при прокрутке списка страниц.
-   *
-   * Окно начинается со строки, в которую попала прокрутка, и всегда выровнено
-   * по границе строки: только тогда распорка до окна занимает целое число строк
-   * и сетка не съезжает по колонкам. Окно следует за прокруткой, поэтому
-   * заказанными остаются только видимые страницы; иначе каждое добавление
-   * картинок (список становится выше) снова считалось бы «дошли до конца», и
-   * заказ лавиной доходил бы до всей книги.
-   */
   function handlePagesScroll() {
     const list = pagesListEl;
     if (!list || activeTab !== 'pages' || pageNumbers.length === 0) {
@@ -382,12 +269,6 @@
     }
   }
 
-  /** Начало анализа пометок при открытии вкладки, если он ещё не выполнен.
-   *
-   * Запрос отправляется один раз: анализ меняет снимок (прогресс, завершение),
-   * и без признака «уже запрошено» эффект запускал бы новый разбор на каждое
-   * своё же изменение.
-   */
   let analysisRequested = $state(false);
   $effect(() => {
     if (
@@ -404,7 +285,6 @@
     untrack(() => onAnalyzeAnnotations?.());
   });
 
-  /** Сброс признака запроса при смене книги: у новой книги пометок ещё нет. */
   $effect(() => {
     const supported = snapshot.annotationsSupported;
     if (!supported) {
@@ -412,15 +292,8 @@
     }
   });
 
-  /** Список пометок: после клика по полосе к записи прокручивается список. */
   let annotationsListEl: HTMLUListElement | undefined = $state();
 
-  /**
-   * Прокрутка списка к пометке, к которой привёл клик по полосе.
-   *
-   * Клик по полосе открывает вкладку пометок: запись сразу в видимой части
-   * списка, иначе при длинном списке она осталась бы за кадром.
-   */
   $effect(() => {
     const id = revealAnnotationId;
     if (!id || activeTab !== 'annotations') {
@@ -438,12 +311,7 @@
 </script>
 
   {#snippet tabsSnippet()}
-    <!--
-      Состав вкладок зависит от формата книги: содержание есть у текучих книг,
-      закладки — у страничных, превью и встроенные пометки — у тех форматов,
-      которые умеют их разбирать. Полоса вкладок стоит над поиском и не зависит
-      от него: смена вкладки не сдвигает основание панели.
-    -->
+    
     <div
       class="flex flex-wrap gap-0.5"
       role="tablist"
@@ -457,7 +325,7 @@
           aria-selected={activeTab === item}
           class="cursor-pointer rounded-field px-2 py-1 role-caption transition-colors {activeTab ===
  item
- ? 'bg-base-content/20 text-base-content'
+ ? 'bg-primary/15 text-base-content'
  : 'text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
           data-testid="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
@@ -509,12 +377,7 @@
         <ul class="m-0 list-none p-1" data-testid="properties-contents">
           {#each contents as chapter (chapter.index)}
             <li>
-              <!--
-                Название раздела переносится, а не обрезается: длинные заголовки
-                глав встречаются часто, и по «…» нельзя понять, куда ведёт пункт.
-                Иконка выровнена по первой строке, чтобы перенос не сдвигал её
-                к середине блока.
-              -->
+              
               <button
                 type="button"
                 class="flex w-full cursor-pointer items-start gap-2 rounded-field px-2 py-1.5 text-left role-body transition-colors hover:bg-base-content/10"
@@ -564,10 +427,7 @@
           {/each}
         </ul>
       {:else if activeTab === 'pages'}
-        <!--
-          Полоса управления превью стоит над сеткой и не сдвигается ею: это
-          отдельная строка постоянной высоты, а не часть прокручиваемого списка.
-        -->
+        
         <div class="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
@@ -582,10 +442,7 @@
           class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 p-2"
           data-testid="properties-pages"
         >
-          <!--
-            Распорка до окна: пропущенные строки занимают то же место, что заняли
-            бы их превью, поэтому полоса прокрутки соответствует всей книге.
-          -->
+          
           {#if rowsBefore > 0}
             <span
               class="col-span-full"
@@ -595,17 +452,12 @@
             ></span>
           {/if}
           {#each visiblePages as page (page)}
-            <!--
-              Слот превью одинаковой высоты во всех состояниях: картинка, ожидание
-              и место вне заказанного окна. Список не меняет высоту по мере
-              дорисовки, поэтому прокрутка не «прыгает», а окно заказа не
-              разрастается от собственного роста.
-            -->
+            
             <button
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-field p-1 transition-colors {currentPage ===
  page
- ? 'bg-base-content/20'
+ ? 'bg-primary/15'
  : 'hover:bg-base-content/10'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
@@ -641,13 +493,7 @@
           {/if}
         </div>
       {:else if activeTab === 'annotations'}
-        <!--
-          Полоса действий стоит всегда и не меняет высоту: её появление при
-          включении пометки сдвигало список под указателем. Слева — действие над
-          всем разбором, справа — одна кнопка показа: все пометки включаются и
-          снимаются ею, а выборочный показ переводит её в состояние
-          «включено», чтобы следующим нажатием снять всё.
-        -->
+        
         <div
           class="flex h-10 flex-none items-center gap-1 px-3"
           data-testid="properties-annotations-bar"
@@ -673,10 +519,7 @@
               <Icon name="refresh" />
             </Button>
           {/if}
-          <!--
-            Состояние показа — счётчик «показано из найденных». Слова «найдено»
-            и «показано» не нужны: рядом стоит глаз, и пара чисел читается сразу.
-          -->
+          
           <span
             class="min-w-0 flex-1 text-right role-caption tabular-nums text-base-content/70"
             data-testid="properties-annotations-status"
@@ -725,16 +568,12 @@
           data-testid="properties-annotations"
         >
           {#each annotations as annotation (annotation.id)}
-            <!--
-              Пометка — блок: сверху тип лейблом и текст, снизу страница и автор.
-              Галочка стоит вровень с первой строкой и относится ко всему блоку:
-              раньше она была центрирована по всей высоте и висела ниже строки.
-            -->
+            
             <li
               class="rounded-field px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
-                ? 'bg-base-content/20'
+                ? 'bg-primary/15'
                 : 'hover:bg-base-content/10'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
@@ -760,11 +599,7 @@
                   data-testid="properties-annotation-row"
                   onclick={() => showOnlyAnnotation(annotation)}
                 >
-                  <!--
-                    Тип пометки и её место — одна строка над текстом: в строке с
-                    текстом метка отнимала половину ширины и читалась как кнопка,
-                    а место отдельной строкой добавляло высоты без пользы.
-                  -->
+                  
                   <div class="mb-1 flex min-w-0 items-center gap-1.5">
                     <Badge
                       variant="muted"
@@ -785,12 +620,7 @@
                       >{annotationPlace(annotation)}</span
                     >
                   </div>
-                  <!--
-                    Цитата обрезается двумя строками: у пометки бывает выделен
-                    целый абзац или страница, и в списке она вытеснила бы всё
-                    остальное. Подсказка тоже обрезается: полный текст бывает
-                    размером со всю книгу, и подсказка во весь экран не помогает.
-                  -->
+                  
                   <span
                     class="line-clamp-2 break-words role-body"
                     title={annotationHint(annotation.quote || annotation.comment)}

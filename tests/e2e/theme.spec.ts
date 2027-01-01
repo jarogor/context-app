@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/** Открытие страницы настроек. */
 async function openSettings(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.getByLabel('Настройки', { exact: true }).click();
@@ -8,21 +7,16 @@ async function openSettings(page: import('@playwright/test').Page) {
   return page.locator('main');
 }
 
-/** Выбор значения в выпадающем списке настроек по его подписи. */
 async function chooseSelect(page: import('@playwright/test').Page, label: string, option: string) {
-  // Поле списка в настройках — комбобокс (WAI-ARIA): так его называет
-  // всплывающий список, а не кнопка.
   await page.locator('main').getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option }).click();
 }
 
-/** Выбор значения поля и сохранение единой кнопкой страницы настроек. */
 async function chooseAndSave(page: import('@playwright/test').Page, label: string, option: string) {
   await chooseSelect(page, label, option);
   await page.getByTestId('settings-page').getByRole('button', { name: 'Сохранить' }).click();
 }
 
-/** Кнопка переключения темы в шапке. */
 function themeButton(page: import('@playwright/test').Page) {
   return page.getByLabel('Переключить тему', { exact: true });
 }
@@ -30,8 +24,6 @@ function themeButton(page: import('@playwright/test').Page) {
 test('кнопка в шапке переключает только светлую и тёмную', async ({ page }) => {
   await page.goto('/');
 
-  // Исходно системная тема; в тесте ОС светлая. Кнопка показывает текущую
-  // сторону и не ведёт в режим «как в системе».
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
 
@@ -49,11 +41,9 @@ test('нажатие кнопки в режиме «как в системе» �
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
 
-  // Предпочтение системное, интерфейс показывает тёмную тему ОС.
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: тёмная');
 
-  // Первое нажатие ставит противоположную явную сторону, а не третий режим.
   await themeButton(page).click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
   await expect(themeButton(page)).toHaveAttribute('title', 'Тема: светлая');
@@ -66,7 +56,6 @@ test('режим «как в системе» ставится в настрой
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 
-  // Вернуть следование теме ОС можно только настройкой: кнопка такого режима не даёт.
   await page.getByLabel('Настройки', { exact: true }).click();
   await chooseAndSave(page, 'Тема оформления', 'Как в системе');
   await page.getByLabel('Закрыть настройки').click();
@@ -96,16 +85,12 @@ test('переключение темы кнопкой меняет цвета �
 test('тема оформления есть и кнопкой, и настройкой', async ({ page }) => {
   const settings = await openSettings(page);
 
-  // Тема интерфейса остаётся настройкой: кнопка в шапке не даёт режим «как в
-  // системе», поэтому без поля его было бы не вернуть.
   await expect(settings.getByRole('combobox', { name: 'Тема оформления' })).toBeVisible();
 });
 
 test('то, что переключается кнопкой в чтении, в настройках не дублируется', async ({ page }) => {
   const settings = await openSettings(page);
 
-  // Гарнитура книги и тема области чтения переключаются кнопками в панели
-  // чтения; дублировать их полями настроек — лишний путь к тому же значению.
   await expect(settings.getByRole('combobox', { name: 'Шрифт книги' })).toHaveCount(0);
   await expect(settings.getByRole('combobox', { name: 'Тема области чтения' })).toHaveCount(0);
 });

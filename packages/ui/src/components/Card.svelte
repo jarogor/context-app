@@ -3,9 +3,7 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Дополнительные классы. */
     class?: string;
-    /** Содержимое панели. */
     children: Snippet;
   }
 
@@ -13,7 +11,7 @@
 </script>
 
 <div
-  class={cn('card card-border border-base-300 bg-base-100 p-4', className)}
+  class={cn('card bg-base-100 p-4', className)}
 >
   {@render children()}
 </div>

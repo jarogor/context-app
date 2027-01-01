@@ -1,9 +1,3 @@
-//! WASM-точка входа базового плагина стора.
-//!
-//! Модуль собирается только под целевую архитектуру `wasm32`: объявляет
-//! привилегированные host-функции стора, берёт общую host-обвязку из
-//! `host-sdk` и экспортирует функцию `invoke` по контракту.
-
 use base64::Engine;
 use extism_pdk::{host_fn, plugin_fn, FnResult};
 use host_sdk::wasm::HostEnv as BaseHostEnv;
@@ -11,33 +5,19 @@ use host_sdk::wasm::HostEnv as BaseHostEnv;
 use crate::host::Host;
 use crate::models::{Installed, PluginEntry};
 
-/// Привилегированные host-функции, доступные плагину стора.
 #[host_fn]
 extern "ExtismHost" {
-    /// Чтение выбранного пользователем файла в base64.
     fn import_read_bytes(path: String) -> String;
-    /// Инспекция пакета плагина без установки.
     fn store_inspect(path: String) -> String;
-    /// Установка пакета плагина.
     fn store_install(path: String) -> String;
-    /// Удаление установленного плагина.
     fn store_uninstall(id: String) -> String;
-    /// Список установленных плагинов.
     fn store_installed() -> String;
-    /// Перечень отключаемых плагинов.
     fn store_plugins() -> String;
-    /// Переключение активности плагина.
     fn store_set_enabled(id: String, enabled: String) -> String;
-    /// Чтение текстового файла стора.
     fn store_read(kind: String, location: String, relative: String) -> String;
-    /// Загрузка пакета из стора.
     fn store_fetch(kind: String, location: String, relative: String, sha256: String) -> String;
 }
 
-/// Реализация `Host` поверх host-функций приложения.
-///
-/// Общие операции (`state_read`/`state_write`/`emit_event`) делегируются
-/// [`BaseHostEnv`], привилегированные объявлены локально.
 struct StoreHostEnv;
 
 impl host_sdk::Host for StoreHostEnv {
@@ -126,7 +106,6 @@ impl Host for StoreHostEnv {
     }
 }
 
-/// Точка расширения: диспетчеризация действий плагина стора.
 #[plugin_fn]
 pub fn invoke(input: String) -> FnResult<String> {
     let output = crate::handle(&StoreHostEnv, &input).map_err(extism_pdk::Error::msg)?;

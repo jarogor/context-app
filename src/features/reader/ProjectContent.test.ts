@@ -15,7 +15,6 @@ vi.mock('./viewer-bundle', () => ({
   buildViewerDocument: vi.fn(() => '<html></html>'),
 }));
 
-/** Область содержимого плагина, отрисованная с заданной темой области чтения. */
 function drawProject() {
   const result = render(ProjectContent, {
     props: {
@@ -61,9 +60,6 @@ describe('ProjectContent: тема области чтения', () => {
   });
 
   it('разбирает книгу сразу, а модулю отдаёт её по готовности', async () => {
-    // Книгу разбирает плагин формата, а не загрузка модуля рисования:
-    // поэтому содержимое читается сразу при монтировании вкладки, а
-    // сообщение `open` уходит модулю, когда он сообщил о готовности.
     const { readBookContent } = await import('./reader');
     const readBook = vi.mocked(readBookContent);
     readBook.mockClear();
@@ -100,7 +96,6 @@ describe('ProjectContent: тема области чтения', () => {
       );
     });
 
-    // Повторная видимость не разбирает файл заново.
     await result.rerender({ ...props, visible: true });
     expect(readBook).toHaveBeenCalledTimes(1);
   });
@@ -135,8 +130,6 @@ describe('ProjectContent: тема области чтения', () => {
       ).toBe(true);
     });
 
-    // Скрытие и возврат области чтения: возврат должен попросить плагин
-    // перерисовать «грязные» страницы, не дожидаясь прокрутки или размера.
     post.mockClear();
     await result.rerender({
       pluginId: 'pdf',
@@ -223,7 +216,6 @@ describe('ProjectContent: тема области чтения', () => {
         },
       }),
     );
-    // Фрагменты нужны панели для списка совпадений: по ним видно место.
     expect(onSearch).toHaveBeenCalledWith({
       query: 'слово',
       total: 1,

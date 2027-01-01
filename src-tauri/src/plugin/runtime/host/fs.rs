@@ -1,5 +1,3 @@
-//! Host-функции файловой системы и безопасных путей.
-
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -11,12 +9,6 @@ use crate::plugin::{get_bus, Severity};
 
 use super::super::host_state::{resolve_sandboxed, resolve_sandboxed_for_write, HostState};
 
-/// Host-функция `fs_list_dir`: перечисление имён записей директории.
-///
-/// Путь из плагина трактуется как относительный к корню библиотеки. Выход за
-/// пределы песочницы возвращается плагину ошибкой без раскрытия пути. Для
-/// не-директории (файла) внутри песочницы возвращается пустой список, чтобы
-/// плагин мог отличить файл от директории без перехвата ошибок вызова.
 pub(super) fn host_fs_list_dir(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -28,12 +20,8 @@ pub(super) fn host_fs_list_dir(
     let state = host
         .lock()
         .map_err(|_| extism::Error::msg("не удалось захватить состояние host-функций плагина"))?;
-    // Замок состояния снимается до файловых операций: резолв пути и чтение
-    // каталога могут быть медленными, а блокировать общий runtime ими нельзя.
     let sandbox = Arc::clone(&state.roots.sandbox_root);
     drop(state);
-    // Отсутствующий путь (например, битая символическая ссылка) трактуется как
-    // пустая директория, чтобы единичная запись не обрушивала весь скан библиотеки.
     let path = match resolve_sandboxed(&sandbox, &relative) {
         Ok(path) => path,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -51,20 +39,14 @@ pub(super) fn host_fs_list_dir(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Запись директории для host-функции `fs_list_dir`.
 #[derive(serde::Serialize)]
 pub(crate) struct DirectoryEntry {
-    /// Имя записи.
     pub(crate) name: String,
-    /// Тип записи: `file`, `dir` или `symlink` (без следования по ссылке).
     pub(crate) kind: &'static str,
-    /// Размер файла в байтах; `null` для каталогов, ссылок и при недоступности.
     pub(crate) size: Option<u64>,
-    /// Время последнего изменения в миллисекундах Unix; `null` при недоступности.
     pub(crate) mtime_ms: Option<i64>,
 }
 
-/// Чтение записей директории, отсортированных по имени.
 pub(crate) fn read_directory_entries(path: &Path) -> Vec<DirectoryEntry> {
     let mut entries = Vec::new();
 
@@ -98,10 +80,6 @@ pub(crate) fn read_directory_entries(path: &Path) -> Vec<DirectoryEntry> {
     entries
 }
 
-/// Host-функция `fs_read_text`: чтение содержимого файла как текста.
-///
-/// Путь из плагина трактуется как относительный к корню библиотеки. Выход за
-/// пределы песочницы возвращается плагину ошибкой без раскрытия пути.
 pub(super) fn host_fs_read_text(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -124,7 +102,6 @@ pub(super) fn host_fs_read_text(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция чтения бинарного файла с возвратом base64.
 pub(super) fn host_fs_read_bytes(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -141,8 +118,6 @@ pub(super) fn host_fs_read_bytes(
     let path = resolve_sandboxed(&sandbox, &relative)
         .map_err(|_| extism::Error::msg("путь вне песочницы библиотеки"))?;
     let bytes = fs::read(&path).map_err(|error| {
-        // Ошибка host-функции в Extism становится trap без текста: причина
-        // пишется в журнал, иначе по трассе не понять, что случилось.
         get_bus().publish(
             Severity::Error,
             format!("Файл не читается: {}", path.display()),
@@ -157,11 +132,6 @@ pub(super) fn host_fs_read_bytes(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция чтения части файла с возвратом base64.
-///
-/// Сигнатура: `fs_read_range(path, offset, length)`. Разбор метаданных читает
-/// только нужный кусок: хвост PDF с `/Info`, начало EPUB. Файл целиком в память
-/// плагина не попадает, поэтому размер книги не влияет на открытие библиотеки.
 pub(super) fn host_fs_read_range(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -191,7 +161,6 @@ pub(super) fn host_fs_read_range(
     let size = file.metadata().map(|meta| meta.len()).unwrap_or_default();
     file.seek(SeekFrom::Start(offset))
         .map_err(|_| extism::Error::msg("смещение вне файла"))?;
-    // Чтение за концом файла просто короче: это не ошибка.
     let take = length.min(size.saturating_sub(offset));
     let mut bytes = Vec::with_capacity(take as usize);
     file.take(take)
@@ -203,7 +172,6 @@ pub(super) fn host_fs_read_range(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция чтения файла, явно выбранного пользователем для импорта.
 pub(super) fn host_import_read_bytes(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -219,7 +187,6 @@ pub(super) fn host_import_read_bytes(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция записи файла внутри активного sandbox.
 pub(super) fn host_fs_write_bytes(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -255,7 +222,6 @@ pub(super) fn host_fs_write_bytes(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция открытия безопасного относительного пути системным приложением.
 pub(super) fn host_open_file(
     plugin: &mut CurrentPlugin,
     args: &[Val],

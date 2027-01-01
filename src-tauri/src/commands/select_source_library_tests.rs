@@ -1,20 +1,11 @@
-//! Тесты возврата уже открытой библиотеки.
-//!
-//! Дефект: библиотеку убирали из списка, а повторное открытие той же библиотеки
-//! не возвращало её — «быстрый путь» отдавал ответ, не записав историю. Тест
-//! воспроизводит этот сценарий целиком: запись, удаление, повторное открытие.
-
 use super::*;
 use crate::plugin::SourceProvider;
 use crate::test_util;
 
-/// Идентификатор провайдера тестовой библиотеки.
 const PROVIDER: &str = "a692624f-1fa0-49a2-9015-9cb7361f9d47";
 
-/// Имя провайдера тестовой библиотеки.
 const PROVIDER_NAME: &str = "books-source";
 
-/// Провайдер, видимый в выдаче истории.
 fn provider() -> SourceProvider {
     SourceProvider {
         id: PROVIDER.to_string(),
@@ -22,7 +13,6 @@ fn provider() -> SourceProvider {
     }
 }
 
-/// Повторное открытие возвращает удалённую из списка библиотеку.
 #[test]
 fn reuse_restores_forgotten_library() {
     let root = test_util::test_root("select-reuse-restores");
@@ -49,7 +39,6 @@ fn reuse_restores_forgotten_library() {
     test_util::cleanup(&root);
 }
 
-/// Повторное открытие отвечает теми же провайдером и именем и помечает переиспользование.
 #[test]
 fn reuse_returns_active_provider_identity() {
     let root = test_util::test_root("select-reuse-identity");
@@ -66,7 +55,6 @@ fn reuse_returns_active_provider_identity() {
     test_util::cleanup(&root);
 }
 
-/// Повторное открытие поднимает запись наверх, не оставляя дубликата.
 #[test]
 fn reuse_moves_entry_to_top_without_duplicates() {
     let root = test_util::test_root("select-reuse-order");

@@ -1,100 +1,44 @@
-/** Поиск по тексту книги во встроенном чтении.
- *
- * Модуль чист от Svelte: получает разделы глав документа книги, находит
- * вхождения запроса и отдаёт их места в смещениях символов главы — тех же, что
- * у якорей заметок. Подсветка найденного живёт отдельно (`search-mark.ts`),
- * потому что она меняет документ книги.
- *
- * Поиск не зависит от разметки: сравнение идёт по непрерывному тексту главы,
- * а серии пробельных символов считаются одним пробелом. Поэтому запрос из
- * нескольких слов находится и тогда, когда слова разделены переносом строки
- * или вложенной разметкой.
- *
- * Текст главы нормализуется один раз на главу и переиспользуется при наборе
- * запроса: иначе каждая буква пересобирала бы карту смещений всей книги.
- */
 
-/** Предел числа вхождений, по которым можно переходить.
- *
- * Очень частый запрос (одна буква) даёт десятки тысяч вхождений: строить и
- * подсвечивать их все — заметная работа без пользы. Сверх предела вхождения
- * не собираются, но `truncated` сообщает, что найдено больше.
- */
 export const SEARCH_LIMIT = 500;
 
-/** Кусок фрагмента: текст книги и признак совпадения. */
 export interface SearchPreviewPiece {
-    /** Текст куска как в книге. */
     text: string;
-    /** Кусок — само найденное совпадение. */
     match: boolean;
 }
 
-/** Фрагмент вхождения для списка панели. */
 export type SearchPreview = SearchPreviewPiece[];
 
-/** Вхождение запроса в тексте книги. */
 export interface SearchHit {
-    /** Индекс главы книги. */
     chapter: number;
-    /** Смещение начала в символах внутри главы. */
     start: number;
-    /** Смещение конца в символах внутри главы. */
     end: number;
-    /** Фрагмент вокруг вхождения для показа в панели: куски с отмеченным совпадением. */
     preview: SearchPreview;
 }
 
-/** Результат поиска по книге. */
 export interface SearchResult {
-    /** Найденные вхождения в порядке чтения. */
     hits: SearchHit[];
-    /** Совпали ли все вхождения из книги. */
     truncated: boolean;
 }
 
-/** Длина фрагмента вокруг вхождения с каждой стороны, в символах. */
 const PREVIEW_RADIUS = 60;
 
-/** Параметры поиска: строгость и регистр. */
 export interface SearchOptions {
-    /** Учитывать регистр букв. */
     caseSensitive?: boolean;
-    /** Искать слово целиком, а не его часть внутри другого слова. */
     wholeWord?: boolean;
 }
 
-/** Текст, приведённый к сравнимому виду, и карта его символов в исходный текст. */
 interface NormalizedText {
-    /** Текст без лишних пробелов, в нижнем регистре (если регистр не важен). */
     text: string;
-    /** Для каждого символа `text` — индекс исходного символа. */
     offsets: number[];
 }
 
-/** Нормализованный текст главы с исходником, по которому он построен. */
 interface NormalizedChapter extends NormalizedText {
-    /** Исходный текст главы на момент нормализации. */
     raw: string;
-    /** С каким регистром приведён текст. */
     caseSensitive: boolean;
 }
 
-/** Кэш нормализованного текста глав: набор запроса не пересобирает книгу.
- *
- * Ключ — раздел главы, поэтому кэш живёт вместе с документом книги. Подсветка
- * найденного заворачивает текст в `<mark>`, но текста не меняет, поэтому
- * исходник остаётся прежним и кэш не пересобирается.
- */
 const normalizedChapters = new WeakMap<Element, NormalizedChapter>();
 
-/** Приведение текста к виду для сравнения с сохранением карты смещений.
- *
- * Серии пробельных символов становятся одним пробелом (и отбрасываются по
- * краям), символы приводятся к нижнему регистру. Карта позволяет перевести
- * найденное место обратно в смещения текста главы, по которым работает
- * подсветка.
- */
 function normalizeWithOffsets(raw: string, caseSensitive = false): NormalizedText {
     let text = '';
     const offsets: number[] = [];
@@ -119,11 +63,6 @@ function normalizeWithOffsets(raw: string, caseSensitive = false): NormalizedTex
     return { text, offsets };
 }
 
-/** Нормализованный текст главы (по кэшу, если глава не менялась).
- *
- * Ключ кэша помнит и регистр, с которым текст приведён: при поиске с точным
- * регистром нужен другой текст главы, и брать прежний нельзя.
- */
 function normalizedChapter(chapter: Element, raw: string, caseSensitive = false): NormalizedChapter {
     const cached = normalizedChapters.get(chapter);
     if (cached && cached.raw === raw && cached.caseSensitive === caseSensitive) {
@@ -138,32 +77,16 @@ function normalizedChapter(chapter: Element, raw: string, caseSensitive = false)
     return value;
 }
 
-/** Приведение запроса к виду для сравнения. */
 export function normalizeQuery(query: string, caseSensitive = false): string {
     return normalizeWithOffsets(query, caseSensitive).text;
 }
 
-/** Признак границы слова вокруг найденного места. */
 export function isWordBoundary(text: string, start: number, end: number): boolean {
     const isWord = (value: string | undefined): boolean =>
         value !== undefined && /[\p{L}\p{N}_]/u.test(value);
     return !isWord(text[start - 1]) && !isWord(text[end]);
 }
 
-/** Фрагмент вокруг вхождения: куски исходного текста с отмеченным совпадением.
- *
- * Текст берётся из книги как есть — с его регистром и знаками: по приведённому
- * к нижнему регистру огрызку читатель не узнаёт место в книге. Совпадение
- * отмечено отдельным куском, чтобы панель показала его на месте.
- */
-/** Текст фрагмента в читаемом виде.
- *
- * Текст главы собирается из узлов подряд, и на стыке блоков (заголовок и
- * абзац) слова слипались: «Глава 1Первый абзац». Пробел на стыке ставится по
- * виду текста — перед заглавной буквой после строчной, цифры или знака конца
- * фразы. На поиск это не влияет: сравнение идёт по своему тексту с картой
- * смещений, а здесь только показ.
- */
 function readablePreview(text: string): string {
     return text
         .replace(/\s+/g, ' ')
@@ -186,11 +109,6 @@ function previewOf(raw: string, start: number, end: number): SearchPreview {
     return pieces;
 }
 
-/** Все вхождения запроса в приведённом тексте (индексы начал).
- *
- * С границей слова вхождение внутри другого слова пропускается: иначе запрос
- * «кот» находился бы в «который».
- */
 function occurrences(text: string, needle: string, wholeWord = false): number[] {
     const found: number[] = [];
     if (!needle) {
@@ -209,7 +127,6 @@ function occurrences(text: string, needle: string, wholeWord = false): number[] 
     }
 }
 
-/** Вхождения в приведённом тексте главы с переводом в её смещения. */
 function hitsOfNormalized(
     normalized: NormalizedText,
     raw: string,
@@ -237,11 +154,6 @@ function hitsOfNormalized(
     return { hits, truncated };
 }
 
-/** Поиск по тексту одной главы.
- *
- * `raw` берётся готовым (см. `chapterTextOf`), чтобы повторный поиск не
- * пересобирал текст главы на каждый запрос.
- */
 export function searchChapterText(
     raw: string,
     query: string,
@@ -263,11 +175,6 @@ export function searchChapterText(
     );
 }
 
-/** Поиск по разделам глав документа книги.
- *
- * `chapters` — разделы глав в порядке чтения и функция их текста: текст
- * кэшируется вызывающей стороной, поэтому поиск не пересобирает книгу.
- */
 export function searchBook(
     chapters: Element[],
     query: string,

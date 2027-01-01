@@ -1,9 +1,3 @@
-/** Навигация по книге: текущая страница, переходы и вспышка заметки.
- *
- * Прокрутка к доле книги, к странице и к самой заметке; вспышка заметки при
- * переходе из списка повторяется, пока её элемент не появится (страница при
- * переходе может ещё отрисовываться).
- */
 import { viewer } from './dom';
 import {
   currentListHeight,
@@ -18,12 +12,10 @@ import { editor } from './editing-state';
 import { state } from './state';
 import { flashNote } from './flash';
 
-/** Страница, находящаяся у верха области чтения. */
 export function pageAtTop(): number {
   return pageAtOffset(viewer.scrollTop);
 }
 
-/** Обновление текущей страницы и прогресса после прокрутки. */
 export function handleScroll(): void {
   if (!state.doc || state.scrollScheduled) {
     return;
@@ -43,24 +35,16 @@ export function handleScroll(): void {
   });
 }
 
-/** Прокрутка к доле книги в процентах (высота списка виртуальная). */
 export function scrollToFraction(percent: number): void {
   const max = currentListHeight() - viewer.clientHeight;
   viewer.scrollTop = max * (Math.max(0, Math.min(100, percent)) / 100);
 }
 
-/** Центрирование книги по горизонтали в области чтения.
- *
- * Страница шире области чтения переполняет список вправо, и при открытии её
- * левый край оказывается у левой границы, а середина — за экраном. Прокрутка
- * ставится на середину переполнения, поэтому книга видна по центру.
- */
 export function centerHorizontally(): void {
   const max = viewer.scrollWidth - viewer.clientWidth;
   viewer.scrollLeft = max > 0 ? Math.round(max / 2) : 0;
 }
 
-/** Прокрутка к странице (постраничный режим помещает её в область видимости). */
 export function gotoPage(page: number): void {
   const target = Math.max(1, Math.min(state.pageCount, Math.trunc(page)));
   viewer.scrollTop = offsetOfPage(target);
@@ -69,14 +53,6 @@ export function gotoPage(page: number): void {
   reportState();
 }
 
-/**
- * Прокрутка к началу или концу книги клавишами `Home`/`End`.
- *
- * Прокрутка выполняется напрямую (`scrollTop`), а не `scrollIntoView`: после
- * ручной прокрутки к краю браузер не должен «застревать» на последней цели
- * `scrollIntoView`, из-за чего следующая клавиша не срабатывала. `End` ставит
- * прокрутку в самый низ (конец последней страницы), `Home` — в самое начало.
- */
 export function pageToEdge(edge: 'start' | 'end'): void {
   const max = currentListHeight() - viewer.clientHeight;
   viewer.scrollTop = edge === 'start' ? 0 : Math.max(0, max);
@@ -88,14 +64,6 @@ export function pageToEdge(edge: 'start' | 'end'): void {
   scheduleWindowRefresh();
 }
 
-/** Прокрутка к самой заметке: её полоса оказывается у верха области.
- *
- * Прокрутка идёт к элементу заметки, а не к началу страницы: при увеличенной
- * странице цитата внизу страницы иначе оставалась бы за экраном. Заметка может
- * быть ещё не нарисована (страница при переходе рендерится заново) — тогда
- * прокрутка повторяется, пока элемент не появится. Направление прокрутки
- * учитывается, чтобы область чтения смещалась именно в сторону заметки.
- */
 export function gotoNote(noteId: string | undefined, attempt = 0): void {
   if (!noteId) {
     return;
@@ -114,8 +82,6 @@ export function gotoNote(noteId: string | undefined, attempt = 0): void {
       ? element.querySelector('line,rect,ellipse') || element
       : element;
   const bounds = target.getBoundingClientRect();
-  // Полоса заметки — на строку ниже верха области: она видна, но над ней
-  // остаётся контекст соседних строк.
   const offset = Math.round(bounds.height);
   const delta = bounds.top - viewerBounds.top - offset;
   if (delta !== 0) {
@@ -130,5 +96,4 @@ export function gotoNote(noteId: string | undefined, attempt = 0): void {
   flashNote(noteId);
 }
 
-/** Вспышка заметки при переходе из списка. */
 export { flashNote } from './flash';

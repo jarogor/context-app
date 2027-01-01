@@ -1,11 +1,7 @@
 <script lang="ts" module>
-  /** Значение списка фильтра: значение, подпись и число книг. */
   export interface FilterListItem {
-    /** Машинное значение. */
     value: string;
-    /** Подпись для интерфейса. */
     label: string;
-    /** Сколько книг имеют это значение. */
     count?: number;
   }
 </script>
@@ -14,27 +10,13 @@
   import Checkbox from './Checkbox.svelte';
   import Input from './Input.svelte';
 
-  /**
-   * Список значений фильтра с поиском и флажками.
-   *
-   * Один компонент на все фасеты: у длинных списков (авторы, теги) появляется
-   * поиск, у коротких (форматы, языки) он не нужен и не показывается. Список
-   * прокручивается внутри себя, чтобы не растягивать панель.
-   */
   interface Props {
-    /** Возможные значения. */
     items: FilterListItem[];
-    /** Выбранные значения. */
     selected: string[];
-    /** Переключение значения. */
     onToggle: (value: string) => void;
-    /** Подсказка поиска по значениям. */
     searchPlaceholder: string;
-    /** Текст, когда поиск ничего не нашёл. */
     emptyText: string;
-    /** Метка списка для тестов. */
     testId?: string;
-    /** Сколько значений видно до прокрутки (по умолчанию — пять). */
     visibleRows?: number;
   }
 
@@ -48,24 +30,15 @@
     visibleRows = 5,
   }: Props = $props();
 
-  /** Строка поиска по значениям списка. */
   let query = $state('');
 
-  /** Значения с учётом поиска. */
   const visible = $derived.by(() => {
     const text = query.trim().toLowerCase();
     return text ? items.filter((item) => item.label.toLowerCase().includes(text)) : items;
   });
 
-  /** Искать есть смысл только в длинном списке. */
   const searchable = $derived(items.length > visibleRows);
 
-  /** Высота видимой части списка: ровно столько строк, сколько задано.
-   *
-   * Считается, а не берётся «на глаз»: строка — флажок с подписью и отступами,
-   * поэтому высота списка совпадает с целым числом строк, и половина строки не
-   * обрезается. Поиск над списком в высоту не входит — он не прокручивается.
-   */
   const listHeight = $derived(`calc(${visibleRows} * 2.125rem)`);
 </script>
 

@@ -1,10 +1,7 @@
-//! Тесты прав плагина: host-функции выдаются только объявленные.
-
 use std::path::PathBuf;
 
 use crate::plugin::PluginManifest;
 
-/// Разбор манифеста из строки без файловой системы.
 fn manifest(host_functions: &str) -> PluginManifest {
     serde_json::from_str(&format!(
         r#"{{
@@ -22,7 +19,6 @@ fn manifest(host_functions: &str) -> PluginManifest {
     .expect("манифест")
 }
 
-/// Директория для валидации: важно лишь то, что она передаётся как путь.
 fn dir() -> PathBuf {
     PathBuf::from("/tmp/plugin")
 }

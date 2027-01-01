@@ -4,7 +4,6 @@ use std::io::Write;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
-/// Запись zip-пакета с указанными файлами.
 fn write_zip(path: &Path, entries: &[(&str, &[u8])]) {
     let file = File::create(path).expect("создание пакета");
     let mut zip = ZipWriter::new(file);
@@ -94,7 +93,6 @@ fn install_target_is_executable_directory() {
     assert_eq!(install_target(&path), PathBuf::from("/opt/context"));
 }
 
-/// Штатный Unix-помощник заменяет каталог установки и запускает новую версию.
 #[cfg(not(windows))]
 #[test]
 fn portable_helper_replaces_install_and_starts_application() {

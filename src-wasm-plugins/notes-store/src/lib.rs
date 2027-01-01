@@ -1,10 +1,3 @@
-//! Базовый плагин наборов заметок приложения «Контекст».
-//!
-//! Владеет наборами заметок к книгам, хранит их в служебном состоянии плагина и
-//! публикует событие `notes:changed` при изменении наборов или заметок.
-//! Экспортирует функцию `invoke` по контракту приложения. Модель заметки для ядра
-//! непрозрачна: набор адресуется ключом книги, заметка — непрозрачным якорем.
-
 pub mod models;
 pub mod portable;
 pub mod store;
@@ -21,19 +14,14 @@ use host_sdk::{Host, Request};
 use crate::models::{NoteInput, NotePatch, NoteSet};
 use crate::store::NotesState;
 
-/// Ключ служебного состояния с наборами заметок.
 const STATE_KEY: &str = "notes.json";
 
-/// Префикс идентификатора набора.
 const SET_ID_PREFIX: &str = "ns";
 
-/// Префикс идентификатора заметки.
 const NOTE_ID_PREFIX: &str = "note";
 
-/// Счётчик для уникальности идентификаторов в пределах запуска.
 static SEQUENCE: AtomicU32 = AtomicU32::new(0);
 
-/// Диспетчеризация действий плагина заметок.
 pub fn handle(host: &impl Host, input: &str) -> Result<String, String> {
     let request = Request::parse(input)?;
     match request.action.as_str() {
@@ -55,7 +43,6 @@ pub fn handle(host: &impl Host, input: &str) -> Result<String, String> {
     }
 }
 
-/// Наборы указанной книги с активным набором.
 fn list_sets(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let book_key = string_field(payload, "book_key");
     let state = load(host)?;
@@ -63,15 +50,11 @@ fn list_sets(host: &impl Host, payload: &serde_json::Value) -> Result<String, St
     Ok(json!({ "sets": state.list_for_book(&book_key), "active_set_id": active }).to_string())
 }
 
-/// Список всех наборов всех книг вместе с заметками для реестра заметок.
-///
-/// Чтение не меняет состояние и не публикует событие `notes:changed`.
 fn list_all_sets(host: &impl Host, _payload: &serde_json::Value) -> Result<String, String> {
     let state = load(host)?;
     Ok(json!({ "sets": state.list_all() }).to_string())
 }
 
-/// Набор целиком со всеми заметками.
 fn get_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let state = load(host)?;
@@ -82,7 +65,6 @@ fn get_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, Stri
     Ok(set_response(&set))
 }
 
-/// Создание набора для книги и публикация события.
 fn create_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let book_key = string_field(payload, "book_key");
     let book_title = string_field(payload, "book_title");
@@ -96,7 +78,6 @@ fn create_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     Ok(set_response(&set))
 }
 
-/// Переименование набора и публикация события.
 fn rename_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let name = string_field(payload, "name");
@@ -107,7 +88,6 @@ fn rename_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     Ok(set_response(&set))
 }
 
-/// Удаление набора вместе с заметками и публикация события.
 fn delete_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let mut state = load(host)?;
@@ -121,10 +101,6 @@ fn delete_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     Ok(json!({ "ok": true }).to_string())
 }
 
-/// Запоминание активного набора книги без публикации события.
-///
-/// Выбор набора — состояние клиента: он не меняет наборы и заметки, поэтому
-/// событие `notes:changed` не публикуется, чтобы не перечитывать заметки.
 fn set_active(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let book_key = string_field(payload, "book_key");
     let set_id = set_id(payload);
@@ -134,7 +110,6 @@ fn set_active(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     Ok(json!({ "ok": true }).to_string())
 }
 
-/// Добавление заметки в набор и публикация события.
 fn add_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let input: NoteInput = payload
@@ -154,7 +129,6 @@ fn add_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, Str
     Ok(json!({ "note": note, "set": set }).to_string())
 }
 
-/// Изменение заметки и публикация события.
 fn update_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let note_id = string_field(payload, "note_id");
@@ -174,7 +148,6 @@ fn update_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, 
     Ok(json!({ "note": note, "set": set }).to_string())
 }
 
-/// Удаление заметки из набора и публикация события.
 fn delete_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let note_id = string_field(payload, "note_id");
@@ -186,12 +159,6 @@ fn delete_note(host: &impl Host, payload: &serde_json::Value) -> Result<String, 
     Ok(json!({ "set": set }).to_string())
 }
 
-/// Документ экспорта набора: имя файла и текст в переносимом формате.
-///
-/// Чтение не меняет состояние и не публикует событие: файл записывает ядро по
-/// выбору пользователя, а плагин отвечает за формат и имя файла. Книга попадает
-/// в документ описанием (имя файла и название), а не путём: один и тот же файл
-/// книги может лежать по разным путям.
 fn export_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let state = load(host)?;
@@ -206,11 +173,6 @@ fn export_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     .to_string())
 }
 
-/// Просмотр файла импорта без изменения состояния.
-///
-/// Оболочке нужно знать набор и книгу до привязки: набор показывается в диалоге,
-/// а книгу выбирает пользователь. Файл читает ядро по host-функции
-/// `import_read_bytes`, разбирает — владелец формата.
 fn inspect_import(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let document = read_document(host, payload)?;
     Ok(json!({
@@ -223,12 +185,6 @@ fn inspect_import(host: &impl Host, payload: &serde_json::Value) -> Result<Strin
     .to_string())
 }
 
-/// Импорт набора из файла; книга может быть неизвестна.
-///
-/// Набор принимается всегда — иначе чужой файл нельзя было бы даже посмотреть и
-/// найти в нём заметки. Книга выбирается вызывающей стороной, но её можно не
-/// указывать: тогда набор попадает в реестр без книги, а `book_title` из файла
-/// служит подсказкой. Привязать книгу можно позже (`bind_set`).
 fn import_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let document = read_document(host, payload)?;
     let book_key = string_field(payload, "book_key");
@@ -261,11 +217,6 @@ fn import_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, S
     Ok(json!({ "set": set }).to_string())
 }
 
-/// Привязка набора к книге, указанной пользователем.
-///
-/// Книга может быть как из библиотеки, так и открыта произвольным файлом
-/// разрешённого формата: плагину важен только её локальный ключ. Привязка не
-/// меняет заметки и не трогает активный набор книги.
 fn bind_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let set_id = set_id(payload);
     let book_key = string_field(payload, "book_key");
@@ -277,7 +228,6 @@ fn bind_set(host: &impl Host, payload: &serde_json::Value) -> Result<String, Str
     Ok(json!({ "set": set }).to_string())
 }
 
-/// Чтение и разбор файла импорта из payload.
 fn read_document(
     host: &impl Host,
     payload: &serde_json::Value,
@@ -292,7 +242,6 @@ fn read_document(
     portable::parse_document(&text)
 }
 
-/// Текущий набор состояния или отказ, если он исчез.
 fn current_set(state: &NotesState, set_id: &str) -> Result<NoteSet, String> {
     state
         .find(set_id)
@@ -300,29 +249,24 @@ fn current_set(state: &NotesState, set_id: &str) -> Result<NoteSet, String> {
         .ok_or_else(|| format!("неизвестный набор заметок: {set_id}"))
 }
 
-/// Ответ с набором целиком.
 fn set_response(set: &NoteSet) -> String {
     json!({ "set": set }).to_string()
 }
 
-/// Публикация события об изменении с книгой и набором.
 fn emit_changed(host: &impl Host, book_key: &str, set_id: &str) -> Result<(), String> {
     let payload = json!({ "book_key": book_key, "set_id": set_id }).to_string();
     host.emit_event("notes:changed", &payload)
 }
 
-/// Новый уникальный идентификатор по префиксу и времени.
 fn new_id(prefix: &str, now_millis: i64) -> String {
     let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
     format!("{prefix}-{:x}-{:x}", now_millis.max(0) as u64, sequence)
 }
 
-/// Извлечение идентификатора набора из payload.
 fn set_id(payload: &serde_json::Value) -> String {
     string_field(payload, "set_id")
 }
 
-/// Извлечение строкового поля payload.
 fn string_field(payload: &serde_json::Value, key: &str) -> String {
     payload
         .get(key)
@@ -331,12 +275,10 @@ fn string_field(payload: &serde_json::Value, key: &str) -> String {
         .to_string()
 }
 
-/// Загрузка состояния из служебного хранилища с нормализацией.
 fn load(host: &impl Host) -> Result<NotesState, String> {
     Ok(state::load::<NotesState>(host, STATE_KEY)?.normalized())
 }
 
-/// Сохранение состояния в служебное хранилище.
 fn save(host: &impl Host, state: &NotesState) -> Result<(), String> {
     state::save(host, STATE_KEY, state)
 }

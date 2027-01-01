@@ -1,9 +1,6 @@
-//! Тесты дискового кэша обложек.
-
 use super::*;
 use crate::test_util;
 
-/// Пустая запись обложки без данных.
 fn entry(size: u64, mtime_ms: i64) -> CoverEntry {
     CoverEntry {
         size: Some(size),
@@ -15,7 +12,6 @@ fn entry(size: u64, mtime_ms: i64) -> CoverEntry {
     }
 }
 
-/// Свежесть определяется совпадением размера и времени изменения файла.
 #[test]
 fn fresh_matches_size_and_mtime() {
     let mut cache = CoverCache::default();
@@ -30,13 +26,11 @@ fn fresh_matches_size_and_mtime() {
     );
 
     assert!(cache.fresh("/lib/a.epub", Some(10), Some(100)).is_some());
-    // Изменение размера или времени делает запись несвежей.
     assert!(cache.fresh("/lib/a.epub", Some(11), Some(100)).is_none());
     assert!(cache.fresh("/lib/a.epub", Some(10), Some(101)).is_none());
     assert!(cache.fresh("/lib/b.epub", Some(10), Some(100)).is_none());
 }
 
-/// Запись без метаданных файла не сохраняется и не считается свежей.
 #[test]
 fn store_requires_metadata() {
     let mut cache = CoverCache::default();
@@ -46,7 +40,6 @@ fn store_requires_metadata() {
     assert!(cache.fresh("/lib/a.epub", Some(10), Some(100)).is_none());
 }
 
-/// Кэш переживает запись и чтение с диска.
 #[test]
 fn persists_between_loads() {
     let root = test_util::test_root("cover-cache-round-trip");
@@ -61,7 +54,6 @@ fn persists_between_loads() {
     test_util::cleanup(&root);
 }
 
-/// Отсутствие файла кэша даёт пустой кэш, а не ошибку.
 #[test]
 fn missing_file_is_empty_cache() {
     let root = test_util::test_root("cover-cache-missing");

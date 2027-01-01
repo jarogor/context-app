@@ -4,41 +4,12 @@
   import { formatDateTime } from '../../shared/format';
   import { noteColorMark, noteTypeLabel, type NoteListItem } from './notes';
 
-  /** Общая карточка заметки в списке: тип, место, дата и содержимое.
-   *
-   * Один компонент на все списки заметок — панель проекта и реестр
-   * заметок, — чтобы вид и поведение записи не расходились. Основная область
-   * кликабельна, а действия и дополнительное содержимое передаются снаружи
-   * снипетами.
-   *
-   * Строка заметки — отдельная карточка в любом списке: в панели она стоит на
-   * полосе (`bg-base-200`), в раскрытом наборе — на фоне набора (`bg-base-100`),
-   * и собственный фон (`bg-base-100`) отделяет её от окружения. Выбранная заметка
-   * получает акцентную обводку, наведение — ступень наведения. Без своего
-   * фона заметки сливались с подложкой и друг с другом, особенно короткие
-   * цитаты в одну букву.
-   *
-   * Цвет заметки живёт на лейбле её типа, а не полосой сбоку: полоса добавляла
-   * строке второй край и спорила с фоном.
-   */
   interface Props {
-    /** Элемент списка заметок. */
     item: NoteListItem;
-    /** Отмечена ли заметка как выбранная. */
     selected?: boolean;
-    /** Переход к заметке в книге. */
     onclick?: (note: NoteListItem['note']) => void;
-    /**
-     * Заметка — только содержимое, без действия.
-     *
-     * В раскрытом наборе реестра заметки читают, а не открывают: нажатие по
-     * строке набора ведёт к книге, и отдельное действие у самой заметки было бы
-     * ложным — курсор и подсветка обещали переход, которого нет.
-     */
     static?: boolean;
-    /** Правый блок действий над заметкой. */
     actions?: Snippet;
-    /** Дополнительное содержимое под карточкой (например, форма правки). */
     children?: Snippet;
   }
 
@@ -51,7 +22,6 @@
     children,
   }: Props = $props();
 
-  /** Метка цвета заметки: заливка и подпись на ней. */
   const mark = $derived(noteColorMark(item.note.color));
 </script>
 
@@ -83,10 +53,10 @@
 {/snippet}
 
 <li
-  class="card card-border border-base-300 group relative flex shrink-0 flex-col px-3 py-2.5 text-base-content transition-[background-color,color] {isStatic
+  class="card group relative flex shrink-0 flex-col px-3 py-2.5 text-base-content transition-[background-color,color] {isStatic
     ? 'bg-base-100'
     : selected
-      ? 'bg-base-content/20 text-base-content'
+      ? 'bg-primary/15 text-base-content'
       : 'bg-base-100 hover:bg-base-content/10'}"
   data-testid="notes-item"
   data-color={item.note.color}
@@ -95,9 +65,7 @@
   <div class="flex items-start gap-2">
     <div class="min-w-0 flex-1 text-left">
       {#if isStatic}
-        <!-- Статичная заметка — не кнопка: в раскрытом наборе реестра её читают,
-             а не открывают. Кнопка обещала бы действие курсором и подсветкой,
-             а нажатие ведёт в книгу всей строкой набора. -->
+        
         <span class="block">
           {@render content()}
         </span>

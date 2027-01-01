@@ -5,7 +5,6 @@ use zip::write::SimpleFileOptions;
 use zip::ZipArchive;
 use zip::ZipWriter;
 
-/// Добавление записи в EPUB-архив.
 fn add_file(writer: &mut ZipWriter<Cursor<Vec<u8>>>, name: &str, bytes: &[u8]) {
     writer
         .start_file(name, SimpleFileOptions::default())
@@ -13,10 +12,6 @@ fn add_file(writer: &mut ZipWriter<Cursor<Vec<u8>>>, name: &str, bytes: &[u8]) {
     writer.write_all(bytes).expect("запись файла");
 }
 
-/// Сборка минимального EPUB с главами и изображениями.
-///
-/// `chapters` — пары «путь главы, XHTML», `spine_order` — порядок глав в spine
-/// по индексам, `images` — пары «путь, байты».
 fn build_epub(
     chapters: &[(&str, &str)],
     spine_order: &[usize],
@@ -125,8 +120,6 @@ fn strips_script_blocks() {
 
 #[test]
 fn title_prefers_heading_over_document_title() {
-    // `<title>` у книг от конвертеров одинаков во всех главах (часто это
-    // название книги), поэтому подписью главы служит первый заголовок текста.
     let chapters = [(
         "chapter.xhtml",
         "<html><head><title>Название книги</title></head><body><h1>Заголовок главы</h1></body></html>",
@@ -153,9 +146,6 @@ fn title_falls_back_to_document_title() {
 
 #[test]
 fn chapter_titles_come_from_navigation() {
-    // Книга конвертера: одинаковый `<title>` во всех файлах, а настоящие
-    // подписи — в навигационном документе EPUB 3. Раньше содержание выходило
-    // списком повторов одного названия.
     let chapters = [
         (
             "ch1.xhtml",
@@ -211,10 +201,6 @@ fn chapter_html_excludes_document_wrappers() {
     assert!(!result[0].html.contains("<body"), "обёртка body удалена");
 }
 
-/// Сборка EPUB с общей таблицей стилей и одной главой.
-///
-/// CSS объявлен в манифесте, как в настоящей книге: оформление собирается по
-/// манифесту, а не по упоминаниям в главах.
 fn build_epub_with_css(css: &str, chapter: &str) -> Vec<u8> {
     let opf = r#"<?xml version="1.0"?>
 <package><manifest>
@@ -232,8 +218,6 @@ fn build_epub_with_css(css: &str, chapter: &str) -> Vec<u8> {
 
 #[test]
 fn chapter_carries_book_style() {
-    // Конвертированные книги держат вёрстку в классах и общем CSS: без него
-    // глава выглядела ровным текстом.
     let bytes = build_epub_with_css(
         ".calibre1 { font-size: 2em; text-align: center; } .calibre2 { text-indent: 1.5em; }",
         r#"<html><body><h1 class="calibre1">Заголовок</h1><p class="calibre2">Абзац</p></body></html>"#,
@@ -318,7 +302,6 @@ fn empty_spine_reports_error() {
     assert!(result.is_err(), "отсутствие глав в spine даёт ошибку");
 }
 
-/// Сборка EPUB с произвольным содержимым OPF и набора файлов.
 fn build_epub_with_opf(opf: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     add_file(
@@ -334,7 +317,6 @@ fn build_epub_with_opf(opf: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
     writer.finish().expect("завершение архива").into_inner()
 }
 
-/// Извлечение обложки из EPUB-байтов.
 fn cover_of(bytes: &[u8]) -> Option<(Vec<u8>, String)> {
     let mut archive = ZipArchive::new(Cursor::new(bytes)).expect("архив");
     let rootfile = rootfile_path(&mut archive).expect("content.opf");
@@ -394,7 +376,6 @@ fn cover_from_guide_reference() {
 
 #[test]
 fn cover_from_cover_named_item() {
-    // Ни метаданных, ни properties, ни guide: имя файла содержит «cover».
     let opf = r#"<?xml version="1.0"?>
 <package><manifest>
 <item id="c1" href="images/the-cover.jpeg" media-type="image/jpeg"/>
@@ -439,7 +420,6 @@ fn extracts_publication_properties() {
 
     let metadata = extract(&bytes).expect("метаданные");
 
-    // Свойства издания берутся из OPF, а ISBN предпочитается прочим идентификаторам.
     assert_eq!(metadata.language.as_deref(), Some("ru"));
     assert_eq!(metadata.published.as_deref(), Some("2019-05-01"));
     assert_eq!(metadata.publisher.as_deref(), Some("Издательство"));

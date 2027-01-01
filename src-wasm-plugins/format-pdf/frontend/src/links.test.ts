@@ -8,20 +8,12 @@ vi.mock('./protocol', () => ({ post: vi.fn() }));
 import { gotoPage } from './navigation';
 import { post } from './protocol';
 
-/**
- * Вид страницы с преобразованием координат один к одному.
- *
- * pdf.js 6 переводит точки, а не прямоугольники: углы считаются по одному, как
- * и в `links.ts`. Система координат PDF начинается снизу, поэтому верх страницы —
- * её высота.
- */
 function viewport() {
   return {
     convertToViewportPoint: (x: number, y: number) => [x, 800 - y],
   } as never;
 }
 
-/** Элемент страницы с наложением заметок. */
 function pageElement(): HTMLElement {
   const pageEl = document.createElement('div');
   const overlay = document.createElement('div');
@@ -31,16 +23,12 @@ function pageElement(): HTMLElement {
   return pageEl;
 }
 
-/** Страница pdf.js с заданными аннотациями. */
 function page(annotations: unknown[]) {
   return { getAnnotations: async () => annotations } as never;
 }
 
-/** Документ, разрешающий именованные цели и ссылки на страницы. */
 function documentWith(pages: Record<string, number>) {
   return {
-    // Именованная цель разрешается в явный массив: первым элементом — ссылка на
-    // страницу. Номер страницы в моке кодируется полем `num` (нумерация с 1).
     getDestination: async (name: string) =>
       name in pages ? [{ num: pages[name] }, 'Fit'] : null,
     getPageIndex: async (ref: { num?: number }) => (ref.num ?? 1) - 1,
@@ -69,7 +57,6 @@ describe('слой ссылок PDF', () => {
     expect(layer).toBeTruthy();
     const link = layer.querySelector(`.${LINK_CLASS}`) as HTMLAnchorElement;
     expect(link).toBeTruthy();
-    // Прямоугольник переведён в координаты окна: у PDF система снизу.
     expect(link.style.top).toBe('80px');
     expect(link.style.height).toBe('20px');
     expect(link.title).toBe('Глава 2');

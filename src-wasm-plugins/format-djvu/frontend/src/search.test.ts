@@ -15,7 +15,6 @@ import {
 import { searchBandsOf } from './notes';
 import { state } from './state';
 
-/** Отрисованная страница с текстовым слоем из слов. */
 function page(number: number, words: string[]): HTMLElement {
   const pageEl = document.createElement('div');
   pageEl.className = 'page';
@@ -31,8 +30,6 @@ function page(number: number, words: string[]): HTMLElement {
   overlay.className = 'overlay';
   pageEl.append(layer, overlay);
   pagesEl.append(pageEl);
-  // jsdom не считает геометрию: строка текста объявляется измеряемой, иначе
-  // подсветке нечего ставить на страницу.
   (layer.firstElementChild as HTMLElement).getBoundingClientRect = () =>
     ({ x: 0, y: 0, width: 40, height: 16, top: 0, left: 0, right: 40, bottom: 16 }) as DOMRect;
   pageEl.getBoundingClientRect = () =>
@@ -43,11 +40,6 @@ function page(number: number, words: string[]): HTMLElement {
   return pageEl;
 }
 
-/** Документ DjVu с текстовыми зонами страниц.
- *
- * У страниц есть размеры и DPI: переход к вхождению прокручивает книгу по
- * странице, и без них поиск падал бы на переходе, а не проверял его.
- */
 function fakeDocument(pages: string[][]): void {
   state.pageCount = pages.length;
   state.defaultSize = { width: 600, height: 800 };
@@ -84,11 +76,8 @@ describe('поиск в модуле рисования DjVu', () => {
       { page: 1, ordinal: 0 },
       { page: 2, ordinal: 0 },
     ]);
-    // Поиск не выбирает место сам: список показывает панель, книга не двигается.
     expect(searchSession.index).toBeNull();
     expect(normalizeSearchText(' Искомое \n Слово ')).toBe('искомое слово');
-    // Текст страницы хранится как в книге: регистр не ломается, фрагмент
-    // списка показывает настоящий вид текста.
     expect(pageTextOf(['Искомое', ' ', 'слово'])).toBe('Искомое слово');
   });
 
@@ -97,13 +86,11 @@ describe('поиск в модуле рисования DjVu', () => {
     fakeDocument([['слово', 'и', 'слово']]);
     await searchBook('слово');
 
-    // Поиск только собирает места: ни подсветки, ни перехода по книге нет.
     expect(searchSession.hits).toHaveLength(2);
     expect(searchSession.index).toBeNull();
     markPage(pageEl);
     expect(searchBandsOf(pageEl)).toHaveLength(0);
 
-    // Без выбранного места «вперёд» ведёт к первому вхождению.
     stepSearch(1);
     expect(searchSession.index).toBe(0);
     stepSearch(1);
@@ -111,22 +98,17 @@ describe('поиск в модуле рисования DjVu', () => {
     stepSearch(-1);
     expect(searchSession.index).toBe(0);
 
-    // Подсветка — тон в растре страницы, а не слой над текстом: заливка слоем
-    // гасила буквы, и найденное место становилось нечитаемым. Разметки в
-    // прозрачном текстовом слое тоже нет.
     searchSession.query = 'слово';
     markPage(pageEl);
     expect(searchBandsOf(pageEl)).toHaveLength(1);
     expect(searchBandsOf(pageEl)[0].active).toBe(true);
     expect(pageEl.dataset.searchActive).toBe('true');
     expect(pageEl.querySelector(`.${TEXT_LAYER_CLASS} mark`)).toBeNull();
-    // Снятие подсветки возвращает растр к чистому кадру и не трогает текст.
     clearSearchMarks();
     expect(searchBandsOf(pageEl)).toHaveLength(0);
     expect(pageEl.dataset.searchActive).toBeUndefined();
     expect(pagesEl.textContent).toBe('словоислово');
 
-    // Пустой запрос снимает результат; без вхождений переход ничего не делает.
     searchBook('   ');
     expect(searchSession.hits).toHaveLength(0);
     expect(searchSession.index).toBeNull();
@@ -135,9 +117,6 @@ describe('поиск в модуле рисования DjVu', () => {
   });
 
   it('показ обходит все страницы и не снимает подсветку соседней', () => {
-    // Две отрисованные страницы: показ обходит их по порядку, и раньше заход на
-    // вторую снимал полосу, только что поставленную на первой. Читатель видел
-    // подсветку мельком, а дальше место оставалось чистым.
     const first = page(1, ['слово']);
     const second = page(2, ['слово']);
     searchSession.query = 'слово';
@@ -153,8 +132,6 @@ describe('поиск в модуле рисования DjVu', () => {
     expect(first.dataset.searchActive).toBe('true');
     expect(second.dataset.searchActive).toBeUndefined();
 
-    // Переход ко второму вхождению переносит подсветку: прежняя страница
-    // очищается, новая получает полосу, и обе остаются в согласии с выбором.
     searchSession.index = 1;
     markRenderedPages();
     expect(searchBandsOf(first)).toHaveLength(0);

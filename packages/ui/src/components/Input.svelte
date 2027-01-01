@@ -8,33 +8,19 @@
  import { cn } from '../utils';
 
  interface Props {
- /** Текущее значение. */
  value?: string;
- /** Тип поля. */
  type?: string;
- /** Плейсхолдер. */
  placeholder?: string;
- /** Доступное имя поля (aria-label). */
  ariaLabel?: string;
- /** Идентификатор для label. */
  id?: string;
- /** Иконка внутри поля слева. */
  icon?: IconName;
- /** Недоступность. */
  disabled?: boolean;
- /** Дополнительные классы. */
  class?: string;
- /** Дополнительные инлайновые стили (например, ширина по разрядности). */
  style?: string;
- /** Показывать ли кнопку очистки, когда поле не пусто. */
  clearable?: boolean;
- /** Ссылка на сам элемент поля (для фокуса и выделения). */
  element?: HTMLInputElement;
- /** Обработчик ввода. */
  oninput?: (event: Event & { currentTarget: HTMLInputElement }) => void;
- /** Обработчик нажатия клавиши. */
  onkeydown?: (event: KeyboardEvent) => void;
- /** Обработчик потери фокуса. */
  onblur?: () => void;
  }
 
@@ -55,7 +41,6 @@
  onblur,
  }: Props = $props();
 
- /** Очистка поля и уведомление об изменении. */
  function clear() {
  value = '';
  oninput?.({ currentTarget: { value: ''} } as unknown as Event & {
@@ -63,13 +48,8 @@
  });
  }
 
- /** Базовые стили поля, общие для варианта с иконкой и без.
- *
- * На указателе-пальце поле поднимается до сенсорной цели и получает базовый
- * кегль 16px: так палец попадает в поле, а мобильный webview не приближает
- * страницу при фокусе (автозум срабатывает на кегле меньше 16px). */
  const fieldClass =
- 'input box-border h-9 w-full min-w-0 text-sm pointer-coarse:min-h-11 pointer-coarse:text-base';
+ 'input w-full min-w-0 bg-base-200 pointer-coarse:text-base';
 </script>
 
 {#if icon}
@@ -89,7 +69,7 @@
  {oninput}
  {onkeydown}
  {onblur}
- class={cn(fieldClass, 'py-1', clearable && value ? 'pr-9 pl-8': 'pr-3 pl-8')}
+ class={cn(fieldClass, clearable && value ? 'pr-10 pl-10': 'pl-9')}
  {style}
  />
  {#if clearable && value}
@@ -117,7 +97,7 @@
  {oninput}
  {onkeydown}
  {onblur}
- class={cn(fieldClass, 'px-3 py-1', className, clearable && value && 'pr-9')}
+ class={cn(fieldClass, className, clearable && value && 'pr-10')}
  {style}
  />
  {#if clearable && value}

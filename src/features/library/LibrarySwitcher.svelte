@@ -33,40 +33,19 @@
     type LibraryHistoryEntry,
   } from './library-history';
 
-  /**
-   * Окно библиотек внутри раздела.
-   *
-   * Выбор библиотеки — редкое действие, поэтому постоянной колонки нет: список
-   * живёт в окне, которое открывается названием библиотеки в шапке. Свойства
-   * выбранной библиотеки открываются в этом же окне вместо списка, а возврат к
-   * списку — кнопкой вверху окна.
-   */
   interface Props {
-    /** Открыто ли окно (двусторонняя привязка). */
     open?: boolean;
-    /** Окно обязательное: пока библиотека не выбрана, закрыть его нельзя. */
     required?: boolean;
-    /** Записи истории открытых библиотек. */
     entries: LibraryHistoryEntry[];
-    /** Путь активной (загруженной) библиотеки; `null` — библиотеки нет. */
     activePath: string | null;
-    /** Путь библиотеки, которая сейчас загружается. */
     openingPath?: string | null;
-    /** Идёт ли загрузка истории. */
     loading?: boolean;
-    /** Путь библиотеки, свойства которой открыты; `null` — показан список. */
     detailsPath?: string | null;
-    /** Открытие библиотеки по пути. */
     onOpen: (path: string) => void;
-    /** Добавление новой библиотеки. */
     onAdd: () => void;
-    /** История изменилась (оформление, удаление записи). */
     onChanged: () => void;
-    /** Активная библиотека выгружена вместе с записью. */
     onReleased: () => void;
-    /** Ошибка открытия библиотеки: показывается в окне под поиском. */
     error?: string | null;
-    /** Закрытие окна пользователем. */
     onClose?: () => void;
   }
 
@@ -86,21 +65,10 @@
     onClose,
   }: Props = $props();
 
-  /** Прогресс построения индекса открываемой библиотеки (в процентах). */
   let progressPercent = $state<number | null>(null);
 
-  /** Идёт ли открытие библиотеки. */
   const opening = $derived(openingPath !== null);
 
-  /**
-   * Открытие библиотеки из списка.
-   *
-   * Окно закрывается, когда библиотека действительно открылась: загрузка
-   * асинхронна и может закончиться ошибкой. Тогда окно остаётся открытым с
-   * сообщением рядом со списком — человек видит, что выбранная библиотека не
-   * открылась, и может выбрать другую. Уже открытую библиотеку выбор просто
-   * закрывает: открывать заново нечего.
-   */
   function selectLibrary(entry: LibraryHistoryEntry) {
     if (entry.path === activePath) {
       open = false;
@@ -109,7 +77,6 @@
     onOpen(entry.path);
   }
 
-  /** Открытие окна сразу на свойствах текущей библиотеки. */
   export function showDetails() {
     if (activePath) {
       detailsPath = activePath;
@@ -117,13 +84,6 @@
     }
   }
 
-  /**
-   * Пункты меню свойств библиотеки.
-   *
-   * Открытия папки в меню нет: эта кнопка стоит в свойствах под сведениями.
-   * Название и описание снимаются в своих формах правки, цвет и иконка —
-   * кнопками сброса рядом с выбором. Общий сброс снимает всё оформление сразу.
-   */
   function entryActions(entry: LibraryHistoryEntry): MenuAction[] {
     const hasName = Boolean(entry.name?.trim());
     const hasDescription = Boolean(entry.description?.trim());
@@ -148,7 +108,6 @@
     ];
   }
 
-  /** Образцы выбора цвета библиотеки. */
   function colorOptions(entry: LibraryHistoryEntry): MenuColor[] {
     return LIBRARY_COLORS.map((color) => ({
       id: color,
@@ -158,7 +117,6 @@
     }));
   }
 
-  /** Образцы выбора иконки библиотеки. */
   function iconOptions(entry: LibraryHistoryEntry): MenuIcon[] {
     return LIBRARY_ICONS.map((icon) => ({
       id: icon,
@@ -167,18 +125,14 @@
     }));
   }
 
-  /** Стиль шапки свойств: заливка цветом записи и пара чернил на ней. */
   function cardStyle(entry: LibraryHistoryEntry | null): string {
     return entityPanelStyle(entry?.color);
   }
 
-  /** Библиотека, оформление которой правится диалогом; `null` — диалог закрыт. */
   let editingEntry = $state<LibraryHistoryEntry | null>(null);
 
-  /** Поле оформления, которое правится диалогом. */
   let editingField = $state<'name' | 'description' | null>(null);
 
-  /** Заголовок, подпись и вид открытой формы оформления. */
   const editingDialog = $derived.by(() => {
     if (editingField === 'description') {
       return {
@@ -194,14 +148,12 @@
     };
   });
 
-  /** Значение поля открытой формы оформления. */
   const editingValue = $derived(
     editingField === 'description'
       ? (editingEntry?.description ?? '')
       : (editingEntry?.name ?? ''),
   );
 
-  /** Запись пользовательского оформления библиотеки. */
   async function saveAppearance(path: string, patch: Partial<LibraryHistoryEntry>) {
     const entry = entries.find((item) => item.path === path);
     if (!entry) {
@@ -217,12 +169,10 @@
       });
       onChanged();
     } catch {
-      // Оформление не сохранилось — список остаётся тем, что дало ядро.
       onChanged();
     }
   }
 
-  /** Сброс оформления: пустое значение в каждом поле снимает его. */
   function resetAppearance(path: string) {
     void saveAppearance(path, {
       name: undefined,
@@ -232,29 +182,24 @@
     });
   }
 
-  /** Сброс цвета библиотеки: цвет снимается, остальное оформление остаётся. */
   function resetColor(path: string) {
     void saveAppearance(path, { color: undefined });
   }
 
-  /** Сброс иконки библиотеки: иконка снимается, остальное остаётся. */
   function resetIcon(path: string) {
     void saveAppearance(path, { icon: undefined });
   }
 
-  /** Начало правки текстового оформления библиотеки. */
   function startEditing(entry: LibraryHistoryEntry, field: 'name' | 'description') {
     editingEntry = entry;
     editingField = field;
   }
 
-  /** Закрытие формы оформления без сохранения. */
   function cancelEditing() {
     editingEntry = null;
     editingField = null;
   }
 
-  /** Сохранение введённого текста оформления; пустая строка снимает значение. */
   function commitEditing(value: string) {
     const entry = editingEntry;
     const field = editingField;
@@ -266,7 +211,6 @@
     cancelEditing();
   }
 
-  /** Удаление записи из истории. */
   async function forget(path: string) {
     try {
       const response = (await invokeCommand('library_history_forget', { path })) as {
@@ -284,16 +228,13 @@
     }
   }
 
-  /** Открытие директории библиотеки системным файловым менеджером. */
   async function openFolder(path: string) {
     try {
       await invokeCommand('open_folder', { path });
     } catch {
-      // Директория не открылась — панель продолжает работать.
     }
   }
 
-  /** Выбор действия записи истории из меню свойств. */
   function runEntryAction(entry: LibraryHistoryEntry, action: string) {
     if (action === 'rename') {
       startEditing(entry, 'name');

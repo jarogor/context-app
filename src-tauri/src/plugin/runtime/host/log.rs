@@ -1,14 +1,9 @@
-//! Host-функции журнала и прикладных событий.
-
 use extism::{CurrentPlugin, UserData, Val};
 
 use crate::plugin::{get_bus, Severity};
 
 use super::super::host_state::HostState;
 
-/// Host-функция `log`: публикация технического сообщения плагина в bus.
-///
-/// Сигнатура: `log(severity, message, details)`.
 pub(super) fn host_log(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -23,12 +18,6 @@ pub(super) fn host_log(
     Ok(())
 }
 
-/// Host-функция публикации сообщения, сформированного плагином.
-///
-/// Сигнатура: `notify(level, severity, message, details)`. Уровень сохранён в
-/// сигнатуре ради совместимости контракта, но на запись не влияет: и
-/// пользовательский, и технический поток попадают в журнал диагностики — ленты
-/// уведомлений в интерфейсе нет.
 pub(super) fn host_notify(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -46,7 +35,6 @@ pub(super) fn host_notify(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Разбор деталей события; некорректный JSON сохраняется как строка.
 fn parse_details(details: &str) -> serde_json::Value {
     serde_json::from_str(details).unwrap_or_else(|_| {
         serde_json::json!({
@@ -55,10 +43,6 @@ fn parse_details(details: &str) -> serde_json::Value {
     })
 }
 
-/// Host-функция `emit_event`: эмиссия именованного прикладного события в Tauri.
-///
-/// Payload парсится как JSON; при ошибке парсинга передаётся строкой, чтобы
-/// плагин не терял событие из-за некорректных данных.
 pub(super) fn host_emit_event(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -74,10 +58,6 @@ pub(super) fn host_emit_event(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `now_millis`: текущее время Unix в миллисекундах.
-///
-/// Плагины не могут использовать системное время внутри `wasm32-unknown-unknown`,
-/// поэтому получают его от приложения.
 pub(super) fn host_now_millis(
     plugin: &mut CurrentPlugin,
     _args: &[Val],

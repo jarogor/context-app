@@ -1,16 +1,5 @@
-/** Разрешение ссылок оглавления DjVu в номера страниц.
- *
- * Пункт оглавления ссылается либо на номер страницы (`#page=25`, `#25`), либо на
- * имя файла страницы составной книги (`#p0002.djvu`). Номер по имени находится
- * по списку имён компонентов-страниц: имя страницы — её место в этом списке.
- */
 import type { ViewerBookmark } from './types';
 
-/** Разрешение ссылок-имён в номера страниц.
- *
- * @param bookmarks Дерево закладок, прочитанное из `NAVM`.
- * @param names Имена компонентов-страниц в порядке каталога.
- */
 export function resolveBookmarkNames(
   bookmarks: ViewerBookmark[],
   names: string[],
@@ -29,7 +18,6 @@ export function resolveBookmarkNames(
     }
   }
 
-  /** Разрешение одного узла с его детьми. */
   function node(source: ViewerBookmark): ViewerBookmark {
     const key = (source.name ?? '').trim();
     const resolved = key

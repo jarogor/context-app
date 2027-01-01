@@ -1,14 +1,3 @@
-//! Оглавление EPUB: подписи пунктов из навигационного документа.
-//!
-//! Подпись главы берётся не из `<title>` её файла: у книг, собранных
-//! конвертерами, `<title>` одинаков во всех файлах (часто это название книги),
-//! и содержание превращалось в список повторов. Настоящее оглавление книги
-//! лежит в навигационном документе — `nav` (EPUB 3) или `toc.ncx` (EPUB 2), —
-//! и его подписи уникальны.
-//!
-//! Разбор необязателен: если оглавления нет или оно не разбирается, вызывающая
-//! сторона пользуется заголовками документа.
-
 use std::collections::HashMap;
 use std::io::Cursor;
 
@@ -19,32 +8,21 @@ use zip::ZipArchive;
 use super::archive::{read_zip_entry, resolve_relative};
 use crate::xml::local_name;
 
-/// Оглавление книги: путь главы → подпись пункта.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct EpubToc {
-    /// Подписи по пути файла главы (без якоря).
     entries: HashMap<String, String>,
 }
 
 impl EpubToc {
-    /// Признак пустого оглавления.
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 
-    /// Подпись главы по её пути.
-    ///
-    /// Если у одного файла несколько пунктов (файл содержит несколько глав),
-    /// берётся первый: путь адресует файл, а не пункт.
     pub fn title_for(&self, path: &str) -> Option<&str> {
         self.entries.get(path).map(String::as_str)
     }
 }
 
-/// Разбор оглавления книги.
-///
-/// Порядок — от точного к общему: навигационный документ EPUB 3 (`nav`), затем
-/// EPUB 2 (`toc.ncx` по `spine toc`), затем `.ncx` из манифеста.
 pub(super) fn read_toc(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     opf: &[u8],
@@ -73,12 +51,10 @@ pub(super) fn read_toc(
     EpubToc::default()
 }
 
-/// Путь навигационного документа EPUB 3 (`properties="nav"`).
 fn nav_path(opf: &[u8]) -> Option<String> {
     manifest_items_with_property(opf, "nav")
 }
 
-/// Пути возможных `toc.ncx`: по `spine toc` и по манифесту.
 fn ncx_paths(opf: &[u8]) -> Vec<String> {
     let mut paths = Vec::new();
     if let Some(id) = spine_toc_id(opf) {
@@ -93,7 +69,6 @@ fn ncx_paths(opf: &[u8]) -> Vec<String> {
     paths
 }
 
-/// Элементы манифеста с заданным свойством (`properties="nav"`).
 fn manifest_items_with_property(opf: &[u8], property: &str) -> Option<String> {
     for event in manifest_events(opf) {
         let properties = attribute(&event, "properties").unwrap_or_default();
@@ -104,7 +79,6 @@ fn manifest_items_with_property(opf: &[u8], property: &str) -> Option<String> {
     None
 }
 
-/// Элементы манифеста с заданным медиатипом.
 fn manifest_items_with_media_type(opf: &[u8], media_type: &str) -> Vec<String> {
     let mut hrefs = Vec::new();
     for event in manifest_events(opf) {
@@ -117,7 +91,6 @@ fn manifest_items_with_media_type(opf: &[u8], media_type: &str) -> Vec<String> {
     hrefs
 }
 
-/// Идентификатор оглавления из `<spine toc="…">`.
 fn spine_toc_id(opf: &[u8]) -> Option<String> {
     let mut reader = Reader::from_reader(opf);
     let mut buffer = Vec::new();
@@ -139,7 +112,6 @@ fn spine_toc_id(opf: &[u8]) -> Option<String> {
     None
 }
 
-/// `href` элемента манифеста по его идентификатору.
 fn manifest_href_by_id(opf: &[u8], id: &str) -> Option<String> {
     for event in manifest_events(opf) {
         if attribute(&event, "id").as_deref() == Some(id) {
@@ -149,7 +121,6 @@ fn manifest_href_by_id(opf: &[u8], id: &str) -> Option<String> {
     None
 }
 
-/// Элементы манифеста OPF.
 fn manifest_events(opf: &[u8]) -> Vec<quick_xml::events::BytesStart<'static>> {
     let mut reader = Reader::from_reader(opf);
     let mut buffer = Vec::new();
@@ -171,7 +142,6 @@ fn manifest_events(opf: &[u8]) -> Vec<quick_xml::events::BytesStart<'static>> {
     events
 }
 
-/// Значение атрибута по локальному имени.
 fn attribute(event: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
     event.attributes().flatten().find_map(|attribute| {
         if local_name(attribute.key.as_ref()) == key {
@@ -185,14 +155,10 @@ fn attribute(event: &quick_xml::events::BytesStart, key: &str) -> Option<String>
     })
 }
 
-/// Разбор навигационного документа EPUB 3: первый `nav` с типом `toc`.
-///
-/// Если тип не указан, берётся первый `nav` документа: у части книг он один.
 fn parse_nav(source: &str, opf_path: &str) -> EpubToc {
     let mut toc = EpubToc::default();
     let mut reader = Reader::from_reader(source.as_bytes());
     let mut buffer = Vec::new();
-    // Глубина вложенности nav: подписи собираются только внутри оглавления.
     let mut nav_depth = 0usize;
     let mut toc_nav = false;
     let mut link_href: Option<String> = None;
@@ -200,28 +166,25 @@ fn parse_nav(source: &str, opf_path: &str) -> EpubToc {
     let mut text_depth = 0usize;
     loop {
         match reader.read_event_into(&mut buffer) {
-            Ok(Event::Start(event)) => {
-                match local_name(event.name().as_ref()).as_str() {
-                    "nav" => {
-                        let kind = attribute(&event, "type").unwrap_or_default();
-                        let has_toc = kind.split_whitespace().any(|value| value == "toc");
-                        nav_depth += 1;
-                        // Оглавление — первый nav типа toc, иначе первый nav.
-                        if nav_depth == 1 && (has_toc || (kind.is_empty() && toc.is_empty())) {
-                            toc_nav = true;
-                        }
+            Ok(Event::Start(event)) => match local_name(event.name().as_ref()).as_str() {
+                "nav" => {
+                    let kind = attribute(&event, "type").unwrap_or_default();
+                    let has_toc = kind.split_whitespace().any(|value| value == "toc");
+                    nav_depth += 1;
+                    if nav_depth == 1 && (has_toc || (kind.is_empty() && toc.is_empty())) {
+                        toc_nav = true;
                     }
-                    "a" if nav_depth > 0 && toc_nav => {
-                        link_href = attribute(&event, "href");
-                        link_text.clear();
-                        text_depth = 1;
-                    }
-                    _ if text_depth > 0 => {
-                        text_depth += 1;
-                    }
-                    _ => {}
                 }
-            }
+                "a" if nav_depth > 0 && toc_nav => {
+                    link_href = attribute(&event, "href");
+                    link_text.clear();
+                    text_depth = 1;
+                }
+                _ if text_depth > 0 => {
+                    text_depth += 1;
+                }
+                _ => {}
+            },
             Ok(Event::Text(event)) if text_depth > 0 => {
                 if let Ok(value) = event.unescape() {
                     link_text.push_str(&value);
@@ -257,7 +220,6 @@ fn parse_nav(source: &str, opf_path: &str) -> EpubToc {
     toc
 }
 
-/// Разбор оглавления EPUB 2 (`toc.ncx`): пары `navLabel/text` и `content/src`.
 fn parse_ncx(source: &str, opf_path: &str) -> EpubToc {
     let mut toc = EpubToc::default();
     let mut reader = Reader::from_reader(source.as_bytes());
@@ -267,21 +229,18 @@ fn parse_ncx(source: &str, opf_path: &str) -> EpubToc {
     let mut in_label = false;
     loop {
         match reader.read_event_into(&mut buffer) {
-            Ok(Event::Start(event)) => {
-                match local_name(event.name().as_ref()).as_str() {
-                    "navlabel" => in_label = true,
-                    "text" if in_label => label_text.clear(),
-                    "content" => {
-                        // `content` идёт после `navLabel` того же пункта.
-                        if let (Some(title), Some(src)) =
-                            (pending_title.take(), attribute(&event, "src"))
-                        {
-                            toc.insert(opf_path, &src, &title);
-                        }
+            Ok(Event::Start(event)) => match local_name(event.name().as_ref()).as_str() {
+                "navlabel" => in_label = true,
+                "text" if in_label => label_text.clear(),
+                "content" => {
+                    if let (Some(title), Some(src)) =
+                        (pending_title.take(), attribute(&event, "src"))
+                    {
+                        toc.insert(opf_path, &src, &title);
                     }
-                    _ => {}
                 }
-            }
+                _ => {}
+            },
             Ok(Event::Empty(event)) => {
                 if local_name(event.name().as_ref()) == "content" {
                     if let (Some(title), Some(src)) =
@@ -312,23 +271,16 @@ fn parse_ncx(source: &str, opf_path: &str) -> EpubToc {
 }
 
 impl EpubToc {
-    /// Добавление подписи по ссылке оглавления.
-    ///
-    /// Ссылка может быть относительной (тогда путь разрешается от `opf`) или
-    /// содержать якорь (тогда он отбрасывается: подпись принадлежит файлу).
     fn insert(&mut self, opf_path: &str, href: &str, title: &str) {
         let Some(path) = resolve_href(opf_path, href) else {
             return;
         };
-        // Первая подпись файла побеждает: следующий пункт того же файла — уже
-        // другая глава внутри него, а путь адресует файл.
         self.entries
             .entry(path)
             .or_insert_with(|| title.to_string());
     }
 }
 
-/// Путь файла из ссылки оглавления (без якоря и запроса).
 fn resolve_href(opf_path: &str, href: &str) -> Option<String> {
     let value = href.trim();
     if value.is_empty() || value.starts_with("http:") || value.starts_with("https:") {
@@ -340,7 +292,6 @@ fn resolve_href(opf_path: &str, href: &str) -> Option<String> {
         .next()
         .unwrap_or(without_fragment);
     let path = if without_query.is_empty() {
-        // Ссылка только с якорем: она ведёт в тот же файл, что и OPF не задаёт.
         return None;
     } else {
         without_query
@@ -348,7 +299,6 @@ fn resolve_href(opf_path: &str, href: &str) -> Option<String> {
     resolve_relative(opf_path, path)
 }
 
-/// Подпись пункта без лишних пробелов и переводов строк.
 fn normalize_title(value: &str) -> Option<String> {
     let title = value.split_whitespace().collect::<Vec<_>>().join(" ");
     if title.is_empty() {

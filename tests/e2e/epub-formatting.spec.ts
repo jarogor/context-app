@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { addBookToProject, openCurrentProject } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
-/** Глава с оформлением в классах — как у книги после конвертации в calibre. */
 const CHAPTER = `<style>.calibre1{font-size:2.2em;text-align:center;margin:1em 0}
 .calibre2{text-indent:1.5em;margin:0}
 .calibre3{font-size:1.6em}</style>
@@ -14,12 +13,9 @@ const CHAPTER = `<style>.calibre1{font-size:2.2em;text-align:center;margin:1em 0
 <ul><li>Пункт списка</li></ul>`;
 
 test.beforeEach(async ({ page }) => {
-  // Оформление проверяется на книге, нарисованной плагином формата: текст
-  // живёт в песочнице плагина, а не в компоненте оболочки.
   await mockFlowingBook(page, 'epub', [{ title: 'Глава 1', html: CHAPTER }]);
 });
 
-/** Открытие книги EPUB вкладкой проекта. */
 async function openBook(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
@@ -30,7 +26,6 @@ async function openBook(page: import('@playwright/test').Page) {
   }
 }
 
-/** Область содержимого книги. */
 function content(page: import('@playwright/test').Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
@@ -53,7 +48,6 @@ test('книга EPUB показывает оформление из класс�
       paragraph: size('p'),
     };
   });
-  // Заголовок крупнее текста: раньше книга выглядела ровным текстом.
   expect(sizes.h1).toBeGreaterThan(sizes.paragraph * 1.5);
   expect(sizes.h2).toBeGreaterThan(sizes.paragraph);
   expect(sizes.h2).toBeLessThan(sizes.h1);
@@ -61,8 +55,6 @@ test('книга EPUB показывает оформление из класс�
 });
 
 test('заголовки разной величины и цитата оформлены без CSS книги', async ({ page }) => {
-  // Книга без оформления: типографику задаёт читалка. Подменяется только
-  // содержимое книги — модуль рисования остаётся настоящим.
   await mockFlowingBook(page, 'epub', [
     {
       title: 'Глава',
@@ -107,7 +99,6 @@ test('переключатель меняет шрифт книги с засе�
   await expect.poll(family).not.toBe(serif);
   const sans = await family();
   expect(sans.toLowerCase()).toContain('system-ui');
-  // Текст книги остаётся на месте: смена шрифта не пересобирает содержимое.
   await expect(frame.locator('h1')).toBeVisible();
 });
 
@@ -118,8 +109,6 @@ test('выбор шрифта книги сохраняется в настро�
   await expect(content(page).locator('h1')).toBeVisible();
   await page.getByRole('button', { name: 'Шрифт без засечек' }).click();
 
-  // Значение проходит через настройки и возвращается событием: корень
-  // документа книги и интерфейса получают атрибут выбранной гарнитуры.
   await expect(page.locator('html')).toHaveAttribute('data-reader-font', 'sans');
   await expect
     .poll(async () =>
@@ -128,12 +117,9 @@ test('выбор шрифта книги сохраняется в настро�
         .evaluate((element) => element.getAttribute('data-reader-font')),
     )
     .toBe('sans');
-  // Кнопка теперь называет шрифт, на который переключает, — значит выбран sans.
   await expect(page.getByRole('button', { name: 'Шрифт с засечками' })).toBeVisible();
 });
 
-// Издательский CSS часто снимает поля `body`, и текст прижимался к левому краю
-// области чтения. Поля и ширина колонки принадлежат читалке, а не книге.
 test('текст книги не прижимается к левому краю из-за CSS книги', async ({ page }) => {
   await page.addInitScript(() => {
     const target = window as unknown as {
@@ -171,21 +157,14 @@ test('текст книги не прижимается к левому краю
       viewport: document.documentElement.clientWidth,
     };
   });
-  // Текст отступает от краёв области с обеих сторон: поля принадлежат читалке,
-  // а не книге, и CSS книги их не сбрасывает.
   expect(layout.paddingLeft).toBeGreaterThanOrEqual(24);
   expect(layout.paddingRight).toBeGreaterThanOrEqual(24);
-  // Колонка центрирована внутри области чтения: слева и справа одинаковый запас.
   const right = layout.viewport - (layout.left + layout.width);
   expect(Math.abs(layout.left - right)).toBeLessThanOrEqual(2);
 });
 
-// Кнопка шрифта относится к текучему тексту: у постраничных форматов (PDF,
-// DjVu) текст — часть растра, и выбор гарнитуры там ничего не меняет.
 test('кнопка шрифта есть у EPUB и висит в левом нижнем углу области чтения', async ({ page }) => {
   await openBook(page);
-  // У текучей книги выбирать тип заметки нечего — только цитата, — поэтому на
-  // месте меню инструмента стоит переключатель гарнитуры.
   const toggle = page.getByTestId('reader-font-toggle');
   await expect(toggle).toBeVisible();
 
@@ -202,23 +181,16 @@ test('кнопка шрифта есть у EPUB и висит в левом н�
       background: style.backgroundColor,
     };
   });
-  // Кнопка «висит» у левого края и у нижней границы области: она служебная и
-  // не спорит с текстом, который начинается сверху.
   const leftGap = layout.toggleLeft - layout.areaLeft;
   expect(leftGap).toBeGreaterThan(0);
   expect(layout.areaBottom - layout.toggleBottom).toBeLessThan(
     layout.toggleBottom - layout.toggleTop,
   );
-  // Кнопка не акцентная, но с фоном: прозрачная сливалась с текстом страницы.
   expect(layout.background).not.toBe('rgba(0, 0, 0, 0)');
-  // В строке книги её больше нет: там управление чтением.
   await expect(page.getByTestId('book-bar').getByTestId('reader-font-toggle')).toHaveCount(0);
-  // Под книгой нет служебной полосы пути: место отдано тексту.
   await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
 });
 
-// При увеличении масштаба ширина колонки растёт вместе с кеглем: иначе крупный
-// текст оказывался на узкой полоске посреди окна и плохо читался.
 test('ширина колонки книги растёт вместе с масштабом', async ({ page }) => {
   await openBook(page);
   const frame = content(page);
@@ -234,15 +206,12 @@ test('ширина колонки книги растёт вместе с мас
     });
 
   const before = await metrics();
-  // Масштаб применяется в документ книги через склеенную серию: ждём, пока
-  // кегль в книге действительно изменится.
   const bigger = page.getByRole('button', { name: 'Увеличить масштаб' });
   await bigger.click();
   await bigger.click();
   await expect.poll(async () => (await metrics()).fontSize).toBeGreaterThan(before.fontSize);
 
   const after = await metrics();
-  // Кегль вырос, и ширина колонки — пропорционально (она задана в `rem`).
   expect(after.maxWidth).toBeGreaterThan(before.maxWidth);
   const textRatio = after.fontSize / before.fontSize;
   const widthRatio = after.maxWidth / before.maxWidth;

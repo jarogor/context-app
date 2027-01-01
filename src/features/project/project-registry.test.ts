@@ -137,7 +137,6 @@ describe('реестр проектов', () => {
     expect(registry.projects).toHaveLength(1);
     expect(registry.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
     expect(registry.projects[0].tabs[0].zoom).toBe(100);
-    // По настройке приложение открывается сразу в сохранённом проекте.
     expect(registry.currentProjectId).toBe('ws-1');
   });
 
@@ -192,7 +191,6 @@ describe('реестр проектов', () => {
 
     expect(roundtrip.projects[0].createdAtMillis).toBe(42);
     expect(roundtrip.projects[0].tabs[0].path).toBe('/lib/book-1.epub');
-    // Указатель текущего проекта переживает запись и чтение.
     expect(roundtrip.currentProjectId).toBe('ws-1');
   });
 
@@ -225,7 +223,6 @@ describe('реестр проектов', () => {
 
     expect(projectsOfSet(registry, 'ns-1')).toEqual(['ws-2', 'ws-1']);
 
-    // Повтор того же проекта ничего не меняет и не дублирует его.
     const repeated = rememberSetProject(registry, 'ns-1', 'ws-2');
     expect(repeated).toBe(registry);
     expect(projectsOfSet(repeated, 'ns-1')).toEqual(['ws-2', 'ws-1']);
@@ -273,8 +270,6 @@ describe('реестр проектов', () => {
     expect(decorated.icon).toBe('star');
     expect(decorated.color).toBe('blue');
 
-    // Неизвестные значения отбрасываются, а не сохраняются как есть. На границе
-    // с ядром они приходят строками, поэтому проверка идёт через приведение.
     registry = applyProjectAppearance(registry, 'ws-1', {
       icon: 'not-an-icon' as never,
       color: 'black' as never,
@@ -352,7 +347,6 @@ describe('раскладка областей чтения', () => {
 });
 
 describe('состав областей раскладки', () => {
-  /** Проект с тремя вкладками: активная — первая. */
   function threeTabs() {
     const registry = addProject(emptyRegistry(), 'Проект', 'p1', 1);
     return updateProjectTabs(registry, 'p1', (state) => ({
@@ -405,7 +399,6 @@ describe('состав областей раскладки', () => {
     let registry = setProjectLayout(threeTabs(), 'p1', 'columns');
     registry = addProjectPane(registry, 'p1', 'b', 'after', 2);
 
-    // Состав уже в пределе: новая вкладка в раскладку не встаёт.
     const next = addProjectPane(registry, 'p1', 'c', 'after', 2);
 
     expect(next.projects[0].paneTabIds).toEqual(['a', 'b']);

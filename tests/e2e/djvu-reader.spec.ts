@@ -4,10 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addBookToProject } from './project-area';
 
-/** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** Точка входа модуля рисования плагина DjVu из развёрнутых ресурсов. */
 function viewerEntry(): string {
   return readFileSync(
     resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-djvu', 'viewer', 'index.html'),
@@ -15,7 +13,6 @@ function viewerEntry(): string {
   );
 }
 
-/** MIME-тип файла модуля рисования по расширению. */
 function viewerMime(path: string): string {
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
   if (extension === 'html' || extension === 'htm') {
@@ -33,7 +30,6 @@ function viewerMime(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Файлы модуля рисования из развёрнутого каталога плагина. */
 function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
   const dir = resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-djvu', 'viewer');
   return readdirSync(dir)
@@ -45,17 +41,14 @@ function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
     }));
 }
 
-/** DjVu-книга с текстовым слоем (одна страница). */
 function djvuBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'carte.djvu')).toString('base64');
 }
 
-/** Многостраничная DjVu-книга: виртуальный список держит лишь окно страниц. */
 function multiDjvuBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'djvu3spec.djvu')).toString('base64');
 }
 
-/** Каталог с книгой формата djvu. */
 const DJVU_BOOKS = {
   catalog: {
     books: [
@@ -71,7 +64,6 @@ const DJVU_BOOKS = {
   },
 };
 
-/** Установка мока: плагин DjVu и книга формата djvu. */
 async function installDjvuMock(page: Page, data = djvuBase64()) {
   const files = viewerFiles();
   const entry = viewerEntry();
@@ -95,8 +87,6 @@ async function installDjvuMock(page: Page, data = djvuBase64()) {
             const request = (input ?? {}) as { offset?: number; length?: number };
             const bytes = atob(payload.data);
             const offset = request.offset ?? 0;
-            // Как и ядро, порция выравнивается по трём байтам: тогда
-            // её base64 без паддинга и содержимое собирается склейкой.
             const requested = Math.min(request.length ?? 64 * 1024, 64 * 1024);
             const length = requested - (requested % 3) || requested;
             const slice = bytes.slice(offset, offset + length);
@@ -139,12 +129,10 @@ async function installDjvuMock(page: Page, data = djvuBase64()) {
   );
 }
 
-/** Область содержимого плагина. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
 
-/** Открытие DjVu вкладкой проекта. */
 async function openDjvu(page: Page, data?: string) {
   await installDjvuMock(page, data);
   await page.goto('/');
@@ -160,12 +148,9 @@ test('DjVu открывается плагином страницами с те�
   await expect(frame.locator('.page canvas').first()).toBeVisible();
   await expect(frame.locator('.page')).toHaveCount(1);
   await expect(frame.locator('.textLayer span').first()).toBeAttached();
-  // Как в PDF: 100 % — абсолютный естественный размер страницы, и изменение
-  // размера окна его НЕ меняет.
   await expect(page.getByTestId('reader-zoom')).toHaveText('100%');
   const pageEl = frame.locator('.page').first();
   const widthAt = async () => Math.round((await pageEl.boundingBox())?.width ?? 0);
-  // carte.djvu: 4200 px при 300 dpi → 1344 CSS-пикселя (4200 × 96 / 300).
   expect(await widthAt()).toBe(1344);
   await page.setViewportSize({ width: 900, height: 700 });
   await expect.poll(widthAt).toBe(1344);
@@ -180,7 +165,6 @@ test('поиск по книге DjVu: находит текст, показыв
 
   await page.getByTestId('reader-search-toggle').click();
   const search = page.getByTestId('reader-search');
-  // Запрос короче двух букв не ищется, поэтому берётся слово из текстового слоя.
   const spans = await content(page).locator('.textLayer span').allTextContents();
   const word =
     spans
@@ -191,19 +175,13 @@ test('поиск по книге DjVu: находит текст, показыв
 
   await search.getByRole('textbox', { name: 'Что найти' }).fill(word);
 
-  // Счётчик и список мест приходят от плагина; страница не размечается и не
-  // прокручивается, пока читатель не выбрал место.
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
   await expect(content(page).locator('.page[data-search-active="true"]')).toHaveCount(0);
   const matches = page.getByTestId('search-panel').getByTestId('search-match');
   await expect(matches.first()).toBeVisible();
-  // У страничной книги место — номер страницы.
   await expect(matches.first().getByTestId('search-match-place')).toHaveText(/стр\. \d+/);
 
-  // Переход по строке списка подсвечивает выбранное место: отдельный слой
-  // полос над растром, а не разметка в прозрачном текстовом слое.
   await matches.first().getByTestId('search-match-open').click();
-  // Подсветка — тон в растре страницы, а не слой над текстом.
   await expect(content(page).locator('.page[data-search-active="true"]')).toHaveCount(1);
   expect(await content(page).locator('.search-layer').count()).toBe(0);
 });
@@ -224,7 +202,6 @@ test('масштаб меняет размер страницы DjVu, не сб�
 test('тема области чтения перекрашивает страницу DjVu', async ({ page }) => {
   await openDjvu(page);
   const canvas = content(page).locator('.page canvas').first();
-  /** Сумма каналов верхнего левого пикселя страницы. */
   const paperBrightness = () =>
     canvas.evaluate((element) => {
       const source = element as HTMLCanvasElement;
@@ -247,12 +224,10 @@ test('многостраничная книга держит в разметке
   await openDjvu(page, multiDjvuBase64());
   const frame = content(page);
   await frame.locator('.page canvas').first().waitFor({ timeout: 30000 });
-  // Книга на 71 страницу: в DOM лишь несколько, остальное — распорки списка.
   const rendered = await frame.locator('.page').count();
   expect(rendered).toBeLessThan(40);
   await expect(frame.locator('.page-spacer')).toHaveCount(2);
   const before = await frame.locator('.page').first().getAttribute('data-page');
-  // Прокрутка в середину книги: окно страниц переезжает, число узлов не растёт.
   await frame.locator('#viewer').evaluate((element) => {
     element.scrollTop = element.scrollHeight * 0.5;
     element.dispatchEvent(new Event('scroll'));
@@ -265,8 +240,6 @@ test('многостраничная книга держит в разметке
 });
 
 test('страница открывается по центру области чтения', async ({ page }) => {
-  // Узкое окно: страница 1344 CSS-пикселя шире области чтения, поэтому её
-  // середина должна оказаться в середине окна, а не оставаться за краем.
   await page.setViewportSize({ width: 700, height: 600 });
   await openDjvu(page);
   const frame = content(page);
@@ -290,13 +263,9 @@ test('страница открывается по центру области �
 
 test('выделение слов совпадает с видимым текстом', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
-  // Многостраничная книга с текстом: у карты (carte) тёмный фон, и порог
-  // чернил в замере захватывал бы его.
   await openDjvu(page, multiDjvuBase64());
   const frame = content(page);
   await frame.locator('.page canvas').first().waitFor({ timeout: 40000 });
-  // Двойной клик по слову и выделение нескольких строк: рамка выделения
-  // строится по чернилам растра, а слова одной строки имеют общую вертикаль.
   const check = () =>
     frame.locator('#viewer').evaluate(() => {
       const viewer = document.getElementById('viewer') as HTMLElement;
@@ -321,7 +290,6 @@ test('выделение слов совпадает с видимым текс�
         }
         return (pixels[index] + pixels[index + 1] + pixels[index + 2]) / 3 < 100;
       };
-      // Слова строки: у них одна вертикаль и высота.
       const wordSpans = [...pageEl.querySelectorAll('.textLayer span')].filter((span) => {
         const box = span.getBoundingClientRect();
         return (
@@ -331,7 +299,6 @@ test('выделение слов совпадает с видимым текс�
       if (wordSpans.length < 6) {
         return null;
       }
-      // Выделение от первого слова до конца слова ниже — по нескольким строкам.
       const first = wordSpans[0];
       const last = wordSpans[Math.min(10, wordSpans.length - 1)];
       const range = document.createRange();
@@ -342,17 +309,10 @@ test('выделение слов совпадает с видимым текс�
       selection.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
       const bands = [...pageEl.querySelectorAll('.context-selection-band')];
-      // Чернила каждого выделенного слова и их попадание в его полосу.
-      // Слово засчитывается той полосе, в чей вертикальный промежуток
-      // попадает его центр — так строки не смешиваются.
       const selectedSpans = wordSpans.slice(0, Math.min(11, wordSpans.length));
       const coverages: number[] = [];
       for (const span of selectedSpans) {
         const wordBox = span.getBoundingClientRect();
-        // Полоса своего слова — та, что накрывает его и по горизонтали, и
-        // по вертикали. По одной горизонтали находится полоса соседней
-        // строки (у строк общий диапазон столбцов), и замер мерил бы
-        // чернила слова против чужой полосы.
         let band: Element | null = null;
         let bestOverlap = 0;
         for (const item of bands) {
@@ -367,7 +327,6 @@ test('выделение слов совпадает с видимым текс�
             band = item;
           }
         }
-        // Слово без своей полосы не входит в выделение — не считается.
         if (!band) {
           continue;
         }
@@ -412,11 +371,9 @@ test('выделение слов совпадает с видимым текс�
   expect(first).not.toBeNull();
   expect(first!.selected.length).toBeGreaterThan(5);
   expect(first!.bands).toBeGreaterThan(0);
-  // Доля чернил выделенных слов, попавших в полосы: каждое слово своей полосы.
   expect(first!.coverages.length).toBeGreaterThan(0);
   const worst = Math.min(...first!.coverages);
   expect(worst, JSON.stringify(first!.coverages)).toBeGreaterThan(0.85);
-  // Слова одной строки делят вертикаль: иначе полосы не стыкуются.
   expect(first!.distinctLineHeights).toBeLessThan(6);
 });
 
@@ -425,27 +382,14 @@ test('прокрутка внутри увеличенной страницы д
   await openDjvu(page);
   const frame = content(page);
   await frame.locator('.page canvas').first().waitFor({ timeout: 30000 });
-  // Сильное увеличение: страница не помещается в канвас целиком и рисуется
-  // окном видимой области. Прокрутка внутри неё уводит видимую часть за
-  // пределы канваса — низ должен дорисовываться, а не оставаться пустым.
   for (let step = 0; step < 6; step += 1) {
     await page.getByRole('button', { name: 'Увеличить масштаб' }).click();
   }
   await expect(page.getByTestId('reader-zoom')).not.toHaveText('100%');
-  /**
-   * Доля видимой части области чтения, занятая нарисованными страницами.
-   *
-   * Считается от страниц, а не от рамки области: под последней страницей
-   * лежит отступ списка (и место под горизонтальной полосой прокрутки), и
-   * деление на высоту области занижало покрытие даже при полностью
-   * нарисованном растре.
-   */
   const coverage = () =>
     frame.locator('#viewer').evaluate((element) => {
       const viewer = element as HTMLElement;
       const viewerBox = viewer.getBoundingClientRect();
-      // Меряются именно канвасы: они и есть нарисованный растр. Страница
-      // без канваса показывает лишь фон рамки и считается непокрытой.
       const canvases = Array.from(viewer.querySelectorAll('.page canvas')) as HTMLElement[];
       const covered = canvases.reduce((sum, canvas) => {
         const box = canvas.getBoundingClientRect();
@@ -454,8 +398,6 @@ test('прокрутка внутри увеличенной страницы д
           Math.max(0, Math.min(box.bottom, viewerBox.bottom) - Math.max(box.top, viewerBox.top))
         );
       }, 0);
-      // Область, которую должны закрыть страницы: всё видимое, кроме
-      // отступа списка под последней страницей.
       const contentBottom = Math.min(
         viewerBox.bottom,
         Math.max(
@@ -484,10 +426,6 @@ test('рамка слова стоит на его буквах, а не на с
   await openDjvu(page, multiDjvuBase64());
   const frame = content(page);
   await frame.locator('.page canvas').first().waitFor({ timeout: 40000 });
-  // Симптом, который видит пользователь: рамка слова уезжает на строку выше
-  // его букв. Проверяется по растру: центр рамки должен попадать в ту строку
-  // чернил, где у слова в его же столбцах есть буквы. Строки ищутся по
-  // проекции чернил, поэтому метрика не зависит от самих рамок.
   const measure = () =>
     frame.locator('#viewer').evaluate(() => {
       const viewer = document.getElementById('viewer') as HTMLElement;
@@ -520,7 +458,6 @@ test('рамка слова стоит на его буквах, а не на с
       if (spans.length < 10) {
         return null;
       }
-      // Строки чернил по столбцам слов.
       const mask = new Uint8Array(canvas.width);
       for (const span of spans) {
         const box = span.getBoundingClientRect();
@@ -570,7 +507,6 @@ test('рамка слова стоит на его буквах, а не на с
       }
       steps.sort((a, b) => a - b);
       const pitch = steps[Math.floor(steps.length / 2)] || typical;
-      // Для каждого видимого слова: центр рамки против строки его букв.
       let ok = 0;
       let byLine = 0;
       const samples: string[] = [];
@@ -587,12 +523,6 @@ test('рамка слова стоит на его буквах, а не на с
         if (x1 <= x0) {
           continue;
         }
-        // Мелкий текст (колонтитулы, сноски) не проверяется: в разметке
-        // файла его зоны мельче и смещены относительно букв, и это
-        // свойство самого файла, а не выравнивания. Строки такого текста
-        // отсекаются фильтром высоты ниже, поэтому и слова отсекаются по
-        // той же мере — иначе слово остаётся без своей строки и замер
-        // сравнивает его с чужими буквами.
         const boxCenter = ((box.top + box.bottom) / 2 - canvasBox.top) * ratioY;
         let best = -1;
         let bestDistance = Number.POSITIVE_INFINITY;
@@ -620,14 +550,9 @@ test('рамка слова стоит на его буквах, а не на с
         if (best < 0) {
           continue;
         }
-        // Слово без своего ряда букв (строка отсечена как мелкий текст):
-        // расстояние до ближайшей оставшейся строки больше шага, и
-        // сравнение было бы с чужими буквами. Такое слово не считается.
         if (bestDistance > pitch) {
           continue;
         }
-        // Смещение на строку: центр рамки ушёл от строки её букв почти на
-        // целый межстрочный шаг. Половина шага — обычный запас разметки.
         if (bestDistance > pitch * 0.75) {
           byLine += 1;
           if (samples.length < 12) {
@@ -647,7 +572,6 @@ test('рамка слова стоит на его буквах, а не на с
   const check = async () => {
     const result = await measure();
     expect(result).not.toBeNull();
-    // Рамки стоят на своих строках: смещённых на строку — считанные проценты.
     expect(result!.byLine / (result!.ok + result!.byLine), JSON.stringify(result)).toBeLessThan(
       0.05,
     );
@@ -672,7 +596,6 @@ test('рамка слова стоит на его буквах, а не на с
   }
 });
 
-/** Протяжка мышью внутри области содержимого от точки к точке. */
 async function dragInContent(
   page: Page,
   from: { x: number; y: number },
@@ -688,14 +611,12 @@ async function dragInContent(
   await page.mouse.up();
 }
 
-/** Текущее выделение в области содержимого. */
 async function selectedText(page: Page): Promise<string> {
   return content(page)
     .locator('#viewer')
     .evaluate((element) => element.ownerDocument.getSelection()?.toString() ?? '');
 }
 
-/** Геометрия первой страницы, её первого слова текстового слоя и видимой области. */
 async function pageGeometry(page: Page) {
   return content(page)
     .locator('.page')
@@ -718,9 +639,6 @@ async function pageGeometry(page: Page) {
     });
 }
 
-// Браузер достраивает выделение от ближайшего текста до указателя. Поэтому
-// протяжка, начатая в поле страницы (мимо слова), выделяла не текст, а область
-// всего документа. Выделение должно начинаться только на слове текстового слоя.
 test('протяжка с поля страницы не выделяет текст DjVu', async ({ page }) => {
   await openDjvu(page);
   const geometry = await pageGeometry(page);
@@ -733,9 +651,6 @@ test('протяжка с поля страницы не выделяет тек
   expect(await selectedText(page)).toBe('');
 });
 
-// Меню открывается по концу протяжки. Нажатие отменяется (выделение ведёт
-// вьюер), и после отмены движок не присылает `mouseup` — на нём меню раньше и
-// висело, поэтому не открывалось вовсе.
 test('протяжка мышью в DjVu открывает меню создания цитаты', async ({ page }) => {
   await openDjvu(page);
   const geometry = await pageGeometry(page);
@@ -750,12 +665,6 @@ test('протяжка мышью в DjVu открывает меню созда
   await expect(page.getByTestId('quote-menu').getByTestId('note-color-yellow')).toBeVisible();
 });
 
-// Полоса выделения идёт по всей строке, а не по буквам: у строки без выносных
-// элементов бокс букв вдвое ниже, и выделение одной строки выходило полоской
-// высотой со строчную букву. Причина — шаг строк брался по самому выделению: у
-// одной строки он равен нулю, а при протяжке вниз рос, и верхняя полоса
-// перескакивала на полстроки. Теперь берётся шаг страницы, измеренный по всем
-// её строкам.
 test('полоса выделения DjVu идёт по строке независимо от её состава', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await openDjvu(page);
@@ -779,8 +688,6 @@ test('полоса выделения DjVu идёт по строке незав
           .filter((span) => Math.abs(span.getBoundingClientRect().top - rows[index]) < 6)
           .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
       const pitch = Number.parseFloat(layer.dataset.linePitch ?? '');
-      /* Заливка рисуется в растре страницы: полоса слоем ложилась плёнкой на
-         буквы, и текст мутнел. Отпечаток растра до выделения это проверяет. */
       const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement | null;
       const context = canvas?.getContext('2d', { willReadFrequently: true }) ?? null;
       const raster = () => {
@@ -796,13 +703,6 @@ test('полоса выделения DjVu идёт по строке незав
       };
       const before = raster();
       const origin = pageEl.getBoundingClientRect();
-      /** Полоса строки: диапазон от первого до последнего слова по тексту.
-       *
-       * Концами берутся крайние по порядку в тексте узлы, а не по виду: в слое
-       * DjVu слова строки стоят в разметке не слева направо (зоны OCR идут
-       * вперемешку), и диапазон от «визуально первого» к «визуально последнему»
-       * оказывался перевёрнутым и пустым.
-       */
       const bandOfRow = (index: number) => {
         const row = rowOf(index);
         const order = row
@@ -818,7 +718,6 @@ test('полоса выделения DjVu идёт по строке незав
         pageEl.ownerDocument.dispatchEvent(new Event('selectionchange'));
         const band = pageEl.querySelector('.context-selection-band');
         const box = band?.getBoundingClientRect() ?? null;
-        // Буквы строки целиком внутри полосы: она не срезает верх и низ.
         const letters = row.map((span) => span.getBoundingClientRect());
         return box
           ? {
@@ -831,26 +730,18 @@ test('полоса выделения DjVu идёт по строке незав
             }
           : { height: Number.NaN, coversLetters: false, width: 0, top: 0 };
       };
-      // Одна строка и несколько строк: высота полосы от состава не зависит.
       const single = bandOfRow(1);
       const several = [bandOfRow(1), bandOfRow(2), bandOfRow(3)];
       return { single, several, pitch, painted: raster() !== before };
     });
-  // Шаг измерен страницей, а не выделением.
   expect(result.pitch).toBeGreaterThan(20);
-  // Полоса одной строки — по всей строке: высота равна шагу (с округлением),
-  // а не высоте букв, и буквы строки не срезаются.
   expect(result.single.height).toBeGreaterThanOrEqual(result.pitch - 2);
   expect(result.single.coversLetters).toBe(true);
-  // Остальные строки выделения имеют ту же высоту: при протяжке вниз верхняя
-  // полоса не перескакивает.
   for (const band of result.several) {
     expect(Math.abs(band.height - result.single.height)).toBeLessThanOrEqual(4);
     expect(band.coversLetters).toBe(true);
   }
-  // Полоса шире самого слова: она идёт по строке, а не по буквам.
   expect(result.single.width).toBeGreaterThan(200);
-  // Заливка нарисована в растре страницы.
   expect(result.painted).toBe(true);
 });
 
@@ -864,9 +755,6 @@ test('двойной щелчок по слову выделяет слово в
   await expect(content(page).locator('.context-selection-layer')).toHaveCount(1);
 });
 
-// Правка границы цитаты меняет только наложение: растр страницы не
-// перерисовывается на каждое движение указателя. Перерисовка — это `clearRect` и
-// `drawImage` всей страницы, поэтому текст на кадр гас и моргал.
 test('правка границы цитаты DjVu не перерисовывает растр страницы', async ({ page }) => {
   await page.addInitScript(() => {
     const counters = { paints: 0 };
@@ -881,7 +769,6 @@ test('правка границы цитаты DjVu не перерисовыв�
   await openDjvu(page);
   await page.getByTestId('project-notes-toggle').click();
 
-  // Цитата по первому слову страницы.
   await content(page)
     .locator('.page')
     .first()
@@ -921,20 +808,13 @@ test('правка границы цитаты DjVu не перерисовыв�
     await page.mouse.move(box!.x + box!.width / 2 + step * 5, box!.y + box!.height / 2);
   }
   const after = await paints();
-  // Черновик при этом показывает новое место цитаты.
   await expect(content(page).locator('.note-resize-draft')).toHaveCount(1);
   await page.mouse.up();
 
-  // За всю протяжку растр не нарисован ни разу.
   expect(before).toBeGreaterThanOrEqual(0);
   expect(after).toBe(before);
 });
 
-// Правка цитаты завершается кликом мимо неё и по Escape, и после этого цитата
-// снова выбирается и открывает меню. Во время правки подсветка заменена
-// черновиком на всю страницу с тем же идентификатором заметки: клик мимо
-// считался кликом по заметке, а после выхода черновик оставался и закрывал
-// настоящую мишень.
 test('правка цитаты DjVu: клик мимо и Escape возвращают заметку в работу', async ({ page }) => {
   await openDjvu(page);
   await page.getByTestId('project-notes-toggle').click();
@@ -962,19 +842,16 @@ test('правка цитаты DjVu: клик мимо и Escape возвращ
     await expect(content(page).locator('.note-resize-draft')).toHaveCount(1);
   };
 
-  // Клик в пустое место страницы, далеко от цитаты.
   await startResize();
   const pageBox = (await content(page).locator('.page').first().boundingBox())!;
   await page.mouse.click(pageBox.x + pageBox.width / 2, pageBox.y + pageBox.height - 20);
   await expect(content(page).locator('.note-resize-draft')).toHaveCount(0);
 
-  // Цитата снова выбирается: мишень на месте и меню открывается.
   await content(page).locator('.overlay .note').first().click();
   await expect(page.getByTestId('note-menu')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('note-menu')).toHaveCount(0);
 
-  // Escape выходит из правки, и цитата остаётся кликабельной.
   await startResize();
   await page.keyboard.press('Escape');
   await expect(content(page).locator('.note-resize-draft')).toHaveCount(0);
@@ -982,14 +859,10 @@ test('правка цитаты DjVu: клик мимо и Escape возвращ
   await expect(page.getByTestId('note-menu')).toHaveCount(1);
 });
 
-// Клавиши в книге формата пересылаются в приложение: собственной навигации у
-// плагина нет, распознанная комбинация становится действием единого реестра.
 test('клавиши книги DjVu обрабатывает реестр приложения', async ({ page }) => {
   await openDjvu(page);
   await content(page).locator('#viewer').click();
 
-  // Одна страница: прокрутка к концу и к началу не ломает содержимое,
-  // а Ctrl+F открывает общую панель поиска по книге.
   await page.keyboard.press('End');
   await page.keyboard.press('Home');
   await page.keyboard.press('Control+f');
@@ -1001,7 +874,6 @@ test('клавиши книги DjVu обрабатывает реестр пр�
   await expect(content(page).locator('.page canvas').first()).toBeVisible();
 });
 
-/** Основные цвета растра страницы внутри прямоугольника заметки. */
 async function notePixels(page: Page) {
   return content(page)
     .locator('.page')
@@ -1035,7 +907,6 @@ async function notePixels(page: Page) {
     });
 }
 
-/** Цитата по первому слову страницы синим цветом. */
 async function addBlueQuote(page: Page) {
   await page.getByTestId('project-notes-toggle').click();
   await content(page)
@@ -1061,16 +932,12 @@ test('подсветка заметки DjVu в тёмной теме остаё
   await addBlueQuote(page);
 
   const light = await notePixels(page);
-  // Заливка — цветом заметки, а не цветом подписи: у синей подпись светлая,
-  // и перевёрнутые цвета дали бы белое пятно вместо выделения.
   const [r, , b] = light[0].split(',').map(Number);
   expect(b).toBeGreaterThan(r + 40);
 
   await page.getByTestId('reader-theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
 
-  // Дефект: подсветка брала перекрашенный растр, бумага и буквы менялись
-  // местами, и выделение проваливалось в цвет подписи.
   await expect.poll(async () => notePixels(page)).toEqual(light);
 });
 
@@ -1078,8 +945,6 @@ test('вспышка заметки DjVu двойная', async ({ page }) => {
   await openDjvu(page);
   await addBlueQuote(page);
 
-  // Наблюдатель ставится до клика: иначе первый импульс проходит, пока тест
-  // дотягивается до области книги, и виден только второй.
   await content(page)
     .locator('.page')
     .first()
@@ -1087,8 +952,6 @@ test('вспышка заметки DjVu двойная', async ({ page }) => {
       const state = { pulses: 0, was: false };
       (window as unknown as { __pulse?: typeof state }).__pulse = state;
       const tick = () => {
-        // Мишень ищется каждый кадр: наложения перерисовываются, и прежний узел
-        // к следующему импульсу уже не в документе.
         const note = document.querySelector('.page .overlay .note') as HTMLElement | null;
         const on = note?.dataset.flashHidden === 'true';
         if (on && !state.was) {

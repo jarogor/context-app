@@ -3,14 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import FilterList from './FilterList.svelte';
 
-/** Длинный список значений: у него появляется поиск. */
 const many = Array.from({ length: 10 }, (_, index) => ({
   value: `v${index}`,
   label: `Автор ${index}`,
   count: index + 1,
 }));
 
-/** Короткий список: поиска нет. */
 const few = [
   { value: 'epub', label: 'EPUB', count: 3 },
   { value: 'fb2', label: 'FB2', count: 1 },
@@ -31,7 +29,6 @@ describe('FilterList', () => {
     const checkboxes = screen.getAllByRole('checkbox');
     expect(checkboxes).toHaveLength(2);
     expect(screen.getByText('EPUB')).toBeTruthy();
-    // Короткий список не получает поля поиска.
     expect(screen.queryByPlaceholderText('Поиск')).toBeNull();
   });
 
@@ -69,7 +66,6 @@ describe('FilterList', () => {
       },
     });
 
-    // Пять строк по 2.125rem: список не растягивает панель и не режет строку.
     const list = screen.getAllByRole('checkbox')[0].closest('div') as HTMLElement;
     expect(list.style.maxHeight).toBe('calc(10.625rem)');
   });

@@ -1,27 +1,12 @@
 #!/usr/bin/env node
-// Сборка индекса обновлений ядра `update-index.json` из пакетов релиза.
-//
-// Используется release workflow: в ассеты GitHub-релиза кладутся пакеты
-// платформ и этот индекс; приложение читает его по адресу
-// `/releases/latest/download/update-index.json`. Скрипт не привязан к способу
-// сборки пакетов: ему достаточно каталога с готовыми файлами AppImage и NSIS.
-//
-// Использование:
-//   node scripts/update-index.mjs \
-//     --artifacts <каталог с пакетами> --output update-index.json [--notes "..."]
-//
-// Версия берётся из `src-tauri/tauri.conf.json`: перед сборкой её туда ставит
-// `scripts/set-version.mjs` из тега релиза.
 
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Корень проекта. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Чтение значения параметра командной строки. */
 function option(name, fallback = '') {
   const index = process.argv.indexOf(name);
   if (index < 0 || index + 1 >= process.argv.length) {
@@ -30,7 +15,6 @@ function option(name, fallback = '') {
   return process.argv[index + 1];
 }
 
-/** Рекурсивный сбор файлов каталога. */
 function collectFiles(directory) {
   const files = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -44,7 +28,6 @@ function collectFiles(directory) {
   return files;
 }
 
-/** Вид установки и платформа по имени пакета Tauri. */
 function classify(fileName) {
   if (/\.AppImage$/i.test(fileName)) {
     return { platform: 'linux-x86_64', mode: 'appimage' };
@@ -55,12 +38,10 @@ function classify(fileName) {
   return null;
 }
 
-/** Хеш SHA-256 файла в hex. */
 function sha256(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
-/** Чтение версии приложения из tauri.conf.json. */
 function readVersion() {
   const path = join(ROOT, 'src-tauri', 'tauri.conf.json');
   const config = JSON.parse(readFileSync(path, 'utf8'));
@@ -71,7 +52,6 @@ function readVersion() {
   return version;
 }
 
-/** Точка входа. */
 function main() {
   const version = readVersion();
   const artifacts = option('--artifacts');

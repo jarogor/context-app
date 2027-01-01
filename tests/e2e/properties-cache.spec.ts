@@ -4,10 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addBookToProject } from './project-area';
 
-/** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** Точка входа модуля рисования плагина DjVu. */
 function viewerEntry(): string {
   return readFileSync(
     resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-djvu', 'viewer', 'index.html'),
@@ -15,7 +13,6 @@ function viewerEntry(): string {
   );
 }
 
-/** MIME-тип файла модуля рисования по расширению. */
 function viewerMime(path: string): string {
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
   if (extension === 'html' || extension === 'htm') {
@@ -30,7 +27,6 @@ function viewerMime(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Файлы модуля рисования из развёрнутого каталога плагина. */
 function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
   const dir = resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-djvu', 'viewer');
   return readdirSync(dir)
@@ -42,12 +38,10 @@ function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
     }));
 }
 
-/** Книга с оглавлением и несколькими страницами. */
 function bookBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'djvu3spec.djvu')).toString('base64');
 }
 
-/** Каталог с книгой формата djvu. */
 const DJVU_BOOKS = {
   catalog: {
     books: [
@@ -63,7 +57,6 @@ const DJVU_BOOKS = {
   },
 };
 
-/** Установка мока: плагин DjVu, книга и счётчики вызовов моста. */
 async function installMock(page: Page, data: string) {
   const files = viewerFiles();
   const entry = viewerEntry();
@@ -74,12 +67,10 @@ async function installMock(page: Page, data: string) {
         __TEXTURE_MOCK_OVERRIDES__: unknown;
       };
       target.__TEXTURE_COUNTERS__ = {};
-      /** Учёт вызовов: по нему видно, что повторное открытие взяло кэш. */
       const count = (name: string) => {
         const counters = (target.__TEXTURE_COUNTERS__ ??= {});
         counters[name] = (counters[name] ?? 0) + 1;
       };
-      /** Кэш свойств своего мока: запись переживает открытие вкладки. */
       const cache = new Map<string, Record<string, unknown>>();
       target.__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: {
@@ -175,7 +166,6 @@ async function installMock(page: Page, data: string) {
   );
 }
 
-/** Область содержимого плагина. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
@@ -186,7 +176,6 @@ test('свойства файла переживают закрытие вкла
   await addBookToProject(page, /Демо-книга/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
-  // Первое открытие: свойства добываются плагином и попадают в кэш.
   await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-bookmarks').click();
@@ -195,8 +184,6 @@ test('свойства файла переживают закрытие вкла
   await expect(panel.locator('img').first()).toBeVisible({ timeout: 30000 });
   await page.getByTestId('project-properties-toggle').click();
 
-  // Кэш записан порциями: свойства и превью сохранялись, и запись прочитана
-  // при открытии вкладки (чтение кэша идёт до загрузки плагина).
   const counters = await page.evaluate(
     () =>
       (window as unknown as { __TEXTURE_COUNTERS__: Record<string, number> }).__TEXTURE_COUNTERS__,
@@ -214,8 +201,6 @@ test('вкладки стоят над поиском и не сдвигаютс
   await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
 
-  // Полоса вкладок постоянна и стоит над поиском: переключение разделов не
-  // двигает вкладки и контекстное меню не ускользает от курсора.
   await panel.getByTestId('properties-tab-bookmarks').click();
   const search = panel.getByTestId('properties-search');
   await expect(search).toBeVisible();
@@ -223,8 +208,6 @@ test('вкладки стоят над поиском и не сдвигаютс
   const tabsBox = (await panel.getByTestId('properties-tabs').boundingBox())!;
   expect(tabsBox.y).toBeLessThan(searchBox.y);
 
-  // У вкладки без поиска поле поиска не показывается, а вкладки остаются на
-  // том же месте.
   await panel.getByTestId('properties-tab-pages').click();
   await expect(panel.getByTestId('properties-search')).toHaveCount(0);
   const pagesTabs = (await panel.getByTestId('properties-tabs').boundingBox())!;

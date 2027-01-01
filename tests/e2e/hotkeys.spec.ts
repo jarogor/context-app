@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { showLibraryBookList, projectButton } from './project-area';
 
-/** Ответ активной библиотеки для сценариев проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -12,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Документ активной вкладки в области чтения. */
 function bookDocument(page: Page) {
   return page
     .locator('[data-testid="project-tab-page"][data-active="true"]')
@@ -20,7 +18,6 @@ function bookDocument(page: Page) {
     .contentFrame();
 }
 
-/** Выбор проекта в диалоге, если он появился при открытии книги. */
 async function pickProjectIfAsked(page: Page) {
   const list = page.getByTestId('project-picker-list');
   if (await list.isVisible().catch(() => false)) {
@@ -28,7 +25,6 @@ async function pickProjectIfAsked(page: Page) {
   }
 }
 
-/** Открытие демо-книги вкладкой проекта. */
 async function openDemoBook(page: Page) {
   await page.goto('/');
   await showLibraryBookList(page);
@@ -41,11 +37,8 @@ async function openDemoBook(page: Page) {
 
 test('разделы переключаются с клавиатуры', async ({ page }) => {
   await page.goto('/');
-  // Бутстрап монтирует оболочку не мгновенно: клавиши регистрируются вместе с ней.
   await expect(page.getByTestId('section-nav')).toBeVisible();
 
-  // Раздел «Библиотека» открывается книгами активной библиотеки: она уже
-  // задана моком, поэтому список библиотек не показывается.
   await page.keyboard.press('Control+2');
   await expect(page.getByTestId('library-page')).toBeVisible();
 
@@ -71,7 +64,6 @@ test('комбинация раздела работает на русской �
   await page.goto('/');
   await expect(page.getByTestId('section-nav')).toBeVisible();
 
-  // Символ «б» на физической клавише «,»: раскладка не должна иметь значения.
   await page.evaluate(() => {
     window.dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -89,7 +81,6 @@ test('комбинация раздела работает на русской �
 test('панель поиска по книге открывается клавишей и закрывается Escape', async ({ page }) => {
   await openDemoBook(page);
 
-  // Фокус в книге: клавиша пересылается документом книги, а решает реестр.
   await bookDocument(page).getByText('Первый абзац книги.').click();
   await page.keyboard.press('Control+f');
 
@@ -127,7 +118,6 @@ test('книга прокручивается клавишами к началу
 test('панели проекта переключаются клавишами', async ({ page }) => {
   await openDemoBook(page);
 
-  // Панель вкладок открыта по умолчанию: клавиша закрывает её и открывает снова.
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
   await page.keyboard.press('Control+b');
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
@@ -135,11 +125,9 @@ test('панели проекта переключаются клавишами'
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
 
   await page.keyboard.press('Control+j');
-  // Заметки стоят справа, вкладки — слева: одно не закрывает другое.
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
 
-  // Свойства файла делят правое место с заметками: открытие закрывает их.
   await page.keyboard.press('Control+Shift+I');
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
   await expect(page.getByTestId('properties-panel')).toBeVisible();
@@ -149,10 +137,8 @@ test('панели проекта переключаются клавишами'
 test('вкладки переключаются клавишами по кругу', async ({ page }) => {
   await openDemoBook(page);
 
-  // Одна вкладка: переход по кругу ничего не меняет и не теряет книгу.
   await page.keyboard.press('Control+Tab');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  // Кнопка проекта в шапке нажата: раздел проектов открыт.
   await expect(projectButton(page)).toHaveAttribute('aria-pressed', 'true');
 });

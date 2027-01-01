@@ -5,12 +5,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// Идентификатор тестового устанавливаемого плагина.
 const SAMPLE_ID: &str = "b0000000-0000-4000-8000-000000000001";
-/// Идентификатор тестового отключаемого плагина.
 const CALIBRE_ID: &str = "f7c8b139-887f-4a2f-84e8-fdcc89635a79";
 
-/// Подставное окружение плагина стора.
 struct FakeHost {
     installed: RefCell<Vec<Installed>>,
     installed_paths: RefCell<Vec<String>>,
@@ -21,7 +18,6 @@ struct FakeHost {
 }
 
 impl FakeHost {
-    /// Создание окружения с заданными файлами.
     fn new(files: Vec<(&str, &str)>) -> Self {
         Self {
             installed: RefCell::new(Vec::new()),
@@ -36,7 +32,6 @@ impl FakeHost {
         }
     }
 
-    /// Добавление плагина в перечень.
     fn with_plugin(self, id: &str, name: &str, enabled: bool, removable: bool) -> Self {
         self.plugins.borrow_mut().push(PluginEntry {
             id: id.to_string(),
@@ -51,7 +46,6 @@ impl FakeHost {
         self
     }
 
-    /// Представление плагина, извлекаемое из пути к пакету.
     fn artifact(path: &str) -> Installed {
         let name = Path::new(path)
             .file_stem()
@@ -155,7 +149,6 @@ impl Host for FakeHost {
     }
 }
 
-/// Вызов действия плагина и разбор JSON-ответа.
 fn call(host: &FakeHost, action: &str, payload: serde_json::Value) -> serde_json::Value {
     let input = json!({ "action": action, "payload": payload }).to_string();
     let output = handle(host, &input).expect("действие выполнено");
@@ -231,7 +224,6 @@ fn stores_add_list_remove_persists() {
         .get(STATE_KEY)
         .cloned()
         .expect("реестр сохранён в служебном состоянии");
-    // Метка и версия состояния: по ним файл опознаётся при чтении.
     let document: serde_json::Value = serde_json::from_str(&stored).expect("состояние — JSON");
     assert_eq!(document["format"], "context.plugin-store-state");
     assert_eq!(document["version"], 1);
@@ -409,9 +401,6 @@ fn updates_ignores_same_version() {
 
 #[test]
 fn updates_reports_store_without_index() {
-    // Ядро не обрывает вызов плагина из-за отсутствующего файла: оно отдаёт
-    // пустую строку, и стору без индекса полагается понятная ошибка в ответе, а
-    // не падение всего действия `updates` с backtrace wasm.
     let host = FakeHost::new(vec![("/store/store-index.json", "")])
         .with_plugin(SAMPLE_ID, "sample", true, true);
     call(
@@ -427,8 +416,6 @@ fn updates_reports_store_without_index() {
         message.contains("нет индекса пакетов"),
         "понятная причина вместо падения: {response}"
     );
-    // Место называется подписью, а не служебным идентификатором: по id
-    // пользователь не поймёт, о каком из добавленных мест речь.
     assert!(
         message.starts_with("L:"),
         "место названо понятно: {message}"
@@ -437,8 +424,6 @@ fn updates_reports_store_without_index() {
 
 #[test]
 fn stores_list_moves_store_to_nested_updates() {
-    // Стор, указанный на корень данных, переводится на каталог обновлений
-    // внутри него: в корне рядом лежат состояние, плагины и кеш.
     let index = json!({ "packages": [] }).to_string();
     let host = FakeHost::new(vec![("/data/updates/store-index.json", &index)]);
     call(
@@ -455,8 +440,6 @@ fn stores_list_moves_store_to_nested_updates() {
 
 #[test]
 fn stores_list_keeps_store_with_own_index() {
-    // Каталог, в котором индекс лежит на своём уровне, не подменяется: путь
-    // выбран пользователем осознанно.
     let index = json!({ "packages": [] }).to_string();
     let host = FakeHost::new(vec![
         ("/store/store-index.json", &index),
@@ -475,7 +458,6 @@ fn stores_list_keeps_store_with_own_index() {
 
 #[test]
 fn stores_list_keeps_network_store() {
-    // Сетевой стор адресуется напрямую: вложенного каталога у него нет.
     let host = FakeHost::new(vec![]);
     call(
         &host,

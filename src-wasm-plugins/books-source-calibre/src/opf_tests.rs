@@ -1,6 +1,5 @@
 use super::extract;
 
-/// `metadata.opf` с названием и авторами.
 #[test]
 fn extracts_title_and_creators() {
     let xml = r#"<?xml version='1.0' encoding='utf-8'?>
@@ -21,7 +20,6 @@ fn extracts_title_and_creators() {
     assert_eq!(metadata.authors, vec!["Адам Смит", "Второй Автор"]);
 }
 
-/// Не-OPF даёт пустые метаданные.
 #[test]
 fn falls_back_without_metadata() {
     let metadata = extract(b"not xml");
@@ -30,7 +28,6 @@ fn falls_back_without_metadata() {
     assert!(metadata.authors.is_empty());
 }
 
-/// Свойства издания и теги из `metadata.opf`.
 #[test]
 fn extracts_publication_properties_and_tags() {
     let xml = r#"<?xml version='1.0' encoding='utf-8'?>

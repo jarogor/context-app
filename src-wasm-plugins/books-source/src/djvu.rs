@@ -1,15 +1,7 @@
-//! Анализатор метаданных DjVu (best-effort).
-//!
-//! DjVu не даёт стабильного места для метаданных; выполняется попытка найти
-//! текстовую секцию `metadata` и поля `title`/`author`. При неудаче —
-//! пустые метаданные (вызывающий применяет фолбэки).
-
 use crate::models::BookMetadata;
 
-/// Окно байтов вокруг метки метаданных.
 const WINDOW: usize = 4096;
 
-/// Извлечение метаданных из содержимого DjVu.
 pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
     let mut title = None;
     let mut authors = Vec::new();
@@ -32,7 +24,6 @@ pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
     }
 }
 
-/// Поиск окна вокруг метки `metadata`.
 fn metadata_window(bytes: &[u8]) -> Option<&[u8]> {
     let position = find(bytes, b"metadata")?;
     let start = position.saturating_sub(16);
@@ -40,7 +31,6 @@ fn metadata_window(bytes: &[u8]) -> Option<&[u8]> {
     Some(&bytes[start..end])
 }
 
-/// Поиск поля вида `key=value` или `key: value` без учёта регистра.
 fn find_field(text: &str, key: &str) -> Option<String> {
     let lower = text.to_ascii_lowercase();
     let mut from = 0;
@@ -76,7 +66,6 @@ fn find_field(text: &str, key: &str) -> Option<String> {
     None
 }
 
-/// Поиск подстроки в байтах.
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     if needle.is_empty() || haystack.len() < needle.len() {
         return None;

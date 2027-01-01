@@ -5,27 +5,16 @@
   import type { AvailableCore } from './update';
 
   interface Props {
-    /** Открытость диалога. */
     open?: boolean;
-    /** Доступное обновление ядра. */
     core: AvailableCore | null;
-    /** Доступные обновления прикладных плагинов. */
     plugins: PluginUpdate[];
-    /** Текущая версия приложения. */
     currentVersion: string;
-    /** Идёт ли установка. */
     busy: boolean;
-    /** Ошибка установки. */
     error: string;
-    /** Обновление подготовлено и ждёт перезапуска. */
     done: boolean;
-    /** Запуск установки. */
     onApply: () => void;
-    /** Закрытие без установки. */
     onLater: () => void;
-    /** Отказ от предлагаемой версии ядра. */
     onSkip: () => void;
-    /** Перезапуск после установки. */
     onRestart: () => void;
   }
 
@@ -43,10 +32,8 @@
     onRestart,
   }: Props = $props();
 
-  /** Заголовок диалога по состоянию установки. */
   const title = $derived(done ? t('app.update.done') : t('app.update.available'));
 
-  /** Есть ли что устанавливать. */
   const hasUpdates = $derived(core !== null || plugins.length > 0);
 </script>
 

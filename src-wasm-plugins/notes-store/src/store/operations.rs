@@ -1,9 +1,3 @@
-//! Операции изменения состояния базового плагина заметок.
-//!
-//! Методы [`NotesState`] для переименования и удаления наборов, а также
-//! добавления, изменения и удаления заметок. Хранение и чтение модели — в
-//! [`crate::store`].
-
 use crate::models::{
     normalize_color, normalize_shape, normalize_type, Note, NoteInput, NotePatch, NoteSet,
     PortableSet,
@@ -11,7 +5,6 @@ use crate::models::{
 use crate::store::NotesState;
 
 impl NotesState {
-    /// Создание набора для книги с заданными идентификатором и временем.
     pub fn create_set(
         &mut self,
         book_key: &str,
@@ -33,12 +26,10 @@ impl NotesState {
             notes: Vec::new(),
         };
         self.sets.push(set.clone());
-        // Новый набор становится активным выбором книги.
         self.active.insert(book_key.to_string(), id.to_string());
         Ok(set)
     }
 
-    /// Переименование набора; пустое имя отклоняется.
     pub fn rename_set(&mut self, set_id: &str, name: &str) -> Result<NoteSet, String> {
         let name = name.trim();
         if name.is_empty() {
@@ -53,7 +44,6 @@ impl NotesState {
         Ok(set.clone())
     }
 
-    /// Удаление набора вместе с его заметками.
     pub fn delete_set(&mut self, set_id: &str) -> Result<(), String> {
         let index = self
             .sets
@@ -61,15 +51,12 @@ impl NotesState {
             .position(|set| set.id == set_id)
             .ok_or_else(|| format!("неизвестный набор заметок: {set_id}"))?;
         let removed = self.sets.remove(index);
-        // Если удалён активный набор книги, выбор сбрасывается: следующий
-        // активный определит вызывающая сторона.
         if self.active.get(&removed.book_key).map(String::as_str) == Some(set_id) {
             self.active.remove(&removed.book_key);
         }
         Ok(())
     }
 
-    /// Добавление заметки в набор с заданными идентификатором и временем.
     pub fn add_note(
         &mut self,
         set_id: &str,
@@ -103,7 +90,6 @@ impl NotesState {
         Ok(note)
     }
 
-    /// Изменение заметки: заданные поля перекрывают текущие, время обновляется.
     pub fn update_note(
         &mut self,
         set_id: &str,
@@ -161,7 +147,6 @@ impl NotesState {
         Ok(note.clone())
     }
 
-    /// Удаление заметки из набора.
     pub fn delete_note(&mut self, set_id: &str, note_id: &str) -> Result<(), String> {
         let set = self
             .sets
@@ -177,14 +162,6 @@ impl NotesState {
         Ok(())
     }
 
-    /// Импорт набора из переносимого документа.
-    ///
-    /// Идентификаторы набора и заметок выдаёт вызывающая сторона: файл мог быть
-    /// выгружен из этого же хранилища, и его идентификаторы уже заняты. Набор
-    /// принимается **в любом случае**: если книга ещё не известна, он остаётся
-    /// без книги (`book_key` пуст), а `book_title` служит подсказкой, какую книгу
-    /// указать. Времена берутся из документа, а отсутствующие заменяются
-    /// временем импорта.
     pub fn import_set(
         &mut self,
         document: PortableSet,
@@ -210,10 +187,6 @@ impl NotesState {
         Ok(set)
     }
 
-    /// Привязка существующего набора к книге.
-    ///
-    /// Книга задаётся локальным ключом: набор мог быть принят без книги и потом
-    /// связан с любой книгой этого хранилища — из библиотеки или открытой файлом.
     pub fn bind_set(
         &mut self,
         set_id: &str,
@@ -235,10 +208,6 @@ impl NotesState {
     }
 }
 
-/// Заметки импортируемого набора с новыми идентификаторами.
-///
-/// Заметки без своего места в списке выданных идентификаторов отбрасываются:
-/// вызывающая сторона выдаёт по идентификатору на каждую заметку файла.
 fn import_notes(notes: Vec<Note>, note_ids: &[String], now_millis: i64) -> Vec<Note> {
     notes
         .into_iter()
@@ -266,7 +235,6 @@ fn import_notes(notes: Vec<Note>, note_ids: &[String], now_millis: i64) -> Vec<N
         .collect()
 }
 
-/// Положительное время или замена: ноль и отрицательное значение — «не задано».
 fn positive_or(value: i64, fallback: i64) -> i64 {
     if value > 0 {
         value

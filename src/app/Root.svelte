@@ -20,22 +20,16 @@
   } from '../features/appearance/interface-mode';
   import { DEFAULT_LOCALE } from '@context/i18n';
 
-  /** Фаза начальной загрузки приложения. */
   type Phase = 'boot' | 'ready' | 'error';
 
-  /** Текущая фаза: загрузка, готовность или ошибка загрузки. */
   let phase = $state<Phase>('boot');
 
-  /** Сообщение об ошибке загрузки. */
   let bootstrapError = $state<string | null>(null);
 
-  /** Снимок реестра проектов, переданный оболочке при запуске. */
   let initialRegistry: unknown = $state(null);
 
-  /** Сведения об активной библиотеке, переданные оболочке при запуске. */
   let initialLibrary: ActiveLibrary | null = $state(null);
 
-  /** Оформление, применённое до первого рендера. */
   let initialAppearance: AppearanceBootstrap = $state({
     theme: 'system',
     readerTheme: DEFAULT_READER_THEME,
@@ -45,10 +39,8 @@
     interfaceScale: DEFAULT_INTERFACE_SCALE,
   });
 
-  /** Декларации настроек, загруженные до первого рендера. */
   let initialSettings: SettingsBootstrap = $state({ declarations: [], error: '' });
 
-  /** Каталог плагинов и сторов, загруженный до первого рендера. */
   let initialStore: StoreBootstrap = $state({
     plugins: [],
     stores: [],
@@ -56,31 +48,22 @@
     error: '',
   });
 
-  /** Лимит открытых вкладок проекта, загруженный до первого рендера. */
   let initialOpenTabsLimit = $state(DEFAULT_OPEN_TABS_LIMIT);
 
-  /** Предел областей раскладки, загруженный до первого рендера. */
   let initialPaneLimit = $state(DEFAULT_PANE_LIMIT);
 
-  /** Открывать ли последний проект при запуске, загруженное до первого рендера. */
   let openLastProject = $state(DEFAULT_OPEN_LAST_PROJECT);
 
-  /** Состояние обновлений, загруженное до первого рендера. */
   let initialUpdate: UpdateBootstrap = $state({ status: null, error: '' });
 
-  /** Счётчик повторных попыток: перезапускает эффект загрузки. */
   let attempt = $state(0);
 
-  /** Повторная попытка начальной загрузки после ошибки. */
   function retry() {
     phase = 'boot';
     bootstrapError = null;
     attempt += 1;
   }
 
-  // Загрузка состояния до показа оболочки: оболочка монтируется только при
-  // `phase === 'ready'`, поэтому первый её рендер уже содержит список
-  // проектов. Эффект зависит от `attempt`, что позволяет повторить загрузку.
   $effect(() => {
     void attempt;
     if (phase !== 'boot') {
@@ -116,11 +99,6 @@
     };
   });
 
-  /** Реестр начального состояния для оболочки.
-   *
-   * Текущий проект восстанавливается только по настройке: по умолчанию
-   * пользователь выбирает проект сам.
-   */
   const registry = $derived(normalizeRegistry(initialRegistry, { openLastProject }));
 </script>
 

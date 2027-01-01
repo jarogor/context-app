@@ -1,6 +1,5 @@
 import { afterAll, expect, it, vi } from 'vitest';
 
-/** Кадры отрисовки: jsdom не запускает `requestAnimationFrame` сам. */
 const frames: FrameRequestCallback[] = [];
 const requestFrame = vi
   .spyOn(window, 'requestAnimationFrame')
@@ -14,9 +13,6 @@ afterAll(() => {
 });
 
 it('показ вкладки перерисовывает книгу', async () => {
-  // Дефект: при возврате на вкладку текст не появлялся, пока не шевельнёшь
-  // прокрутку. WebKitGTK не перерисовывает уже показанный текст без внешнего
-  // сигнала, и `show` обязан его дать: сдвиг `scrollTop` на пиксель и обратно.
   const scrolling = document.scrollingElement ?? document.documentElement;
   let stored = 40;
   const written: number[] = [];
@@ -32,10 +28,8 @@ it('показ вкладки перерисовывает книгу', async ()
   try {
     await import('./main');
     window.postMessage({ channel: 'context-project', type: 'show' }, '*');
-    // Сообщение доходит до обработчика в следующей задаче.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    // Перерисовка идёт следующим кадром, а не внутри обработчика сообщения.
     expect(frames.length).toBeGreaterThan(0);
     for (const callback of frames) {
       callback(0);

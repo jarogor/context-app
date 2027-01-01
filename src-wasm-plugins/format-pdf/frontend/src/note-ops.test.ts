@@ -4,7 +4,6 @@ import { redrawAllNotes } from './note-ops';
 import { pagesEl } from './dom';
 import type { ViewerNote } from './types';
 
-/** Страница книги с наложением заметок. */
 function page(number: number): HTMLElement {
   const pageEl = document.createElement('div');
   pageEl.className = 'page';
@@ -16,7 +15,6 @@ function page(number: number): HTMLElement {
   return pageEl;
 }
 
-/** Заметка-цитата на странице. */
 function quoteNote(id: string, pageNumber: number): ViewerNote {
   return {
     id,

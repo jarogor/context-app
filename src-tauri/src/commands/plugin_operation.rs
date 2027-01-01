@@ -1,5 +1,3 @@
-//! Generic IPC-маршрутизация операций plugin-а.
-
 use std::sync::Mutex;
 
 use serde_json::Value;
@@ -7,12 +5,6 @@ use tauri::State;
 
 use crate::plugin::{AppState, PluginSession};
 
-/// Передача opaque-операции активному plugin-у.
-///
-/// Команда асинхронная и держит общий замок состояния только на получение
-/// сессии: операции источника (сканирование, чтение, обложки) могут занимать
-/// секунды, и держать на это время общий замок нельзя — иначе весь интерфейс
-/// (настройки, шапка) ждёт окончания сканирования книг.
 #[tauri::command]
 pub async fn invoke_plugin_operation(
     state: State<'_, Mutex<AppState>>,
@@ -23,8 +15,6 @@ pub async fn invoke_plugin_operation(
     operation: String,
     payload: Value,
 ) -> Result<Value, String> {
-    // Дескриптор сессии под коротким общим замком; сама работа — под замком
-    // сессии, который не мешает остальным командам.
     let session = {
         let state = crate::commands::lock_state(state.inner())?;
         state.session.clone()
@@ -57,10 +47,6 @@ pub async fn invoke_plugin_operation(
     serde_json::from_str(&response).map_err(|error| error.to_string())
 }
 
-/// Выполнение действия над сессией под её замком.
-///
-/// Общий замок состояния берётся только на получение сессии: сама операция
-/// источника книг может идти долго и не должна блокировать остальной интерфейс.
 pub(crate) fn with_session<T>(
     state: &Mutex<AppState>,
     action: impl FnOnce(&mut PluginSession) -> T,

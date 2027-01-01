@@ -1,19 +1,11 @@
 #!/usr/bin/env node
-// Установка версии приложения из тега релиза.
-//
-// Тег — единственный источник версии: скрипт разбирает `vX.Y.Z` и проставляет
-// версию во все места, откуда её читают сборка и индекс обновлений:
-// `src-tauri/tauri.conf.json` (версия бинарника), `src-tauri/Cargo.toml` и
-// `src-tauri/Cargo.lock`. Запускается release workflow до сборки.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Корень проекта. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Разбор аргументов командной строки. */
 function parseArgs(argv) {
   let root = ROOT;
   let tag = '';
@@ -34,7 +26,6 @@ function parseArgs(argv) {
   return { root, tag };
 }
 
-/** Нормализация тега в версию SemVer. */
 function normalizeVersion(tag) {
   const match = /^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/.exec(tag.trim());
   if (!match) {
@@ -43,7 +34,6 @@ function normalizeVersion(tag) {
   return match[1];
 }
 
-/** Запись версии в tauri.conf.json. */
 function setTauriVersion(root, version) {
   const path = join(root, 'src-tauri', 'tauri.conf.json');
   const config = JSON.parse(readFileSync(path, 'utf8'));
@@ -51,7 +41,6 @@ function setTauriVersion(root, version) {
   writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
 }
 
-/** Запись версии пакета в Cargo.toml приложения. */
 function setCargoVersion(root, version) {
   const path = join(root, 'src-tauri', 'Cargo.toml');
   const lines = readFileSync(path, 'utf8').split('\n');
@@ -78,7 +67,6 @@ function setCargoVersion(root, version) {
   writeFileSync(path, lines.join('\n'));
 }
 
-/** Запись версии корневого пакета приложения в Cargo.lock. */
 function setCargoLockVersion(root, version) {
   const path = join(root, 'src-tauri', 'Cargo.lock');
   if (!existsSync(path)) {
@@ -92,7 +80,6 @@ function setCargoLockVersion(root, version) {
   writeFileSync(path, content.replace(pattern, `$1${version}$2`));
 }
 
-/** Точка входа. */
 function main() {
   const { root, tag } = parseArgs(process.argv.slice(2));
   const version = normalizeVersion(tag);

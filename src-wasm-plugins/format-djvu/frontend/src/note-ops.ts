@@ -1,10 +1,3 @@
-/** Операции над заметками: меню, перемещение, правка границ цитаты.
- *
- * Собственную копию меню плагин не строит: меню принадлежит оболочке и общее для
- * всех режимов чтения. Плагин лишь сообщает прямоугольник заметки в координатах
- * области чтения, а команды перемещения и правки границ приходят обратно
- * сообщением `note-menu-action`.
- */
 import { resolveResizeCarets } from './carets';
 import { MOVE_GUIDE_CLASS, NOTE_HANDLE_CLASS, NOTE_SHAPE_CLASS, locateNote, overlayOf, pagesEl } from './dom';
 import { editor } from './editing-state';
@@ -15,14 +8,12 @@ import { post } from './protocol';
 import { state } from './state';
 import type { NoteAnchor, ViewerNote } from './types';
 
-/** Перерисовка заметок на всех страницах книги. */
 export function redrawAllNotes(notes: ViewerNote[]): void {
   for (const pageEl of pagesEl.children) {
     drawNotes(pageEl as HTMLElement, notes);
   }
 }
 
-/** Закрытие контекстного меню заметки: снимается состояние и меню оболочки. */
 export function closeNoteMenu(): void {
   if (editor.noteMenu) {
     post({ type: 'note-menu-close' });
@@ -30,7 +21,6 @@ export function closeNoteMenu(): void {
   editor.noteMenu = null;
 }
 
-/** Снятие направляющих перемещения. */
 export function clearMoveGuide(): void {
   if (editor.moveGuide) {
     editor.moveGuide.remove();
@@ -38,7 +28,6 @@ export function clearMoveGuide(): void {
   }
 }
 
-/** Элемент заметки для рамки направляющих: карточка, фигура или подсветка. */
 function noteElement(noteId: string): Element | null {
   const { element } = locateNote(noteId);
   if (!element) {
@@ -50,7 +39,6 @@ function noteElement(noteId: string): Element | null {
   return element;
 }
 
-/** Показ направляющих перемещения вокруг выбранной заметки. */
 export function showMoveGuide(): void {
   clearMoveGuide();
   if (!editor.moveDrag) {
@@ -74,12 +62,6 @@ export function showMoveGuide(): void {
   editor.moveGuide = guide;
 }
 
-/**
- * Сообщение оболочке об открытии меню заметки.
- *
- * У фигуры наложение — SVG во всю страницу; для привязки меню берётся её
- * графический элемент, иначе меню уезжает к низу страницы.
- */
 export function openNoteMenu(note: ViewerNote, element: Element): void {
   const graphic = element.querySelector('line,rect,ellipse') || element;
   const rect = graphic.getBoundingClientRect();
@@ -97,7 +79,6 @@ export function openNoteMenu(note: ViewerNote, element: Element): void {
   });
 }
 
-/** Сообщение приложению о новом размещении заметки. */
 export function placeNote(
   notes: ViewerNote[],
   note: ViewerNote,
@@ -116,7 +97,6 @@ export function placeNote(
   redrawAllNotes(notes);
 }
 
-/** Отмена незавершённой протяжки фигуры со снятием предпросмотра. */
 export function cancelShapeDrag(): void {
   if (editor.shapeDrag && editor.shapeDrag.preview) {
     editor.shapeDrag.preview.remove();
@@ -124,14 +104,11 @@ export function cancelShapeDrag(): void {
   editor.shapeDrag = null;
 }
 
-/** Включение режима перемещения заметки. */
 export function startMove(note: ViewerNote): void {
   const anchor = anchorOf(note);
   if (!anchor) {
     return;
   }
-  // Отмена незавершённой протяжки: клик по пункту меню под инструментом
-  // фигуры/текста иначе превратился бы в рисование и захватил указатель.
   cancelShapeDrag();
   editor.moveDrag = {
     note,
@@ -143,14 +120,6 @@ export function startMove(note: ViewerNote): void {
   showMoveGuide();
 }
 
-/**
- * Включение режима правки границ цитаты в DjVu (по тексту страницы).
- *
- * Анкер цитаты хранит прямоугольники, а не смещения текста. Чтобы тянуть границы
- * по символам, концы выделения восстанавливаются как позиции каретки в текстовом
- * слое, а прямоугольники строятся из диапазона между ними; сами прямоугольники
- * напрямую не двигаются.
- */
 export function startResize(note: ViewerNote, notes: ViewerNote[]): void {
   const anchor = anchorOf(note);
   if (!anchor || !anchor.rects || anchor.rects.length === 0) {
@@ -159,8 +128,6 @@ export function startResize(note: ViewerNote, notes: ViewerNote[]): void {
   const { pageEl } = locateNote(note.id);
   editor.resizeDrag = { note, anchor, edge: 'start' };
   editor.editing = { noteId: note.id, mode: 'resize' };
-  // Слой подсветок перестаёт перехватывать указатель (см. CSS), и только затем
-  // концы цитаты восстанавливаются как каретки по тексту.
   document.body.dataset.editing = 'resize';
   if (pageEl) {
     const caret = resolveResizeCarets(anchor, pageEl);
@@ -174,7 +141,6 @@ export function startResize(note: ViewerNote, notes: ViewerNote[]): void {
   renderResizeHandles();
 }
 
-/** Выход из режима правки заметки. */
 export function stopEditing(): void {
   const wasResizing = editor.editing !== null && editor.editing.mode === 'resize';
   editor.editing = null;
@@ -183,15 +149,11 @@ export function stopEditing(): void {
   clearMoveGuide();
   delete document.body.dataset.editing;
   renderResizeHandles();
-  /* Правимая цитата была заменена черновиком: без перерисовки он оставался в
-     наложении, и настоящей мишени цитаты не было — по ней приходит клик и
-     открывается меню. После Escape цитата становилась некликабельной. */
   if (wasResizing) {
     redrawAllNotes(state.notes);
   }
 }
 
-/** Отрисовка маркеров границ цитаты в DjVu. */
 export function renderResizeHandles(): void {
   document.querySelectorAll(`.${NOTE_HANDLE_CLASS}`).forEach((handle) => handle.remove());
   if (!editor.editing || editor.editing.mode !== 'resize' || !editor.resizeDrag) {

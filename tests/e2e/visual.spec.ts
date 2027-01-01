@@ -14,14 +14,12 @@ test('снимок тёмной темы совпадает с эталоном'
   const settings = page.locator('main');
   await expect(settings.getByTestId('settings-group-heading').first()).toBeVisible();
   await page.getByLabel('Закрыть настройки').click();
-  // Тема переключается кнопкой в шапке: светлая → тёмная (одно нажатие).
   await page.getByLabel('Переключить тему', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
 
   await expect(page).toHaveScreenshot('shell-dark.png');
 });
 
-/** Выбор проекта в диалоге, если он появился при открытии книги. */
 async function pickProjectIfAsked(page: import('@playwright/test').Page) {
   const list = page.getByTestId('project-picker-list');
   if (await list.isVisible().catch(() => false)) {
@@ -29,7 +27,6 @@ async function pickProjectIfAsked(page: import('@playwright/test').Page) {
   }
 }
 
-/** Открытие демо-книги вкладкой проекта. */
 async function openProjectBook(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -39,7 +36,6 @@ async function openProjectBook(page: import('@playwright/test').Page) {
     };
   });
   await page.goto('/');
-  // Показ списка книг библиотеки: раздел «Библиотеки» → открытие библиотеки.
   await showLibraryBookList(page);
   const library = page.locator('main');
   await library.getByRole('button', { name: /Демо-книга/ }).click();

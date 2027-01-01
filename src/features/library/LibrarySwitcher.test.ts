@@ -13,7 +13,6 @@ vi.mock('../../shared/app-bridge', () => ({
 const invoke = vi.mocked(invokeCommand);
 const listen = vi.mocked(listenEvent);
 
-/** Запись истории библиотек. */
 function entry(overrides: Partial<LibraryHistoryEntry> = {}): LibraryHistoryEntry {
   return {
     path: '/lib/demo',
@@ -26,7 +25,6 @@ function entry(overrides: Partial<LibraryHistoryEntry> = {}): LibraryHistoryEntr
   };
 }
 
-/** Пропсы окна библиотек. */
 function railProps(overrides: Record<string, unknown> = {}) {
   return {
     open: true,
@@ -76,9 +74,6 @@ describe('окно библиотек', () => {
   });
 
   it('закрывает окно выбором открытой библиотеки', async () => {
-    // Дефект: окно оставалось открытым после выбора, и его приходилось
-    // закрывать вручную. Выбор уже открытой библиотеки — ответ, ради которого
-    // окно открывали.
     render(LibrarySwitcher, { props: railProps() });
 
     const row = screen
@@ -90,8 +85,6 @@ describe('окно библиотек', () => {
   });
 
   it('оставляет окно открытым, пока библиотека не открылась', () => {
-    // Дефект: окно закрывалось сразу после нажатия, и ошибка открытия
-    // оказывалась без места. Пока открытие не состоялось, список остаётся.
     const onOpen = vi.fn();
     render(LibrarySwitcher, { props: railProps({ onOpen }) });
 
@@ -105,15 +98,12 @@ describe('окно библиотек', () => {
   });
 
   it('обязательное окно не закрывается без выбранной библиотеки', async () => {
-    // Дефект: пустой раздел ничего не показывает, и закрытое окно оставило бы
-    // человека ни с чем.
     render(LibrarySwitcher, { props: railProps({ open: true, activePath: null, required: true }) });
 
     expect(screen.queryByTestId('library-switcher-close')).toBeNull();
   });
 
   it('открывает свойства текущей библиотеки сразу, без списка', async () => {
-    // Кнопка свойств рядом с названием в шапке ведёт прямо в свойства.
     const { component } = render(LibrarySwitcher, {
       props: railProps({ open: false }),
     });
@@ -130,7 +120,6 @@ describe('окно библиотек', () => {
       .find((item) => item.textContent?.includes('other')) as HTMLElement;
     await fireEvent.click(within(row).getByTestId('library-properties-open'));
 
-    // Список заменён свойствами той же панели.
     expect(screen.queryByTestId('library-switcher-list')).toBeNull();
     expect(screen.getByTestId('library-card').textContent).toContain('other');
     expect(screen.getByTestId('library-card-path').textContent).toContain('/lib/other');
@@ -143,9 +132,6 @@ describe('окно библиотек', () => {
   });
 
   it('метка состояния одна: подпись с цветом, три состояния', async () => {
-    // Дефект: у доступной библиотеки стояла подпись «загружена», и активную
-    // нельзя было отличить от остальных. Метка называет состояние словом:
-    // активно, доступно, недоступно — одинаково у проекта и библиотеки.
     render(LibrarySwitcher, {
       props: railProps({
         entries: [entry(), entry({ path: '/lib/other', bookCount: 7, available: false })],
@@ -162,7 +148,6 @@ describe('окно библиотек', () => {
   });
 
   it('показывает прогресс индексации внутри открываемого пункта', async () => {
-    /** Обработчик события прогресса. */
     let onProgress: ((value: unknown) => void) | undefined;
     listen.mockImplementation(async (event, handler) => {
       if (event === 'library-index-progress') {
@@ -183,7 +168,6 @@ describe('окно библиотек', () => {
       const fill = within(item).getByTestId('library-progress-fill');
       expect(fill.style.width).toBe('30%');
     });
-    // Отдельной полосы прогресса над списком больше нет.
     expect(screen.queryByTestId('library-index-progress')).toBeNull();
   });
 
@@ -260,7 +244,6 @@ describe('окно библиотек', () => {
 
     expect(screen.queryByRole('menuitem', { name: 'Открыть папку' })).toBeNull();
     expect(screen.getByTestId('library-card-folder').textContent).toContain('Открыть папку');
-    // Удаление записи названо прямо: «Убрать из списка» не говорило, откуда и что.
     expect(screen.getByRole('menuitem', { name: 'Удалить' })).toBeTruthy();
   });
 

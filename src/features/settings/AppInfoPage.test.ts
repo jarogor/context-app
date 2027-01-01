@@ -14,7 +14,6 @@ beforeEach(() => {
   invoke.mockReset();
 });
 
-/** Снимок сведений о приложении. */
 function infoResponse() {
   return {
     name: 'Контекст',
@@ -46,7 +45,6 @@ describe('сведения о приложении', () => {
 
     await waitFor(() => expect(screen.getByText('Служебные данные приложения')).toBeTruthy());
     expect(screen.getByText('/data/context')).toBeTruthy();
-    // Деления плагинов и уровней в интерфейсе нет.
     expect(screen.queryByText('Плагины')).toBeNull();
     expect(screen.queryByText('Кэш плагинов')).toBeNull();
     expect(screen.queryByText(/в поставке/)).toBeNull();
@@ -55,8 +53,6 @@ describe('сведения о приложении', () => {
   });
 
   it('показывает размер каталога и файла журнала рядом с путём', async () => {
-    // Пользователь приходит сюда, чтобы понять, сколько место занимает
-    // состояние приложения и журнал, который он отдаёт при обращении.
     invoke.mockResolvedValue(infoResponse());
 
     render(AppInfoPage);
@@ -69,7 +65,6 @@ describe('сведения о приложении', () => {
 
   it('не показывает размер, когда он неизвестен', async () => {
     const response = infoResponse();
-    // Размер приходит как `null`, когда файла ещё нет.
     response.paths[1].size_bytes = null as unknown as number;
     invoke.mockResolvedValue(response);
 
@@ -97,7 +92,6 @@ describe('сведения о приложении', () => {
     await waitFor(() =>
       expect(screen.getByText('/data/context/app-state/diagnostics.log')).toBeTruthy(),
     );
-    // Журнал — второй файл в том же списке, со своими действиями.
     expect(screen.getByText('Логи')).toBeTruthy();
 
     await fireEvent.click(screen.getByRole('button', { name: /Экспорт/ }));

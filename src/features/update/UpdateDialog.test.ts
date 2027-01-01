@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import UpdateDialog from './UpdateDialog.svelte';
 
-/** Обновление ядра тестового диалога. */
 const core = {
   current_version: '0.1.0',
   version: '0.2.0',

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { sanitizeDeclaration, UI_COMPONENTS, UI_SPACES } from './index';
 
-/** Декларация с одним допустимым узлом. */
 function declaration(nodes: unknown[]) {
   return {
     space: 'settings.section',
@@ -28,8 +27,6 @@ describe('каталог декларативного интерфейса', () 
   });
 
   it('разрешает пояснение поля у контролов', () => {
-    // Свойство `description` — пояснение поля: допустимо у всех контролов
-    // секции настроек и не даёт диагностик.
     const result = sanitizeDeclaration(
       declaration([
         {
@@ -57,8 +54,6 @@ describe('каталог декларативного интерфейса', () 
   });
 
   it('сохраняет декларацию без пояснений без диагностик', () => {
-    // Декларации без `description` остаются допустимыми: расширение каталога
-    // не ломает уже существующие секции.
     const result = sanitizeDeclaration(
       declaration([
         { type: 'Checkbox', props: { name: 'flag', label: 'Флаг', checked: true } },
@@ -101,8 +96,6 @@ describe('каталог декларативного интерфейса', () 
   });
 
   it('сохраняет компонент, запрещённый в конкретном пространстве', () => {
-    // Card допустим, но проверим ограничение пространства на выдуманном случае:
-    // пространство не содержит компонент — узел отклоняется.
     const result = sanitizeDeclaration(declaration([{ type: 'Text', props: { text: 'ок' } }]));
     expect(result.declaration?.nodes[0]).toMatchObject({ type: 'Text' });
   });

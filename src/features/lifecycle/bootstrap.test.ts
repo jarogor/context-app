@@ -64,7 +64,6 @@ describe('загрузка начального состояния', () => {
     expect(state.store.error).toBe('');
     expect(state.openTabsLimit).toBe(12);
     expect(state.openLastProject).toBe(true);
-    // Реестр заметок на стадии начальной загрузки не читается.
     expect(
       invoke.mock.calls.some(
         ([command, args]) =>
@@ -97,7 +96,6 @@ describe('загрузка начального состояния', () => {
 
     await loadBootstrap();
 
-    // Обложки запрошены одним вызовом по уникальным путям всех вкладок.
     const coversCall = invoke.mock.calls.find(([command]) => command === 'project_covers');
     expect(coversCall?.[1]).toEqual({ paths: ['/lib/a.epub', '/lib/b.fb2'] });
   });

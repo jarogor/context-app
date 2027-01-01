@@ -1,12 +1,9 @@
-//! Host-функции служебного хранилища плагина.
-
 use std::fs;
 
 use extism::{CurrentPlugin, UserData, Val};
 
 use super::super::host_state::{resolve_storage_key, HostState};
 
-/// Чтение служебного состояния по безопасному ключу.
 pub(super) fn host_state_read(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -27,7 +24,6 @@ pub(super) fn host_state_read(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Атомарная запись служебного состояния по безопасному ключу.
 pub(super) fn host_state_write(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -52,7 +48,6 @@ pub(super) fn host_state_write(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Удаление служебного состояния по безопасному ключу.
 pub(super) fn host_state_delete(
     plugin: &mut CurrentPlugin,
     args: &[Val],

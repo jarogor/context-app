@@ -1,17 +1,7 @@
-//! Каталог разрешённого декларативного интерфейса.
-//!
-//! Каталог — часть контракта `ui-schema`: он перечисляет компоненты дизайн-
-//! системы, их разрешённые свойства и события, а также пространства интерфейса
-//! (точки расширения) и допустимые в них компоненты. Плагин вносит узлы только
-//! в объявленное пространство и только разрешёнными компонентами. Хост
-//! опирается на этот же каталог при рендере и валидации: недопустимый узел
-//! отклоняется с диагностикой, не влияя на остальной интерфейс.
-
 import { t } from '@context/i18n';
 import type { UiComponentSpec, UiElement, UiNode, UiSpaceDeclaration, UiSpaceSpec } from './index';
 import { isUiText } from './index';
 
-/** Разрешённые компоненты декларативного интерфейса. */
 export const UI_COMPONENTS: Record<string, UiComponentSpec> = {
   Card: { name: 'Card', props: [], events: [], children: true },
   Heading: { name: 'Heading', props: ['text', 'level'], events: [], children: false },
@@ -48,7 +38,6 @@ export const UI_COMPONENTS: Record<string, UiComponentSpec> = {
   },
 };
 
-/** Пространства интерфейса: точки расширения со стабильными идентификаторами. */
 export const UI_SPACES: Record<string, UiSpaceSpec> = {
   'settings.section': {
     id: 'settings.section',
@@ -59,25 +48,19 @@ export const UI_SPACES: Record<string, UiSpaceSpec> = {
   },
 };
 
-/** Описание компонента по имени или `undefined`, если компонент не разрешён. */
 export function componentSpec(name: string): UiComponentSpec | undefined {
   return UI_COMPONENTS[name];
 }
 
-/** Описание пространства по идентификатору или `undefined`. */
 export function spaceSpec(id: string): UiSpaceSpec | undefined {
   return UI_SPACES[id];
 }
 
-/** Результат проверки декларации: очищенная декларация и диагностика. */
 export interface UiSanitizedDeclaration {
-  /** Декларация без недопустимых узлов или `null`, если пространство не объявлено. */
   declaration: UiSpaceDeclaration | null;
-  /** Диагностика отклонённых элементов. */
   diagnostics: string[];
 }
 
-/** Проверка и очистка дерева узлов от недопустимых элементов. */
 function sanitizeNodes(nodes: UiNode[], space: UiSpaceSpec, diagnostics: string[]): UiNode[] {
   const result: UiNode[] = [];
   for (const node of nodes) {
@@ -89,7 +72,6 @@ function sanitizeNodes(nodes: UiNode[], space: UiSpaceSpec, diagnostics: string[
   return result;
 }
 
-/** Проверка и очистка одного узла; `null` означает отклонение узла. */
 function sanitizeNode(node: UiNode, space: UiSpaceSpec, diagnostics: string[]): UiNode | null {
   if (isUiText(node)) {
     return { type: '#text', value: String(node.value ?? '') };
@@ -141,7 +123,6 @@ function sanitizeNode(node: UiNode, space: UiSpaceSpec, diagnostics: string[]): 
   return element;
 }
 
-/** Проверка декларации пространства и отклонение недопустимых узлов. */
 export function sanitizeDeclaration(declaration: UiSpaceDeclaration): UiSanitizedDeclaration {
   const diagnostics: string[] = [];
   const space = spaceSpec(declaration.space);

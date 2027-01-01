@@ -8,13 +8,10 @@ import {
   type ViewerAnnotation,
 } from './annotations';
 
-/** Страница книги с наложением заметок. */
 function page(number: number): HTMLElement {
   const el = document.createElement('div');
   el.className = 'page';
   el.dataset.page = String(number);
-  // jsdom не считает размеры: страница задаёт их явно, иначе полоса пометки
-  // не может быть построена.
   Object.defineProperty(el, 'clientWidth', { value: 600 });
   Object.defineProperty(el, 'clientHeight', { value: 800 });
   const overlay = document.createElement('div');
@@ -24,7 +21,6 @@ function page(number: number): HTMLElement {
   return el;
 }
 
-/** Встроенная пометка страницы. */
 function annotation(overrides: Partial<ViewerAnnotation> = {}): ViewerAnnotation {
   return {
     id: 'a1',
@@ -63,11 +59,9 @@ describe('показ встроенных пометок на странице',
     expect(bands).toHaveLength(1);
     expect((bands[0] as HTMLElement).dataset.annotationId).toBe('a2');
     expect((bands[0] as HTMLElement).dataset.mark).toBe('bar');
-    // Цвет пометки файла на странице всегда серый: цвет из файла не берётся.
     expect((bands[0] as HTMLElement).style.getPropertyValue('--file-annotation-color')).toBe(
       '',
     );
-    // Полоса стоит слева от строки, а не поверх текста.
     const left = Number.parseFloat((bands[0] as HTMLElement).style.left);
     const width = Number.parseFloat((bands[0] as HTMLElement).style.width);
     expect(left).toBeGreaterThan(0);
@@ -76,8 +70,6 @@ describe('показ встроенных пометок на странице',
   });
 
   it('не рисует заливку выделения слоем над текстом', () => {
-    // Заливка выделения лежит в растре страницы под текстом: слой над буквами
-    // делал текст мутным на светлой стороне.
     resetAnnotations();
     setAnnotationsForPage(1, [annotation({ id: 'a1' })]);
     const el = page(1);
@@ -116,20 +108,15 @@ describe('показ встроенных пометок на странице',
     drawAnnotations(el);
 
     const elements = Array.from(el.querySelectorAll('[data-file-annotation="true"]')) as HTMLElement[];
-    // У выделений сначала полоса строки, потом вертикальная метка — обе серые.
     const lineKinds = elements
       .filter((band) => band.dataset.mark !== 'bar')
       .map((band) => band.dataset.kind);
     expect(lineKinds).toEqual(['underline', 'strikeout', 'note']);
-    // Метки стоят у всех трёх пометок: выделений два, стикер без строк.
     expect(elements.filter((band) => band.dataset.mark === 'bar')).toHaveLength(2);
     el.remove();
   });
 
   it('не сбрасывает выбор показа при повторном открытии книги', () => {
-    // Дефект: открытие книги очищало и найденное, и выбор показа. Модуль
-    // получает выбор один раз, а книга открывается после готовности — пометки
-    // исчезали сами, без действия пользователя.
     resetAnnotations();
     setAnnotationsForPage(1, [annotation()]);
     const el = page(1);
@@ -137,7 +124,6 @@ describe('показ встроенных пометок на странице',
     drawAnnotations(el);
     expect(el.querySelectorAll('[data-file-annotation="true"]')).toHaveLength(1);
 
-    // Повторное открытие книги: найденное разбирается заново, выбор остаётся.
     resetAnnotations();
     setAnnotationsForPage(1, [annotation()]);
     drawAnnotations(el);
@@ -146,8 +132,6 @@ describe('показ встроенных пометок на странице',
   });
 
   it('щелчок по полосе пометки сообщает приложению её идентификатор', () => {
-    // Полоса пометки — орган управления: щелчок по ней ведёт в список пометок
-    // к этой записи.
     resetAnnotations();
     setAnnotationsForPage(1, [annotation({ id: 'a7' })]);
     const el = page(1);

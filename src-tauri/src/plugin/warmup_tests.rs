@@ -1,5 +1,3 @@
-//! Тесты фоновой компиляции runtime чтения на старте приложения.
-
 use super::*;
 use crate::plugin::app_state::ReaderConfig;
 use crate::test_util;
@@ -7,10 +5,8 @@ use crate::test_util::cleanup;
 use std::fs;
 use std::path::PathBuf;
 
-/// Идентификатор тестового плагина проекта.
 const PROJECT_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
 
-/// Создание корня плагинов с плагином проекта без WASM.
 fn setup_reader_root(name: &str) -> PathBuf {
     let dir = test_util::test_root(&format!("reader-warmup-{name}"));
     let plugin_dir = dir.join("pdf-viewer");
@@ -39,7 +35,6 @@ fn setup_reader_root(name: &str) -> PathBuf {
     dir
 }
 
-/// Фоновый прогрев отдаёт готовый runtime чтения.
 #[test]
 fn spawn_reader_warmup_builds_runtime() {
     let root = setup_reader_root("builds");
@@ -60,7 +55,6 @@ fn spawn_reader_warmup_builds_runtime() {
     cleanup(&root);
 }
 
-/// Повторное ожидание переиспользует готовый runtime без новой сборки.
 #[test]
 fn reader_warmup_result_is_reused() {
     let root = setup_reader_root("reuse");
@@ -83,7 +77,6 @@ fn reader_warmup_result_is_reused() {
     cleanup(&root);
 }
 
-/// Ошибка сборки (нет директорий плагинов) не паникует и отдаётся как ошибка.
 #[test]
 fn reader_warmup_reports_errors() {
     let root = test_util::test_root("reader-warmup-missing");

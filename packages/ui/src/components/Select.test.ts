@@ -12,7 +12,6 @@ describe('Select', () => {
   it('показывает выбранный вариант в триггере', () => {
     render(Select, { props: { value: 'b', items: ITEMS } });
 
-    // Триггер списка — комбобокс (WAI-ARIA), а подпись читается его текстом.
     expect(screen.getByRole('combobox').textContent).toContain('Второй');
   });
 

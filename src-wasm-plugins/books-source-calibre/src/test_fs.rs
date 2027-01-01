@@ -1,10 +1,3 @@
-//! Тестовая файловая система плагина.
-//!
-//! В WASM-окружении доступ к файлам и SQL предоставляют host-функции. В
-//! нативных тестах используется эта реализация: файлы читаются из временной
-//! папки, SQL исполняется настоящим SQLite (`crate::test_sql`), а число
-//! прочитанных файлов доступно для проверки инкрементальности.
-
 use std::cell::{Cell, RefCell};
 use std::fs;
 use std::path::PathBuf;
@@ -12,22 +5,15 @@ use std::path::PathBuf;
 use crate::fs::Fs;
 use crate::models::{DirEntry, EntryKind};
 
-/// Тестовая файловая система поверх временной папки.
 pub(crate) struct TestFs {
-    /// Корень библиотеки.
     root: PathBuf,
-    /// Число прочитанных файлов (для проверки инкрементальности).
     reads: Cell<usize>,
-    /// Отказ служебного хранилища.
     fail_state: bool,
-    /// Отказ SQL-хранилища.
     fail_sql: bool,
-    /// Опубликованные прикладные события.
     events: RefCell<Vec<(String, String)>>,
 }
 
 impl TestFs {
-    /// Создание тестовой ФС над корнем библиотеки.
     pub(crate) fn new(root: PathBuf) -> Self {
         Self {
             root,
@@ -38,7 +24,6 @@ impl TestFs {
         }
     }
 
-    /// Создание тестовой ФС с отказами состояния и SQL.
     pub(crate) fn failing(root: PathBuf) -> Self {
         Self {
             root,
@@ -49,17 +34,14 @@ impl TestFs {
         }
     }
 
-    /// Число прочитанных файлов с момента создания.
     pub(crate) fn reads(&self) -> usize {
         self.reads.get()
     }
 
-    /// Сброс счётчика прочитанных файлов.
     pub(crate) fn reset_reads(&self) {
         self.reads.set(0);
     }
 
-    /// Опубликованные прикладные события.
     pub(crate) fn events(&self) -> Vec<(String, String)> {
         self.events.borrow().clone()
     }

@@ -5,22 +5,17 @@ use std::io::Write;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
-/// WAT-модуль, экспортирующий функцию `invoke`.
 const WAT_WITH_INVOKE: &str = r#"
     (module
       (func (export "invoke") (result i32)
         i32.const 0))
   "#;
 
-/// Валидный WASM-заменитель: для установки достаточно существования файла.
 const FAKE_WASM: &[u8] = b"fake-wasm";
 
-/// Идентификатор тестового плагина `sample`.
 const SAMPLE_ID: &str = "b0000000-0000-4000-8000-000000000001";
-/// Идентификатор тестового плагина `settings`.
 const SETTINGS_ID: &str = "b0000000-0000-4000-8000-000000000002";
 
-/// Создание zip-пакета с указанными записями.
 fn write_package(path: &Path, entries: &[(&str, &[u8])]) {
     let file = File::create(path).expect("создание пакета");
     let mut zip = ZipWriter::new(file);
@@ -32,7 +27,6 @@ fn write_package(path: &Path, entries: &[(&str, &[u8])]) {
     zip.finish().expect("завершение пакета");
 }
 
-/// Манифест extension-плагина с указанным идентификатором, именем и модулем.
 fn manifest(id: &str, name: &str, module: &str) -> String {
     format!(
         r#"{{
@@ -48,7 +42,6 @@ fn manifest(id: &str, name: &str, module: &str) -> String {
     )
 }
 
-/// Пакет с манифестом и модулем.
 fn valid_package(path: &Path, id: &str, name: &str) {
     write_package(
         path,
@@ -336,10 +329,8 @@ fn installed_plugin_loads_and_uninstall_removes() {
     test_util::cleanup(&dir);
 }
 
-/// Идентификатор тестового плагина проекта.
 const PROJECT_ID: &str = "b0000000-0000-4000-8000-000000000003";
 
-/// Манифест плагина проекта с форматом и модулем рисования.
 fn project_manifest(id: &str, name: &str, viewer: &str) -> String {
     format!(
         r#"{{
@@ -355,7 +346,6 @@ fn project_manifest(id: &str, name: &str, viewer: &str) -> String {
     )
 }
 
-/// Пакет плагина проекта с модулем рисования.
 fn valid_project_package(path: &Path, id: &str, name: &str) {
     write_package(
         path,

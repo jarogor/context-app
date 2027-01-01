@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import SectionNav from './SectionNav.svelte';
 
-/** Значения свойств по умолчанию для тестов. */
 function props(overrides: Record<string, unknown> = {}) {
   return {
     projectActive: false,
@@ -49,7 +48,6 @@ describe('SectionNav', () => {
   it('на широком окне показывается вкладками без служебных пунктов', () => {
     render(SectionNav, { props: props({ mobile: false }) });
 
-    // Разделы — вкладки верхней панели; настройки живут в шапке.
     expect(screen.getByTestId('nav-project')).toBeTruthy();
     expect(screen.queryByTestId('nav-notifications')).toBeNull();
     expect(screen.queryByTestId('nav-settings')).toBeNull();
@@ -61,9 +59,7 @@ describe('SectionNav', () => {
     const project = screen.getByTestId('nav-project');
     const library = screen.getByTestId('nav-library');
 
-    // В покое все кнопки шапки — ghost-кнопки daisyUI.
     expect(library.className).toContain('btn-ghost');
-    // Активный раздел — primary-кнопка daisyUI.
     expect(project.className).toContain('btn-primary');
     expect(library.className).not.toContain('btn-primary');
   });
@@ -74,25 +70,19 @@ describe('SectionNav', () => {
     const nav = screen.getByTestId('section-nav');
     expect(nav.getAttribute('data-mobile')).toBe('true');
 
-    // Телефон — не уменьшенный десктоп: в нижней полосе не только разделы, но и
-    // служебные действия (тема, настройки), доступные пальцу.
     for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.getByTestId('nav-theme')).toBeTruthy();
-    // Активный раздел выделен и здесь.
     expect(screen.getByTestId('nav-library').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('на телефоне пункт навигации — вертикальный: иконка над подписью', () => {
     render(SectionNav, { props: props({ mobile: true }) });
 
-    // Кнопка нижней полосы складывает иконку и подпись столбиком, а не строкой:
-    // иначе полоса не помещается по ширине телефона.
     const project = screen.getByTestId('nav-project');
     expect(project.className).toContain('flex-col');
     expect(project.className).toContain('flex-1');
-    // Короткая подпись вместо полного названия — полоса помещается целиком.
     expect(project.textContent?.trim()).toBe('Проекты');
   });
 
@@ -109,12 +99,9 @@ describe('SectionNav', () => {
   });
 
   it('на телефоне точка на настройках говорит о важном', () => {
-    // Отдельного индикатора замечаний нет: важное показывает точка на кнопке
-    // настроек, где эти сведения и лежат.
     render(SectionNav, { props: props({ mobile: true, settingsAlert: true }) });
 
     expect(screen.getByTestId('settings-alert-dot')).toBeTruthy();
-    // Доступное имя тоже говорит о важном, а не только значок.
     expect(screen.getByTestId('nav-settings').getAttribute('title')).toBe('Настройки: есть важное');
   });
 
@@ -125,8 +112,6 @@ describe('SectionNav', () => {
   });
 
   it('на телефоне нет индикатора замечаний', () => {
-    // Ленты уведомлений нет: сведения о неприменённых изменениях плагинов
-    // живут на странице настроек, а не в полосе разделов.
     render(SectionNav, { props: props({ mobile: true }) });
 
     expect(screen.queryByTestId('header-alerts')).toBeNull();

@@ -20,7 +20,6 @@ beforeEach(() => {
   invoke.mockReset();
 });
 
-/** Поддельный список медиа-запросов с управляемой подпиской. */
 function fakeMedia(
   initialDark: boolean,
 ): MediaQueryList & { emit: (matches: boolean) => void; readonly size: number } {

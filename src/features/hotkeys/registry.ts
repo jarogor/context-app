@@ -1,49 +1,19 @@
-/** Реестр привязок: какие комбинации назначены каким действиям.
- *
- * Реестр строится из каталога действий и проверяется один раз при загрузке:
- * одно сочетание не может быть назначено двум действиям. Ошибка обнаруживается
- * сразу, а не в момент нажатия, поэтому конфликт нельзя «не заметить»: при
- * добавлении новой привязки приложение не стартует, пока сочетание не освободят.
- *
- * Привязки по умолчанию — только значения по умолчанию: реестр принимает
- * переопределения отдельным аргументом, чтобы настраиваемость можно было
- * добавить, не меняя ни каталог, ни точки вызова.
- */
-
 import { HOTKEY_ACTIONS, type HotkeyAction } from './actions';
 import { comboId, formatCombo, parseCombo, type KeyCombo } from './key-combo';
 
-/** Привязка комбинации к действию. */
 export interface HotkeyBinding {
-  /** Канонический идентификатор комбинации (`Ctrl+Shift+F`). */
   id: string;
-  /** Комбинация клавиш. */
   combo: KeyCombo;
-  /** Действие, которое она вызывает. */
   action: HotkeyAction;
 }
 
-/** Собранный реестр привязок. */
 export interface HotkeyRegistry {
-  /** Все привязки в порядке каталога. */
   bindings: readonly HotkeyBinding[];
-  /** Поиск привязки по каноническому идентификатору комбинации. */
   byId: ReadonlyMap<string, HotkeyBinding>;
 }
 
-/** Переопределения привязок: идентификатор действия → список комбинаций.
- *
- * Пустой список снимает привязку с действия. Неизвестное действие — ошибка:
- * опечатка в идентификаторе иначе молча оставила бы действие без клавиш.
- */
 export type HotkeyOverrides = Readonly<Record<string, readonly string[]>>;
 
-/** Сборка реестра привязок с проверкой конфликтов.
- *
- * Проверяются: повтор идентификаторов действий, пустые списки комбинаций и
- * одно сочетание у двух действий. Любая из этих ошибок делает привязки
- * неоднозначными, поэтому реестр не собирается вовсе.
- */
 export function createHotkeyRegistry(
   actions: readonly HotkeyAction[] = HOTKEY_ACTIONS,
   overrides: HotkeyOverrides = {},
@@ -84,15 +54,8 @@ export function createHotkeyRegistry(
   return { bindings, byId };
 }
 
-/** Реестр привязок по умолчанию. */
 export const HOTKEYS: HotkeyRegistry = createHotkeyRegistry();
 
-/** Поиск действия по комбинации.
- *
- * Сравнение идёт по каноническому идентификатору: регистр букв и порядок
- * модификаторов не имеют значения, поэтому `Ctrl+Shift+F` и `Shift+Ctrl+f` —
- * одна комбинация.
- */
 export function findHotkey(
   combo: KeyCombo,
   registry: HotkeyRegistry = HOTKEYS,
@@ -100,11 +63,6 @@ export function findHotkey(
   return registry.byId.get(comboId(combo)) ?? null;
 }
 
-/** Подпись комбинаций действия для подсказки или списка.
- *
- * У действия может быть несколько привязок (`Ctrl+Plus` и `Ctrl+Equal`):
- * в подписи они перечисляются через запятую.
- */
 export function hotkeyLabel(actionId: string, registry: HotkeyRegistry = HOTKEYS): string {
   return registry.bindings
     .filter((binding) => binding.action.id === actionId)
@@ -112,11 +70,6 @@ export function hotkeyLabel(actionId: string, registry: HotkeyRegistry = HOTKEYS
     .join(', ');
 }
 
-/** Подсказка кнопки с комбинацией: назначение и клавиша в скобках.
- *
- * Кнопка и клавиша делают одно и то же действие, поэтому подсказка кнопки
- * называет обе возможности. Действие без привязки остаётся с одним назначением.
- */
 export function hotkeyHint(actionId: string, title: string): string {
   const label = hotkeyLabel(actionId);
   return label ? `${title} (${label})` : title;

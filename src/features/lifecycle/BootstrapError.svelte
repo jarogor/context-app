@@ -3,9 +3,7 @@
   import { t } from '@context/i18n';
 
   interface Props {
-    /** Сообщение об ошибке загрузки. */
     error: string | null;
-    /** Повторная попытка загрузки. */
     onRetry: () => void;
   }
 

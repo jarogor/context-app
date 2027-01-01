@@ -1,12 +1,9 @@
 use super::*;
 use std::cell::RefCell;
 
-/// Фейковые host-функции для нативных тестов.
 #[derive(Default)]
 struct FakeHost {
-    /// Служебное состояние плагина.
     state: RefCell<Option<String>>,
-    /// Опубликованные события.
     events: RefCell<Vec<(String, String)>>,
 }
 
@@ -28,12 +25,10 @@ impl Host for FakeHost {
     }
 }
 
-/// Запрос по контракту.
 fn request(action: &str, payload: serde_json::Value) -> String {
     serde_json::json!({ "action": action, "payload": payload }).to_string()
 }
 
-/// Декларация секции `app.general` с одним полем-флажком.
 fn app_source() -> serde_json::Value {
     serde_json::json!({
         "owner": "app",
@@ -170,7 +165,6 @@ fn state_is_json_serializable() {
     .expect("регистрация");
     let state = host.state.borrow().clone().expect("состояние записано");
     let document: serde_json::Value = serde_json::from_str(&state).expect("состояние — JSON");
-    // Метка и версия состояния: по ним файл опознаётся при чтении.
     assert_eq!(document["format"], "context.settings-state");
     assert_eq!(document["version"], 1);
     let parsed: SettingsState = serde_json::from_str(&state).expect("состояние парсится");
@@ -242,7 +236,6 @@ fn save_sections_with_invalid_value_writes_nothing() {
     )
     .expect("регистрация");
 
-    // Вторая секция содержит некорректный JSON: не сохраняется ничто.
     let result = handle(
         &host,
         &request(
@@ -257,7 +250,6 @@ fn save_sections_with_invalid_value_writes_nothing() {
     );
     assert!(result.is_err(), "ошибка неделимого сохранения");
     assert!(host.events.borrow().is_empty(), "событий нет");
-    // Валидная секция тоже не изменилась.
     let listed = handle(&host, &request("list", serde_json::json!({}))).expect("список");
     let parsed: serde_json::Value = serde_json::from_str(&listed).expect("JSON");
     let general = parsed["sections"]

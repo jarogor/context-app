@@ -1,23 +1,17 @@
 import type { MockBridgeConfig } from './mock-bridge';
 import { emitMockEvent } from './mock-bridge';
 
-/** Идентификатор тестового generic-провайдера. */
 const LIBRARY_ID = 'a692624f-1fa0-49a2-9015-9cb7361f9d47';
-/** Идентификатор тестового Calibre-провайдера. */
 const CALIBRE_ID = 'f7c8b139-887f-4a2f-84e8-fdcc89635a79';
-/** Идентификатор тестового extension-плагина, установленного пользователем. */
 const INSTALLED_ID = 'e6ddd2e8-a62c-4350-b431-2bb4f2cb8d5c';
-/** Крошечное PNG-изображение в base64 (1×1). */
 const TINY_PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
-/** Кэш свойств файла в моке: путь → запись (живёт в пределах прогона). */
 const READER_CACHE = new Map<
   string,
   { properties?: unknown; annotations?: unknown; thumbs?: Record<string, string> }
 >();
 
-/** Поля секции настроек тестового окружения. */
 const SETTINGS_FIELDS: Record<
   string,
   Array<{
@@ -123,13 +117,6 @@ const SETTINGS_FIELDS: Record<
   ],
 };
 
-/** Изменяемое состояние настроек в моке: значения переживают интенты. */
-/**
- * Есть ли изменения активности плагинов, ждущие перезапуска.
- *
- * Мок повторяет поведение ядра: переключение плагина оставляет изменения
- * неприменёнными, и страница показывает требование перезапуска.
- */
 let activationPending = false;
 
 const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
@@ -148,7 +135,6 @@ const SETTINGS_VALUES: Record<string, Record<string, unknown>> = {
   },
 };
 
-/** Секции настроек с текущими значениями для opaque-операций. */
 function settingsSections(): unknown[] {
   return Object.entries(SETTINGS_FIELDS).map(([id, fields]) => ({
     id,
@@ -161,7 +147,6 @@ function settingsSections(): unknown[] {
   }));
 }
 
-/** Декларации секций настроек деревом `ui-schema`. */
 function settingsSpaces(): unknown[] {
   return Object.entries(SETTINGS_FIELDS).map(([id, fields]) => ({
     space: 'settings.section',
@@ -208,7 +193,6 @@ function settingsSpaces(): unknown[] {
   }));
 }
 
-/** Ответ базового плагина на opaque-операцию в браузерных тестах. */
 function baseOperation(payload: unknown): unknown {
   const message = (payload ?? {}) as {
     capability?: string;
@@ -311,8 +295,6 @@ function baseOperation(payload: unknown): unknown {
           id: 'plugin-updates',
           kind: 'file',
           title: 'plugins',
-          // Источник плагинов отличается от источника приложения:
-          // у плагинов свой набор пакетов.
           location: '/home/user/.context/plugin-updates',
         },
       ],
@@ -336,28 +318,18 @@ function baseOperation(payload: unknown): unknown {
   return { sections: [], entries: [], plugins: [], stores: [] };
 }
 
-/** Набор заметок в мок-хранилище. */
 interface MockNoteSet {
-  /** Идентификатор набора. */
   id: string;
-  /** Ключ книги. */
   bookKey: string;
-  /** Отображаемое имя книги; может отсутствовать. */
   bookTitle: string;
-  /** Имя набора. */
   name: string;
-  /** Заметки набора. */
   notes: Array<Record<string, unknown>>;
 }
 
-/** Ключ мок-хранилища заметок в localStorage. */
 const NOTES_STORAGE_KEY = 'context-notes';
-/** Ключ мок-хранилища активного набора по книгам. */
 const NOTES_ACTIVE_STORAGE_KEY = 'context-notes-active';
-/** Ключ мок-файлов экспорта наборов: путь → текст документа. */
 const NOTES_FILES_STORAGE_KEY = 'context-notes-files';
 
-/** Файлы экспорта наборов, записанные моком: путь → текст документа. */
 function loadMockFiles(): Record<string, string> {
   try {
     const raw = window.localStorage.getItem(NOTES_FILES_STORAGE_KEY);
@@ -367,24 +339,17 @@ function loadMockFiles(): Record<string, string> {
   }
 }
 
-/** Сохранение файлов экспорта наборов мок-хранилища. */
 function saveMockFiles(files: Record<string, string>): void {
   try {
     window.localStorage.setItem(NOTES_FILES_STORAGE_KEY, JSON.stringify(files));
-  } catch {
-    // Отсутствие localStorage не мешает операции.
-  }
+  } catch {}
 }
 
-/** Разобранный документ файла набора в моке. */
 interface MockNotesDocument {
-  /** Описание книги из файла. */
   book?: { name?: string; title?: string };
-  /** Набор из файла. */
   set: { name?: string; notes?: Array<Record<string, unknown>> };
 }
 
-/** Чтение и разбор файла набора мок-хранилища. */
 function readMockDocument(path: string): MockNotesDocument {
   const text = loadMockFiles()[path];
   if (!text) {
@@ -394,14 +359,9 @@ function readMockDocument(path: string): MockNotesDocument {
     book?: MockNotesDocument['book'];
     set?: MockNotesDocument['set'];
   } & MockNotesDocument['set'];
-  // Файл без оболочки тоже принимается: тогда документом служит сам набор.
   return { book: value.book, set: value.set ?? value };
 }
 
-/** Документ переносимого набора заметок для мока.
- *
- * Книга описывается именем файла и названием: места хранения в файле нет.
- */
 function mockNotesDocument(set: MockNoteSet, bookName: string): string {
   return JSON.stringify({
     format: 'context.notes-set',
@@ -416,12 +376,10 @@ function mockNotesDocument(set: MockNoteSet, bookName: string): string {
   });
 }
 
-/** Все наборы заметок мок-хранилища. */
 function loadMockNotes(): MockNoteSet[] {
   try {
     const raw = window.localStorage.getItem(NOTES_STORAGE_KEY);
     const sets = raw ? (JSON.parse(raw) as MockNoteSet[]) : [];
-    // Наборы прежнего формата не несли отображаемого имени книги и проекта.
     return sets.map((set) => ({
       ...set,
       bookTitle: set.bookTitle ?? '',
@@ -431,16 +389,12 @@ function loadMockNotes(): MockNoteSet[] {
   }
 }
 
-/** Сохранение наборов заметок мок-хранилища. */
 function saveMockNotes(sets: MockNoteSet[]): void {
   try {
     window.localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(sets));
-  } catch {
-    // Отсутствие localStorage не мешает операции.
-  }
+  } catch {}
 }
 
-/** Активный набор по книгам мок-хранилища. */
 function loadMockActive(): Record<string, string> {
   try {
     const raw = window.localStorage.getItem(NOTES_ACTIVE_STORAGE_KEY);
@@ -450,16 +404,12 @@ function loadMockActive(): Record<string, string> {
   }
 }
 
-/** Сохранение активного набора по книгам мок-хранилища. */
 function saveMockActive(active: Record<string, string>): void {
   try {
     window.localStorage.setItem(NOTES_ACTIVE_STORAGE_KEY, JSON.stringify(active));
-  } catch {
-    // Отсутствие localStorage не мешает операции.
-  }
+  } catch {}
 }
 
-/** Ответ базового плагина заметок для браузерных тестов. */
 function notesOperation(operation: string | undefined, payload: unknown): unknown {
   const sets = loadMockNotes();
   const body = (payload ?? {}) as {
@@ -509,8 +459,6 @@ function notesOperation(operation: string | undefined, payload: unknown): unknow
     return { set: set ?? null };
   }
   if (operation === 'create_set') {
-    // Идентификатор не переиспользуется после удаления: счётчик берётся из
-    // уже выданных номеров, а не из текущей длины списка.
     const issued = sets
       .map((set) => Number(/^ns-mock-(\d+)$/.exec(set.id)?.[1] ?? 0))
       .reduce((max, value) => Math.max(max, value), 0);
@@ -617,13 +565,11 @@ function notesOperation(operation: string | undefined, payload: unknown): unknow
   }
   if (operation === 'import_set') {
     const document = readMockDocument(body.path ?? '');
-    // Идентификаторы выдаются заново: тот же файл можно принять дважды.
     const issued = sets
       .map((set) => Number(/^ns-mock-(\d+)$/.exec(set.id)?.[1] ?? 0))
       .reduce((max, value) => Math.max(max, value), 0);
     const created: MockNoteSet = {
       id: `ns-mock-${issued + 1}`,
-      // Набор принимается и без книги: тогда её можно указать позже.
       bookKey: body.book_key ?? '',
       bookTitle: body.book_title || document.book?.title || document.book?.name || '',
       name: document.set.name ?? '',
@@ -654,36 +600,22 @@ function notesOperation(operation: string | undefined, payload: unknown): unknow
   return {};
 }
 
-/** Каталоги модулей рисования, известные моку.
- *
- * Адреса файлов повторяют раскладку ресурсов плагинов; dev-сервер отдаёт их
- * как статику проекта.
- */
 const VIEWER_PLUGINS: Record<string, string[]> = {
   'format-epub': ['index.html', 'viewer.js'],
   'format-fb2': ['index.html', 'viewer.js'],
 };
 
-/** Точка входа модуля рисования плагина для мока.
- *
- * Точка входа читается так же, как файлы: по адресу развёрнутого ресурса.
- * Она нужна синхронно, а мок отдаёт данные асинхронно, поэтому содержимое
- * приходит заглушкой, а модуль подключается файлами (см. `viewerFile`).
- */
 function viewerEntry(pluginId: string): string {
   return (
     '<!doctype html><html lang="ru"><head><meta charset="utf-8">' +
     `<title>${pluginId}</title></head><body>` +
     '<div id="viewer"><div id="chapters"></div></div>' +
     '<div id="status">Ожидание книги…</div>' +
-    // Загрузка бандла — обычным скриптом: модульный `import` в песочнице
-    // `srcdoc` не исполняется в браузерном прогоне.
     "<script>import(contextViewerUrl('./viewer.js'));</script>" +
     '</body></html>'
   );
 }
 
-/** Список файлов модуля рисования плагина для мока. */
 function viewerFiles(pluginId: string): Array<{ path: string; mime: string }> {
   return (VIEWER_PLUGINS[pluginId] ?? []).map((path) => ({
     path,
@@ -691,16 +623,8 @@ function viewerFiles(pluginId: string): Array<{ path: string; mime: string }> {
   }));
 }
 
-/** Кэш прочитанных файлов модулей рисования: путь → base64. */
 const VIEWER_FILE_CACHE = new Map<string, string>();
 
-/** Содержимое файла модуля рисования плагина в base64 для мока.
- *
- * Мок работает в браузере и читать диск не может, поэтому берёт собранный
- * ресурс по адресу его раскладки: dev-сервер отдаёт каталог проекта как
- * статику. Так браузерный тест проверяет настоящий модуль плагина, а не
- * подделку.
- */
 async function viewerFile(pluginId: string, path: string): Promise<{ path: string; data: string }> {
   const url = `/src-tauri/resources/plugins/${pluginId}/viewer/${path}`;
   const cached = VIEWER_FILE_CACHE.get(url);
@@ -721,7 +645,6 @@ async function viewerFile(pluginId: string, path: string): Promise<{ path: strin
   return { path, data };
 }
 
-/** Ответ session-плагина на opaque-операцию в браузерных тестах. */
 function pluginOperation(payload: unknown): unknown {
   const message = (payload ?? {}) as {
     operation?: string;
@@ -767,7 +690,6 @@ function pluginOperation(payload: unknown): unknown {
       : { data: null };
   }
   if (message.operation === 'covers') {
-    // Обложки видимых книг: она есть только у первой демо-книги.
     const covers: Record<string, unknown> = {};
     for (const id of message.payload?.book_ids ?? []) {
       covers[id] = id === 'demo-1' ? { data: TINY_PNG, format: 'png' } : { data: null };
@@ -794,7 +716,6 @@ function pluginOperation(payload: unknown): unknown {
   return {};
 }
 
-/** Демонстрационное содержимое книги для чтения по пути в браузерных тестах. */
 function demoContent(): unknown {
   const paragraphs = Array.from(
     { length: 60 },
@@ -813,19 +734,14 @@ function demoContent(): unknown {
   };
 }
 
-/** Конфигурация мока по умолчанию для браузерных тестов. */
 export function defaultMockConfig(): MockBridgeConfig {
   return {
     dialogResult: null,
     handlers: {
       invoke_base_plugin_operation: baseOperation,
-      // Запись события интерфейса в журнал диагностики: мок принимает её
-      // без файла, проверки интерфейса сторож не читает.
       app_log: () => null,
       invoke_plugin_operation: pluginOperation,
       reader_content: () => demoContent(),
-      // Обложка книги из самого файла: у демонстрационного EPUB она есть,
-      // поэтому список проектов показывает картинку, а не заглушку.
       reader_cover: (payload: unknown) => {
         const path = (payload as { path?: string } | null)?.path ?? '';
         return path.toLowerCase().endsWith('.epub')
@@ -833,12 +749,8 @@ export function defaultMockConfig(): MockBridgeConfig {
           : { data: null };
       },
       reader_formats: () => ['epub', 'fb2'],
-      // Читатель выбирается по плагину формата: EPUB и FB2 обслуживают
-      // собственные плагины, как и страничные форматы.
       reader_plugin_for_format: (payload: unknown) => {
         const format = (payload as { format?: string } | null)?.format ?? '';
-        // EPUB и FB2 — текучие книги: плагин получает разобранные главы,
-        // а страничные форматы — байты файла.
         if (format === 'epub') {
           return { plugin_id: 'format-epub', flowing: true };
         }
@@ -848,8 +760,6 @@ export function defaultMockConfig(): MockBridgeConfig {
         return null;
       },
       reader_open_external: () => ({ opened: true }),
-      // Обложки книг приходят одним вызовом: путь → данные. Обложка есть
-      // только у первой демо-книги — остальные показываются заглушкой.
       project_covers: (payload: unknown) => {
         const paths = ((payload as { paths?: unknown } | null)?.paths ?? []) as string[];
         const covers: Record<string, unknown> = {};
@@ -867,8 +777,6 @@ export function defaultMockConfig(): MockBridgeConfig {
         return { chunk: encoded, next: bytes.length, total: bytes.length, done: true };
       },
       reader_forget_book: () => ({ forgotten: true }),
-      // Кэш свойств файла: мок держит записи в памяти одного прогона,
-      // чтобы сценарий повторного открытия вкладки проверял именно кэш.
       reader_cache_load: (payload: unknown) => {
         const path = (payload as { path?: string } | null)?.path ?? '';
         return READER_CACHE.get(path) ?? null;
@@ -899,9 +807,6 @@ export function defaultMockConfig(): MockBridgeConfig {
         READER_CACHE.delete((payload as { path?: string } | null)?.path ?? '');
         return true;
       },
-      // Модуль рисования берётся из развёрнутых ресурсов плагина: их
-      // отдаёт dev-сервер (каталог проекта), поэтому браузерный тест
-      // проверяет настоящий плагин, а не подделку.
       reader_viewer: (payload: unknown) =>
         viewerEntry((payload as { pluginId?: string } | null)?.pluginId ?? ''),
       reader_viewer_files: (payload: unknown) =>
@@ -929,8 +834,6 @@ export function defaultMockConfig(): MockBridgeConfig {
         content: 'Отчёт «Контекст» для поддержки\n',
       }),
       support_report_save: () => '/tmp/context-report-test.txt',
-      // Сохранение текста в файл: мок держит файлы в памяти прогона, поэтому
-      // экспорт и импорт набора заметок проверяются настоящей парой.
       save_text_file: (payload: unknown) => {
         const value = (payload ?? {}) as { fileName?: string; content?: string };
         const path = `/tmp/${value.fileName ?? 'export.txt'}`;
@@ -961,15 +864,11 @@ export function defaultMockConfig(): MockBridgeConfig {
           },
         ],
       }),
-      // Изменения активности плагинов: переключатель включает признак, как в
-      // ядре, чтобы страница показала требование перезапуска.
       plugin_activation_pending: () => ({ pending: activationPending }),
       plugin_source_clear: () => null,
       update_status: () => ({
         current_version: '0.1.0',
         config: {
-          // Встроенный источник: приложение задаёт его само, поэтому
-          // в списке проектов он подписан и не удаляется.
           source: { kind: 'file', location: '/home/user/.context/updates' },
           check_on_startup: true,
           skipped_version: null,

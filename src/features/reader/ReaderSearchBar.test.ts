@@ -46,9 +46,6 @@ describe('панель поиска, планировщик и состояни�
     await fireEvent.keyDown(field, { key: 'Enter', shiftKey: true });
     expect(onStep).toHaveBeenCalledWith(-1);
 
-    // Escape панель сама не ловит: закрытие приходит действием реестра
-    // (`app.dismiss`) через стек слоёв, иначе каждый слой заводил бы свой
-    // обработчик и порядок закрытия решался бы порядком подписки.
     await fireEvent.keyDown(field, { key: 'Escape' });
   });
 
@@ -57,7 +54,6 @@ describe('панель поиска, планировщик и состояни�
       props: { query: '', state: EMPTY_SEARCH_STATE },
     });
 
-    // Счётчика нет вовсе: в строке он не оставлял бы пустоту справа от поля.
     expect(screen.queryByTestId('reader-search-counter')).toBeNull();
     expect((screen.getByTestId('reader-search-next') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -80,14 +76,12 @@ describe('панель поиска, планировщик и состояни�
     const onReset = vi.fn();
     const scheduler = createSearchScheduler({ run, onReset });
 
-    // Одна буква поиск не запускает: это десятки тысяч вхождений и тормоза.
     scheduler.change('с');
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 4);
     expect(SEARCH_MIN_LENGTH).toBe(2);
     expect(run).not.toHaveBeenCalled();
     expect(onReset).toHaveBeenCalled();
 
-    // Набор подряд — один поиск после затишья, по последнему запросу.
     scheduler.change('сл');
     scheduler.change('  сло  ');
     scheduler.change('слово');
@@ -97,13 +91,11 @@ describe('панель поиска, планировщик и состояни�
     expect(run).toHaveBeenCalledTimes(1);
     expect(run).toHaveBeenCalledWith('слово');
 
-    // Enter применяет накопленный запрос сразу, повторный — уже переход.
     scheduler.change('слово');
     expect(scheduler.flush()).toBe(true);
     expect(run).toHaveBeenCalledTimes(2);
     expect(scheduler.flush()).toBe(false);
 
-    // Закрытие панели отменяет отложенный поиск.
     scheduler.change('слово');
     scheduler.cancel();
     vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
@@ -127,7 +119,6 @@ describe('панель поиска, планировщик и состояни�
       props: { query: 'слово', state: EMPTY_SEARCH_STATE, onScope },
     });
 
-    // По умолчанию ищется текущая книга: это обычное продолжение чтения.
     expect(screen.getByTestId('reader-search-scope-book').getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -147,7 +138,6 @@ describe('панель поиска, планировщик и состояни�
 
     const caseButton = screen.getByTestId('reader-search-case');
     const wordButton = screen.getByTestId('reader-search-whole-word');
-    // Пока уточнения не включены, поиск нестрогий — как в любом поле приложения.
     expect(caseButton.getAttribute('aria-pressed')).toBe('false');
     expect(wordButton.getAttribute('aria-pressed')).toBe('false');
 

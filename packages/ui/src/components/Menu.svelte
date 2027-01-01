@@ -3,11 +3,8 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Метка доступности меню. */
     ariaLabel?: string;
-    /** Дополнительные классы. */
     class?: string;
-    /** Пункты меню. */
     children: Snippet;
   }
 

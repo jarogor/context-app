@@ -11,7 +11,6 @@ import {
 import { editor } from './editing-state';
 import type { NoteAnchor, ViewerNote } from './types';
 
-/** Страница с наложением для отрисовки заметок. */
 function page(number: number): HTMLElement {
   const el = document.createElement('div');
   el.dataset.page = String(number);
@@ -21,7 +20,6 @@ function page(number: number): HTMLElement {
   return el;
 }
 
-/** Якорь-цитата на странице. */
 function quoteAnchor(pageNumber: number): NoteAnchor {
   return {
     v: 1,
@@ -36,7 +34,6 @@ function quoteAnchor(pageNumber: number): NoteAnchor {
   };
 }
 
-/** Якорь-точка на странице. */
 function pointAnchor(pageNumber: number, x: number, y: number): NoteAnchor {
   return {
     v: 1,
@@ -163,8 +160,6 @@ describe('drawNotes', () => {
 
 describe('полосы живого выделения', () => {
   it('изменение полос сообщается один раз', () => {
-    // Растр перерисовывается только по изменению: на каждом движении указателя
-    // это была бы лишняя работа, а на неизменных полосах — перерисовка впустую.
     const el = document.createElement('div');
     const bands = [{ x: 0.1, y: 0.2, width: 0.3, height: 0.05 }];
     const first = setSelectionBands(el, bands);
@@ -179,8 +174,6 @@ describe('полосы живого выделения', () => {
         bands.map((rect) => ({ ...rect })),
       ),
     ).toEqual([]);
-    // Перерисовывается только место, где полосы были и где стали: вся страница
-    // в WebKit стоит около десяти миллисекунд на каждое движение указателя.
     const moved = setSelectionBands(el, [{ x: 0.1, y: 0.3, width: 0.3, height: 0.05 }]);
     expect(moved.map((change) => change.pageEl)).toEqual([el]);
     expect(moved[0].region?.y).toBeCloseTo(0.2);
@@ -198,7 +191,6 @@ describe('полосы живого выделения', () => {
   });
 
   it('уход выделения на другую страницу снимает прежние полосы', () => {
-    // Иначе полосы остались бы на странице, где выделение было раньше.
     const first = document.createElement('div');
     const second = document.createElement('div');
     const bands = [{ x: 0.1, y: 0.2, width: 0.3, height: 0.05 }];

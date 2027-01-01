@@ -16,7 +16,6 @@ describe('форма источника', () => {
     });
 
     await fireEvent.click(screen.getByRole('button', { name: 'Изменить: Источник' }));
-    // Ввод начинается сразу: поле уже в фокусе, кликать по нему не нужно.
     await Promise.resolve();
     const input = screen.getByPlaceholderText(
       'Адрес или путь к папке обновлений',
@@ -67,7 +66,6 @@ describe('форма источника', () => {
     await fireEvent.input(input, { target: { value: 'dfg' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    // При правке вид не пересчитывается: что ввели, то и сохраняется.
     expect(onSave).toHaveBeenCalledWith('dfg', 'file');
   });
 });

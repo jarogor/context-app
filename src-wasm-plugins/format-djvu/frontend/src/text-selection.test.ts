@@ -9,7 +9,6 @@ import {
     moveTextSelection,
 } from './text-selection';
 
-/** Текстовый слой страницы с двумя словами. */
 function layerWith(first: string, second: string): HTMLElement {
     const layer = document.createElement('div');
     layer.className = 'textLayer';
@@ -22,7 +21,6 @@ function layerWith(first: string, second: string): HTMLElement {
     return layer;
 }
 
-/** Текстовый узел внутри элемента. */
 function textOf(element: Element): Text {
     const node = element.firstChild;
     if (!node || node.nodeType !== Node.TEXT_NODE) {
@@ -97,7 +95,6 @@ describe('clampRange', () => {
     });
 });
 
-/** Нажатие указателя по элементу: событие отправляется цели, чтобы получить её. */
 function pointerDownOn(
     target: EventTarget,
     button = 0,
@@ -122,9 +119,6 @@ describe('beginTextSelection', () => {
         const span = layer.querySelector('span') as HTMLElement;
         const event = pointerDownOn(span);
         beginTextSelection(event);
-        /* Нативное выделение не запускается: в этом режиме движок почти не
-           присылает `pointermove`, и протяжка застывала или дёргалась.
-           Диапазон ставит вьюер. */
         expect(event.defaultPrevented).toBe(true);
         endTextSelection();
     });
@@ -134,7 +128,6 @@ describe('beginTextSelection', () => {
         const event = pointerDownOn(layer);
         beginTextSelection(event);
         expect(event.defaultPrevented).toBe(true);
-        // Выделения нет и после нажатия, и после его завершения.
         expect(document.getSelection()?.toString() ?? '').toBe('');
         endTextSelection();
         expect(document.getSelection()?.toString() ?? '').toBe('');
@@ -181,9 +174,6 @@ describe('clampTextSelection', () => {
         const layer = layerWith('первое', 'второе');
         const word = wordRange(layer, 0, 'первое'.length);
         const last = layer.querySelectorAll('span')[1];
-        /* Двойной клик по слову «первое»: якорь берётся по точке нажатия. Затем
-       протяжка к третьему символу второй строки — конец расширяется до целого
-       слова, а не режет его по буквам. */
         pressTwice(layer, word.startContainer, 2);
         dragTo(layer, textOf(last), 3);
         const result = document.getSelection()?.getRangeAt(0);
@@ -202,7 +192,6 @@ describe('clampTextSelection', () => {
         pressTwice(layer, word.startContainer, 3);
         dragTo(layer, textOf(first), 2);
         const result = document.getSelection()?.getRangeAt(0);
-        // Начало — целое слово под кареткой, конец — конец слова-якоря.
         expect(result?.toString()).toBe('первое второе');
         expect(result?.startContainer).toBe(textOf(first));
         expect(result?.startOffset).toBe(0);
@@ -229,7 +218,6 @@ describe('clampTextSelection', () => {
     });
 });
 
-/** Диапазон слова: от начала фрагмента до заданного смещения внутри него. */
 function wordRange(layer: Element, spanIndex: number, length: number): Range {
     const span = layer.querySelectorAll('span')[spanIndex];
     const range = document.createRange();
@@ -238,11 +226,6 @@ function wordRange(layer: Element, spanIndex: number, length: number): Range {
     return range;
 }
 
-/** Два нажатия в одной точке: второе продолжает двойной клик.
- *
- * Якорь-слово берётся по точке нажатия, поэтому попадание каретки подменяется
- * на заданный текстовый узел и смещение.
- */
 function pressTwice(layer: Element, node: Node, offset: number): void {
     const span = layer.querySelector('span') as HTMLElement;
     document.caretRangeFromPoint = () => pointOn(node, offset);
@@ -254,7 +237,6 @@ function pressTwice(layer: Element, node: Node, offset: number): void {
     }
 }
 
-/** Протяжка указателя к заданной позиции текста. */
 function dragTo(layer: Element, node: Node, offset: number): void {
     void layer;
     document.caretRangeFromPoint = () => pointOn(node, offset);
@@ -265,7 +247,6 @@ function dragTo(layer: Element, node: Node, offset: number): void {
     }
 }
 
-/** Свёрнутый диапазон в заданной позиции текста. */
 function pointOn(node: Node, offset: number): Range {
     const range = document.createRange();
     range.setStart(node, offset);
@@ -273,7 +254,6 @@ function pointOn(node: Node, offset: number): Range {
     return range;
 }
 
-/** Выделение диапазона от его начала к концу. */
 function selectRange(selection: Selection | null, range: Range): void {
     if (!selection) {
         throw new Error('нет выделения документа');

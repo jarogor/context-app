@@ -13,7 +13,6 @@ vi.mock('../hotkeys/dismiss-layer', () => ({
 
 const search = vi.mocked(searchBookChoices);
 
-/** Обработчики панели с заглушками. */
 function handlers() {
   return {
     open: true,
@@ -27,7 +26,6 @@ function handlers() {
   };
 }
 
-/** Ответ каталога с одной книгой. */
 function oneBook() {
   return {
     choices: [
@@ -79,7 +77,6 @@ describe('панель добавления книги', () => {
     await fireEvent.input(field, { target: { value: 'Демо' } });
 
     await waitFor(() => expect(search).toHaveBeenCalledWith({ query: 'Демо', limit: 8 }));
-    // Набор текста не порождает запрос на каждую букву.
     expect(search).toHaveBeenCalledTimes(2);
   });
 

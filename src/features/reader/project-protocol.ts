@@ -1,10 +1,3 @@
-/** Протокол сообщений между областью содержимого книги и модулем рисования.
- *
- * Модуль чист от Svelte: определяет канал, типы входящих сообщений и их разбор.
- * Область содержимого шлёт сообщения команд, а от модуля принимает события и
- * передаёт их в колбэки; разбор и проверка формы данных живут здесь.
- */
-
 import { t } from '@context/i18n';
 import type { NoteColor, NoteTool, NoteType, ShapeKind } from '../notes/notes';
 import type { QuoteAnchor } from './reader/anchor';
@@ -23,36 +16,16 @@ import {
   type ReaderThemeTokens,
 } from '@context/ui';
 
-/** Канал сообщений между областью содержимого и модулем рисования. */
 export const PROJECT_CHANNEL = 'context-project';
 
-/** Тема области чтения, передаваемая модулю рисования.
- *
- * Модуль рисуется в изолированной песочнице и не наследует CSS оболочки, поэтому
- * приложение передаёт ему готовые значения темы: сторону (идентификатор) и
- * токены области и мягких тонов заметок.
- */
 export interface ProjectReaderTheme {
-  /** Сторона темы области чтения. */
   id: ReaderThemeId;
-  /** Токены области чтения (фон, текст, вторичный текст, ссылки). */
   tokens: ReaderThemeTokens;
-  /** Мягкие тона заметок по стороне темы. */
   notes: ReaderNoteTones;
-  /** Пары подсветки цитаты: заливка и цвет текста под ней.
-   *
-   * Совпадают с метками заметок в списке: подсветка и метка одного цвета
-   * обязаны читаться одинаково. */
   highlightPairs?: Record<ReaderNoteColorId, ReaderNoteHighlight>;
-  /** Цвета перекраски страницы в тёмной теме (бумага и текст). */
   page: ReaderPageColors;
 }
 
-/** Сборка сообщения о теме области чтения для модуля рисования.
- *
- * Значения берутся из дизайн-системы по стороне, поэтому у хоста и плагинов
- * форматов один источник токенов.
- */
 export function buildReaderThemeMessage(theme: ReaderThemeId): {
   type: 'reader-theme';
   value: ProjectReaderTheme;
@@ -63,97 +36,55 @@ export function buildReaderThemeMessage(theme: ReaderThemeId): {
       id: theme,
       tokens: readerThemeTokens(theme),
       notes: readerThemeNoteTones(theme),
-      // Пара «заливка и подпись» на каждую сторону темы: подсветка на странице
-      // должна совпадать с меткой заметки в списке.
       highlightPairs: NOTE_HIGHLIGHTS[theme],
       page: readerPageColors(),
     },
   };
 }
 
-/** Возможности модуля рисования, сообщённые после загрузки. */
 export interface ProjectCapabilities {
-  /** Поддерживает ли модуль изменение масштаба. */
   zoom?: boolean;
-  /** Поддерживает ли модуль страницы. */
   pages?: boolean;
-  /** Поддерживает ли модуль выделение текста. */
   selection?: boolean;
-  /** Умеет ли модуль рисовать миниатюры страниц по запросу. */
   thumbnails?: boolean;
-  /** Умеет ли модуль разбирать встроенные в файл пометки. */
   annotations?: boolean;
-  /** Умеет ли модуль читать встроенные закладки файла. */
   bookmarks?: boolean;
-  /** Текучая ли книга: текст течёт по колонке и гарнитура применима. */
   flowing?: boolean;
 }
 
-/** Миниатюра страницы, нарисованная модулем по запросу. */
 export interface ProjectThumbnail {
-  /** Номер страницы (1-based). */
   page: number;
-  /** Картинка миниатюры как data-URL. */
   dataUrl: string;
-  /** Ширина картинки в пикселях. */
   width: number;
-  /** Высота картинки в пикселях. */
   height: number;
 }
 
-/** Состояние позиции модуля: текущая страница и их общее число. */
 export interface ProjectState {
-  /** Номер текущей страницы или `null`. */
   page: number | null;
-  /** Общее число страниц или `null`. */
   pages: number | null;
-  /** Масштаб, выбранный модулем при открытии (или `null`). */
   zoom?: number | null;
 }
 
-/** Результат поиска по содержимому книги, сообщённый модулем рисования.
- *
- * Поиск выполняет модуль: он владеет текстом книги (текстовым слоем страниц), а
- * приложение не знает о формате. Оболочке достаточно числа вхождений и номера
- * текущего, чтобы показать счётчик и запросить переход.
- */
 export interface ProjectSearch {
-  /** Сколько вхождений найдено. */
   total: number;
-  /** Номер вхождения, к которому ведёт переход; `null` — перехода нет. */
   index: number | null;
-  /** Найдено больше вхождений, чем модуль готов показать. */
   truncated?: boolean;
-  /** Фрагменты вхождений в порядке чтения: куски текста с отмеченным совпадением. */
   hits?: ProjectSearchPreview[];
-  /** Места вхождений в книге в порядке чтения (для списка панели). */
   places?: ProjectSearchPlace[];
 }
 
-/** Кусок фрагмента: текст книги и признак совпадения. */
 export interface ProjectSearchPreviewPiece {
-  /** Текст куска как в книге. */
   text: string;
-  /** Кусок — само найденное совпадение. */
   match: boolean;
 }
 
-/** Фрагмент вхождения для списка панели. */
 export type ProjectSearchPreview = ProjectSearchPreviewPiece[];
 
-/** Обозначение места вхождения в книге.
- *
- * У страничной книги это номер страницы, у текучей — процент: страниц в ней
- * нет, а доля книги так же говорит, где искать.
- */
 export interface ProjectSearchPlace {
-  /** Номер страницы; `null` — у книги его нет. */
   page: number | null;
-  /** Доля книги в процентах; `null` — она не считается. */
   percent: number | null;
 }
 
-/** Разбор фрагментов: неполный фрагмент даёт пустой список кусков. */
 function normalizeSearchPreviews(value: unknown): ProjectSearchPreview[] {
   if (!Array.isArray(value)) {
     return [];
@@ -169,7 +100,6 @@ function normalizeSearchPreviews(value: unknown): ProjectSearchPreview[] {
   });
 }
 
-/** Разбор мест вхождений: неполное место даёт пустое обозначение. */
 function normalizeSearchPlaces(value: unknown): ProjectSearchPlace[] {
   if (!Array.isArray(value)) {
     return [];
@@ -185,45 +115,26 @@ function normalizeSearchPlaces(value: unknown): ProjectSearchPlace[] {
   });
 }
 
-/** Поиск, о котором сообщил модуль рисования. */
 export interface ProjectSearchResult extends ProjectSearch {
-  /** Запрос, по которому построен результат: ответ на прежний запрос не применяется. */
   query: string;
 }
 
-/** Контекстное меню заметки: прямоугольник в координатах области содержимого. */
 export interface ProjectNoteMenu {
-  /** Идентификатор заметки. */
   noteId: string;
-  /** Тип заметки. */
   noteType: NoteType;
-  /** Экранная координата левого края. */
   left: number;
-  /** Экранная координата верхнего края. */
   top: number;
-  /** Экранная координата нижнего края. */
   bottom: number;
 }
 
-/** Сноска книги, показанная плагином в меню у её маркера.
- *
- * Содержимое готовит плагин: он владеет разметкой книги, а оболочка показывает
- * меню в своей системе оформления.
- */
 export interface ProjectFootnote {
-  /** HTML содержимого сноски. */
   html: string;
-  /** Идентификатор якоря сноски. */
   anchor: string;
-  /** Экранная координата левого края маркера. */
   left: number;
-  /** Экранная координата верхнего края маркера. */
   top: number;
-  /** Экранная координата нижнего края маркера. */
   bottom: number;
 }
 
-/** Разобранное входящее сообщение модуля рисования. */
 export type ViewerMessage =
   | { type: 'ready' }
   | { type: 'press' }
@@ -236,7 +147,6 @@ export type ViewerMessage =
       type: 'text-point';
       anchor: QuoteAnchor;
       color: NoteColor;
-      /** Точка клика в координатах книги; окно ввода открывается здесь. */
       x: number;
       y: number;
     }
@@ -259,7 +169,6 @@ export type ViewerMessage =
   | { type: 'thumbs'; value: ProjectThumbnail[] }
   | { type: 'file-annotations'; value: FileAnnotationBatch };
 
-/** Проверка источника и канала сообщения области содержимого. */
 export function isProjectMessage(event: MessageEvent, source: Window | null | undefined): boolean {
   if (event.source !== source) {
     return false;
@@ -268,12 +177,6 @@ export function isProjectMessage(event: MessageEvent, source: Window | null | un
   return message?.channel === PROJECT_CHANNEL;
 }
 
-/** Разбор входящего сообщения в типизированное событие.
- *
- * Неизвестные типы и сообщения с неполными данными дают `null`: вызывающая
- * сторона игнорирует их, не выполняя действий. Отсутствующие цвет и вид фигуры
- * берутся из активного инструмента как значения по умолчанию.
- */
 export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMessage | null {
   const message = data as { type?: unknown; value?: unknown; message?: unknown } | null | undefined;
   if (!message || typeof message.type !== 'string') {
@@ -456,8 +359,6 @@ export function parseViewerMessage(data: unknown, fallback: NoteTool): ViewerMes
       if (!Number.isFinite(total) || total < 0) {
         return null;
       }
-      // Перехода ещё нет, когда модуль присылает `null`: `Number(null)` дал бы
-      // ноль и выдавал бы первое вхождение за выбранное.
       const index = value.index === null ? null : Number(value.index);
       return {
         type: 'search',

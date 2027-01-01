@@ -9,7 +9,6 @@ import {
     moveTextSelection,
 } from './text-selection';
 
-/** Текстовый слой страницы с двумя словами. */
 function layerWith(first: string, second: string): HTMLElement {
     const layer = document.createElement('div');
     layer.className = 'textLayer';
@@ -22,7 +21,6 @@ function layerWith(first: string, second: string): HTMLElement {
     return layer;
 }
 
-/** Текстовый узел внутри элемента. */
 function textOf(element: Element): Text {
     const node = element.firstChild;
     if (!node || node.nodeType !== Node.TEXT_NODE) {
@@ -97,7 +95,6 @@ describe('clampRange', () => {
     });
 });
 
-/** Нажатие указателя по элементу: событие отправляется цели, чтобы получить её. */
 function pointerDownOn(
     target: EventTarget,
     button = 0,
@@ -122,9 +119,6 @@ describe('beginTextSelection', () => {
         const span = layer.querySelector('span') as HTMLElement;
         const event = pointerDownOn(span);
         beginTextSelection(event);
-        /* Нативное выделение не запускается: в этом режиме движок почти не
-           присылает `pointermove`, и протяжка застывала или дёргалась.
-           Диапазон ставит вьюер. */
         expect(event.defaultPrevented).toBe(true);
         endTextSelection();
     });
@@ -134,7 +128,6 @@ describe('beginTextSelection', () => {
         const event = pointerDownOn(layer);
         beginTextSelection(event);
         expect(event.defaultPrevented).toBe(true);
-        // Выделения нет и после нажатия, и после его завершения.
         expect(document.getSelection()?.toString() ?? '').toBe('');
         endTextSelection();
         expect(document.getSelection()?.toString() ?? '').toBe('');
@@ -179,11 +172,6 @@ describe('clampTextSelection', () => {
 
 
     it('диапазон от элемента слоя обрезается до текста', () => {
-        /* Дефект файла «Данные договора»: нажатие между заголовком и абзацем
-           приходило не в слово, а в сам слой. Движок строил диапазон от элемента
-           слоя, и выделялась вся страница: проверено в WebKitGTK — диапазон от
-           `textLayer` до слова даёт текст с начала страницы. Конец на элементе
-           слоя считается «вне текста» и обрезается краем. */
         const layer = layerWith('заголовок', 'абзац');
         const spans = layer.querySelectorAll('span');
         const range = document.createRange();
@@ -196,9 +184,6 @@ describe('clampTextSelection', () => {
     });
 
     it('нажатие в пустоте не начинает протяжку', () => {
-        /* Нажатие мимо слова не выделяет текст: протяжка от поля страницы до
-           текста иначе захватывала бы текст, хотя начата мимо него. Нативное
-           выделение гасится отдельно (`blockNativeSelection`). */
         const layer = layerWith('заголовок', 'абзац');
         const event = pointerDownOn(layer, 0, 'mouse', { x: 5, y: 70 });
         beginTextSelection(event);
@@ -208,15 +193,9 @@ describe('clampTextSelection', () => {
     });
 
     it('протяжка не отдаёт конец выделения движку', () => {
-        /* Дефект файла «Данные договора»: протяжка от заголовка вниз, указатель
-           между заголовком и абзацем. Движок на каждом шаге дописывал своё
-           выделение до края текста, и выделялась вся страница. Пока указатель
-           движется, диапазон строится вьюером по последней точке, а не берётся
-           из ответа движка. */
         const layer = layerWith('первое', 'второе');
         const spans = layer.querySelectorAll('span');
         const firstSpan = spans[0] as HTMLElement;
-        // Геометрия строк: jsdom раскладку не считает.
         firstSpan.getBoundingClientRect = () =>
             ({ left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 }) as DOMRect;
         const secondSpan = spans[1] as HTMLElement;
@@ -224,9 +203,7 @@ describe('clampTextSelection', () => {
             ({ left: 0, top: 100, right: 100, bottom: 120, width: 100, height: 20 }) as DOMRect;
 
         beginTextSelection(pointerDownOn(firstSpan, 0, 'mouse', { x: 5, y: 10 }));
-        // Сдвиг больше порога протяжки; точка в зазоре между строками.
         moveTextSelection(new PointerEvent('pointermove', { clientX: 5, clientY: 60 }));
-        // Движок «дотянул» выделение до конца текста — вьюер это не принимает.
         const selection = document.getSelection();
         const range = document.createRange();
         range.setStart(textOf(firstSpan), 0);
@@ -243,9 +220,6 @@ describe('clampTextSelection', () => {
         const layer = layerWith('первое', 'второе');
         const word = wordRange(layer, 0, 'первое'.length);
         const last = layer.querySelectorAll('span')[1];
-        /* Двойной клик по слову «первое»: якорь берётся по точке нажатия. Затем
-       протяжка к третьему символу второй строки — конец расширяется до целого
-       слова, а не режет его по буквам. */
         pressTwice(layer, word.startContainer, 2);
         dragTo(layer, textOf(last), 3);
         const result = document.getSelection()?.getRangeAt(0);
@@ -264,7 +238,6 @@ describe('clampTextSelection', () => {
         pressTwice(layer, word.startContainer, 3);
         dragTo(layer, textOf(first), 2);
         const result = document.getSelection()?.getRangeAt(0);
-        // Начало — целое слово под кареткой, конец — конец слова-якоря.
         expect(result?.toString()).toBe('первое второе');
         expect(result?.startContainer).toBe(textOf(first));
         expect(result?.startOffset).toBe(0);
@@ -291,7 +264,6 @@ describe('clampTextSelection', () => {
     });
 });
 
-/** Диапазон слова: от начала фрагмента до заданного смещения внутри него. */
 function wordRange(layer: Element, spanIndex: number, length: number): Range {
     const span = layer.querySelectorAll('span')[spanIndex];
     const range = document.createRange();
@@ -300,18 +272,8 @@ function wordRange(layer: Element, spanIndex: number, length: number): Range {
     return range;
 }
 
-/** Счётчик жестов: каждому тесту своя точка нажатия.
- *
- * Номер нажатия считается по времени и месту. В тестах жесты идут вплотную, и
- * без разнесения точек второе нажатие следующего теста считалось бы третьим.
- */
 let gesturePoint = 0;
 
-/** Два нажатия в одной точке: второе продолжает двойной клик.
- *
- * Якорь-слово берётся по точке нажатия, поэтому попадание каретки подменяется
- * на заданный текстовый узел и смещение.
- */
 function pressTwice(layer: Element, node: Node, offset: number): void {
     const span = layer.querySelector('span') as HTMLElement;
     gesturePoint += 1;
@@ -325,7 +287,6 @@ function pressTwice(layer: Element, node: Node, offset: number): void {
     }
 }
 
-/** Протяжка указателя к заданной позиции текста. */
 function dragTo(layer: Element, node: Node, offset: number): void {
     void layer;
     document.caretRangeFromPoint = () => pointOn(node, offset);
@@ -336,7 +297,6 @@ function dragTo(layer: Element, node: Node, offset: number): void {
     }
 }
 
-/** Свёрнутый диапазон в заданной позиции текста. */
 function pointOn(node: Node, offset: number): Range {
     const range = document.createRange();
     range.setStart(node, offset);
@@ -344,7 +304,6 @@ function pointOn(node: Node, offset: number): Range {
     return range;
 }
 
-/** Выделение диапазона от его начала к концу. */
 function selectRange(selection: Selection | null, range: Range): void {
     if (!selection) {
         throw new Error('нет выделения документа');

@@ -3,36 +3,22 @@
   import { Button, Dialog, Icon, Input, Spinner } from '@context/ui';
   import type { BookChoice } from '../library/library';
 
-  /** Набор, которому указывают книгу. */
   export interface SetBookTarget {
-    /** Идентификатор набора. */
     id: string;
-    /** Имя набора. */
     name: string;
-    /** Число заметок в наборе. */
     noteCount: number;
-    /** Подсказка о книге: название из файла набора или текущей книги. */
     bookHint: string;
   }
 
   interface Props {
-    /** Открытость диалога. */
     open?: boolean;
-    /** Набор, которому указывают книгу. */
     target: SetBookTarget | null;
-    /** Книги активной библиотеки для выбора. */
     books: BookChoice[];
-    /** Загружаются ли книги библиотеки. */
     loading?: boolean;
-    /** Ошибка загрузки книг, иначе пустая строка. */
     error?: string;
-    /** Привязать набор к книге. */
     onSelect: (book: { key: string; title: string }) => void;
-    /** Указать файл книги, которой нет в библиотеке. */
     onPickFile: () => void;
-    /** Закрытие диалога без привязки. */
     onClose: () => void;
-    /** Обработчик изменения открытости (Esc, клик вне). */
     onOpenChange?: (open: boolean) => void;
   }
 
@@ -48,14 +34,8 @@
     onOpenChange,
   }: Props = $props();
 
-  /** Запрос поиска по книгам библиотеки. */
   let query = $state('');
 
-  /** Книги библиотеки с учётом поиска по имени файла и названию.
-   *
-   * Совпадения по названию книги из файла набора идут первыми: скорее всего это
-   * та же книга, просто лежащая в этом хранилище по своему пути.
-   */
   const filtered = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     const matches = books.filter(

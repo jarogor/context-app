@@ -1,5 +1,3 @@
-//! Извлечение метаданных EPUB: название, авторы, обложка и свойства издания.
-
 use std::io::Cursor;
 
 use zip::ZipArchive;
@@ -8,7 +6,6 @@ use super::archive::{epub_cover, read_zip_entry, rootfile_path};
 use crate::xml::{all_text_between, strip_markup, text_between};
 use source_protocol::models::BookMetadata;
 
-/// Извлечение метаданных (название, авторы, обложка, свойства) из EPUB.
 pub fn extract(bytes: &[u8]) -> Result<BookMetadata, String> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|_| "не удалось открыть EPUB".to_string())?;
@@ -34,12 +31,10 @@ pub fn extract(bytes: &[u8]) -> Result<BookMetadata, String> {
     })
 }
 
-/// Значение, если после обрезки оно не пустое.
 fn non_empty(value: Option<String>) -> Option<String> {
     value.filter(|text| !text.trim().is_empty())
 }
 
-/// Идентификатор издания из значений `dc:identifier`: предпочитается ISBN.
 fn identifier_from(values: Vec<String>) -> Option<String> {
     let mut fallback = None;
     for value in values {
@@ -57,7 +52,6 @@ fn identifier_from(values: Vec<String>) -> Option<String> {
     fallback
 }
 
-/// Извлечение названия и авторов из метаданных EPUB.
 pub fn parse_epub_metadata(bytes: &[u8]) -> Result<(String, Vec<String>), String> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|_| "не удалось открыть EPUB".to_string())?;

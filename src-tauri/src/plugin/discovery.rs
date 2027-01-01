@@ -1,8 +1,3 @@
-//! Обнаружение плагинов по манифестам без загрузки WASM.
-//!
-//! Используется для доступных провайдеров истории библиотек и для перечня
-//! отключаемых плагинов: плагин определяется по манифесту в одной из директорий.
-
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -12,19 +7,12 @@ use crate::plugin::contract::MANIFEST_FILE_NAME;
 use crate::plugin::PluginKind;
 use crate::plugin::PluginManifest;
 
-/// Доступный source-плагин, обнаруженный по манифесту.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SourceProvider {
-    /// Стабильный идентификатор плагина.
     pub id: String,
-    /// Человекочитаемое имя плагина.
     pub name: String,
 }
 
-/// Доступные source-плагины из указанных директорий.
-///
-/// Некорректные и отсутствующие манифесты пропускаются; плагины дедуплицируются
-/// по идентификатору и сортируются по идентификатору.
 pub fn discover_source_plugins(directories: &[PathBuf]) -> Vec<SourceProvider> {
     let mut providers: Vec<SourceProvider> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -53,36 +41,19 @@ pub fn discover_source_plugins(directories: &[PathBuf]) -> Vec<SourceProvider> {
     providers
 }
 
-/// Запись перечня отключаемых плагинов.
 #[derive(Debug, Clone, Serialize)]
 pub struct PluginEntry {
-    /// Идентификатор плагина.
     pub id: String,
-    /// Человекочитаемое имя плагина.
     pub name: String,
-    /// Версия плагина.
     pub version: String,
-    /// Уровень плагина: каркас или приложение.
     pub level: String,
-    /// Назначение плагина: его предметная роль.
     pub kind: String,
-    /// Описание плагина.
     pub description: String,
-    /// Включён ли плагин.
     pub enabled: bool,
-    /// Можно ли удалить плагин (найден в пользовательском каталоге).
     pub removable: bool,
-    /// Является ли плагин образцом для разработчика.
     pub sample: bool,
 }
 
-/// Перечень отключаемых плагинов из указанных директорий.
-///
-/// Каркасные плагины исключаются. `enabled` вычисляется по списку
-/// отключённых идентификаторов, `removable` — по расположению плагина в
-/// пользовательском каталоге. При нескольких копиях одного идентификатора
-/// (директории идут в порядке приоритета) запись берётся из первой, но признак
-/// образца `sample` поднимается, если он есть в любой из копий.
 pub fn list_disableable(
     directories: &[PathBuf],
     user_root: Option<&Path>,
@@ -106,9 +77,6 @@ pub fn list_disableable(
             if manifest.level.is_framework() {
                 continue;
             }
-            // Признак образца — свойство плагина, а не конкретной его копии:
-            // пользовательская копия того же идентификатора не должна лишать
-            // поставляемый образец отметки.
             if let Some(&index) = index_by_id.get(&manifest.id) {
                 if manifest.sample {
                     entries[index].sample = true;
@@ -132,20 +100,10 @@ pub fn list_disableable(
             });
         }
     }
-    // Порядок — по названию: идентификатор видит только программа, а список
-    // читает человек.
     entries.sort_by(|left, right| left.name.cmp(&right.name));
     entries
 }
 
-/// Перечень установленных плагинов из указанных директорий.
-///
-/// В отличие от [`list_disableable`], сюда входят и каркасные плагины: отчёт
-/// поддержки должен видеть весь состав, а не только то, что можно отключить.
-/// `enabled` вычисляется по списку отключённых идентификаторов. При нескольких
-/// копиях одного идентификатора запись берётся из первой директории (директории
-/// идут в порядке приоритета), но признак образца поднимается, если он есть в
-/// любой из копий.
 pub fn list_installed(directories: &[PathBuf], disabled: &[String]) -> Vec<PluginEntry> {
     let mut entries: Vec<PluginEntry> = Vec::new();
     let mut index_by_id: HashMap<String, usize> = HashMap::new();
@@ -186,10 +144,6 @@ pub fn list_installed(directories: &[PathBuf], disabled: &[String]) -> Vec<Plugi
     entries
 }
 
-/// Признак, что в директориях есть отключаемый плагин с указанным идентификатором.
-///
-/// Сканирование прекращается на первом совпадении: полный перечень отключаемых
-/// плагинов для проверки существования не строится.
 pub fn is_disableable(directories: &[PathBuf], id: &str) -> bool {
     for directory in directories {
         let Ok(dir_entries) = std::fs::read_dir(directory) else {

@@ -1,15 +1,6 @@
-//! Хелперы разбора XML/OPF, общие для source-плагинов библиотек.
-//!
-//! Минимальный разбор через `quick-xml`: значение атрибута по локальному имени
-//! и текстовые значения тега без учёта префикса пространства имён.
-
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
-/// Значение атрибута элемента в XML.
-///
-/// Находит первый элемент, локальное имя которого заканчивается на `element`,
-/// и возвращает значение атрибута с локальным именем `attribute`.
 pub fn attribute_value(bytes: &[u8], element: &str, attribute: &str) -> Option<String> {
     let mut reader = Reader::from_reader(bytes);
     let mut buffer = Vec::new();
@@ -36,12 +27,10 @@ pub fn attribute_value(bytes: &[u8], element: &str, attribute: &str) -> Option<S
     None
 }
 
-/// Первое текстовое значение указанного тега.
 pub fn text_between(bytes: &[u8], tag: &str) -> Option<String> {
     all_text_between(bytes, tag).into_iter().next()
 }
 
-/// Все текстовые значения указанного тега.
 pub fn all_text_between(bytes: &[u8], tag: &str) -> Vec<String> {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(true);
@@ -56,7 +45,6 @@ pub fn all_text_between(bytes: &[u8], tag: &str) -> Vec<String> {
                 current.clear();
             }
             Ok(Event::Text(event)) if active => {
-                // Сущности (`&amp;`, `&lt;`) раскрываются: текст в OPF экранирован.
                 current.push_str(&event.unescape().unwrap_or_default());
             }
             Ok(Event::End(_)) if active => {
@@ -74,7 +62,6 @@ pub fn all_text_between(bytes: &[u8], tag: &str) -> Vec<String> {
     values
 }
 
-/// Удаление разметки и схлопывание пробелов.
 pub fn strip_markup(value: &str) -> String {
     let mut result = String::new();
     let mut inside = false;
@@ -89,7 +76,6 @@ pub fn strip_markup(value: &str) -> String {
     result.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Локальное имя элемента без префикса пространства имён.
 pub fn local_name(name: &[u8]) -> String {
     let value = String::from_utf8_lossy(name);
     value
@@ -99,7 +85,6 @@ pub fn local_name(name: &[u8]) -> String {
         .to_ascii_lowercase()
 }
 
-/// Формат изображения по медиатипу (`png`, `gif`, `webp`, иначе `jpeg`).
 pub fn format_from_media_type(content_type: &str) -> String {
     let value = content_type.to_ascii_lowercase();
     if value.contains("png") {

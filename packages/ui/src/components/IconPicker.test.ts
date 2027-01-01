@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import IconPicker from './IconPicker.svelte';
 import type { IconSwatch } from './IconPicker.svelte';
 
-/** Набор образцов иконок для проверок. */
 const ICONS: IconSwatch[] = [
   { id: 'star', label: 'star', selected: true },
   { id: 'bookmark', label: 'bookmark' },
@@ -32,7 +30,6 @@ describe('IconPicker', () => {
   it('держит пять колонок: десять иконок идут двумя рядами по пять', () => {
     render(IconPicker, { props: { icons: ICONS, onpick: vi.fn() } });
 
-    // Пять колонок — условие ровных двух рядов. При четырёх ряды рвутся.
     expect(screen.getByTestId('icon-picker').style.gridTemplateColumns).toContain('repeat(5');
   });
 
@@ -40,7 +37,6 @@ describe('IconPicker', () => {
     render(IconPicker, { props: { icons: ICONS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('icon-picker');
-    // Контур спорил бы с обводкой всплывающего меню, внутри которого сетка живёт.
     expect(picker.className).not.toContain('border');
   });
 });

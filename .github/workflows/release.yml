@@ -1,11 +1,3 @@
-# Сборка релиза «Контекста» под Linux и Windows.
-#
-# Запуск: тег вида `v1.2.3` (создаётся черновик релиза с пакетами) или вручную
-# через `workflow_dispatch` (пакеты прикладываются как артефакты сборки).
-#
-# Ядро и каркасные плагины обновляются одним пакетом (см. `UPDATE.md`), поэтому
-# собираются вместе с приложением. Плагины собирает `beforeBuildCommand`
-# (`npm run build` → `build:plugins`), отдельного шага для них не нужно.
 name: Release
 
 on:
@@ -28,8 +20,6 @@ jobs:
           - platform: linux-x86_64
             runs-on: ubuntu-22.04
             bundles: appimage,deb
-          # Установщик собирается на Windows, чтобы получить нативный .exe:
-          # NSIS кросс-сборкой на Linux не делается.
           - platform: windows-x86_64
             runs-on: windows-latest
             bundles: nsis
@@ -47,7 +37,6 @@ jobs:
       - name: Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          # Плагины собираются в WASM: цель нужна и на Windows, и на Linux.
           targets: wasm32-unknown-unknown
 
       - name: Кэш Rust

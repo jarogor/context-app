@@ -1,23 +1,11 @@
-//! Реестр секций настроек.
-//!
-//! Строит плоский список зарегистрированных секций из деклараций владельцев
-//! и проверяет уникальность полных идентификаторов.
-
 use crate::models::{RegisteredSection, Source};
 
-/// Упорядоченный реестр зарегистрированных секций.
 #[derive(Debug, Clone, Default)]
 pub struct Registry {
-    /// Секции в порядке объявления владельцами.
     sections: Vec<RegisteredSection>,
 }
 
 impl Registry {
-    /// Построение реестра из деклараций владельцев.
-    ///
-    /// Полный идентификатор секции имеет вид `<owner>.<section.id>` и должен
-    /// быть уникальным. При конфликте возвращается ошибка, а реестр не
-    /// создаётся, поэтому частично применённое состояние невозможно.
     pub fn from_sources(sources: &[Source]) -> Result<Self, String> {
         let mut sections: Vec<RegisteredSection> = Vec::new();
         for source in sources {
@@ -48,12 +36,10 @@ impl Registry {
         Ok(Self { sections })
     }
 
-    /// Секции реестра.
     pub fn sections(&self) -> &[RegisteredSection] {
         &self.sections
     }
 
-    /// Поиск секции по полному идентификатору.
     #[cfg(test)]
     pub(crate) fn find(&self, id: &str) -> Option<&RegisteredSection> {
         self.sections.iter().find(|section| section.id == id)

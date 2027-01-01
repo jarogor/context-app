@@ -3,14 +3,10 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-/** Содержимое файла токенов дизайн-системы. */
 const tokens = readFileSync(resolve(process.cwd(), 'src/tokens.css'), 'utf8');
 
 describe('токены оформления', () => {
   it('не задаёт собственных цветов интерфейса: роли ссылаются на тему', () => {
-    // Цвета интерфейса принадлежат темам daisyUI `cmyk`/`dracula`, подключённым в оболочке.
-    // Собственные значения допустимы только у пользовательских цветов
-    // (метки заметок и заливки вкладок), которых нет в теме.
     expect(tokens).not.toMatch(/\boklch\(/);
     const ownColors = [...tokens.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((match) => match[0]);
     for (const color of ownColors) {

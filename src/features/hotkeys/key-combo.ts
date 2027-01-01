@@ -1,33 +1,13 @@
-/** Комбинация клавиш: нормализованное представление, разбор и сравнение.
- *
- * Модуль чист от Svelte и от состояния приложения: одна комбинация описывается
- * объектом, который одинаково строится из текста (`'Ctrl+Shift+F'`) и из события
- * клавиатуры.
- *
- * Клавиша описывается **физическим кодом** (`event.code`), а не символом
- * (`event.key`): при русской раскладке `Ctrl+F` давал бы символ «а», и команда
- * не срабатывала бы. Код не зависит ни от раскладки, ни от регистра, поэтому
- * одно действие одинаково доступно на любой раскладке. Символ нужен только для
- * показа: `KeyF` показывается как `F`, `Digit1` — как `1`.
- */
-
 import { t } from '@context/i18n';
 
-/** Описание комбинации: клавиша и зажатые модификаторы. */
 export interface KeyCombo {
-  /** Физический код клавиши: `KeyF`, `Digit1`, `PageDown`, `Escape`. */
   code: string;
-  /** Зажат ли Ctrl. */
   ctrl: boolean;
-  /** Зажат ли Alt. */
   alt: boolean;
-  /** Зажат ли Shift. */
   shift: boolean;
-  /** Зажат ли Meta (Windows/Linux) — отдельный модификатор. */
   meta: boolean;
 }
 
-/** Имена клавиш, которые в записи комбинации можно писать по-разному. */
 const KEY_ALIASES: Record<string, string> = {
   escape: 'Escape',
   esc: 'Escape',
@@ -71,7 +51,6 @@ const KEY_ALIASES: Record<string, string> = {
   numpadsubtract: 'NumpadSubtract',
 };
 
-/** Физические коды клавиш, которые остаются как есть. */
 const PHYSICAL_CODES = new Set([
   'Escape',
   'Enter',
@@ -103,11 +82,6 @@ const PHYSICAL_CODES = new Set([
   'NumpadSubtract',
 ]);
 
-/** Приведение записи клавиши к физическому коду.
- *
- * `'F'` → `KeyF`, `'1'` → `Digit1`, `'F3'` остаётся `F3`, `'Comma'` остаётся
- * `Comma`. Уже готовый код (`KeyF`, `Digit1`) принимается как есть.
- */
 export function normalizeKeyName(value: string): string {
   const text = value.trim();
   if (text.length === 0) {
@@ -145,7 +119,6 @@ export function normalizeKeyName(value: string): string {
   throw new Error(`неизвестная клавиша комбинации: ${text}`);
 }
 
-/** Символы, которые можно записать как есть, и их физические коды. */
 const SYMBOL_CODES: Record<string, string> = {
   '=': 'Equal',
   '-': 'Minus',
@@ -161,13 +134,6 @@ const SYMBOL_CODES: Record<string, string> = {
   ' ': 'Space',
 };
 
-/** Разбор текстовой записи комбинации (`'Ctrl+Shift+F'`).
- *
- * Модификаторы можно писать в любом порядке и регистре: `Ctrl`, `Control`,
- * `Alt`, `Option`, `Shift`, `Meta`, `Cmd`, `Command`, `Win`. Последний сегмент —
- * клавиша. Некорректная запись — исключение: список привязок — это код, а не
- * пользовательский ввод, и ошибка в нём должна быть видна сразу.
- */
 export function parseCombo(text: string): KeyCombo {
   const segments = text
     .split('+')
@@ -204,7 +170,6 @@ export function parseCombo(text: string): KeyCombo {
   return combo;
 }
 
-/** Канонический идентификатор комбинации для сравнения и хранения привязок. */
 export function comboId(combo: KeyCombo): string {
   const parts: string[] = [];
   if (combo.ctrl) {
@@ -223,27 +188,15 @@ export function comboId(combo: KeyCombo): string {
   return parts.join('+');
 }
 
-/** Событие клавиатуры в объёме, нужном комбинации. */
 export interface KeyEventLike {
-  /** Символ нажатой клавиши (зависит от раскладки). */
   key: string;
-  /** Физический код клавиши (не зависит от раскладки). */
   code?: string;
-  /** Зажат ли Ctrl. */
   ctrlKey: boolean;
-  /** Зажат ли Alt. */
   altKey: boolean;
-  /** Зажат ли Shift. */
   shiftKey: boolean;
-  /** Зажат ли Meta. */
   metaKey: boolean;
 }
 
-/** Код события: физический, а при его отсутствии — по символу.
- *
- * Настоящие события браузера всегда несут `code`; запасной путь нужен
- * синтетическим событиям (тесты, программный вызов), где заполняют только `key`.
- */
 export function eventKeyCode(event: Pick<KeyEventLike, 'key' | 'code'>): string {
   const code = (event.code ?? '').trim();
   if (code) {
@@ -256,7 +209,6 @@ export function eventKeyCode(event: Pick<KeyEventLike, 'key' | 'code'>): string 
   }
 }
 
-/** Комбинация события клавиатуры. */
 export function comboOfEvent(event: KeyEventLike): KeyCombo {
   return {
     code: eventKeyCode(event),
@@ -267,7 +219,6 @@ export function comboOfEvent(event: KeyEventLike): KeyCombo {
   };
 }
 
-/** Показ комбинации: модификаторы, затем клавиша. */
 export function formatCombo(combo: KeyCombo): string {
   const parts: string[] = [];
   if (combo.ctrl) {
@@ -286,7 +237,6 @@ export function formatCombo(combo: KeyCombo): string {
   return parts.join('+');
 }
 
-/** Человекочитаемое имя клавиши для показа. */
 function displayKey(code: string): string {
   const letter = /^Key([A-Z])$/.exec(code);
   if (letter) {
@@ -342,48 +292,23 @@ function displayKey(code: string): string {
   }
 }
 
-/** Описание привязки, которое передаётся в модуль рисования книги.
- *
- * Модуль живёт в песочнице и не видит реестр приложения, а значит не может
- * сравнить комбинации сам. Вместо разбора он получает готовые описания и
- * сравнивает поля события с ними: так единственным источником нормализации
- * остаётся приложение, и в модуле нет второй копии правил.
- */
 export interface ComboDescriptor {
-  /** Идентификатор действия. */
   id: string;
-  /** Физический код клавиши (`KeyboardEvent.code`). */
   code: string;
-  /** Зажат ли Ctrl. */
   ctrl: boolean;
-  /** Зажат ли Alt. */
   alt: boolean;
-  /** Зажат ли Shift. */
   shift: boolean;
-  /** Зажат ли Meta. */
   meta: boolean;
 }
 
-/** Клавиши, которые браузер прокручивает сам. */
 const NATIVE_SCROLL_CODES = new Set(['PageUp', 'PageDown', 'Home', 'End', 'Space']);
 
-/** Нажатие — «голая» прокруточная клавиша (без модификатора команды).
- *
- * Такие клавиши прокручивают то, что в фокусе: документ, список, панель. Книга
- * не должна перехватывать их, когда пользователь листает список заметок или
- * библиотеку, поэтому приложение уступает их браузеру вне области чтения.
- */
 export function isNativeScrollCombo(combo: KeyCombo): boolean {
   return (
     NATIVE_SCROLL_CODES.has(combo.code) && !combo.ctrl && !combo.alt && !combo.meta && !combo.shift
   );
 }
 
-/** Проверка, что событие пришло из поля ввода текста.
- *
- * Проверяются поля ввода, `textarea`, `select` и редактируемые области. Цели
- * события может не быть (нажатие на `window`), и это не поле ввода.
- */
 export function isTextInputTarget(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null;
   if (!element || typeof element.tagName !== 'string') {
@@ -396,11 +321,6 @@ export function isTextInputTarget(target: EventTarget | null): boolean {
   return /^(input|textarea|select)$/i.test(element.tagName);
 }
 
-/** Нажатие пришло из области, которая прокручивается сама (список, панель).
- *
- * Прокруточная клавиша в такой области принадлежит ей, а не книге: иначе
- * `PageDown` в списке заметок листал бы книгу, которую пользователь не видит.
- */
 export function isOwnScrollTarget(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null;
   if (!element || typeof element.closest !== 'function') {
@@ -418,7 +338,6 @@ export function isOwnScrollTarget(target: EventTarget | null): boolean {
   return false;
 }
 
-/** Описание привязки для модуля рисования книги. */
 export function comboDescriptor(id: string, combo: KeyCombo): ComboDescriptor {
   return {
     id,

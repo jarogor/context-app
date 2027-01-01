@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { booksPanel, openCurrentProject } from './project-area';
 
-/**
- * Мок активной библиотеки: демо-библиотека с тремя книгами из общих фикстур.
- *
- * Сценарий проверяет простой путь добавления книги — панель в проекте без
- * ухода в раздел библиотек.
- */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -17,11 +11,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Открытие пустого проекта и панели добавления книги. */
 async function openAddPanel(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
-  // Панель вкладок открыта по умолчанию: добавление живёт в ней.
   await expect(booksPanel(page)).toBeVisible();
   await page.getByLabel('Добавить книгу').click();
   await expect(page.getByTestId('add-book-panel')).toBeVisible();
@@ -30,7 +22,6 @@ async function openAddPanel(page: import('@playwright/test').Page) {
 test('панель добавления показывает книги активной библиотеки в проекте', async ({ page }) => {
   await openAddPanel(page);
 
-  // Проект никуда не ушёл: читаемый раздел остался на месте.
   await expect(page.getByTestId('project-area')).toBeVisible();
   await expect(page.getByTestId('add-book-item').first()).toBeVisible();
   await expect(page.getByTestId('add-book-title').first()).not.toBeEmpty();
@@ -42,7 +33,6 @@ test('поиск в панели сужает список книг', async ({ p
   await page.getByTestId('add-book-panel').getByRole('textbox').fill('Третья');
   await expect(page.getByTestId('add-book-item')).toHaveCount(1);
   await expect(page.getByTestId('add-book-title').first()).toContainText('Третья');
-  // Заведомо отсутствующее название даёт честную пустоту.
   await page.getByTestId('add-book-panel').getByRole('textbox').fill('Нет такой книги');
   await expect(page.getByTestId('add-book-empty')).toBeVisible();
 });
@@ -52,7 +42,6 @@ test('книга добавляется вкладкой, а панель ост
 
   await page.getByTestId('add-book-add').first().click();
 
-  // Книга открылась справа, панель осталась: под рукой поиск для следующей.
   await expect(page.getByTestId('project-tab').first()).not.toBeEmpty();
   await expect(page.getByTestId('project-reading')).toBeVisible();
   await expect(page.getByTestId('add-book-panel')).toBeVisible();
@@ -62,10 +51,8 @@ test('уже открытая книга помечена номером вкл�
   await openAddPanel(page);
   await page.getByTestId('add-book-add').first().click();
 
-  // Книга уже вкладкой 1, и это видно до повторного добавления.
   await expect(page.getByTestId('add-book-open-number').first()).toBeVisible();
   await expect(page.getByTestId('add-book-open-number').first()).toContainText('№1');
-  // Повторное добавление разрешено: одна книга может быть во многих вкладках.
   await expect(page.getByTestId('add-book-add').first()).toBeEnabled();
 });
 
@@ -74,7 +61,6 @@ test('из панели можно уйти в полный каталог би�
 
   await page.getByText('Открыть библиотеку и выбрать…').click();
 
-  // Активная библиотека загружена, поэтому каталог открывается сразу списком книг.
   await expect(page.getByTestId('library-page')).toBeVisible();
   await expect(page.getByTestId('add-book-panel')).toHaveCount(0);
 });

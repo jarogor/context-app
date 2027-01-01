@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { trackPointerDrag } from './pointer-drag';
 import { dismissTopLayer, resetDismissLayers } from '../hotkeys/dismiss-layer';
 
-/** Отправка события указателя на окно. */
 function fire(type: string, init: PointerEventInit = {}): void {
   window.dispatchEvent(
     new PointerEvent(type, { pointerId: 1, bubbles: true, cancelable: true, ...init }),
@@ -15,8 +14,6 @@ describe('перетаскивание указателем', () => {
   });
 
   it('не начинает перенос от случайного сдвига', () => {
-    // Дефект: нативный перенос начинался от любого движения и оставлял элемент
-    // серым. Здесь перенос стартует только после заметного сдвига.
     const onStart = vi.fn();
     const onEnd = vi.fn();
     trackPointerDrag({
@@ -59,8 +56,6 @@ describe('перетаскивание указателем', () => {
   });
 
   it('возвращает курсор и выделение после переноса', () => {
-    // Дефект: курсор заедал стрелкой, пока не тронешь границу окна. Стили
-    // страницы снимаются при любом окончании переноса.
     trackPointerDrag({
       pointerId: 1,
       startX: 0,
@@ -97,8 +92,6 @@ describe('перетаскивание указателем', () => {
   });
 
   it('отменяет нажатие сразу после переноса', () => {
-    // Дефект: перенос вкладки ещё и выбирал её, а перенос по кнопке меню
-    // открывал меню. Нажатие, следующее за отпусканием, отменяется.
     const onClick = vi.fn();
     trackPointerDrag({
       pointerId: 1,
@@ -136,8 +129,6 @@ describe('перетаскивание указателем', () => {
   });
 
   it('отменяет перенос по Escape до того, как отпустили указатель', () => {
-    // Дефект: начатый перенос нельзя было остановить — оставалось только
-    // отпустить кнопку и получить чужой порядок. Escape возвращает всё как было.
     const onStart = vi.fn();
     const onEnd = vi.fn();
     trackPointerDrag({
@@ -153,11 +144,9 @@ describe('перетаскивание указателем', () => {
     fire('pointermove', { clientX: 0, clientY: 30 });
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(dismissTopLayer()).toBe(true);
-    // Перенос окончен без цели: переставлять нечего.
     expect(onEnd).toHaveBeenCalledWith(null, true);
     expect(document.documentElement.hasAttribute('data-dragging')).toBe(false);
 
-    // Отпускание после отмены не завершает перенос второй раз.
     fire('pointerup', { clientX: 0, clientY: 30 });
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
@@ -184,8 +173,6 @@ describe('перетаскивание указателем', () => {
   });
 
   it('после отмены по Escape отпускание не выбирает вкладку под курсором', () => {
-    // Клик после отпускания не должен сработать: пользователь отменил перенос и
-    // отпускает кнопку там, где оказалась мышь, а не там, где нажимал.
     const onClick = vi.fn();
     trackPointerDrag({
       pointerId: 1,
@@ -220,7 +207,6 @@ describe('перетаскивание указателем', () => {
     fire('pointermove', { clientX: 0, clientY: 30 });
     fire('pointerup', { clientX: 0, clientY: 30 });
 
-    // Escape после окончания переноса не должен ничего отменять.
     expect(dismissTopLayer()).toBe(false);
   });
 });

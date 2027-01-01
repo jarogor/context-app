@@ -1,9 +1,3 @@
-//! Реализация доступа source-плагина к host-функциям ядра.
-//!
-//! Модуль собирается только под `wasm32`: объявляет host-функции приложения и
-//! реализует [`Fs`] поверх них. Плагин оставляет только диспетчеризацию действий
-//! и специфику источника.
-
 #![cfg(target_arch = "wasm32")]
 
 use extism_pdk::host_fn;
@@ -11,39 +5,24 @@ use extism_pdk::host_fn;
 use crate::fs::Fs;
 use crate::models::DirEntry;
 
-/// Host-функции ядра, доступные source-плагину.
 #[host_fn]
 extern "ExtismHost" {
-    /// Перечисление имён записей директории относительно корня библиотеки.
     fn fs_list_dir(path: String) -> String;
-    /// Чтение бинарного файла в base64.
     fn fs_read_bytes(path: String) -> String;
-    /// Чтение части файла в base64.
     fn fs_read_range(path: String, offset: String, length: String) -> String;
-    /// Чтение выбранного пользователем EPUB-файла.
     fn import_read_bytes(path: String) -> String;
-    /// Запись файла portable-библиотеки в base64.
     fn fs_write_bytes(path: String, value: String) -> String;
-    /// Открытие файла системным приложением.
     fn open_file(path: String) -> String;
-    /// Удаление служебного состояния source-плагина.
     fn state_delete(key: String) -> String;
-    /// Текущее время Unix в миллисекундах (число в строке).
     fn now_millis() -> String;
-    /// Исполнение SQL в хранилище активной библиотеки.
     fn sql_execute(sql: String, params: String) -> String;
-    /// Чтение строк SQL-запроса в хранилище активной библиотеки.
     fn sql_query(sql: String, params: String) -> String;
-    /// Публикация прикладного события с JSON-payload.
     fn emit_event(name: String, payload: String) -> String;
-    /// Запись сообщения source-плагина в журнал диагностики.
     fn log(severity: String, message: String, details: String);
 }
 
-/// Реализация `Fs` поверх host-функций приложения.
 pub struct HostFs;
 
-/// Запись сообщения в журнал диагностики без прерывания операции.
 pub fn emit_log(severity: &str, message: &str, details: serde_json::Value) {
     let _ = unsafe {
         log(

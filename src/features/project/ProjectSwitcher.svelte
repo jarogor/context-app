@@ -29,54 +29,27 @@
   } from './project-appearance';
   import type { ProjectAppearancePatch } from './project-registry';
 
-  /** Проект в панели. */
   export interface ProjectRailItem {
-    /** Идентификатор проекта. */
     id: string;
-    /** Имя проекта. */
     name: string;
-    /** Время создания (Unix, мс); необязательно. */
     createdAtMillis?: number;
-    /** Время последнего открытия (Unix, мс); 0 — не открывали. */
     openedAtMillis?: number;
-    /** Пути книг вкладок проекта. */
     bookPaths?: string[];
-    /** Пользовательское описание проекта; отсутствует, если не задано. */
     description?: string;
-    /** Иконка оформления проекта; отсутствует, если не задана. */
     icon?: ProjectIcon;
-    /** Цвет оформления проекта; отсутствует, если не задан. */
     color?: ProjectColor;
   }
 
-  /**
-   * Окно проектов внутри раздела.
-   *
-   * Выбор проекта — редкое действие, поэтому постоянной колонки нет: список
-   * живёт в окне, которое открывается названием проекта в шапке. Свойства
-   * выбранного проекта открываются в этом же окне вместо списка, а возврат к
-   * списку — кнопкой вверху окна.
-   */
   interface Props {
-    /** Открыто ли окно (двусторонняя привязка). */
     open?: boolean;
-    /** Окно обязательное: пока проект не выбран, закрыть его нельзя. */
     required?: boolean;
-    /** Проекты в порядке отображения. */
     projects: ProjectRailItem[];
-    /** Идентификатор текущего (открытого) проекта. */
     currentId: string | null;
-    /** Создание проекта с указанным именем. */
     onCreate: (name: string) => void;
-    /** Открытие проекта. */
     onOpen: (id: string) => void;
-    /** Переименование проекта. */
     onRename: (id: string, name: string) => void;
-    /** Удаление проекта. */
     onRemove: (id: string) => void;
-    /** Правка пользовательского оформления проекта. */
     onAppearance: (id: string, patch: ProjectAppearancePatch) => void;
-    /** Закрытие окна пользователем. */
     onClose?: () => void;
   }
 
@@ -93,27 +66,20 @@
     onClose,
   }: Props = $props();
 
-  /** Проект, свойства которого открыты окном; `null` — показан список. */
   let detailsId: string | null = $state(null);
 
-  /** Открыто ли поле создания проекта. */
   let composerOpen = $state(false);
 
-  /** Черновик имени создаваемого проекта. */
   let newName = $state('');
 
-  /** Узел поля создания: к нему ставится фокус при открытии. */
   let composerField = $state<HTMLInputElement | undefined>();
 
-  /** Поле оформления, которое правится диалогом. */
   let editingField = $state<'name' | 'description' | null>(null);
 
-  /** Проект, свойства которого открыты окном. */
   const selected = $derived(
     detailsId === null ? null : (projects.find((item) => item.id === detailsId) ?? null),
   );
 
-  /** Все различные пути книг проекта. */
   function bookPaths(item: ProjectRailItem): string[] {
     const unique: string[] = [];
     for (const path of item.bookPaths ?? []) {
@@ -124,24 +90,19 @@
     return unique;
   }
 
-  /** Число открытых вкладок проекта. */
   function tabCount(item: ProjectRailItem): number {
     return (item.bookPaths ?? []).filter((path) => path).length;
   }
 
-  /** Обложки книг проектов: кэш бутстрапа плюс догруженные. */
   let loadedCovers = $state<CoverMap>({});
 
-  /** Пути, обложки которых уже запрошены: повторный запрос не запускается. */
   const requested = new Set<string>();
 
-  /** Обложки всех книг проектов по абсолютному пути файла. */
   const covers = $derived<CoverMap>({
     ...cachedCovers(projects.flatMap(bookPaths)),
     ...loadedCovers,
   });
 
-  /** Догрузка обложек книг, которых нет в кэше (добавлены после запуска). */
   $effect(() => {
     const paths = [...new Set(projects.flatMap(bookPaths))].filter(
       (path) => !(path in covers) && !requested.has(path),
@@ -157,7 +118,6 @@
     });
   });
 
-  /** Создание проекта из поля ввода. */
   function createFromField() {
     const name = newName.trim();
     if (!name) {
@@ -169,13 +129,6 @@
     open = false;
   }
 
-  /**
-   * Открытие проекта из списка.
-   *
-   * Окно закрывается, когда проект действительно открылся: открытие идёт
-   * через оболочку и может не состояться. Уже открытый проект выбор просто
-   * закрывает — открывать заново нечего.
-   */
   function selectProject(item: ProjectRailItem) {
     if (item.id === currentId) {
       open = false;
@@ -184,19 +137,16 @@
     onOpen(item.id);
   }
 
-  /** Открытие окна сразу на свойствах текущего проекта. */
   export function showDetails() {
     detailsId = currentId;
     open = true;
   }
 
-  /** Скрытие поля создания без создания проекта. */
   function closeComposer() {
     composerOpen = false;
     newName = '';
   }
 
-  /** Показ поля создания и постановка фокуса после его появления. */
   function openComposer() {
     composerOpen = true;
   }
@@ -207,12 +157,6 @@
     }
   });
 
-  /** Пункты меню проекта: оформление и удаление.
-   *
-   * Открытие проекта в меню не нужно: строка списка открывает его сама.
-   * Название и описание снимаются в своих формах правки, цвет и иконка —
-   * кнопками сброса рядом с выбором. Общий сброс снимает всё оформление сразу.
-   */
   function projectActions(item: ProjectRailItem): MenuAction[] {
     const hasDescription = Boolean(item.description?.trim());
     return [
@@ -231,7 +175,6 @@
     ];
   }
 
-  /** Образцы выбора цвета проекта. */
   function colorOptions(item: ProjectRailItem): MenuColor[] {
     return PROJECT_COLORS.map((color) => ({
       id: color,
@@ -241,7 +184,6 @@
     }));
   }
 
-  /** Образцы выбора иконки проекта. */
   function iconOptions(item: ProjectRailItem): MenuIcon[] {
     return PROJECT_ICONS.map((icon) => ({
       id: icon,
@@ -250,12 +192,10 @@
     }));
   }
 
-  /** Стиль шапки свойств: заливка цветом записи и пара чернил на ней. */
   function cardStyle(item: ProjectRailItem | null): string {
     return projectPanelStyle(item?.color);
   }
 
-  /** Заголовок, подпись и вид открытой формы оформления. */
   const editingDialog = $derived.by(() => {
     if (editingField === 'description') {
       return {
@@ -271,23 +211,18 @@
     };
   });
 
-  /** Значение поля открытой формы оформления. */
   const editingValue = $derived(
     editingField === 'description' ? (selected?.description ?? '') : (selected?.name ?? ''),
   );
 
-  /** Начало правки текстового оформления проекта. */
   function startEditing(field: 'name' | 'description') {
     editingField = field;
   }
 
-  /** Закрытие формы оформления без сохранения. */
   function cancelEditing() {
     editingField = null;
   }
 
-  /** Регистрация правки слоем закрытия: Escape снимает правку, не трогая
-   * раздел. */
   $effect(() => {
     if (editingField === null) {
       return;
@@ -297,11 +232,6 @@
     });
   });
 
-  /** Сохранение введённого текста; пустая строка снимает значение.
-   *
-   * Имя проекта — его основной идентификатор, поэтому пустое имя не
-   * сохраняется. Описание снимается пустым значением.
-   */
   function commitEditing(value: string) {
     const item = selected;
     const field = editingField;
@@ -319,7 +249,6 @@
     cancelEditing();
   }
 
-  /** Обработка действия проекта из меню. */
   function runProjectAction(item: ProjectRailItem, action: string) {
     if (action === 'rename') {
       startEditing('name');
@@ -336,17 +265,14 @@
     }
   }
 
-  /** Сброс оформления: описание, иконка и цвет снимаются разом. */
   function resetAppearance(item: ProjectRailItem) {
     onAppearance(item.id, { description: undefined, icon: undefined, color: undefined });
   }
 
-  /** Сброс цвета проекта: цвет снимается, иконка и подписи остаются. */
   function resetProjectColor(item: ProjectRailItem) {
     onAppearance(item.id, { color: undefined });
   }
 
-  /** Сброс иконки проекта: иконка снимается, цвет и подписи остаются. */
   function resetProjectIcon(item: ProjectRailItem) {
     onAppearance(item.id, { icon: undefined });
   }

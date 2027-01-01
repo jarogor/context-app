@@ -1,5 +1,3 @@
-//! Реестр проектов для интерфейса.
-
 use std::sync::Mutex;
 
 use tauri::State;
@@ -7,11 +5,6 @@ use tauri::State;
 use crate::plugin::AppState;
 use crate::project_state::{self, ProjectsFile};
 
-/// Реестр проектов из служебного каталога приложения.
-///
-/// Команда асинхронная: чтение и разбор файла идут в фоновом потоке, а общий
-/// `Mutex<AppState>` берётся только на мгновенное чтение корня состояния.
-/// Иначе разбор большого реестра занимал главный поток и задерживал первый кадр.
 #[tauri::command]
 pub async fn get_projects(state: State<'_, Mutex<AppState>>) -> Result<ProjectsFile, String> {
     crate::startup::mark("команда: get_projects");

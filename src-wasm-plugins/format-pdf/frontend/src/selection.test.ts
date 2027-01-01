@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { fractionRect, selectionRects } from './selection';
 
-/** Рамка с заданными полями. */
 function rect(left: number, top: number, width: number, height: number): DOMRect {
   return {
     left,
@@ -31,8 +30,6 @@ describe('selectionRects', () => {
       getClientRects: () => [rect(0, 0, 0, 20), rect(20, 40, 100, 20)],
     } as unknown as Range;
     const rects = selectionRects(range, page);
-    // Нулевой по ширине прямоугольник не даёт полосы: иначе на странице
-    // появлялась бы заливка без текста.
     expect(rects).toEqual([{ x: 0.1, y: 0.1, width: 0.5, height: 0.05 }]);
   });
 });

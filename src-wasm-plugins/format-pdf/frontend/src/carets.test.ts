@@ -3,16 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { edgeRects, layerCaretAtPoint, lineEdgeCaretAtPoint } from './carets';
 import type { Rect } from './types';
 
-/** Прямоугольник в долях страницы. */
 function rect(x: number, y: number, width = 0.1, height = 0.05): Rect {
   return { x, y, width, height };
 }
 
-/** Текстовый слой со строкой из нескольких кусков, как в настоящем PDF.
- *
- * В слое pdf.js строка — не один `span`: куски даёт смена шрифта, кернинг и
- * отдельные пробелы. Геометрия задаётся явно: в jsdom раскладки нет.
- */
 function layerWithPieces(pieces: Array<{ text: string; left: number; top: number }>): Element {
   const layer = document.createElement('div');
   layer.className = 'textLayer';
@@ -37,8 +31,6 @@ describe('layerCaretAtPoint', () => {
       { text: 'brown fox', left: 90, top: 0 },
       { text: 'jumps over', left: 180, top: 0 },
     ]);
-    // Точка в третьем куске: без сборки строки из кусков позиция оставалась бы
-    // в первом куске и граница не шла дальше его конца.
     const caret = layerCaretAtPoint(layer, 260, 10);
     expect(caret?.node.data).toBe('jumps over');
     expect(caret?.offset).toBeGreaterThan(0);
@@ -106,28 +98,18 @@ describe('edgeRects', () => {
 
 describe('lineEdgeCaretAtPoint', () => {
   it('не тянет выделение до края текста для точки между абзацами', () => {
-    /* Дефект файла «Данные договора»: протяжка от заголовка вниз, указатель
-       между заголовком и абзацем. Точка ниже последней строки заголовка, но
-       выше следующего абзаца, и прежняя проверка «ниже последней строки слоя»
-       ошибочно считала её краем текста — выделялась вся страница. Край берётся
-       только для строк, действительно крайних по вертикали. */
     const layer = layerWithPieces([
       { text: 'Идентификация', left: 0, top: 0 },
       { text: 'не пройдена', left: 0, top: 40 },
       { text: 'Абзац', left: 0, top: 120 },
       { text: 'договора', left: 0, top: 160 },
     ]);
-    // Точка в зазоре между заголовком и абзацем.
     expect(lineEdgeCaretAtPoint(layer, 80)).toBeNull();
     layer.remove();
   });
 
 
   it('не тянет до края текста, когда строки слоя идут не по порядку', () => {
-    /* Порядок строк в слое PDF — порядок содержимого файла, а не страницы.
-       Заголовок «Идентификация не пройдена» может оказаться последней строкой
-       списка, хотя стоит вверху. Точка в зазоре под ним попадала «ниже
-       последней строки», и выделение доводилось до конца страницы. */
     const layer = layerWithPieces([
       { text: 'Абзац', left: 0, top: 120 },
       { text: 'договора', left: 0, top: 160 },

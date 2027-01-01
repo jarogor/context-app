@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import SetBookDialog from './SetBookDialog.svelte';
 
-/** Набор, которому указывают книгу. */
 const target = {
   id: 'ns-9',
   name: 'Поделились',
@@ -10,13 +9,11 @@ const target = {
   bookHint: 'Чужая книга',
 };
 
-/** Книги библиотеки для выбора. */
 const books = [
   { key: '/lib/demo-1.epub', name: 'demo-1.epub', title: 'Демо-книга' },
   { key: '/lib/demo-3.epub', name: 'demo-3.epub', title: 'Третья книга' },
 ];
 
-/** Общие обработчики диалога. */
 function handlers() {
   return { onSelect: vi.fn(), onPickFile: vi.fn(), onClose: vi.fn() };
 }

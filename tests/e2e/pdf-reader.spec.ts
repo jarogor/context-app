@@ -4,16 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addBookToProject, openCurrentProject } from './project-area';
 
-/** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** Точка входа модуля рисования плагина PDF.
- *
- * Берётся **развёрнутый ресурс**, который реально грузит приложение, а не
- * исходник: иначе устаревшая сборка плагина оставалась бы незамеченной.
- * Ресурс собирается `scripts/build-wasm-plugins.sh`; сервер тестов
- * (`npm run dev:test`) запускает сборку перед прогоном.
- */
 function viewerEntry(): string {
   return readFileSync(
     resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-pdf', 'viewer', 'index.html'),
@@ -21,7 +13,6 @@ function viewerEntry(): string {
   );
 }
 
-/** MIME-тип файла модуля рисования по расширению (как в ядре приложения). */
 function viewerMime(path: string): string {
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
   if (extension === 'html' || extension === 'htm') {
@@ -36,12 +27,6 @@ function viewerMime(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Файлы модуля рисования плагина PDF из развёрнутого каталога.
- *
- * Состав берётся из ресурса, который реально грузит приложение: ядро перечисляет
- * каталог модуля целиком, поэтому фикстура тоже читает каталог, а добавление
- * файла (например, собранного `viewer.js`) не требует правок теста.
- */
 function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
   const dir = resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-pdf', 'viewer');
   return readdirSync(dir)
@@ -53,16 +38,13 @@ function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
     }));
 }
 
-/** Минимальный многостраничный PDF без текстового слоя. */
 function buildPdf(pageCount: number): string {
   return buildPdfWithLines(pageCount, false);
 }
 
-/** PDF с заданным числом страниц; по желанию — две строки текста на странице. */
 function buildPdfWithLines(pageCount: number, twoLines: boolean): string {
   const objects: string[] = [];
   const kids: string[] = [];
-  // 1 — каталог, 2 — дерево страниц, далее по три объекта на страницу.
   for (let index = 0; index < pageCount; index += 1) {
     const pageId = 3 + index * 3;
     kids.push(`${pageId} 0 R`);
@@ -89,21 +71,14 @@ function buildPdfWithLines(pageCount: number, twoLines: boolean): string {
   return `${header}${body}trailer<</Root 1 0 R>>\n%%EOF`;
 }
 
-/** PDF в base64 (как его отдаёт ядро постранично). */
 function pdfBase64(pageCount: number): string {
   return Buffer.from(buildPdf(pageCount), 'binary').toString('base64');
 }
 
-/** PDF в base64 с двумя строками текста на странице. */
 function pdfBase64TwoLines(pageCount: number): string {
   return Buffer.from(buildPdfWithLines(pageCount, true), 'binary').toString('base64');
 }
 
-/** PDF-абзац из четырёх строк по несколько слов (для выделения двойным кликом).
- *
- * Слова разделены пробелами внутри одной строки текстового слоя: в слое pdf.js
- * строка — один инлайн-кусок, поэтому выбор блока движком тянется от её начала.
- */
 function pdfBase64Paragraph(): string {
   const lines = [
     'The quick brown fox jumps over',
@@ -127,7 +102,6 @@ function pdfBase64Paragraph(): string {
   return Buffer.from(raw, 'binary').toString('base64');
 }
 
-/** PDF из одной страницы заданного размера (в пунктах) с текстом у левого края. */
 function pdfBase64Sized(width: number, height: number): string {
   const objects: string[] = [];
   const stream = `BT /F1 36 Tf 36 ${height - 92} Td (Wide page sample text) Tj ET`;
@@ -142,14 +116,6 @@ function pdfBase64Sized(width: number, height: number): string {
   return Buffer.from(raw, 'binary').toString('base64');
 }
 
-/** PDF-«скан»: изображение с полосами-«буквами» и невидимый (`rendering mode
- *  3`) текстовый слой, спозиционированный короче растра.
- *
- * Воспроизводит файлы из обращения: видимый текст — растр, а невидимый слой не
- * доходит до правого края строки. «Буквы» растра — полосы без промежутков в
- * размер пробела, поэтому правый край строки однозначен, а невидимый текст
- * явно короче него (сжимается `Tz`).
- */
 function pdfScanBase64(): string {
   const width = 128;
   const height = 32;
@@ -177,15 +143,6 @@ function pdfScanBase64(): string {
   return Buffer.concat([head, image, tail]).toString('base64');
 }
 
-/** Встроенный в фикстуру TrueType-шрифт (subset Liberation Sans).
- *
- * Метрики глифов намеренно неравномерны: встроенный шрифт заведомо расходится с
- * запасным, которым pdf.js раскладывает невидимый слой. Так в любом движке
- * (включая Chromium браузерных тестов) видно, что слой строится встроенным
- * шрифтом страницы, а не подстановкой. Данные получены `fontTools` из
- * `node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf`; контуры
- * сохранены, чтобы браузер загрузил шрифт.
- */
 const PDF_EMBEDDED_FONT_BASE64 = [
   'AAEAAAAHAEAAAgAwY21hcAF1AlAAAAEwAAAAZGdseWYahU8QAAABtAAABeJoZWFkDAfsrQAAAHwAAAA2aGhlYQrKByAAAAC0',
   'AAAAJGhtdHgrdwAAAAAA+AAAADhsb2NhC88KUQAAAZQAAAAebWF4cABrAeEAAADYAAAAIAABAAAAARHr/sYMGl8PPPUAHwgA',
@@ -216,21 +173,8 @@ const PDF_EMBEDDED_FONT_BASE64 = [
   'HgMXPgM3EzMCXCZPYnhOIjogEzART4gzEf5TwOQKHx8YAgMXHR4K1L5inW87BAeHAwN2gSsENf2qG1paSAkLQVBSHgJqAAAA',
 ].join('');
 
-/** PDF-«цифровая страница» со встроенным шрифтом.
- *
- * Две строки `misunderstandingly` набраны встроенным (не подстановочным)
- * TrueType-шрифтом с неравномерными метриками, метрики его вертикали занижены
- * (`hhea` в шрифте: ascender 0.5 кегля, descender 0.08 кегля). Слово
- * `understandingly` начинается с индекса 3; границы слова в пунктах вычисляются
- * из массива ширин `/Widths` (в единицах 1/1000 кегля, кегль 24 pt, начало
- * строки `x = 60`). Межстрочный шаг — 24 pt: он **меньше** высоты строки
- * запасного семейства (`serif`/`sans-serif`), поэтому полосы выделения и
- * цитаты соседних строк перекрываются, только если встроенному шрифту возвращены
- * вертикальные метрики запасного (см. `applyFallbackMetrics` во вьюере).
- */
 function pdfEmbeddedFontBase64(): string {
   const font = Buffer.from(PDF_EMBEDDED_FONT_BASE64, 'base64');
-  // Ширины глифов символов 97…121 (a…z) в единицах 1/1000 кегля.
   const widths = [
     301, 0, 0, 368, 435, 0, 502, 0, 266, 0, 0, 333, 400, 467, 0, 0, 0, 534, 298, 365, 432, 0, 0, 0,
     499,
@@ -251,7 +195,6 @@ function pdfEmbeddedFontBase64(): string {
   return Buffer.concat([head, font, tail]).toString('base64');
 }
 
-/** Каталог с книгой формата pdf, обслуживаемой плагином проекта. */
 const PDF_BOOKS = {
   catalog: {
     books: [
@@ -267,7 +210,6 @@ const PDF_BOOKS = {
   },
 };
 
-/** Установка мока: плагин PDF и книга формата pdf. */
 async function installPdfMock(page: Page, pageCount: number, twoLines = false, data?: string) {
   const files = viewerFiles();
   const entry = viewerEntry();
@@ -291,8 +233,6 @@ async function installPdfMock(page: Page, pageCount: number, twoLines = false, d
             const request = (input ?? {}) as { offset?: number; length?: number };
             const bytes = atob(payload.data);
             const offset = request.offset ?? 0;
-            // Как и ядро, порция выравнивается по трём байтам: тогда
-            // её base64 без паддинга и содержимое собирается склейкой.
             const requested = Math.min(request.length ?? 5, 5);
             const length = requested - (requested % 3) || requested;
             const slice = bytes.slice(offset, offset + length);
@@ -340,27 +280,18 @@ async function installPdfMock(page: Page, pageCount: number, twoLines = false, d
   );
 }
 
-/** Открытие PDF вкладкой проекта. */
 async function openPdf(page: Page, pageCount: number, twoLines = false, data?: string) {
   await installPdfMock(page, pageCount, twoLines, data);
   await page.goto('/');
   await addBookToProject(page, /Демо-книга/);
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
-  // Готовность области содержимого: страницы построены, первая отрисована.
   await content(page).locator('.page canvas').first().waitFor({ timeout: 20000 });
 }
 
-/** Область содержимого плагина. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
 
-/** Приведение области чтения к заданному уровню шкалы масштаба.
- *
- * Шаг кнопок — не фиксированные 10 %: панель идёт по общей лестнице уровней, где
- * на краях диапазона шаг крупнее. Хелпер читает фактический масштаб и жмёт кнопку
- * в нужную сторону, пока не достигнет цели.
- */
 async function setZoom(page: Page, target: number) {
   const readZoom = async () =>
     Number(((await page.getByTestId('reader-zoom').textContent()) ?? '100').replace('%', ''));
@@ -377,26 +308,15 @@ async function setZoom(page: Page, target: number) {
     await expect.poll(readZoom).not.toBe(before);
     current = await readZoom();
   }
-  // Подпись масштаба меняется сразу, а содержимое получает масштаб склеенной
-  // серией (см. `createZoomCoalescer`): ждём, пока страница отрисуется в новом
-  // масштабе, иначе дальнейшие замеры попадут в промежуточное состояние.
   await waitForZoomRendered(page);
 }
 
-/** Ожидание отрисовки страниц в применённом масштабе.
- *
- * Ждётся не только стабильная ширина страницы (она выставляется сразу при смене
- * масштаба), но и готовый растр: иначе на медленной машине замеры попадали в
- * страницу без канваса, и проверка ничего не проверяла.
- */
 async function waitForZoomRendered(page: Page) {
   await content(page)
     .locator('#viewer')
     .evaluate(
       () =>
         new Promise<void>((resolve) => {
-          // Два кадра подряд с неизменной шириной страницы и готовым канвасом:
-          // отрисовка завершена и размер стабилен.
           let previous = -1;
           let stable = 0;
           const step = () => {
@@ -416,7 +336,6 @@ async function waitForZoomRendered(page: Page) {
     );
 }
 
-/** Отклонение канваса страницы от пиксельной сетки устройства. */
 async function canvasDeviceAlignment(page: Page) {
   return content(page)
     .locator('.page')
@@ -440,7 +359,6 @@ async function canvasDeviceAlignment(page: Page) {
     });
 }
 
-/** Наибольшее отклонение канваса от сетки устройства. */
 async function alignmentError(page: Page) {
   const value = await canvasDeviceAlignment(page);
   if (!value) {
@@ -449,7 +367,6 @@ async function alignmentError(page: Page) {
   return Math.max(value.backingW, value.backingH, value.left, value.top, value.width, value.height);
 }
 
-/** Возврат на область проекта после перезагрузки. */
 async function reopenProject(page: Page) {
   await openCurrentProject(page);
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
@@ -468,8 +385,6 @@ test('PDF открывается плагином проекта страниц�
 test('поиск по книге PDF: находит текст, показывает список мест и не двигает книгу', async ({
   page,
 }) => {
-  // Большая книга: поиск обязан начинать с текущей страницы и показывать
-  // найденное, не дожидаясь разбора всех страниц.
   await openPdf(page, 120);
 
   await page.getByTestId('reader-search-toggle').click();
@@ -477,32 +392,22 @@ test('поиск по книге PDF: находит текст, показыв�
   const started = Date.now();
   await search.getByRole('textbox', { name: 'Что найти' }).fill('Page 90');
 
-  // Найденное приходит быстро, но книгу не двигает и не размечает: место
-  // выбирает читатель строкой списка в панели.
   await expect(search.getByTestId('reader-search-counter')).toHaveText(/\d/);
   expect(Date.now() - started).toBeLessThan(5000);
-  // Книга стоит там, где читатель её оставил: поиск место не выбирает.
   await expect(page.getByLabel('Текущая страница')).toHaveValue('1');
   await expect(content(page).locator('.search-layer')).toHaveCount(0);
   await expect(page.getByTestId('search-panel').getByTestId('search-match').first()).toBeVisible();
-  // У страничной книги место — номер страницы: по нему видно, где искать.
   await expect(
     page.getByTestId('search-panel').getByTestId('search-match-place').first(),
   ).toHaveText('стр. 90');
 
-  // Переход по строке списка открывает страницу вхождения и подсвечивает
-  // только его: найденное — отдельный слой полос над растром, а не разметка
-  // внутри прозрачного текстового слоя.
   await page.getByTestId('search-panel').getByTestId('search-match-open').first().click();
   await expect.poll(async () => page.getByLabel('Текущая страница').inputValue()).toBe('90');
-  // Подсветка живёт в растре страницы: слоя над текстом нет, иначе заливка
-  // гасила бы буквы. Страница помечена признаком показанного вхождения.
   const page1 = content(page).locator('.page[data-search-active="true"]');
   await expect(page1).toHaveCount(1);
   expect(await content(page).locator('.search-layer').count()).toBe(0);
   expect(await content(page).locator('.textLayer mark').count()).toBe(0);
 
-  // Интерфейс живой после поиска: масштаб отвечает сразу.
   const zoom = page.getByTestId('reader-zoom');
   const before = await zoom.textContent();
   await page.getByRole('button', { name: 'Увеличить масштаб' }).click();
@@ -515,7 +420,6 @@ test('масштаб идёт по обратимой шкале уровней'
   const bigger = page.getByRole('button', { name: 'Увеличить масштаб' });
   const smaller = page.getByRole('button', { name: 'Уменьшить масштаб' });
 
-  /** Нажатие кнопки масштаба с ожиданием нового значения. */
   const step = async (button: typeof bigger, expected: string) => {
     const before = await zoom.textContent();
     await button.click();
@@ -523,16 +427,12 @@ test('масштаб идёт по обратимой шкале уровней'
     await expect(zoom).toHaveText(expected);
   };
 
-  // Уровни шкалы: 100 → 110 → 120 (шаг 10 у удобного масштаба).
   await step(bigger, '110%');
   await step(bigger, '120%');
 
-  // Уменьшение возвращает к тем же уровням — шкала обратима.
   await step(smaller, '110%');
   await step(smaller, '100%');
 
-  // Прогрессивность: у крупного масштаба шаг больше, чем у удобного.
-  // От 100 % уровни идут 110…180, 200, 220, 250, 300, 350, 400, 500.
   for (let index = 0; index < 15; index += 1) {
     await bigger.click();
   }
@@ -557,20 +457,14 @@ test('тема области чтения перекрашивает и фон 
   await expect
     .poll(async () => body.evaluate((element) => getComputedStyle(element).backgroundColor))
     .not.toBe(lightBackground);
-  // Интерфейсная тема независима.
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
-  // Страница перекрашена: бумага стала тёмной, но не почти чёрной и с оттенком
-  // (у темы Wintry каналы не равны — тёмно-синий фон).
   await expect.poll(async () => (await paperColor(canvas)) !== null).toBe(true);
   const paper = await paperColor(canvas);
   expect(paper).not.toBeNull();
   const luminance = 0.299 * paper!.r + 0.587 * paper!.g + 0.114 * paper!.b;
-  // Бумага заметно светлее нейтрального чёрного и остаётся тёмной.
   expect(luminance).toBeLessThan(140);
   expect(luminance).toBeGreaterThan(20);
   expect(new Set([paper!.r, paper!.g, paper!.b]).size).toBeGreaterThan(1);
-  // Выделение текста берёт синеватый цвет из темы области чтения, на тёмной
-  // стороне — отдельный, чтобы было различимо.
   const darkSelection = await pluginRoot.evaluate((element) =>
     getComputedStyle(element).getPropertyValue('--reader-selection').trim(),
   );
@@ -578,7 +472,6 @@ test('тема области чтения перекрашивает и фон 
   expect(darkSelection).not.toBe('rgba(96, 140, 180, 0.35)');
 });
 
-/** Преобладающий цвет (мода) пикселей канваса — «бумага» страницы. */
 async function paperColor(
   canvas: import('@playwright/test').Locator,
 ): Promise<{ r: number; g: number; b: number } | null> {
@@ -641,8 +534,6 @@ test('выделение видно и на тёмной стороне темы
       return true;
     });
   expect(painted).toBe(true);
-  // Тон на тёмной странице берётся из шкалы «чернила ↔ бумага» темы: пиксель
-  // полосы выделения отличается от бумаги рядом.
   await expect
     .poll(async () => {
       const canvas = content(page).locator('.page canvas').first();
@@ -678,19 +569,14 @@ test('смена темы области чтения перекрашивает
   await expect.poll(async () => (await paperColor(canvas)) !== null).toBe(true);
   const before = await paperColor(canvas);
 
-  // Тема области чтения переключается кнопкой в панели чтения; та же кнопка
-  // работает и в постраничных форматах.
   await page.getByLabel('Тёмная тема области чтения').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
   await expect.poll(async () => (await paperColor(canvas)) !== before).toBe(true);
 
-  // Открытие и закрытие настроек не должны сбрасывать оформление чтения.
   await page.getByLabel('Настройки', { exact: true }).click();
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
 
-  // Возврат к проекту без прокрутки, смены масштаба и потери фокуса:
-  // страница должна перекраситься сама, по восстановлению размера области.
   await reopenProject(page);
   await expect
     .poll(async () => {
@@ -699,12 +585,9 @@ test('смена темы области чтения перекрашивает
     })
     .toBe(true);
 
-  // Прокрутка к другой странице и назад не должна возвращать прежнюю
-  // раскраску: и вновь нарисованная страница, и прежняя остаются тёмными.
   const scrollHeight = await content(page)
     .locator('#viewer')
     .evaluate((element) => element.scrollHeight);
-  // Прокрутка доступна сразу после перекраски (не пропала).
   expect(scrollHeight).toBeGreaterThan(0);
   await content(page)
     .locator('#viewer')
@@ -731,9 +614,6 @@ test('смена темы области чтения перекрашивает
     .toBe(true);
 });
 
-// Переход по страницам кнопкой не пересобирает документ: соседняя страница
-// остаётся смонтированной. Смена темы должна довести и её — иначе переход
-// показывал бы страницу в прежней раскраске, хотя текущая уже перекрашена.
 test('переход на следующую страницу показывает её в новой теме', async ({ page }) => {
   await openPdf(page, 4);
 
@@ -742,7 +622,6 @@ test('переход на следующую страницу показывае
     .getByRole('button', { name: 'Тёмная тема области чтения' })
     .click();
   await expect(content(page).locator('html')).toHaveAttribute('data-reader-theme', 'dark');
-  // Первая страница перекрашивается сразу (она видима).
   const first = content(page).locator('.page canvas').first();
   await expect
     .poll(async () => {
@@ -849,7 +728,6 @@ test('масштаб меняет размер страницы, не меняя
   await expect(page.getByLabel('Текущая страница')).toHaveValue('2');
 });
 
-/** Выделение первого фрагмента текстового слоя указанной страницы. */
 async function selectTextOnPage(page: Page, pageNumber: number) {
   await content(page)
     .locator('.page')
@@ -875,8 +753,6 @@ async function selectTextOnPage(page: Page, pageNumber: number) {
 test('сильное увеличение не оставляет страницу белой', async ({ page }) => {
   await openPdf(page, 2);
 
-  // Приближаем до максимального масштаба: страница в пикселях становится
-  // огромной, и без ограничения канвас превысил бы допустимый размер.
   const bigger = page.getByRole('button', { name: 'Увеличить масштаб' });
   while (await bigger.isEnabled()) {
     await bigger.click();
@@ -890,7 +766,6 @@ test('сильное увеличение не оставляет страниц
         if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0) {
           return false;
         }
-        // Канвас не пустой: в центре есть непустой пиксель.
         const context = canvas.getContext('2d');
         if (!context) {
           return false;
@@ -907,17 +782,10 @@ test('сильное увеличение не оставляет страниц
     .toBe(true);
 });
 
-// Прокрутка не должна гасить текст. На обычных масштабах (например, 200 %)
-// страница должна рисоваться целиком: тогда прокрутка внутри неё ничего не
-// перерисовывает. Если же рисовать окном видимой области, видимая область
-// уходит за пределы окна, страница освобождается и белеет до конца отрисовки —
-// текст «пропадает» на всё время прокрутки.
 test('прокрутка не оставляет белых полос на странице', async ({ page }) => {
   await openPdf(page, 1);
   await setZoom(page, 200);
 
-  // После смены масштаба страницы перерисовываются. На медленной машине замер,
-  // начатый сразу, попадал на ещё не нарисованный растр и считал всё пустым.
   const frame = content(page);
   await expect
     .poll(
@@ -961,10 +829,6 @@ test('прокрутка не оставляет белых полос на ст
               (canvas) =>
                 x >= canvas.left && x <= canvas.right && y >= canvas.top && y <= canvas.bottom,
             );
-            // Страница, которая ещё ни разу не отрисовалась, к проверке не
-            // относится: рисование идёт вблизи видимой области и на медленной
-            // машине отстаёт от прокрутки. Проверяется другое — что у уже
-            // нарисованной страницы растр не пропадает при прокрутке.
             if (covered) {
               seen.add(pageEl);
               total += 1;
@@ -977,19 +841,12 @@ test('прокрутка не оставляет белых полос на ст
             blank += 1;
           }
         }
-        // Ни одна точка не попала на страницу: прокрутка ушла за конец книги
-        // (например, страница короче шага прокрутки). Это не белая полоса —
-        // замер пропускается, иначе отсутствие данных считалось бы пустотой.
         return total > 0 ? blank / total : 0;
       };
       const start = viewer.scrollTop;
-      // Прокрутка не выходит за конец содержимого: за его пределами страниц нет,
-      // и замер не нашёл бы ни одной точки.
       const maxScroll = Math.max(0, viewer.scrollHeight - viewer.clientHeight);
       const seen = new Set<Element>();
       const samples: number[] = [measure(seen)];
-      // Непрерывная прокрутка небольшими шагами без пауз: проверяется,
-      // что текст остаётся видимым прямо во время движения.
       for (let step = 1; step <= 20; step += 1) {
         viewer.scrollTop = Math.min(maxScroll, start + step * 50);
         await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
@@ -1001,17 +858,12 @@ test('прокрутка не оставляет белых полос на ст
   expect(Math.max(...blanks)).toBeLessThan(0.02);
 });
 
-// Проверка при плотности HiDPI: без учёта плотности содержимое рисуется вдвое
-// мельче текстового слоя, и на экране текст мутный и не совпадает со строками.
 test.describe('плотность экрана 2', () => {
   test.use({ deviceScaleFactor: 2 });
 
   test('нарисованный текст совпадает с текстовым слоем по масштабу', async ({ page }) => {
     await openPdf(page, 1);
 
-    // Нарисованное содержимое должно стоять ровно там же, где текстовый слой:
-    // если страница отрисована без учёта окна и плотности, текст уезжает и
-    // масштабируется неверно — резкость и попадание по строкам ломаются.
     const result = await content(page)
       .locator('.page')
       .first()
@@ -1080,7 +932,6 @@ test.describe('плотность экрана 2', () => {
       return;
     }
 
-    // Положение и размер нарисованного текста близки к текстовому слою.
     expect(Math.abs(result.canvas.left - result.span.left)).toBeLessThan(20);
     expect(Math.abs(result.canvas.top - result.span.top)).toBeLessThan(20);
     expect(result.canvas.height).toBeGreaterThan(result.span.height * 0.6);
@@ -1088,10 +939,6 @@ test.describe('плотность экрана 2', () => {
   });
 });
 
-// Дробный масштаб даёт дробный размер страницы: 80 % → 652.8 px, 110 % → 897.6 px.
-// Если канвас унаследует дробный размер или позицию, браузер пересэмплирует растр
-// и текст мутнеет. Канвас привязывается к пиксельной сетке устройства, поэтому
-// его размер и положение в физических пикселях целые на любом масштабе.
 test.describe('резкость на дробных масштабах', () => {
   for (const zoom of [80, 110, 140, 170]) {
     test(`канвас выровнен по пиксельной сетке при ${zoom}%`, async ({ page }) => {
@@ -1129,9 +976,6 @@ test('выделение текста создаёт заметку-цитату
   await expect(page.getByTestId('notes-item-link')).toContainText('Page 1');
   await expect(content(page).locator('.note')).toHaveCount(1);
 
-  // Подсветка нарисована в растре страницы, а в разметке остаётся прозрачная
-  // мишень для клика: красить её нельзя, она лежит над текстом, и в WebKitGTK
-  // CSS-наложение не применяется — строка под подсветкой пропадала.
   const highlight = await content(page)
     .locator('.note')
     .first()
@@ -1143,9 +987,6 @@ test('полосы подсветки соседних строк не накл�
   await openPdf(page, 3, true);
   await page.getByTestId('project-notes-toggle').click();
 
-  // Выделяем обе строки страницы: у текстового слоя высота строки включает
-  // межстрочный интервал, и без среза наложения полупрозрачная подсветка в
-  // местах стыка темнела.
   await content(page)
     .locator('.page')
     .first()
@@ -1177,12 +1018,9 @@ test('полосы подсветки соседних строк не накл�
     );
   expect(boxes.length).toBeGreaterThanOrEqual(2);
   for (let index = 1; index < boxes.length; index += 1) {
-    // Полоса следующей строки начинается на уровне низа предыдущей, а не выше.
     expect(boxes[index].top).toBeGreaterThanOrEqual(boxes[index - 1].bottom - 1);
   }
 
-  // Исходные прямоугольники текстового слоя действительно перекрывались:
-  // иначе проверка выше ничего не доказывала бы.
   const rawOverlap = await content(page)
     .locator('.page')
     .first()
@@ -1200,11 +1038,6 @@ test('полосы подсветки соседних строк не накл�
   expect(rawOverlap).toBeGreaterThan(0);
 });
 
-// Выделение текста рисует собственный слой, а не браузер: заливка — единый
-// элемент, обрезанный маской по прямоугольникам диапазона (как официальный
-// просмотрщик pdf.js). Перекрытие строк по высоте не темнеет на стыках, а полоса
-// совпадает с нативным выделением и не сужается до середины букв. Вертикальные
-// метки («курсоры») стоят только у краёв всего выделения.
 test('выделение текста ложится ровными полосами, не перекрываясь', async ({ page }) => {
   await openPdf(page, 3, true);
 
@@ -1242,17 +1075,12 @@ test('выделение текста ложится ровными полоса
   expect(selection).not.toBeNull();
 
   await expect(content(page).locator('.context-selection-layer')).toHaveCount(1);
-  /* Заливка нарисована в растре страницы полосами строк: полоса слоем ложилась
-     плёнкой на буквы, и текст мутнел. Слой остаётся ради меток-кареток, поэтому
-     его полосы прозрачны. */
   const bandLocator = content(page).locator('.context-selection-band');
   await expect(bandLocator.first()).toBeVisible();
   const bandFill = await bandLocator
     .first()
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(bandFill).toBe('rgba(0, 0, 0, 0)');
-  // Бумага под выделением перекрашена в растре: пиксель полосы отличается от
-  // бумаги рядом.
   const painted = await content(page)
     .locator('.page')
     .first()
@@ -1269,11 +1097,9 @@ test('выделение текста ложится ровными полоса
         return null;
       }
       const ratio = canvas.width / canvasBox.width;
-      // Точка внутри полосы, но между буквами: у левого края полосы.
       const x = Math.round((bandBox.left - canvasBox.left + 1) * ratio);
       const y = Math.round((bandBox.top - canvasBox.top + bandBox.height / 2) * ratio);
       const bandPixel = context.getImageData(x, y, 1, 1).data;
-      // Бумага над полосой — вне выделения.
       const above = context.getImageData(
         x,
         Math.max(0, Math.round(y - bandBox.height * ratio)),
@@ -1287,7 +1113,6 @@ test('выделение текста ложится ровными полоса
     });
   expect(painted).not.toBeNull();
   expect(painted!.band).not.toEqual(painted!.paper);
-  // Нативное выделение прозрачно: подсветку рисует только слой.
   const native = await content(page)
     .locator('.textLayer')
     .first()
@@ -1298,16 +1123,11 @@ test('выделение текста ложится ровными полоса
       return span ? getComputedStyle(span, '::selection').backgroundColor : '';
     });
   expect(native).toBe('rgba(0, 0, 0, 0)');
-  // Наложение задаётся на слое выделения, а не на заливке внутри него: на
-  // дочерних элементах слоя в WebKit режим не применяется, и заливка ложилась
-  // плёнкой поверх букв.
   const blend = await content(page)
     .locator('.context-selection-layer')
     .first()
     .evaluate((element) => getComputedStyle(element).mixBlendMode);
   expect(blend).toBe('multiply');
-  // Полосы совпадают с нативным выделением по горизонтали; по вертикали они
-  // приводятся к межстрочному шагу (см. `tileByLine`).
   const pageBox = await content(page).locator('.page').first().boundingBox();
   expect(pageBox).not.toBeNull();
   const selectionBoxes = await content(page)
@@ -1327,11 +1147,8 @@ test('выделение текста ложится ровными полоса
     }),
     { left: Infinity, right: -Infinity },
   );
-  // Обе величины считались от левого края страницы.
   expect(Math.abs(bounds.left - selection!.native.left)).toBeLessThanOrEqual(2);
   expect(Math.abs(bounds.right - selection!.native.right)).toBeLessThanOrEqual(2);
-  // По вертикали полосы приводятся к межстрочному шагу: полосы-метки (по одной
-  // на строку) соседних строк стыкуются встык — без щелей и без нахлёста.
   const bands = await content(page)
     .locator('.context-selection-band')
     .evaluateAll((elements) =>
@@ -1345,10 +1162,6 @@ test('выделение текста ложится ровными полоса
     expect(gap).toBeLessThanOrEqual(1);
     expect(gap).toBeGreaterThanOrEqual(-1);
   }
-  // Признак живого выделения: вертикальные метки стоят только у краёв всего
-  // выделения — левая в начале, правая в конце. У промежуточных строк меток
-  // нет, иначе они читаются как отдельные выделения (особенно при строках
-  // разной длины). Так же ведёт себя встроенное чтение EPUB.
   const edges = await content(page)
     .locator('.context-selection-band')
     .evaluateAll((elements) => elements.map((element) => (element as HTMLElement).dataset.edge));
@@ -1357,10 +1170,6 @@ test('выделение текста ложится ровными полоса
   expect(edges[edges.length - 1]).toBe('end');
   expect(edges.slice(1, -1).every((edge) => edge === 'none')).toBe(true);
 
-  /* Метка — внутренняя тень самой полосы, а не отдельный элемент: её высота и
-     положение берутся из того же прямоугольника, что и заливка, поэтому
-     разойтись с полосой они не могут. Отдельную метку приходилось подгонять под
-     строку, и она снова «торчала» на каждой правке. */
   const first = await content(page)
     .locator('.context-selection-band')
     .first()
@@ -1372,7 +1181,6 @@ test('выделение текста ложится ровными полоса
         afterContent: getComputedStyle(band, '::after').content,
       };
     });
-  // У начала выделения метка слева есть, справа — нет.
   expect(first.shadow).toContain('inset');
   expect(first.shadow).not.toBe('none');
   expect(first.beforeContent).toBe('none');
@@ -1386,11 +1194,6 @@ test('выделение текста ложится ровными полоса
   expect(last).not.toBe('none');
 });
 
-/** Строки текстового слоя страницы с их местом в окне.
- *
- * В слое pdf.js строка — один `span`, а не отдельные слова: поэтому «выбором
- * блока» для движка становится вся строка.
- */
 async function textLayerLines(page: Page) {
   const spans = content(page).locator('.page').first().locator('.textLayer span');
   const lines: Array<{ text: string; left: number; top: number; width: number; height: number }> =
@@ -1411,7 +1214,6 @@ async function textLayerLines(page: Page) {
   return lines;
 }
 
-/** Двойной клик по заданному символу строки, затем нажатие с протяжкой. */
 async function doubleClickThenDrag(
   page: Page,
   start: { left: number; top: number; width: number; height: number; text: string },
@@ -1425,29 +1227,20 @@ async function doubleClickThenDrag(
   await page.mouse.up({ clickCount: 1 });
   await page.mouse.down({ clickCount: 2 });
   await page.mouse.up({ clickCount: 2 });
-  // Третье нажатие подряд движок трактует как выбор блока: тянем дальше сами.
   await page.mouse.down({ clickCount: 3 });
   await page.mouse.move(target.x, target.y, { steps: 8 });
 }
 
-/** Текущее выделение в области содержимого. */
 async function currentSelection(page: Page) {
   return content(page)
     .locator('#viewer')
     .evaluate(() => window.getSelection()?.toString() ?? '');
 }
 
-/** Проверка, что выделение не дёргается.
- *
- * Конец выделения идёт за указателем, поэтому выделение только растёт: шаг назад
- * означает, что позиция потерялась в промежутке между строками, а полное
- * исчезновение — что выделение снято и построено заново.
- */
 function expectsNoJump(lengths: number[]) {
   for (let index = 1; index < lengths.length; index += 1) {
     expect(lengths[index]).toBeGreaterThanOrEqual(lengths[index - 1]);
   }
-  // На пути вниз выделение не пропадает: пустые шаги возможны только у начала.
   const started = lengths.findIndex((length) => length > 0);
   expect(started).toBeGreaterThanOrEqual(0);
   expect(Math.min(...lengths.slice(started))).toBeGreaterThan(0);
@@ -1465,12 +1258,9 @@ test('выделение двойным кликом с протяжкой на�
   });
 
   const selection = await currentSelection(page);
-  // Начало — выделенное слово, а не первая строка целиком.
   expect(selection.startsWith('brown')).toBe(true);
   expect(selection).not.toContain('The quick');
 
-  /* Полосы выделения начинаются со слова: левый край первой полосы правее
-       начала строки. */
   const bands = await content(page)
     .locator('.page')
     .first()
@@ -1497,15 +1287,12 @@ test('протяжка от двойного клика вверх идёт це
   expect(lines.length).toBeGreaterThanOrEqual(2);
   const first = lines[0];
 
-  // Двойной клик по слову во второй строке и протяжка вверх, к каретке.
   await doubleClickThenDrag(page, lines[1], 10, {
     x: first.left + first.width * 0.4,
     y: first.top + first.height / 2,
   });
 
   const selection = await currentSelection(page);
-  /* Каретка стоит внутри слова «brown» — выделение начинается с его начала, а не
-     с середины. Слово-якорь «dog» остаётся целым: конец выделения — за ним. */
   expect(selection.endsWith('lazy dog')).toBe(true);
   expect(selection.startsWith('brown fox jumps')).toBe(true);
 
@@ -1524,7 +1311,6 @@ test('протяжка от двойного клика через нескол�
   });
 
   const selection = await currentSelection(page);
-  // Начало — слово, конец — каретка на четвёртой строке: промежуточные строки целы.
   expect(selection.startsWith('brown')).toBe(true);
   expect(selection).toContain('of text follows here to make a');
   expect(selection).toContain('paragraph of se');
@@ -1539,7 +1325,6 @@ test('протяжка от двойного клика в промежуток 
   const lines = await textLayerLines(page);
   expect(lines.length).toBeGreaterThanOrEqual(4);
 
-  // Двойной клик по слову третьей строки, протяжка в промежуток под ней.
   const from = lines[2];
   const below = lines[3];
   const gapY = (from.top + from.height + below.top) / 2;
@@ -1549,10 +1334,6 @@ test('протяжка от двойного клика в промежуток 
   });
 
   const selection = await currentSelection(page);
-  /* Конец — позиция по горизонтали в ближайшей строке снизу, а не конец
-       строки: в промежутке позиция считается по ширине строки, поэтому выделение
-       доходит до той же доли последней строки, где стоит указатель, и не
-       захватывает её целиком. */
   expect(selection.startsWith('follows')).toBe(true);
   expect(selection).toContain('paragraph of');
   expect(selection).not.toContain('lines long');
@@ -1569,10 +1350,6 @@ test('протяжка через промежуток между строкам
   const first = lines[0];
   const last = lines[3];
 
-  /* Свободная протяжка идёт от нажатия к указателю. Ведём указатель вниз мелким
-     шагом через промежутки между строками и смотрим на длину выделения: раньше
-     в промежутке брался край строки, и выделение каждый раз прыгало на целую
-     строку и обратно. */
   const startX = first.left + first.width * 0.3;
   await page.mouse.move(startX, first.top + first.height / 2);
   await page.mouse.down();
@@ -1587,7 +1364,6 @@ test('протяжка через промежуток между строкам
   await page.mouse.up();
 
   expectsNoJump(lengths);
-  // Вниз до последней строки выделение доходит до её текста.
   expect(texts[texts.length - 1]).toContain('paragraph');
 });
 
@@ -1598,8 +1374,6 @@ test('слой выделения не пересоздаётся при про�
     .evaluate(() => {
       const state = window as unknown as { __layerEvents: string[] };
       state.__layerEvents = [];
-      // Снятие слоя с документа — это кадр без выделения: на нём полосы
-      // пропадают, и выделение «мерцает».
       new MutationObserver((records) => {
         for (const record of records) {
           for (const node of Array.from(record.removedNodes)) {
@@ -1630,9 +1404,6 @@ test('слой выделения не пересоздаётся при про�
     .evaluate(() => (window as unknown as { __layerEvents: string[] }).__layerEvents.slice());
   await page.mouse.up();
 
-  /* За протяжку слой создаётся один раз и ни разу не снимается. Раньше он
-     снимался и создавался заново на каждое изменение выделения — за протяжку
-     это было 20+ раз, и выделение мерцало. */
   expect(events.filter((event) => event === 'added')).toHaveLength(1);
   expect(events).not.toContain('removed');
 });
@@ -1642,9 +1413,6 @@ test('протяжка мышью открывает меню создания �
   const lines = await textLayerLines(page);
   const first = lines[0];
 
-  /* Меню открывается по концу протяжки. Нажатие отменяется (выделение ведёт
-     вьюер), и после отмены движок не присылает `mouseup` — на нём меню раньше и
-     висело, поэтому не открывалось вовсе. */
   await page.mouse.move(first.left + first.width * 0.3, first.top + first.height / 2);
   await page.mouse.down();
   await page.mouse.move(first.left + first.width * 0.7, first.top + first.height / 2, {
@@ -1669,7 +1437,6 @@ test('простой тройной клик без протяжки выдел�
     await page.mouse.up({ clickCount });
   }
 
-  // Без сдвига указателя поведение движка сохраняется: выделяется вся строка.
   expect(await currentSelection(page)).toBe(line.text);
 });
 
@@ -1768,11 +1535,6 @@ test('клик по подсветке открывает панель заме�
   await expect(page.getByTestId('notes-item')).toHaveAttribute('data-selected', 'true');
 });
 
-/** Выбор инструмента заметок в меню области чтения.
- *
- * Меню «висит» в правом верхнем углу области чтения и не закрывается само:
- * выбранный тип действует, пока меню открыто. Закрывает его только пользователь.
- */
 async function selectTool(page: Page, name: string) {
   if (
     !(await page
@@ -1792,8 +1554,6 @@ test('меню цитаты копирует текст в буфер обмен
   await selectTextOnPage(page, 1);
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Клик по цитате открывает меню, кнопка копирования кладёт её текст в буфер
-  // обмена и закрывает меню.
   await content(page).locator('.overlay .note').first().click();
   const menu = page.getByTestId('note-menu');
   await expect(menu).toBeVisible();
@@ -1808,7 +1568,6 @@ test('текстовая карточка создаётся кликом по �
   await openPdf(page, 3);
   await page.getByTestId('project-notes-toggle').click();
 
-  // Страничный формат сохраняет все три типа: они в меню области чтения.
   await selectTool(page, 'Текст');
   const toolMenu = page.getByTestId('note-tool-menu');
   await expect(toolMenu.getByRole('button', { name: 'Цитата' })).toBeVisible();
@@ -1829,16 +1588,12 @@ test('текстовая карточка создаётся кликом по �
   await expect(page.getByTestId('notes-item-type')).toHaveText('Текст');
   await expect(content(page).locator('.note-card').first()).toHaveText('Мысль о странице');
 
-  // Меню не закрывается само после создания: выбранный тип остаётся, и можно
-  // сразу поставить следующую заметку того же вида.
   const afterCreate = page.getByTestId('note-tool-menu');
   await expect(afterCreate.getByRole('button', { name: 'Текст' })).toHaveAttribute(
     'aria-current',
     'page',
   );
 
-  // Закрытие меню возвращает тип «цитата»: следующая заметка по умолчанию снова
-  // цитата.
   await page.getByTestId('note-tool-close').click();
   await expect(page.getByTestId('note-tool-menu')).toHaveCount(0);
   await page.getByTestId('note-tool-toggle').click();
@@ -1854,7 +1609,6 @@ test('текстовая карточка создаётся кликом по �
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('note-tool-menu')).toHaveCount(0);
 
-  // Название и комментарий доступны заметке любого типа и правятся в панели.
   await page.getByLabel('Действия с заметкой').first().click();
   await page.getByRole('menuitem', { name: 'Изменить' }).click();
   await page.getByLabel('Название заметки').fill('Мысль');
@@ -1879,8 +1633,6 @@ test('текст карточки правится из её контекстн�
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Правка текста доступна из меню карточки на странице: открывается то же
-  // модальное окно, что при создании, с текущим текстом и цветом.
   const card = content(page).locator('.note-card').first();
   const cardBox = await card.boundingBox();
   expect(cardBox).not.toBeNull();
@@ -1888,7 +1640,6 @@ test('текст карточки правится из её контекстн�
   await page.getByTestId('note-menu').getByRole('button', { name: 'Изменить текст' }).click();
   const edit = page.getByTestId('text-card-editor');
   await expect(edit).toBeVisible();
-  // Окно правки открывается у самой заметки, а не внизу области чтения.
   const editBox = await edit.boundingBox();
   expect(editBox).not.toBeNull();
   expect(Math.abs(editBox!.y - cardBox!.y)).toBeLessThan(120);
@@ -1898,7 +1649,6 @@ test('текст карточки правится из её контекстн�
   await edit.getByRole('button', { name: 'синий' }).click();
   await edit.getByRole('button', { name: 'Сохранить' }).click();
 
-  // Текст обновился и на странице, и в списке заметок; цвет тоже применён.
   await expect(content(page).locator('.note-card').first()).toHaveText('Уточнённая мысль');
   await expect(page.getByTestId('notes-item-link')).toContainText('Уточнённая мысль');
   await expect(page.getByTestId('notes-item')).toHaveAttribute('data-color', 'blue');
@@ -1920,8 +1670,6 @@ test('над существующей заметкой под инструмен
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Новая карточка поверх существующей не ставится: клик открывает её меню,
-  // но сама заметка кликабельна — курсор это показывает.
   await selectTool(page, 'Текст');
   const cursor = await content(page)
     .locator('.note-card')
@@ -1945,7 +1693,6 @@ test('фигура рисуется протяжкой по странице', a
   await expect(page.getByTestId('notes-item-type')).toHaveText('Фигура');
   await expect(content(page).locator('.note-shape line')).toHaveCount(1);
 
-  // Фигура, как и подсветка, ложится умножением (на слое фигуры): текст под ней не выбеливается.
   const blend = await content(page)
     .locator('.note-shape')
     .first()
@@ -1965,19 +1712,16 @@ test('на узком окне строка книги не переноситс
     expect(box).not.toBeNull();
   }
 
-  // Строка — одна линия постоянной высоты, а не две.
   expect(bar!.height).toBeLessThanOrEqual(48);
   const rows = new Set([theme!, zoom!, pages!].map((box) => Math.round(box.y + box.height / 2)));
   expect(rows.size).toBe(1);
 
-  // Каждый элемент целиком внутри строки: ничего не обрезано.
   for (const box of [theme!, zoom!, pages!]) {
     expect(box.x).toBeGreaterThanOrEqual(bar!.x - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(bar!.x + bar!.width + 1);
     expect(box.y + box.height).toBeLessThanOrEqual(bar!.y + bar!.height + 1);
   }
 
-  // Порядок справа: прогресс, масштаб, тема.
   expect(zoom!.x).toBeLessThan(theme!.x);
 });
 
@@ -1986,8 +1730,6 @@ test('фигура-эллипс рисуется и переживает сме�
   await page.getByTestId('project-notes-toggle').click();
 
   await selectTool(page, 'Фигура');
-  // Вид фигуры выбирается в том же открытом меню: для фигуры там появляется её
-  // вид — ряд иконок без подписей.
   await page.getByTestId('note-tool-shape').getByRole('button', { name: 'Эллипс' }).click();
 
   const pageEl = content(page).locator('.page').first();
@@ -1998,7 +1740,6 @@ test('фигура-эллипс рисуется и переживает сме�
   await expect(content(page).locator('.note-shape ellipse')).toHaveCount(1);
 
   const ellipse = content(page).locator('.note-shape ellipse');
-  // Эллипс — полупрозрачная заливка цветом заметки, без обводки (как цитата).
   await expect(ellipse).toHaveAttribute('fill', /^#|rgb/);
   await expect(ellipse).toHaveAttribute('stroke', 'none');
   const fillOpacity = await ellipse.evaluate((element) => getComputedStyle(element).fillOpacity);
@@ -2036,15 +1777,11 @@ test('текстовую карточку в PDF можно переместит
 
   const card = content(page).locator('.note-card').first();
   await card.click();
-  // Клик по карточке не открывает редактор, а лишь показывает меню заметки.
-  // Инструмент при этом не меняется: после создания он сброшен на «цитату».
   await expect(page.getByTestId('note-menu')).toBeVisible();
   await expect(page.getByTestId('text-card-editor')).toHaveCount(0);
   await page.getByTestId('note-menu').getByRole('button', { name: 'Переместить' }).click();
   const guide = content(page).locator('.note-move-guide');
   await expect(guide).toBeVisible();
-  // Рамка направляющих совпадает с карточкой, включая её рамку: у направляющих
-  // не должно быть content-box, иначе рамка добавляет заметку справа и снизу.
   const cardBox = await card.boundingBox();
   const guideBox = await guide.boundingBox();
   expect(cardBox).not.toBeNull();
@@ -2077,10 +1814,7 @@ test('клик по заметке не переключает инструме�
   await editor.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Инструмент фигуры активен: клик по карточке не меняет инструмент, а лишь
-  // открывает меню заметки (и панель с выбранной заметкой).
   await selectTool(page, 'Фигура');
-  // Выбранный тип виден в открытом меню: он не сбрасывается кликом по заметке.
   const toolMenu = page.getByTestId('note-tool-menu');
   await expect(toolMenu.getByRole('button', { name: 'Фигура' })).toHaveAttribute(
     'aria-current',
@@ -2111,7 +1845,6 @@ test('клик по заметке не переключает инструме�
 });
 
 test('фигуру в PDF можно выбрать кликом по контуру', async ({ page }) => {
-  // Панель проектов стоит колонкой слева: странице нужно место под рисунок.
   await page.setViewportSize({ width: 1600, height: 900 });
   await openPdf(page, 3);
   await page.getByTestId('project-notes-toggle').click();
@@ -2124,15 +1857,11 @@ test('фигуру в PDF можно выбрать кликом по конту
   });
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Клик по прозрачной мишени контура открывает контекстное меню фигуры.
-  // Клик идёт по координатам середины фигуры: наложение перерисовывается, и
-  // проверка устойчивости Playwright на этом спотыкается.
   const box = await content(page).locator('.note-shape path').first().boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
   const menu = page.getByTestId('note-menu');
   await expect(menu).toBeVisible();
-  // Меню привязано к самой фигуре, а не к SVG-слою во всю страницу.
   const menuBox = await menu.boundingBox();
   expect(menuBox).not.toBeNull();
   expect(menuBox!.y).toBeLessThan(box!.y + box!.height + 80);
@@ -2152,16 +1881,9 @@ test('границы цитаты в PDF правятся маркерами п�
   await expect(content(page).locator('.note-handle')).toHaveCount(2);
 });
 
-// Возврат из настроек возвращает область чтения из `display: none`. В WebKitGTK
-// такая область может перестать считаться прокручиваемой, хотя содержимое выше
-// окна: колесо прокручивает документ, а не страницу. Плагин на сообщение `show`
-// переустанавливает `overflow`, заставляя движок пересчитать прокрутку, и это не
-// сбрасывает положение.
 test('прокрутка после возврата из настроек со сменой темы работает', async ({ page }) => {
   await openPdf(page, 6);
 
-  // Тема переключается кнопкой панели чтения, затем раздел чтения скрывается
-  // настройками и возвращается — прокрутка должна работать как прежде.
   await page.getByLabel('Тёмная тема области чтения').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
   await page.getByLabel('Настройки', { exact: true }).click();
@@ -2177,11 +1899,6 @@ test('прокрутка после возврата из настроек со 
     .toBeGreaterThan(0);
 });
 
-// Слой выделения должен повторять геометрию нативного выделения по горизонтали
-// и стыковаться по вертикали с межстрочным шагом (как в официальном просмотрщике
-// pdf.js). Раньше заливка брала прямоугольники диапазона как есть: у встроенного
-// шрифта бокс ниже шага (щели), у запасного — выше (нахлёст на соседние строки).
-// Теперь полосы приводятся к шагу: стыкуются встык без щелей и нахлёста.
 test('полоса выделения стыкуется по межстрочному шагу', async ({ page }) => {
   await openPdf(page, 1, true);
 
@@ -2218,9 +1935,6 @@ test('полоса выделения стыкуется по межстрочн
     });
   expect(geometry).not.toBeNull();
 
-  /* Заливка — полосы по строкам. Их прямоугольники и проверяются: раньше
-     заливка была одним элементом с маской, и «полосами» служила только разметка
-     для меток. */
   const bands = await content(page)
     .locator('.context-selection-band')
     .evaluateAll((elements) =>
@@ -2235,24 +1949,17 @@ test('полоса выделения стыкуется по межстрочн
         })),
     );
   expect(bands.length).toBeGreaterThanOrEqual(2);
-  // Полосы соседних строк стыкуются по шагу: ни щелей, ни нахлёста. Прежний
-  // контракт «заливка = нативные прямоугольники» давал щели (низкий бокс
-  // встроенного шрифта) или нахлёст (высокий бокс запасного `monospace`).
   for (let index = 1; index < bands.length; index += 1) {
     const gap = bands[index].top - bands[index - 1].bottom;
     expect(gap).toBeLessThanOrEqual(1);
     expect(gap).toBeGreaterThanOrEqual(-1);
   }
-  // Горизонталь совпадает с нативным выделением: полосы не сужаются.
   const maskLeft = Math.min(...bands.map((band) => band.left)) - geometry!.nativeLeft;
   const maskRight = Math.max(...bands.map((band) => band.right)) - geometry!.nativeRight;
   expect(Math.abs(maskLeft)).toBeLessThanOrEqual(2);
   expect(Math.abs(maskRight)).toBeLessThanOrEqual(2);
 });
 
-// Скан с невидимым OCR-слоем: невидимый текст спозиционирован короче растра.
-// Правый край невидимой строки подгоняется под пятно чернил растра, иначе
-// выделение (и цитата) справа короче видимой строки на одну-две буквы.
 test('текстовый слой скана дотягивается до правого края растра', async ({ page }) => {
   await openPdf(page, 1, false, pdfScanBase64());
 
@@ -2294,18 +2001,9 @@ test('текстовый слой скана дотягивается до пр�
     });
 
   expect(metrics).not.toBeNull();
-  // Раньше невидимый слой не доходил до растра на ~9 px; теперь совпадает.
   expect(Math.abs(metrics!.spanRight - metrics!.inkRight)).toBeLessThanOrEqual(2);
 });
 
-// Цифровая страница со встроенным шрифтом: pdf.js раскладывал невидимый слой
-// запасным шрифтом (`serif`/`sans-serif`), а ширину строки подгонял сжатием
-// (`scaleX`). Пока метрики запасного шрифта близки к встроенному, буквы стоят
-// верно; но в WebKitGTK запасной шрифт заметно шире, и буквы внутри длинной
-// строки уезжали на целую букву — выделение и цитата смещались (выделение
-// «века» давало «ека »). Слой должен стоять на встроенном шрифте страницы:
-// тогда ширина любой подстроки в слое совпадает с ширинами PDF, и буква под
-// точкой — та самая.
 test('текстовый слой цифровой страницы ставит буквы по встроенному шрифту', async ({ page }) => {
   await openPdf(page, 1, false, pdfEmbeddedFontBase64());
 
@@ -2320,7 +2018,6 @@ test('текстовый слой цифровой страницы ставит
       }
       const pageWidth = element.getBoundingClientRect().width;
       const fontSize = 24;
-      // Ширины глифов строки (1/1000 кегля) — те же, что в `/Widths` фикстуры.
       const widths = [
         301, 0, 0, 368, 435, 0, 502, 0, 266, 0, 0, 333, 400, 467, 0, 0, 0, 534, 298, 365, 432, 0, 0,
         0, 499,
@@ -2335,7 +2032,6 @@ test('текстовый слой цифровой страницы ставит
       for (const character of word) {
         expected += widths[character.charCodeAt(0) - 97];
       }
-      // Ширина слова в точках (1/1000 кегля) → в пикселях страницы.
       expected = (expected * fontSize * pageWidth) / (1000 * 612);
       return {
         fontFamily: getComputedStyle(span).fontFamily.split(',')[0].trim(),
@@ -2345,18 +2041,10 @@ test('текстовый слой цифровой страницы ставит
     });
 
   expect(measured).not.toBeNull();
-  // Слой стоит на встроенном шрифте страницы, а не на подстановочном.
   expect(measured!.fontFamily).not.toBe('sans-serif');
-  // Ширина слова в слое совпадает с шириной по метрикам PDF: буквы не уехали.
   expect(Math.abs(measured!.width - measured!.expected)).toBeLessThanOrEqual(3);
 });
 
-// Высота полосы выделения берётся из инлайн-бокса шрифта слоя, а он может быть
-// и ниже межстрочного шага (встроенный шрифт цифровой страницы — щели), и выше
-// него (запасной `monospace` на сканах — нахлёст на соседние строки). Полосы
-// приводятся к межстрочному шагу (см. `tileByLine` во вьюере): соседние полосы
-// стыкуются встык при любой высоте бокса. Проверяется на шрифте с заниженными
-// вертикальными метриками, где прежде между полосами была щель.
 test('полосы выделения стыкуются по межстрочному шагу', async ({ page }) => {
   await openPdf(page, 1, false, pdfEmbeddedFontBase64());
 
@@ -2391,7 +2079,6 @@ test('полосы выделения стыкуются по межстрочн
                 };
               })
               .sort((a, b) => a.top - b.top);
-            // Зазор между полосами соседних строк: >0 — щель, <0 — нахлёст.
             const gaps = [];
             for (let index = 1; index < bands.length; index += 1) {
               gaps.push(bands[index].top - bands[index - 1].bottom);
@@ -2403,15 +2090,10 @@ test('полосы выделения стыкуются по межстрочн
     });
 
   expect(gap).not.toBeNull();
-  // Соседние полосы стыкуются: ни щели, ни нахлёста на соседнюю строку.
   expect(gap!.gap).toBeLessThanOrEqual(0.5);
   expect(gap!.gap).toBeGreaterThanOrEqual(-0.5);
 });
 
-// Страница шире области чтения на 100 % не должна быть обрезана слева. Раньше
-// `#pages` центрировала страницы (`align-items: center`), и широкая страница
-// уходила влево за недостижимый край прокрутки: текст начинался «с середины
-// слова». Теперь контейнер растягивается под страницу, и левый край виден.
 test('страница шире области чтения доступна от левого края', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
   await openPdf(page, 1, false, pdfBase64Sized(900, 1300));
@@ -2429,8 +2111,6 @@ test('страница шире области чтения доступна о�
       };
     });
 
-  // Страница шире области чтения — есть горизонтальная прокрутка и левый край
-  // страницы не обрезан.
   expect(metrics.overflowX).toBe(true);
   expect(metrics.leftGap).toBe(0);
 });
@@ -2439,7 +2119,6 @@ test('серия нажатий масштаба даёт один перехо�
   await page.setViewportSize({ width: 1400, height: 900 });
   await openPdf(page, 3);
   await setZoom(page, 200);
-  // Резкость до серии: растр должен быть плотнее CSS-пикселей.
   const density = () =>
     content(page)
       .locator('.page canvas')
@@ -2451,10 +2130,6 @@ test('серия нажатий масштаба даёт один перехо�
   const before = await density();
   const frame = content(page);
 
-  // Считаются сообщения масштаба, которые получает плагин: склейка отправляет
-  // одно, а каждый отдельный шаг — своё. Ни канвасы, ни ширина страницы не
-  // годятся: отрисовки отменяются по эпохе, а наблюдатель размера склеивает
-  // изменения одного кадра.
   await frame.locator('#viewer').evaluate(() => {
     const counter = { zooms: 0 };
     (window as unknown as { __zoomMessages__?: typeof counter }).__zoomMessages__ = counter;
@@ -2466,18 +2141,12 @@ test('серия нажатий масштаба даёт один перехо�
     });
   });
 
-  // Серия — с человеческим темпом, но с запасом к пределу склейки
-  // (`ZOOM_MAX_DELAY`): прежние 250 мс между кликами в сумме с накладными
-  // расходами Playwright переваливали за предел, и на медленном раннере
-  // исправная склейка законно распадалась на две серии.
   const smaller = page.getByRole('button', { name: 'Уменьшить масштаб' });
   for (let index = 0; index < 8; index += 1) {
     await smaller.click();
     await page.waitForTimeout(60);
   }
 
-  // Счётчик перестал расти — сообщения доставлены; в сломанном случае каждая
-  // ступень успевает отправить своё сообщение до этого момента.
   await expect
     .poll(
       async () => {
@@ -2497,7 +2166,6 @@ test('серия нажатий масштаба даёт один перехо�
       { timeout: 20000 },
     )
     .toBe(1);
-  // Растр после серии той же плотности: масштаб не «прорисован» по шагам.
   const after = await density();
   expect(after.px / after.css).toBeCloseTo(before.px / before.css, 1);
 });
@@ -2516,8 +2184,6 @@ test.describe('плотность растра на экране высокой 
         css: Math.round(canvas.getBoundingClientRect().width),
         dpr: window.devicePixelRatio,
       }));
-    // Растр страницы должен быть плотнее одного пикселя на CSS-пиксель,
-    // иначе текст выглядит ступенчатым на экране высокой плотности.
     expect(info.dpr).toBeGreaterThan(1);
     expect(info.px / info.css).toBeGreaterThan(1);
   });
@@ -2527,7 +2193,6 @@ test('быстрая серия кликов PDF не рисует промеж�
   await page.setViewportSize({ width: 1400, height: 900 });
   await openPdf(page, 3);
   await setZoom(page, 300);
-  // Считаем отрисовки страницы: каждая даёт новую ширину канваса.
   const widths: number[] = [];
   const until = Date.now() + 15000;
   let stop = false;
@@ -2545,18 +2210,15 @@ test('быстрая серия кликов PDF не рисует промеж�
       await page.waitForTimeout(40);
     }
   })();
-  // Клики без паузы: пользователь жмёт подряд.
   for (let index = 0; index < 8; index += 1) {
     await page.getByRole('button', { name: 'Уменьшить масштаб' }).click();
   }
   await page.waitForTimeout(9000);
   stop = true;
   await watch;
-  // Серия — один переход: промежуточные масштабы не отрисовываются.
   expect(widths.length, JSON.stringify(widths)).toBeLessThanOrEqual(2);
 });
 
-/** Протяжка мышью внутри области содержимого от точки к точке. */
 async function dragInContent(
   page: Page,
   from: { x: number; y: number },
@@ -2572,14 +2234,12 @@ async function dragInContent(
   await page.mouse.up();
 }
 
-/** Текущее выделение в области содержимого. */
 async function selectedText(page: Page): Promise<string> {
   return content(page)
     .locator('#viewer')
     .evaluate((element) => element.ownerDocument.getSelection()?.toString() ?? '');
 }
 
-/** Геометрия первой страницы, её первого слова и видимой области. */
 async function pageGeometry(page: Page) {
   return content(page)
     .locator('.page')
@@ -2602,14 +2262,10 @@ async function pageGeometry(page: Page) {
     });
 }
 
-// Браузер достраивает выделение от ближайшего текста до указателя. Поэтому
-// протяжка, начатая в поле страницы (мимо слова), выделяла не текст, а область
-// всего документа. Выделение должно начинаться только на слове текстового слоя.
 test('протяжка с поля страницы не выделяет текст PDF', async ({ page }) => {
   await openPdf(page, 3);
   const geometry = await pageGeometry(page);
   expect(geometry).not.toBeNull();
-  // Начало — в поле страницы ниже слов, конец — на слове первой строки.
   await dragInContent(
     page,
     { x: geometry!.page.x + 30, y: geometry!.viewer.bottom - 40 },
@@ -2618,8 +2274,6 @@ test('протяжка с поля страницы не выделяет тек
   expect(await selectedText(page)).toBe('');
 });
 
-// Протяжка, уведённая за текст, раньше продолжала выделение по всем следующим
-// страницам документа, и выделение становилось областью, а не текстом.
 test('протяжка за пределы текста не захватывает соседнюю страницу PDF', async ({ page }) => {
   await openPdf(page, 3);
   const geometry = await pageGeometry(page);
@@ -2634,8 +2288,6 @@ test('протяжка за пределы текста не захватыва�
   expect(text).not.toContain('Page 2');
 });
 
-// Ограничение действует только на время протяжки: после неё нативное выделение
-// возвращается, и обычные способы выделить текст работают как прежде.
 test('после протяжки Ctrl+A выделяет весь документ PDF', async ({ page }) => {
   await openPdf(page, 2);
   const geometry = await pageGeometry(page);
@@ -2652,12 +2304,6 @@ test('после протяжки Ctrl+A выделяет весь докуме�
   expect(text).toContain('Page 2');
 });
 
-/**
- * PDF из двух страниц с аннотацией-ссылкой на второй странице.
- *
- * Так выглядит оглавление в настоящих книгах: пункт содержания — не текст, а
- * аннотация `Link` с прямоугольником и целью перехода.
- */
 function buildPdfWithLink(): string {
   const objects: string[] = [];
   objects.push('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj');
@@ -2683,12 +2329,10 @@ test('ссылка оглавления в PDF переводит на нужн�
   const data = Buffer.from(buildPdfWithLink(), 'binary').toString('base64');
   await openPdf(page, 2, false, data);
 
-  // Аннотация превращена в нажимаемый прямоугольник поверх страницы.
   const link = content(page).locator('.page-link');
   await expect(link).toHaveCount(1);
   await link.click();
 
-  // Переход выполнен: страница 2 у верха области чтения.
   await expect(page.getByTestId('reader-page-count')).toBeVisible();
   await expect
     .poll(async () =>
@@ -2700,13 +2344,10 @@ test('ссылка оглавления в PDF переводит на нужн�
     .toBe(true);
 });
 
-// Клавиши в книге формата пересылаются в приложение: собственной навигации у
-// плагина нет, распознанная комбинация становится действием единого реестра.
 test('клавиши прокрутки страничной книги обрабатывает реестр приложения', async ({ page }) => {
   await openPdf(page, 6);
   await expect(page.getByLabel('Текущая страница')).toHaveValue('1');
 
-  // Фокус в книге: событие не доходит до окна приложения и пересылается плагином.
   await content(page).locator('#viewer').click();
   await page.keyboard.press('End');
 
@@ -2737,7 +2378,6 @@ test('Ctrl+F в страничной книге открывает общую п
   await expect(search).toHaveCount(0);
 });
 
-/** Основные цвета растра страницы внутри прямоугольника заметки. */
 async function notePixels(page: Page) {
   return content(page)
     .locator('.page')
@@ -2791,7 +2431,6 @@ test('подсветка заметки в тёмной теме остаётс�
       selection?.addRange(range);
       span.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     });
-  // Синяя: у неё светлая подпись, и перевёрнутые цвета дают белое пятно.
   await page.getByTestId('quote-menu').getByTestId('note-color-blue').click();
 
   const light = await notePixels(page);
@@ -2800,9 +2439,6 @@ test('подсветка заметки в тёмной теме остаётс�
   await page.getByTestId('reader-theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-reader-theme', 'dark');
 
-  // Та же пара цветов: заливка цветом заметки, текст — цветом подписи.
-  // Дефект: подсветка брала перекрашенный растр, бумага и буквы менялись
-  // местами, и выделение проваливалось в цвет подписи (белое пятно).
   await expect.poll(async () => notePixels(page)).toEqual(light);
 });
 
@@ -2811,8 +2447,6 @@ test('мигание заметки двойное и короткое', async (
   await page.getByTestId('project-notes-toggle').click();
   await selectTextOnPage(page, 1);
 
-  // Наблюдатель ставится до клика: иначе первое гашение проходит, пока тест
-  // дотягивается до области книги, и виден только второй.
   await content(page)
     .locator('.page')
     .first()
@@ -2820,8 +2454,6 @@ test('мигание заметки двойное и короткое', async (
       const state = { pulses: 0, was: false, first: 0, last: 0 };
       (window as unknown as { __pulse?: typeof state }).__pulse = state;
       const tick = () => {
-        // Мишень ищется каждый кадр: наложения перерисовываются, и прежний
-        // узел к следующему гашению уже не в документе.
         const note = document.querySelector('.page .note') as HTMLElement | null;
         const on = note?.dataset.flashHidden === 'true';
         if (on && !state.was) {
@@ -2853,9 +2485,7 @@ test('мигание заметки двойное и короткое', async (
         duration: (state?.last ?? 0) - (state?.first ?? 0),
       };
     });
-  // Гашение двойное: одиночное на пёстрой странице почти незаметно.
   expect(pulses.pulses).toBe(2);
-  // И короткое: подсказка не должна задерживать взгляд на себе.
   expect(pulses.duration).toBeLessThan(400);
 });
 
@@ -2865,7 +2495,6 @@ test('мигание гасит подсветку в растре, а не кр
   await selectTextOnPage(page, 1);
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  /** Есть ли цвет заметки в растре на месте подсветки. */
   const hasHighlight = () =>
     content(page)
       .locator('.page')
@@ -2887,7 +2516,6 @@ test('мигание гасит подсветку в растре, а не кр
           ).data;
         let colored = 0;
         for (let offset = 0; offset < data.length; offset += 4) {
-          // Жёлтая заливка: красный и зелёный много выше синего.
           if (data[offset] > 200 && data[offset + 1] > 160 && data[offset + 2] < 140) {
             colored += 1;
           }
@@ -2897,7 +2525,6 @@ test('мигание гасит подсветку в растре, а не кр
 
   expect(await hasHighlight()).toBeGreaterThan(0);
 
-  // Во время мигания подсветка в растре гаснет, потом возвращается.
   await page.getByTestId('notes-item-link').click();
   const seen = await content(page)
     .locator('.page')
@@ -2935,7 +2562,6 @@ test('мигание гасит подсветку в растре, а не кр
       }
       return samples;
     });
-  // В растре заливка действительно исчезала и возвращалась: мигание видно.
   expect(seen.some((value) => value === 0)).toBe(true);
   expect(seen.some((value) => value > 0)).toBe(true);
 });
@@ -2954,8 +2580,6 @@ test('мигание текстовой заметки не перерисовы
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
   await expect(content(page).locator('.note-card').first()).toContainText('Мысль');
 
-  // Карточка живёт в разметке, а не в растре: мигание не должно трогать растр,
-  // иначе страница на миг гасла бы и читалась как подгрузка.
   await content(page)
     .locator('.page')
     .first()
@@ -2987,7 +2611,6 @@ test('мигание текстовой заметки не перерисовы
   const before = await paints();
   await page.getByTestId('notes-item-link').click();
   await page.waitForTimeout(1200);
-  // Ни одной перерисовки растра за всё мигание.
   expect(await paints()).toBe(before);
 });
 
@@ -2995,7 +2618,6 @@ test('мигает только выбранная заметка: соседн�
   await openPdf(page, 3, true);
   await page.getByTestId('project-notes-toggle').click();
 
-  // Две цитаты: по первой и второй строке страницы.
   for (const index of [0, 1]) {
     await content(page)
       .locator('.page')
@@ -3019,8 +2641,6 @@ test('мигает только выбранная заметка: соседн�
   }
   await expect(page.getByTestId('notes-item')).toHaveCount(2);
 
-  // Наблюдатель ставится до клика: каждый кадр он запоминает, какие заметки
-  // были скрыты гашением. Мишень ищется каждый кадр: наложения перерисовываются.
   await content(page)
     .locator('.page')
     .first()
@@ -3054,9 +2674,7 @@ test('мигает только выбранная заметка: соседн�
       ...((window as unknown as { __hidden?: Map<string, number> }).__hidden ?? new Map()),
     ]);
   const hiddenOf = (id: string) => hidden.find(([key]) => key === id)?.[1] ?? 0;
-  // Мигающая заметка гасла: её скрывали в разметке.
   expect(hiddenOf(selected)).toBeGreaterThan(0);
-  // Соседняя — нет: её гашение не включалось ни разу.
   for (const [id, count] of hidden) {
     if (id === selected) {
       continue;
@@ -3076,7 +2694,6 @@ test('фигура при переходе получает рамку по св
   });
   await expect(page.getByTestId('notes-item')).toHaveCount(1);
 
-  // Рамка живёт только во время мигания, поэтому её ловит наблюдатель.
   await pageEl.evaluate(() => {
     const seen: unknown[] = [];
     (window as unknown as { __frames?: unknown[] }).__frames = seen;
@@ -3118,7 +2735,5 @@ test('фигура при переходе получает рамку по св
         : null,
     };
   });
-  // Рамка совпадает с областью фигуры. Дефект: рамка ставилась на SVG-слой,
-  // который занимает всю страницу, и шла по её краю.
   expect(result.frames).toContainEqual(result.shape);
 });

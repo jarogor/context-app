@@ -17,37 +17,21 @@
   import NoteEditor from './NoteEditor.svelte';
 
   interface Props {
-    /** Элементы списка заметок активного набора. */
     items: NoteListItem[];
-    /** Наборы заметок книги. */
     sets: NoteSetSummary[];
-    /** Идентификатор активного набора книги. */
     activeSetId: string | null;
-    /** Загружаются ли заметки книги. */
     loading?: boolean;
-    /** Есть ли активная книга. */
     hasBook?: boolean;
-    /** Переход к заметке в тексте книги. */
     onGoToNote?: (note: Note) => void;
-    /** Идентификатор выбранной заметки для подсветки в списке. */
     selectedId?: string | null;
-    /** Удаление заметки. */
     onDeleteNote?: (noteId: string) => void;
-    /** Смена цвета подсветки заметки. */
     onChangeColor?: (noteId: string, color: NoteColor) => void;
-    /** Изменение названия и комментария заметки. */
     onEditNote?: (noteId: string, details: { title: string; comment: string }) => void;
-    /** Выбор активного набора книги. */
     onSelectSet?: (setId: string) => void;
-    /** Создание набора книги с указанным именем. */
     onCreateSet?: (name: string) => void;
-    /** Переименование набора книги. */
     onRenameSet?: (setId: string, name: string) => void;
-    /** Удаление набора книги. */
     onRemoveSet?: (setId: string) => void;
-    /** Закрытие панели (на узком окне панель перекрывает содержимое). */
     onClose?: () => void;
-    /** Переход в реестр заметок: все наборы всех книг. */
     onOpenRegistry?: () => void;
   }
 
@@ -70,16 +54,12 @@
     onOpenRegistry,
   }: Props = $props();
 
-  /** Запрос поиска по цитатам. */
   let query = $state('');
 
-  /** Идентификатор заметки, у которой открыта форма названия и комментария. */
   let editingNoteId: string | null = $state(null);
 
-  /** Черновики правки текущей заметки. */
   let editingNote: Note | null = $state(null);
 
-  /** Элементы с учётом поиска по имени, комментарию и месту. */
   const visible = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) {
@@ -93,13 +73,11 @@
     );
   });
 
-  /** Пункты меню заметки: изменение и удаление; цвет выбирается образцами. */
   const noteActions: MenuAction[] = $derived([
     { id: 'edit', label: t('app.notes.panel.edit') },
     { id: 'delete', label: t('app.notes.panel.delete'), destructive: true },
   ]);
 
-  /** Образцы выбора цвета для меню заметки: текущий цвет отмечен. */
   function noteColorOptions(current: NoteColor): MenuColor[] {
     return NOTE_COLORS.map((color) => ({
       id: color,
@@ -109,25 +87,21 @@
     }));
   }
 
-  /** Начало правки названия и комментария заметки. */
   function startEditNote(note: Note) {
     editingNoteId = note.id;
     editingNote = note;
   }
 
-  /** Завершение правки без сохранения. */
   function cancelEditNote() {
     editingNoteId = null;
     editingNote = null;
   }
 
-  /** Сохранение названия и комментария заметки. */
   function commitEditNote(noteId: string, details: { title: string; comment: string }) {
     onEditNote?.(noteId, details);
     cancelEditNote();
   }
 
-  /** Обработка пункта меню заметки. */
   function runNoteAction(noteId: string, action: string) {
     if (action === 'delete') {
       onDeleteNote?.(noteId);
@@ -150,10 +124,7 @@
   {onClose}
 >
   {#snippet headerActions()}
-    <!--
-      Реестр — отдельный раздел: здесь только заметки открытой книги. Кнопка
-      ведёт туда, где все наборы всех книг, с импортом и экспортом.
-    -->
+    
     {#if onOpenRegistry}
       <Button
         variant="ghost"

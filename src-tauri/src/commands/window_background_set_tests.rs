@@ -1,5 +1,3 @@
-//! Проверки разбора цвета фона окна.
-
 use super::parse_hex_color;
 use tauri::window::Color;
 

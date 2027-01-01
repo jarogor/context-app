@@ -4,7 +4,6 @@ import { HOTKEY_ACTIONS, type HotkeyAction } from './actions';
 import { createHotkeyRegistry, findHotkey, hotkeyHint, hotkeyLabel } from './registry';
 import { parseCombo } from './key-combo';
 
-/** Действие для проверки реестра. */
 function action(
   id: string,
   bindings: string[],
@@ -16,7 +15,6 @@ function action(
 describe('реестр привязок', () => {
   it('каталог приложения не содержит конфликтов и пустых привязок', () => {
     expect(() => createHotkeyRegistry(HOTKEY_ACTIONS)).not.toThrow();
-    // Каждое действие имеет хотя бы одну комбинацию.
     for (const item of HOTKEY_ACTIONS) {
       expect(item.bindings.length).toBeGreaterThan(0);
     }
@@ -58,8 +56,6 @@ describe('реестр привязок', () => {
   });
 
   it('подсказка кнопки называет и назначение, и комбинацию', () => {
-    // Каталог приложения — единственный источник подписей для подсказок:
-    // у масштаба две привязки (обычная клавиша и Numpad), обе попадают в подсказку.
     expect(hotkeyHint('reader.zoom.in', 'Увеличить масштаб')).toBe(
       'Увеличить масштаб (Ctrl+=, Ctrl+Numpad +)',
     );

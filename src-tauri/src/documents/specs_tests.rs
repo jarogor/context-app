@@ -4,12 +4,10 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-/// Корень репозитория: схемы и примеры лежат рядом с крейтом ядра.
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-/// Чтение JSON-файла репозитория.
 fn read_json(path: &PathBuf) -> Value {
     let text = std::fs::read_to_string(path).unwrap_or_else(|error| {
         panic!("файл {} не читается: {error}", path.display());
@@ -18,7 +16,6 @@ fn read_json(path: &PathBuf) -> Value {
         .unwrap_or_else(|error| panic!("файл {} не разбирается: {error}", path.display()))
 }
 
-/// Пример документа указанной версии: `schemas/v<N>/examples/<вид>.json`.
 fn example(kind: &DocumentKind, version: u32) -> Value {
     read_json(
         &repo_root()
@@ -31,8 +28,6 @@ fn example(kind: &DocumentKind, version: u32) -> Value {
 
 #[test]
 fn registry_marks_are_unique() {
-    // Документы с номером контракта опознаются по имени файла, а не по метке:
-    // у них строковой метки нет, поэтому сравниваются только метки формата.
     for (index, kind) in ALL.iter().enumerate() {
         let Some(marker) = kind.marker() else {
             continue;
@@ -200,8 +195,6 @@ fn repository_manifests_match_schema() {
 
 #[test]
 fn plugin_state_documents_follow_their_schemas() {
-    // Состояния плагинов пишут сами плагины; здесь проверяется, что объявленные
-    // схемы описывают ровно те документы, которые они сохраняют.
     for kind in [&NOTES_STATE, &SETTINGS_STATE, &PLUGIN_STORE_STATE] {
         let document = example(kind, kind.current_version());
         schema::validate_text(&document, kind.current_schema(), kind.schema_name).unwrap_or_else(
@@ -235,8 +228,6 @@ fn owners_cover_every_document() {
 
 #[test]
 fn core_documents_are_written_with_mark_and_version() {
-    // Проверка сквозная: модули ядра пишут файлы через реестр документов, поэтому
-    // каждый служебный файл несёт метку формата и версию.
     let dir = std::env::temp_dir().join("context-documents-marks");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("каталог");
@@ -266,7 +257,6 @@ fn core_documents_are_written_with_mark_and_version() {
         assert_eq!(document["version"], 1, "версия файла {file}");
     }
 
-    // Кэш свойств лежит в подкаталоге по хэшу пути: app-state/reader-cache/<хэш>.
     let cache_dir = dir.join("reader-cache");
     let mut meta = None;
     for entry in std::fs::read_dir(&cache_dir)

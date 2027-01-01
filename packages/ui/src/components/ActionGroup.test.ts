@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
 import { render, screen } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 
 import ActionGroup from './ActionGroup.svelte';
 
-/** Содержимое группы: две иконочные кнопки. */
 function buttons() {
   return createRawSnippet(() => ({
     render: () => `
@@ -33,7 +31,6 @@ describe('ActionGroup', () => {
       props: { ariaLabel: 'Действия', testId: 'group', children: buttons() },
     });
 
-    // Кнопки не перерисовываются в кнопки группы: она только держит их рядом.
     expect(screen.getByTestId('group').querySelectorAll('button')).toHaveLength(2);
   });
 
@@ -42,7 +39,7 @@ describe('ActionGroup', () => {
       props: { ariaLabel: 'Действия', testId: 'group', children: buttons() },
     });
 
-    expect(screen.getByTestId('group').className).toContain('h-9');
+    expect(screen.getByTestId('group').className).not.toContain('h-9');
   });
 
   it('собирает кнопки общим join daisyUI', () => {

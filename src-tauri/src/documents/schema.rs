@@ -1,27 +1,15 @@
-//! Проверка JSON-значения по схеме документа.
-//!
-//! Схемы документов — наши собственные файлы из каталога `schemas/`, поэтому
-//! поддерживается ровно то подмножество JSON Schema, которое в них используется:
-//! `type`, `const`, `enum`, `properties`, `required`, `additionalProperties`,
-//! `items`, `minimum`, `maximum`, `minLength` и локальные ссылки `#/$defs/...`.
-//! Полноценный валидатор со всеми ключевыми словами здесь не нужен: схемы
-//! пишем мы, и лишние возможности только скрыли бы расхождение с кодом.
-
 use serde_json::Value;
 
-/// Проверка значения по тексту схемы.
 pub fn validate_text(value: &Value, schema_text: &str, what: &str) -> Result<(), String> {
     let schema: Value = serde_json::from_str(schema_text)
         .map_err(|error| format!("схема документа {what} не читается: {error}"))?;
     validate(value, &schema).map_err(|error| format!("{what}: {error}"))
 }
 
-/// Проверка значения по разобранной схеме.
 pub fn validate(value: &Value, schema: &Value) -> Result<(), String> {
     check(value, schema, schema, "")
 }
 
-/// Проверка одного узла по схеме; `root` — корень для ссылок, `path` — путь поля.
 fn check(value: &Value, schema: &Value, root: &Value, path: &str) -> Result<(), String> {
     let schema = resolve(schema, root)?;
     let field = if path.is_empty() {
@@ -66,7 +54,6 @@ fn check(value: &Value, schema: &Value, root: &Value, path: &str) -> Result<(), 
     Ok(())
 }
 
-/// Проверка числовых и строковых границ значения.
 fn check_bounds(value: &Value, schema: &Value, field: &str) -> Result<(), String> {
     if let Some(minimum) = schema.get("minimum").and_then(Value::as_f64) {
         if let Some(number) = value.as_f64() {
@@ -101,7 +88,6 @@ fn check_bounds(value: &Value, schema: &Value, field: &str) -> Result<(), String
     Ok(())
 }
 
-/// Проверка объекта: обязательные, известные и дополнительные поля.
 fn check_object(
     value: &Value,
     schema: &Value,
@@ -138,7 +124,6 @@ fn check_object(
     Ok(())
 }
 
-/// Проверка элементов массива по схеме `items`.
 fn check_array(value: &Value, schema: &Value, root: &Value, path: &str) -> Result<(), String> {
     let (Some(items), Some(array)) = (schema.get("items"), value.as_array()) else {
         return Ok(());
@@ -157,7 +142,6 @@ fn check_array(value: &Value, schema: &Value, root: &Value, path: &str) -> Resul
     Ok(())
 }
 
-/// Разворачивание локальной ссылки `#/$defs/<имя>` по корню схемы.
 fn resolve<'a>(schema: &'a Value, root: &'a Value) -> Result<&'a Value, String> {
     let Some(reference) = schema.get("$ref").and_then(Value::as_str) else {
         return Ok(schema);
@@ -175,7 +159,6 @@ fn resolve<'a>(schema: &'a Value, root: &'a Value) -> Result<&'a Value, String> 
     Ok(current)
 }
 
-/// Путь поля для сообщения об ошибке.
 fn child_path(path: &str, name: &str) -> String {
     if path.is_empty() {
         format!("поле `{name}`")
@@ -184,7 +167,6 @@ fn child_path(path: &str, name: &str) -> String {
     }
 }
 
-/// Соответствует ли значение имени типа JSON.
 fn has_type(value: &Value, name: &str) -> bool {
     match name {
         "object" => value.is_object(),

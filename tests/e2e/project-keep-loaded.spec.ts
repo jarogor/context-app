@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addBookToProject, openCurrentProject } from './project-area';
 
-/** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
   <div id="out">Ожидание книги</div>
   <script>
@@ -20,7 +19,6 @@ const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
   </script>
 </body></html>`;
 
-/** Каталог с книгой формата demo, обслуживаемого плагином проекта. */
 const DEMO_BOOKS = {
   catalog: {
     books: [
@@ -38,7 +36,6 @@ const DEMO_BOOKS = {
 
 declare global {
   interface Window {
-    /** Число порций книги, прочитанных ядром в этом сценарии. */
     __BOOK_CHUNKS__?: number;
   }
 }
@@ -88,16 +85,13 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-/** Добавление книги вкладкой в текущий проект. */
 async function addBook(page: import('@playwright/test').Page) {
   await openCurrentProject(page);
   await addBookToProject(page, 'Демо-планшет');
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-планшет');
-  // Книга действительно прочитана: одна порция содержимого.
   await expect.poll(() => page.evaluate(() => window.__BOOK_CHUNKS__ ?? 0)).toBe(1);
 }
 
-/** Число прочитанных порций книги. */
 function bookChunks(page: import('@playwright/test').Page) {
   return page.evaluate(() => window.__BOOK_CHUNKS__ ?? 0);
 }
@@ -106,17 +100,13 @@ test('уход в «Библиотеки» и возврат не перечит
   await page.goto('/');
   await addBook(page);
 
-  // Уходим в раздел «Библиотека» и возвращаемся кнопкой проекта.
   await page.getByTestId('nav-library').click();
-  // Шапка называет открытую библиотеку её именем.
   await expect(page.getByTestId('app-context')).toContainText('demo-library', { timeout: 10000 });
   await page.getByRole('button', { name: 'Проекты', exact: true }).click();
 
-  // Возврат показывает проект, а вкладки остаются смонтированными.
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('project-tabs-layer')).toHaveAttribute('data-shown', 'true');
   await expect(page.getByTestId('project-tab-page')).toBeAttached();
-  // Книга не перечитана: новых порций не появилось.
   expect(await bookChunks(page)).toBe(1);
   await expect(page.getByTestId('reader-loading')).toHaveCount(0);
   await expect(
@@ -132,7 +122,6 @@ test('уход в «Заметки» и возврат не перечитыва
   await page.getByTestId('nav-notes').click();
   await expect(page.getByTestId('notes-library')).toBeVisible();
 
-  // Возврат к проекту: раздел «Заметки» больше не переключается.
   await page.getByTestId('nav-project').click();
 
   await expect(page.getByTestId('project-tabs')).toBeVisible();

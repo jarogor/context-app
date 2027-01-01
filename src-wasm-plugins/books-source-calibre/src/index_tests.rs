@@ -1,9 +1,3 @@
-//! Тесты локального SQLite-индекса библиотеки Calibre.
-//!
-//! Индекс в WASM-окружении работает через SQL host-функции; в нативных тестах
-//! SQL исполняет `TestFs` настоящим SQLite, а число прочитанных файлов
-//! показывает инкрементальность.
-
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -11,16 +5,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::{load_cover, sync};
 use crate::test_fs::TestFs;
 
-/// Счётчик для уникальных имён временных папок каждого теста.
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Создание уникальной временной папки для теста.
 fn test_root() -> PathBuf {
     let seed = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!("calibre-index-{seed}"))
 }
 
-/// Создание корня библиотеки с одной книгой и `metadata.opf`.
 fn prepare_book(title: &str) -> PathBuf {
     let root = test_root();
     let _ = fs::remove_dir_all(&root);
@@ -31,7 +22,6 @@ fn prepare_book(title: &str) -> PathBuf {
     root
 }
 
-/// Запись `metadata.opf` с заданным названием.
 fn write_opf(book: &std::path::Path, title: &str) {
     let xml = format!(
         "<?xml version='1.0'?><package xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><metadata><dc:title>{title}</dc:title><dc:creator>Автор</dc:creator></metadata></package>"

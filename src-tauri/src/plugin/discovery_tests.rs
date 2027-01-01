@@ -3,16 +3,13 @@ use std::path::Path;
 use super::*;
 use crate::test_util;
 
-/// Идентификаторы плагинов, используемые в тестах.
 const LIBRARY_ID: &str = "a692624f-1fa0-49a2-9015-9cb7361f9d47";
 const CALIBRE_ID: &str = "f7c8b139-887f-4a2f-84e8-fdcc89635a79";
 const SETTINGS_ID: &str = "69b39e5d-0c25-4cdb-8c3e-d3ba89147c24";
 const EXTENSION_ID: &str = "e6ddd2e8-a62c-4350-b431-2bb4f2cb8d5c";
 const NOTES_ID: &str = "b1f2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
-/// Идентификатор тестового плагина формата чтения.
 const FORMAT_ID: &str = "d3b8f2a1-6c4e-4f7a-9b2d-1e5c8a7f0b3d";
 
-/// Создание директории плагина с манифестом заданного уровня и назначения.
 fn write_manifest(directory: &Path, id: &str, name: &str, level: &str, kind: &str) {
     let plugin_dir = directory.join(name);
     std::fs::create_dir_all(&plugin_dir).expect("директория плагина");
@@ -87,7 +84,6 @@ fn lists_disableable_with_flags() {
         .iter()
         .map(|entry| entry.name.clone())
         .collect::<Vec<_>>();
-    // Порядок — по названию: список читает человек, а не программа.
     assert_eq!(
         names,
         vec!["calibre", "user-extension"],
@@ -148,7 +144,6 @@ fn sample_flag_survives_user_copy() {
     let user = dir.join("user");
     std::fs::create_dir_all(&bundled).expect("bundled");
     std::fs::create_dir_all(&user).expect("user");
-    // Поставляемый образец и его пользовательская копия без признака образца.
     write_sample_manifest(
         &bundled,
         EXTENSION_ID,
@@ -176,9 +171,6 @@ fn sample_flag_survives_user_copy() {
 
 #[test]
 fn lists_installed_including_framework() {
-    // Отчёт поддержки строится по установленным плагинам: каркасные в него
-    // входят наравне с прикладными, иначе по отчёту не видно, что за сборка
-    // обслуживает настройки и стор.
     let dir = test_util::test_root("plugin-discovery-installed");
     write_manifest(&dir, LIBRARY_ID, "books-source", "application", "books");
     write_manifest(&dir, SETTINGS_ID, "settings", "framework", "framework");
@@ -198,8 +190,6 @@ fn lists_installed_including_framework() {
 
 #[test]
 fn installed_marks_disabled_and_keeps_first_copy() {
-    // Директории идут в порядке приоритета: запись берётся из первой, а
-    // отключение считается по идентификатору, а не по копии.
     let dir = test_util::test_root("plugin-discovery-installed-disabled");
     let bundled = dir.join("bundled");
     let user = dir.join("user");
@@ -215,7 +205,6 @@ fn installed_marks_disabled_and_keeps_first_copy() {
     test_util::cleanup(&dir);
 }
 
-/// Создание директории плагина с манифестом-образцом.
 fn write_sample_manifest(directory: &Path, id: &str, name: &str, level: &str, kind: &str) {
     let plugin_dir = directory.join(name);
     std::fs::create_dir_all(&plugin_dir).expect("директория плагина");

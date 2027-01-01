@@ -1,11 +1,6 @@
 <script lang="ts" module>
   import { type VariantProps, tv } from 'tailwind-variants';
 
-  /** Варианты оформления значка «Печатного листа».
-   *
-   * Значок — метка, а не кнопка: тип, состояние, сорт. `default` — акцентный,
-   * `muted` — приглушённый, `outline` — тонкий контур без заливки, `success` и
-   * `warning` — состояния. */
   export const badgeVariants = tv({
     base: 'badge text-xs',
     variants: {
@@ -23,7 +18,6 @@
     },
   });
 
-  /** Допустимые варианты значка. */
   export type BadgeVariant = VariantProps<typeof badgeVariants>['variant'];
 </script>
 
@@ -32,17 +26,11 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Вариант оформления. */
     variant?: 'default' | 'muted' | 'outline' | 'success' | 'warning' | 'danger';
-    /** Дополнительные классы. */
     class?: string;
-    /** Inline-стиль: цвет метки данных (например, цвет элемента списка). */
     style?: string;
-    /** Подпись-подсказка. */
     title?: string;
-    /** Метка для тестов. */
     testId?: string;
-    /** Содержимое. */
     children: Snippet;
   }
 

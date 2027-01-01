@@ -33,8 +33,6 @@ describe('MetaList', () => {
 
     const badge = screen.getByTestId('meta-badge');
     expect(badge.textContent).toBe('PDF');
-    // Подложка — нейтральная врезка системы: на цветном тексте подложка из
-    // `currentColor` съедала контраст подписи, и метка становилась нечитаемой.
     expect(badge.className).toContain('badge-ghost');
     expect(badge.className).toContain('badge');
   });
@@ -49,14 +47,12 @@ describe('MetaList', () => {
 
     const itemOf = (text: string) => screen.getByText(text).parentElement as HTMLElement;
 
-    // В строке разрыв стоит перед книгой, а не перед датой и проектом.
     const rowBreak = itemOf('книга').previousElementSibling as HTMLElement;
     expect(rowBreak.className).toContain('basis-full');
     expect(rowBreak.getAttribute('aria-hidden')).toBe('true');
     expect(itemOf('проект').previousElementSibling).toBe(itemOf('дата'));
     expect(itemOf('дата').previousElementSibling).toBe(null);
 
-    // В столбике разрыв не нужен: элементы и так стоят каждый своей строкой.
     await rerender({
       direction: 'column',
       items: [{ value: 'дата' }, { value: 'книга', breakBefore: true }],

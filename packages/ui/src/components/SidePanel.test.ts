@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import SidePanel from './SidePanel.svelte';
 
-/** Сниппет с заданным текстом. */
 function text(value: string) {
   return createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 }
@@ -31,13 +30,10 @@ describe('SidePanel', () => {
   it('использует фон панели, отделённый от фона области', () => {
     render(SidePanel, { props: { title: 'Панель', testId: 'panel' } });
 
-    expect(screen.getByTestId('panel').className).toContain('bg-base-200');
+    expect(screen.getByTestId('panel').className).toContain('bg-base-100');
   });
 
   it('держит шапку одной высоты у всех панелей', () => {
-    // Панель вкладок несёт в шапке кнопки, остальные — только подпись. Высота
-    // шапки задана токеном, а не отступами содержимого: иначе шапка с кнопками
-    // была бы выше и содержимое панелей стояло бы на разных уровнях.
     render(SidePanel, { props: { title: 'Панель', testId: 'panel' } });
 
     const header = screen.getByTestId('side-panel-header');
@@ -56,8 +52,7 @@ describe('SidePanel', () => {
 
     const panel = screen.getByTestId('panel');
     expect(panel.getAttribute('data-side')).toBe('left');
-    // Обводок нет: панель отделяется собственным фоном.
-    expect(panel.className).toContain('bg-base-200');
+    expect(panel.className).toContain('bg-base-100');
     expect(panel.className).not.toContain('border');
   });
 
@@ -71,9 +66,6 @@ describe('SidePanel', () => {
   });
 
   it('закрывает панель крестиком, а не стрелкой', () => {
-    // Стрелка читалась как «вернуться» и сбивала: действие закрытия обозначается
-    // крестиком, как и в остальных слоях интерфейса. Путь крестика —
-    // `M6 6l12 12M18 6 6 18`, у шевронов он другой.
     render(SidePanel, { props: { title: 'Панель', onClose: vi.fn(), testId: 'panel' } });
 
     const path = screen.getByTestId('side-panel-close').querySelector('path');
@@ -93,8 +85,6 @@ describe('SidePanel', () => {
 
     const tabs = screen.getByText('вкладки');
     const search = screen.getByText('поиск');
-    // Вкладки стоят в разметке раньше поиска: их полоса постоянна, а поиск
-    // раскрывается ниже и не двигает вкладки при переключении разделов.
     expect(tabs.parentElement!.compareDocumentPosition(search)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
@@ -106,7 +96,6 @@ describe('SidePanel', () => {
     });
     const header = screen.getByTestId('side-panel-header');
     const tabs = screen.getByText('вкладки');
-    // Полосы поиска нет: между шапкой и вкладками ничего не вставлено.
     expect(header.nextElementSibling?.contains(tabs)).toBe(true);
   });
 
@@ -116,8 +105,6 @@ describe('SidePanel', () => {
     });
     const tabs = screen.getByText('вкладки');
     const search = screen.getByText('поиск');
-    // Поиск не выше вкладок: между полосой вкладок и поиском стоит только
-    // собственная разметка вкладок.
     expect(tabs.parentElement!.nextElementSibling?.contains(search)).toBe(true);
   });
 
@@ -129,13 +116,11 @@ describe('SidePanel', () => {
   });
 
   it('в режиме колонки раздела занимает высоту и берёт свой фон', () => {
-    // Панель раздела — не карточка в списке, а отдельная колонка: у неё нет
-    // скругления и накладного фона, высоту она берёт у раздела.
     render(SidePanel, { props: { title: 'Панель', flush: true, testId: 'panel' } });
 
     const panel = screen.getByTestId('panel');
     expect(panel.className).toContain('h-full');
-    expect(panel.className).toContain('bg-base-200');
+    expect(panel.className).toContain('bg-base-100');
     expect(panel.getAttribute('data-flush')).toBe('true');
   });
 });

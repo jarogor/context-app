@@ -35,7 +35,6 @@ describe('экспорт набора заметок', () => {
 
     await expect(exportNoteSet('ns-1', 'Книга.epub')).resolves.toBe('/tmp/Основные.notes.json');
 
-    // Имя файла книги уходит в документ: по нему набор найдёт книгу на другой стороне.
     expect(plugin).toHaveBeenCalledWith('notes.store@1', 'export_set', {
       set_id: 'ns-1',
       book_name: 'Книга.epub',

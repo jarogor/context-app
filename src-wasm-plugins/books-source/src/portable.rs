@@ -1,7 +1,3 @@
-//! Портируемый режим библиотеки: импорт книги в собственное хранилище.
-//!
-//! Логика не зависит от целевой архитектуры и покрывается нативными тестами.
-
 use super::epub;
 use super::fs::Fs;
 use super::lifecycle;
@@ -9,7 +5,6 @@ use super::models::{
     ExternalBook, ExternalFile, ExternalFileKind, SourceCatalog, SOURCE_PROTOCOL_VERSION,
 };
 
-/// Импорт выбранного EPUB в портируемую библиотеку с обновлением каталога.
 pub(crate) fn import_book(fs: &impl Fs, path: &str) -> Result<ExternalBook, String> {
     let bytes = fs.import_read_bytes(path)?;
     let (title, authors) = epub::parse_epub_metadata(&bytes)?;
@@ -41,7 +36,6 @@ pub(crate) fn import_book(fs: &impl Fs, path: &str) -> Result<ExternalBook, Stri
     Ok(book)
 }
 
-/// Нормализация имени файла в portable storage.
 pub(crate) fn sanitize_name(value: &str) -> String {
     value
         .chars()

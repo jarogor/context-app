@@ -4,12 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import EntityList from './EntityList.svelte';
 
-/** Сниппет с заданным текстом. */
 function text(value: string) {
   return createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 }
 
-/** Элемент списка для теста. */
 interface Row {
   id: string;
   name: string;

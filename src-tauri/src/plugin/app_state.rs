@@ -1,5 +1,3 @@
-//! Объединённое состояние plugin host приложения.
-
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -9,50 +7,25 @@ use crate::plugin::{AppInfo, AppPluginHost, PluginRuntime, PluginScope, PluginSe
 
 use super::cover_cache::{CoverCache, CoverData};
 
-/// Настройки ленивого runtime чтения книг проектом.
-///
-/// Runtime собирает source- и рабочие плагины без привязки к открытой
-/// библиотеке: проект открывает книгу по вложению (пути) и не зависит от
-/// того, откуда эта книга взялась.
 #[derive(Clone)]
 pub struct ReaderConfig {
-    /// Директории плагинов в порядке приоритета.
     pub directories: Vec<PathBuf>,
-    /// Идентификаторы отключённых плагинов.
     pub disabled: Vec<String>,
-    /// Корень служебного хранилища source-плагинов runtime чтения.
     pub storage_root: PathBuf,
-    /// Путь к постоянному кэшу компиляции WASM.
     pub cache: Option<PathBuf>,
 }
 
-/// Настройки сборки app-level runtime базовых плагинов.
-///
-/// Тяжёлая загрузка и компиляция WASM не выполняется на главном потоке: сборка
-/// идёт в фоне параллельно с загрузкой окна, а команды ждут готовый результат,
-/// не удерживая общий замок состояния приложения.
 #[derive(Clone)]
 pub struct AppHostConfig {
-    /// Директории базовых плагинов в порядке приоритета.
     pub directories: Vec<PathBuf>,
-    /// Корень служебного хранилища базовых плагинов.
     pub storage_root: PathBuf,
-    /// Пользовательский каталог плагинов для стора.
     pub user_plugins_dir: PathBuf,
-    /// Корень состояния активности плагинов.
     pub activation_root: PathBuf,
-    /// Каталоги session-плагинов, видимые базовым плагинам.
     pub catalog_dirs: Vec<PathBuf>,
-    /// Путь к постоянному кэшу компиляции WASM.
     pub cache: Option<PathBuf>,
 }
 
 impl AppHostConfig {
-    /// Сборка полностью инициализированного runtime базовых плагинов.
-    ///
-    /// Выполняется в фоновом потоке: загрузка и компиляция WASM базовых
-    /// плагинов, регистрация настроек и порог логирования готовятся до первого
-    /// обращения команды, но не задерживают показ окна.
     pub fn build_host(&self) -> Result<AppPluginHost, String> {
         let mut host = AppPluginHost::load_with_cache(
             &self.directories,
@@ -63,13 +36,8 @@ impl AppHostConfig {
         host.set_plugin_store_root(self.user_plugins_dir.clone());
         host.set_activation_root(self.activation_root.clone());
         host.set_catalog_dirs(self.catalog_dirs.clone());
-        // Встроенный источник обновлений плагинов регистрируется до первого
-        // обращения к стору: иначе список проектов пуст, и пользователь видит
-        // «источников нет», хотя приложение задаёт их само.
         let _ = host.ensure_plugin_source(crate::update::default_plugin_source());
         let _ = host.refresh_settings_registry(&[]);
-        // Текущая сборка только что скомпилировала модули в новый каталог
-        // компилятора: копии от прошлых запусков больше не нужны.
         if let Some(config) = self.cache.as_deref() {
             if let Some(root) = config.parent() {
                 crate::plugin::wasm_cache::prune(
@@ -82,17 +50,6 @@ impl AppHostConfig {
     }
 }
 
-/// Сборка текста отчёта о работе приложения.
-///
-/// Отчёт самодостаточен: по нему видно версию, платформу, набор плагинов и что
-/// происходило в приложении. Пользователю не нужно ничего объяснять — он
-/// прикладывает файл.
-///
-/// Плагины перечисляются с назначением, версией и состоянием. Список строится
-/// по **установленным** плагинам, а не по загруженным: источник книг и форматы
-/// чтения грузятся только при открытой библиотеке и книге, и отчёт по
-/// загруженным показывал три записи, хотя остальные установлены. Состояние
-/// указано у каждой записи, чтобы «не загружен» и «отключён» не путались.
 fn build_support_report(
     app_info: &AppInfo,
     installed: &[PluginEntry],
@@ -123,12 +80,6 @@ fn build_support_report(
     }
     content.push('\n');
 
-    // Перечень строится по установленным плагинам, а не по загруженным:
-    // источник книг и форматы чтения грузятся только при открытой библиотеке и
-    // книге, и отчёт по загруженным показывал три записи, хотя остальные
-    // установлены. Состояние у каждой записи указано явно — «не загружен» без
-    // открытой библиотеки это норма, а «отключён» — причина, по которой плагина
-    // нет в работе.
     let loaded_names: std::collections::HashSet<&str> =
         loaded.iter().map(|plugin| plugin.name.as_str()).collect();
     let disabled_count = installed.iter().filter(|plugin| !plugin.enabled).count();
@@ -162,8 +113,6 @@ fn build_support_report(
                 plugin.name, plugin.kind, plugin.version, suffix
             ));
         }
-        // Загруженный плагин, которого нет среди установленных, всё равно должен
-        // попасть в отчёт: иначе часть работы остаётся невидимой.
         for plugin in loaded {
             if installed.iter().any(|item| item.name == plugin.name) {
                 continue;
@@ -179,8 +128,6 @@ fn build_support_report(
     content.push_str("Источник обновлений\n");
     content.push_str("-------------------\n");
     match update_source {
-        // Источник пишется как есть: именно он определяет, куда смотрит
-        // приложение, и именно его чаще всего указывают неверно.
         Some(source) => content.push_str(&format!("{}: {}\n", source.kind, source.location)),
         None => content.push_str("(не задан)\n"),
     }
@@ -193,11 +140,6 @@ fn build_support_report(
     content
 }
 
-/// Путь и имя файла вложения для подмены песочницы на директорию файла.
-///
-/// Source-плагин читает файл относительно своего песочного корня. Чтобы не
-/// открывать плагину произвольный доступ, корнем становится директория самого
-/// файла, а плагин получает имя файла.
 fn sandbox_for(path: &str) -> Result<(PathBuf, String), String> {
     let canonical = Path::new(path)
         .canonicalize()
@@ -214,46 +156,18 @@ fn sandbox_for(path: &str) -> Result<(PathBuf, String), String> {
     Ok((root, name))
 }
 
-/// Состояние приложения: сессия библиотечного plugin-а, app-level runtime и
-/// runtime чтения книг по вложению вкладки.
 pub struct AppState {
-    /// Сессия активного source-плагина библиотеки.
-    ///
-    /// Под собственным замком: операции источника (сканирование, открытие
-    /// библиотеки, чтение) могут идти долго, и держать на это время общий замок
-    /// состояния нельзя — иначе весь интерфейс (настройки, шапка, заметки)
-    /// ждёт окончания сканирования книг. Короткие действия состоянии берут
-    /// дескриптор сессии и отпускают общий замок.
     pub session: Arc<Mutex<PluginSession>>,
-    /// Корень служебного состояния приложения.
     pub app_state_root: PathBuf,
-    /// Сведения о приложении для страницы «Информация».
     app_info: AppInfo,
-    /// Настройки runtime чтения книг.
     reader_config: ReaderConfig,
-    /// Runtime чтения книг по вложению, собираемый в фоне при первом обращении.
-    ///
-    /// Разделяется по `Arc`: команда получает дескриптор под коротким общим
-    /// замком и ждёт готовности уже на замке самого runtime.
     reader: Option<Arc<SharedRuntime<PluginRuntime>>>,
-    /// Настройки сборки runtime базовых плагинов.
     app_host_config: AppHostConfig,
-    /// App-level runtime базовых плагинов, собираемый в фоне.
     app_host: Option<Arc<SharedRuntime<AppPluginHost>>>,
-    /// Дисковый кэш обложек книг по пути.
-    ///
-    /// Извлечение обложки дорого, а список проектов показывает её сразу,
-    /// поэтому результат кэшируется между запусками. `None` — кэш ещё не
-    /// прочитан с диска.
     cover_cache: Option<CoverCache>,
 }
 
 impl AppState {
-    /// Создание состояния из готовых составляющих.
-    ///
-    /// Runtime базовых плагинов не собирается синхронно: для него сохраняются
-    /// настройки, а фоновая сборка запускается отдельно (`spawn_app_host`), чтобы
-    /// не задерживать появление окна.
     pub fn new(
         session: PluginSession,
         app_state_root: PathBuf,
@@ -273,11 +187,6 @@ impl AppState {
         }
     }
 
-    /// Запуск фоновой сборки runtime базовых плагинов.
-    ///
-    /// Вызывается при старте приложения: компиляция базовых плагинов идёт
-    /// параллельно с загрузкой webview. Повторный вызов переиспользует уже
-    /// начатую сборку.
     pub fn spawn_app_host(&mut self) -> Arc<SharedRuntime<AppPluginHost>> {
         if let Some(existing) = &self.app_host {
             return Arc::clone(existing);
@@ -288,19 +197,10 @@ impl AppState {
         shared
     }
 
-    /// Дескриптор runtime базовых плагинов для ожидания готовности.
-    ///
-    /// Если фоновая сборка ещё не запускалась, она запускается здесь. Команда
-    /// получает дескриптор под коротким общим замком и отпускает его, а ждёт
-    /// готовности уже на замке самого runtime.
     pub fn app_host_handle(&mut self) -> Arc<SharedRuntime<AppPluginHost>> {
         self.spawn_app_host()
     }
 
-    /// Ожидание готовности runtime базовых плагинов и выполнение действия.
-    ///
-    /// Внутренний доступ к runtime под уже удержанным общим замком. Готовый
-    /// результат фоновой сборки ожидается на замке самого runtime.
     pub fn with_app_host<R>(
         &mut self,
         action: impl FnOnce(&mut AppPluginHost) -> R,
@@ -313,10 +213,6 @@ impl AppState {
         shared.with_ready(action)
     }
 
-    /// Дескриптор runtime чтения для ожидания готовности.
-    ///
-    /// Сборка запускается в фоне при первом обращении, а ожидание переносится на
-    /// замок самого runtime.
     pub fn reader_handle(&mut self) -> Arc<SharedRuntime<PluginRuntime>> {
         if let Some(existing) = &self.reader {
             return Arc::clone(existing);
@@ -339,66 +235,40 @@ impl AppState {
         shared
     }
 
-    /// Сведения о приложении для страницы «Информация».
     pub fn app_info(&self) -> AppInfo {
         self.app_info.clone()
     }
 
-    /// Смена имени приложения на выбранный язык интерфейса.
-    ///
-    /// Имя — текст интерфейса, поэтому оболочка сообщает его при смене языка;
-    /// остальные сведения о приложении не меняются.
     pub fn set_app_name(&mut self, name: impl Into<String>) {
         self.app_info.set_name(name);
     }
 
-    /// Корень служебного состояния приложения.
     pub fn app_state_root(&self) -> &Path {
         &self.app_state_root
     }
 
-    /// Сборка отчёта о работе приложения.
-    ///
-    /// В отчёт входит всё, по чему можно понять сбой, не расспрашивая
-    /// пользователя: версия и платформа, загруженные плагины, расположение
-    /// данных и журнал диагностики. Пользователь прикладывает один файл к
-    /// обращению, а не объясняет, «что не работает».
     pub fn support_report(&mut self) -> crate::commands::support_report::SupportReport {
-        // Загруженные плагины собираются из всех областей загрузки: каркасные и
-        // прикладные живут в app-level runtime, источники книг — в сессионном,
-        // форматы чтения — в читательском.
         let mut loaded = self
             .with_app_host(|host| host.plugin_details())
             .unwrap_or_default();
         if let Ok(session) = self.session.lock() {
             loaded.extend(session.plugin_details());
         }
-        // Сборка runtime ради отчёта не запускается: если он ещё не поднимался,
-        // открытых книг нет и загруженных форматов тоже.
         if let Some(reader) = &self.reader {
             let details = reader
                 .with_ready(|runtime| runtime.plugin_details())
                 .unwrap_or_default();
             loaded.extend(details);
         }
-        // Один плагин может встретиться в двух областях (например, notes-store
-        // в приложении и в сессии): в отчёте он должен быть один раз.
         loaded.sort_by(|left, right| left.name.cmp(&right.name));
         loaded.dedup_by(|left, right| left.name == right.name);
 
-        // Установленные плагины читаются по манифестам, а не берутся из
-        // загруженных: источник книг и форматы чтения грузятся только при
-        // открытой библиотеке и книге. Отчёт по загруженным показывал три записи
-        // и умалчивал об остальных, хотя они установлены, — по такому отчёту
-        // нельзя понять, что за форматы есть и не отключены ли они.
         let disabled_ids = self.disabled_plugins();
         let installed = crate::plugin::discovery::list_installed(
             &self.app_host_config.directories,
             &disabled_ids,
         );
 
-        // Источник обновлений — частая причина «обновлений нет»: он попадает в
-        // отчёт как есть, вместе с видом (файл или сеть).
         let update_source = crate::update::load_state(&self.app_state_root)
             .ok()
             .and_then(|state| state.config.source);
@@ -416,16 +286,10 @@ impl AppState {
         }
     }
 
-    /// Идентификаторы отключённых плагинов из реестра активности.
     pub fn disabled_plugins(&self) -> Vec<String> {
         crate::plugin::activation::load(&self.app_state_root).unwrap_or_default()
     }
 
-    /// Перечитывание реестра настроек сессии и уведомление стора.
-    ///
-    /// Вызывается после перезагрузки состава плагинов сессии: декларации
-    /// настроек активных плагинов передаются базовому плагину настроек, а стор
-    /// получает событие об изменении применённого состояния.
     pub fn after_session_reload(&mut self) {
         let sources = match self.session.lock() {
             Ok(session) => session.settings_sources(),
@@ -438,26 +302,16 @@ impl AppState {
         );
     }
 
-    /// Замена слота runtime чтения уже запущенной фоновой сборкой.
-    ///
-    /// Используется на старте: прогрев компилирует source- и рабочие плагины в
-    /// фоне, а состояние лишь разделяет тот же дескриптор — одна компиляция на
-    /// набор вместо конкурирующих загрузок.
     pub fn set_reader_runtime(&mut self, shared: Arc<SharedRuntime<PluginRuntime>>) {
         self.reader = Some(shared);
     }
 
-    /// Включение песочницы на директорию файла вложения.
     fn apply_sandbox(runtime: &mut PluginRuntime, path: &str) -> Result<String, String> {
         let (root, name) = sandbox_for(path)?;
         runtime.set_sandbox_root(root);
         Ok(name)
     }
 
-    /// Каталог модуля рисования плагина проекта.
-    ///
-    /// Ядро не интерпретирует содержимое: каталог нужен лишь для безопасного
-    /// перечисления и чтения файлов модуля по идентификатору плагина.
     pub(crate) fn viewer_dir_of(
         runtime: &PluginRuntime,
         plugin_id: &str,
@@ -467,7 +321,6 @@ impl AppState {
             .ok_or_else(|| format!("модуль рисования плагина не найден: {plugin_id}"))
     }
 
-    /// Список файлов модуля рисования плагина (относительные пути и MIME).
     pub(crate) fn viewer_files_of(
         runtime: &PluginRuntime,
         plugin_id: &str,
@@ -477,10 +330,6 @@ impl AppState {
         serde_json::to_value(files).map_err(|error| error.to_string())
     }
 
-    /// Содержимое файла модуля рисования в base64.
-    ///
-    /// Путь читается только внутри каталога модуля; содержимое не
-    /// интерпретируется и передаётся интерфейсу непрозрачно.
     pub(crate) fn viewer_file_of(
         runtime: &PluginRuntime,
         plugin_id: &str,
@@ -496,11 +345,6 @@ impl AppState {
         }))
     }
 
-    /// Содержимое книги по пути через плагин её формата.
-    ///
-    /// Формат файла сопоставляется с манифестом плагина формата: ядро форматов
-    /// не знает. Плагин сам читает файл и отдаёт главы, а ядро не
-    /// интерпретирует результат — приложению приходит opaque-модель.
     pub(crate) fn reader_content_of(
         runtime: &mut PluginRuntime,
         path: &str,
@@ -520,7 +364,6 @@ impl AppState {
         serde_json::from_str(&output).map_err(|error| error.to_string())
     }
 
-    /// Открытие файла книги системным приложением по пути.
     pub(crate) fn reader_open_external_of(
         runtime: &mut PluginRuntime,
         path: &str,
@@ -541,14 +384,6 @@ impl AppState {
         Err(last)
     }
 
-    /// Обложка книги по пути через source-плагин.
-    ///
-    /// Проект адресует книгу путём и не зависит от открытой библиотеки,
-    /// поэтому обложка извлекается из самой книги или из её папки: у generic-
-    /// источника — встроенная в EPUB/FB2, у Calibre — соседний файл `cover.*`.
-    /// Ответ плагина, совпавший по формату с самой книгой, отбрасывается: это
-    /// значит, что плагин вернул файл книги, а не обложку. Возвращает `null`,
-    /// если обложки нет.
     pub(crate) fn reader_cover_of(
         runtime: &mut PluginRuntime,
         path: &str,
@@ -560,9 +395,6 @@ impl AppState {
             .unwrap_or_default()
             .to_ascii_lowercase();
         let mut ids = runtime.source_plugin_ids();
-        // Библиотеки Calibre распознаются по раскладке и приоритету выше
-        // generic-источника, поэтому их обработчик ставится первым: у Calibre
-        // обложка — соседний файл, а generic вернул бы саму книгу.
         ids.sort_by_key(|id| {
             let name = runtime.plugin_name(id).unwrap_or_default();
             if name.contains("calibre") {
@@ -596,10 +428,6 @@ impl AppState {
         Ok(serde_json::json!({ "data": null }))
     }
 
-    /// Размер и время изменения файла книги (Unix, мс).
-    ///
-    /// Используется для проверки свежести кэша обложки: `None` — метаданные
-    /// недоступны, и запись не считается свежей.
     pub(crate) fn file_fingerprint(path: &str) -> (Option<u64>, Option<i64>) {
         let Ok(metadata) = std::fs::metadata(path) else {
             return (None, None);
@@ -613,10 +441,6 @@ impl AppState {
         (size, mtime_ms)
     }
 
-    /// Актуальная обложка из кэша: `Some(inner)` — запись свежая, где `inner`
-    /// это обложка или её отсутствие; `None` — записи нет или файл изменился.
-    ///
-    /// Кэш читается с диска при первом обращении и удерживается в состоянии.
     pub(crate) fn cover_cache_lookup(
         &mut self,
         path: &str,
@@ -632,7 +456,6 @@ impl AppState {
             .map(|entry| entry.cover.clone())
     }
 
-    /// Сохранение обложки книги в кэш в памяти (без записи на диск).
     pub(crate) fn cover_cache_store(
         &mut self,
         path: &str,
@@ -647,16 +470,12 @@ impl AppState {
         cache.store(path, size, mtime_ms, cover);
     }
 
-    /// Сохранение кэша обложек на диск; ошибка записи не прерывает выдачу.
     pub(crate) fn cover_cache_flush(&mut self) {
         if let Some(cache) = &self.cover_cache {
             let _ = cache.save(&self.app_state_root);
         }
     }
 
-    /// Разбор ответа плагина обложки в данные кэша.
-    ///
-    /// `{data: null}` или пустые данные дают `None` — обложки нет.
     pub(crate) fn cover_data_from_value(value: &serde_json::Value) -> Option<CoverData> {
         let data = value.get("data")?.as_str()?;
         if data.is_empty() {
@@ -673,16 +492,6 @@ impl AppState {
         })
     }
 
-    /// Порция содержимого файла вложения по пути и полный размер файла.
-    ///
-    /// Порция читается **из файла напрямую**, без загрузки книги целиком в
-    /// память состояния: чтение одной порции с диска идёт под коротким общим
-    /// замком, а не на всё время разбора книги. Прежняя реализация держала общий
-    /// замок на чтении всего файла (сотни мегабайт с медленного носителя), и
-    /// интерфейс замирал: сохранение настроек и любой клик ждали замок.
-    ///
-    /// `end` — верхняя граница порции: читается не больше запрошенного, поэтому
-    /// ответ не растёт вместе с книгой.
     pub fn project_book_chunk(
         &mut self,
         path: &str,
@@ -710,12 +519,6 @@ impl AppState {
         Ok((buffer, total))
     }
 
-    /// Ответ интерфейсу на запрос порции содержимого книги.
-    ///
-    /// В ответе `next` — абсолютное смещение конца порции: интерфейс подставляет
-    /// его в следующий запрос. Длина порции вместо смещения зацикливала чтение
-    /// книги, поэтому сборка ответа живёт рядом с порцией и проверяется тем же
-    /// тестом, что и само чтение.
     pub fn book_chunk_response(
         &mut self,
         path: &str,
@@ -733,12 +536,6 @@ impl AppState {
     }
 }
 
-/// Ответ интерфейсу на порцию книги: порция уже вырезана, `start`/`end` — её
-/// абсолютные границы в файле.
-///
-/// `next` — абсолютное смещение конца порции, а не её длина: интерфейс читает
-/// книгу, подставляя `next` в следующий запрос. Если вернуть длину, он получал
-/// бы первый кусок заново и чтение книги зацикливалось.
 pub fn book_chunk_bounds(
     chunk: &[u8],
     start: usize,
@@ -755,16 +552,13 @@ pub fn book_chunk_bounds(
     })
 }
 
-/// Границы порции по смещению и длине: начало и конец, кратные трём байтам.
 pub fn chunk_bounds(total: usize, offset: usize, length: usize) -> (usize, usize) {
     let start = offset.min(total);
-    // Кратность трём нужна промежуточной порции; последняя может быть любой.
     let aligned = length - length % 3;
     let step = if aligned == 0 { length } else { aligned };
     (start, start.saturating_add(step).min(total))
 }
 
-/// Порция содержимого книги в base64 по смещению и длине.
 pub fn book_chunk_of(bytes: &[u8], offset: usize, length: usize) -> serde_json::Value {
     let total = bytes.len();
     let (start, end) = chunk_bounds(total, offset, length);

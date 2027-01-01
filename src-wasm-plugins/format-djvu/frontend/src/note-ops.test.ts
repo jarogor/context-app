@@ -6,7 +6,6 @@ import { state } from './state';
 import { pagesEl } from './dom';
 import type { ViewerNote } from './types';
 
-/** Страница книги с наложением заметок. */
 function page(number: number): HTMLElement {
   const pageEl = document.createElement('div');
   pageEl.className = 'page';
@@ -18,7 +17,6 @@ function page(number: number): HTMLElement {
   return pageEl;
 }
 
-/** Заметка-цитата на странице. */
 function quoteNote(id: string, pageNumber: number): ViewerNote {
   return {
     id,
@@ -71,14 +69,9 @@ describe('redrawAllNotes', () => {
 });
 
   it('выход из правки границ возвращает мишени цитаты', () => {
-    /* Правимая цитата заменяется черновиком на всю страницу, а настоящие
-       мишени `.note` из наложения убираются. `stopEditing` снимал состояние, но
-       не перерисовывал заметки: черновик оставался, мишень не возвращалась, и
-       цитата после Escape не открывала меню и не правилась. */
     pagesEl.replaceChildren();
     const pageEl = page(1);
     const notes = [quoteNote('q1', 1)];
-    // Заметки книги живут в общем состоянии: по нему идёт перерисовка.
     state.notes = notes;
     redrawAllNotes(notes);
     expect(pageEl.querySelectorAll('.note').length).toBe(1);

@@ -1,12 +1,3 @@
-/** Слой активного выделения текста во встроенном чтении.
- *
- * Полосы и обводку их краёв рисует общий слой выделения (`@context/selection`) —
- * тот же, что во всех модулях рисования. Заливка и обводка лежат на одном
- * элементе, поэтому их высота совпадает по построению.
- *
- * Нативное `::selection` остаётся средством копирования и не красится: его
- * заливка шла от движка, своим прямоугольником, и не совпадала с полосой слоя.
- */
 
 import {
   clearSelectionLayer,
@@ -19,13 +10,9 @@ import {
 export { clearSelectionLayer, mergeLineBands };
 export type { SelectionBand };
 
-/** Оформление выделения книги из токенов читалки. */
 export function selectionStyleOf(tokens: {
-  /** Заливка выделения. */
   selection?: string;
-  /** Цвет обводки краёв. */
   selectionEdge?: string;
-  /** Толщина обводки в пикселях. */
   selectionEdgeWidth?: number;
 }): SelectionStyle {
   return {
@@ -35,11 +22,6 @@ export function selectionStyleOf(tokens: {
   };
 }
 
-/** Отрисовка полос активного выделения и обводки их краёв.
- *
- * Полосы строятся по текстовым узлам диапазона. Пустой или схлопнутый диапазон
- * снимает слой.
- */
 export function renderSelection(
   doc: Document | null,
   range: Range | null,

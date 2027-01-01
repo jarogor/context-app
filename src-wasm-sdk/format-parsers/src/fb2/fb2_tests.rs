@@ -1,6 +1,5 @@
 use super::*;
 
-/// Минимальная книга FB2 с переданным содержимым тела.
 fn book(body: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="utf-8"?>

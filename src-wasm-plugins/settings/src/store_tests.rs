@@ -2,7 +2,6 @@ use super::*;
 use crate::models::{FieldSchema, Schema, SectionSchema, Source};
 use serde_json::json;
 
-/// Поле с типом и значением по умолчанию.
 fn field(key: &str, title: &str, field_type: &str, default: serde_json::Value) -> FieldSchema {
     FieldSchema {
         key: key.to_string(),
@@ -14,7 +13,6 @@ fn field(key: &str, title: &str, field_type: &str, default: serde_json::Value) -
     }
 }
 
-/// Состояние с реестром секции `app.general` и полями настроек.
 fn state_with_registry() -> SettingsState {
     let source = Source {
         owner: "app".to_string(),

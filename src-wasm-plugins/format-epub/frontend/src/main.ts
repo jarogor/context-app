@@ -1,9 +1,3 @@
-/** Точка входа модуля рисования плагина формата чтения EPUB.
- *
- * Приложение присылает главы книги и непрозрачные заметки, а модуль рисует
- * текст, подсветки, наложения и поиск. Управление, панель заметок и свойства
- * файла принадлежат приложению: плагин сообщает события и получает команды.
- */
 
 import { chaptersEl, scrollProgress, scrollRoot, status } from './dom';
 import { applyReaderTheme, bookStyle, CHAPTER_CLASS, forceRepaint } from './document';
@@ -46,52 +40,34 @@ import { setViewerLocale, viewerText } from './locale';
 import { NOTE_CLASS, FOOTNOTE_FLASH_CLASS } from './document';
 import { decodeText, parseIncoming, post, type ViewerBinding, type ViewerNote, type ViewerTool } from './protocol';
 
-/** Состояние чтения плагина. */
 const state = {
-  /** Главы книги: пришли от приложения готовым HTML. */
   chapters: [] as { title?: string | null; html: string }[],
-  /** Заметки книги. */
   notes: [] as ViewerNote[],
-  /** Активный инструмент. */
   tool: { type: 'quote', shape: 'line', color: 'yellow' } as ViewerTool,
-  /** Текущий масштаб в процентах. */
   zoom: 100,
-  /** Последняя позиция чтения в процентах. */
   progress: 0,
-  /** Поисковые вхождения. */
   hits: [] as SearchHit[],
-  /** Активное вхождение поиска. */
   activeHit: null as number | null,
-  /** Запрос поиска. */
   query: '',
-  /** Привязки клавиш приложения. */
   bindings: [] as ViewerBinding[],
-  /** Оформление слоя выделения: заливка и обводка краёв. */
   selectionStyle: selectionStyleOf({}),
-  /** Признак загруженной книги. */
   opened: false,
-  /** Название книги. */
   title: '',
-  /** Последняя тема области чтения, присланная приложением. */
   theme: null as import('./document').ReaderThemeMessage | null,
 };
 
-/** Документ книги внутри области. */
 function bookDocument(): Document {
   return chaptersEl.ownerDocument;
 }
 
-/** Раздел главы по индексу. */
 function chapterSection(index: number): Element | null {
   return chaptersEl.querySelector(`.${CHAPTER_CLASS}[data-chapter="${index}"]`);
 }
 
-/** Разделы глав по порядку. */
 function chapterSections(): Element[] {
   return Array.from(chaptersEl.querySelectorAll(`.${CHAPTER_CLASS}`));
 }
 
-/** Место цитаты: глава, диапазон и его смещения. */
 function resolveQuotePlace(
   anchor: QuoteAnchor,
 ): { section: Element; range: Range; start: number; end: number } | null {
@@ -117,13 +93,11 @@ function resolveQuotePlace(
   return null;
 }
 
-/** Применение активного инструмента к документу. */
 function applyTool(): void {
   const body = bookDocument().body;
   body.dataset.tool = state.tool.type;
 }
 
-/** Подсветка одной заметки-цитаты. */
 function highlightNote(note: ViewerNote, anchorOverride?: QuoteAnchor): void {
   const anchor = anchorOverride ?? parseAnchor(note.anchor ?? '');
   if (!anchor || note.type !== 'quote') {
@@ -143,7 +117,6 @@ function highlightNote(note: ViewerNote, anchorOverride?: QuoteAnchor): void {
   );
 }
 
-/** Наложение карточки или фигуры. */
 function drawOverlay(note: ViewerNote, anchorOverride?: QuoteAnchor, geometryOverride?: string): void {
   const anchor = anchorOverride ?? parseAnchor(note.anchor ?? '');
   if (!anchor) {
@@ -161,14 +134,12 @@ function drawOverlay(note: ViewerNote, anchorOverride?: QuoteAnchor, geometryOve
   }
 }
 
-/** Снятие подсветки и наложения одной заметки. */
 function clearNote(noteId: string): void {
   const doc = bookDocument();
   clearNoteMarks(doc, `mark.${NOTE_CLASS}[data-note-id="${noteId}"]`);
   clearNoteOverlays(doc, `.${NOTE_OVERLAY_CLASS}[data-note-id="${noteId}"]`);
 }
 
-/** Полная перерисовка заметок. */
 function drawNotes(): void {
   const doc = bookDocument();
   clearNoteMarks(doc, `mark.${NOTE_CLASS}`);
@@ -182,7 +153,6 @@ function drawNotes(): void {
   }
 }
 
-/** Инкрементальное обновление разметки заметок. */
 function syncNotes(previous: ViewerNote[]): void {
   const current = new Map(state.notes.map((note) => [note.id, note]));
   for (const note of previous) {
@@ -209,30 +179,12 @@ function syncNotes(previous: ViewerNote[]): void {
   }
 }
 
-/** Применение изменения документа с удержанием места чтения.
- *
- * Смена гарнитуры или темы перестраивает поток текста: строки получают другую
- * ширину, и читаемое место уезжало вверх или вниз на несколько экранов. Опорой
- * служит верхняя видимая строка: её диапазон запоминается живой ссылкой до
- * изменения и восстанавливает своё экранное место после него. Это тот же
- * приём, что у масштаба, поэтому любая перестройка текста оставляет читателя
- * на том же месте.
- */
 function holdTopLine(apply: () => void): void {
   const doc = bookDocument();
   applyWithAnchor(doc, apply);
-  // Новый якорь снимается после восстановления: следующая перестройка (их
-  // часто несколько за один кадр) опирается на уже устоявшееся место.
   zoomAnchor = captureAnchor(doc);
 }
 
-/** Прокрутка к абсолютной позиции в документе с отступом сверху.
- *
- * `target` — смещение цели от начала документа (уже с учётом текущей
- * прокрутки), поэтому `scrollTop` здесь не прибавляется: иначе каждая
- * следующая прокрутка уезжала бы дальше вниз и книга не возвращалась вверх.
- * Цель, которая уже видна в области, не прокручивается вовсе.
- */
 function scrollToTarget(target: number, margin: number): void {
   const root = scrollRoot();
   const height = root.clientHeight;
@@ -245,7 +197,6 @@ function scrollToTarget(target: number, margin: number): void {
   root.scrollTo({ top, behavior: distance > height * 1.5 ? 'auto' : 'smooth' });
 }
 
-/** Переход к доле книги. */
 function gotoPercent(percent: number): void {
   const root = scrollRoot();
   const max = root.scrollHeight - root.clientHeight;
@@ -254,7 +205,6 @@ function gotoPercent(percent: number): void {
   }
 }
 
-/** Переход к якорю заметки с показом выделения. */
 function gotoAnchor(note: ViewerNote): void {
   const anchor = parseAnchor(note.anchor ?? '');
   const quote = anchor ? resolveQuotePlace(anchor) : null;
@@ -268,12 +218,9 @@ function gotoAnchor(note: ViewerNote): void {
   } else if (anchor && anchor.percent > 0) {
     gotoPercent(anchor.percent);
   }
-  // Двойная вспышка общим компонентом: заметка в любом формате мигает
-  // одинаково, фигуры получают ещё и рамку области.
   flashNote(bookDocument, note.id);
 }
 
-/** Переход к главе из панели содержания. */
 function gotoChapter(index: number): void {
   const section = chapterSection(index);
   if (!section) {
@@ -284,11 +231,6 @@ function gotoChapter(index: number): void {
   reportProgress();
 }
 
-/** Подсветка выбранного вхождения поиска.
- *
- * Размечается только то вхождение, к которому читатель перешёл из списка:
- * поиск — это список мест в панели, а не разметка всего текста книги.
- */
 function highlightSearch(): void {
   const doc = bookDocument();
   clearSearchHighlights(doc);
@@ -302,7 +244,6 @@ function highlightSearch(): void {
   }
 }
 
-/** Переход к вхождению и показ его на странице. */
 function selectSearchHit(next: number): void {
   state.activeHit = next;
   highlightSearch();
@@ -316,7 +257,6 @@ function selectSearchHit(next: number): void {
   scrollToTarget(target, 120);
 }
 
-/** Отправка состояния поиска панели. */
 function reportSearch(): void {
   post({
     type: 'search',
@@ -331,7 +271,6 @@ function reportSearch(): void {
   });
 }
 
-/** Поиск по книге. */
 function searchBookContent(query: string, options: SearchOptions = {}): void {
   state.query = query.trim();
   if (!state.query) {
@@ -343,8 +282,6 @@ function searchBookContent(query: string, options: SearchOptions = {}): void {
   }
   const result = searchBook(chapterSections(), state.query, chapterTextOf, undefined, options);
   state.hits = result.hits;
-  // Выбранного вхождения пока нет: позиция чтения не меняется, а список мест
-  // показывает панель. Переход делает только выбор строки списка.
   state.activeHit = null;
   highlightSearch();
   post({
@@ -354,22 +291,12 @@ function searchBookContent(query: string, options: SearchOptions = {}): void {
       total: result.hits.length,
       index: null,
       truncated: result.truncated,
-      // Фрагменты и места нужны панели поиска: по ним видно, куда ведёт
-      // вхождение и где оно находится в книге.
       hits: result.hits.map((hit) => hit.preview),
       places: result.hits.map((hit) => ({ page: null, percent: hitPercent(hit) })),
     },
   });
 }
 
-/**
- * Доля книги, на которой стоит вхождение, в процентах.
- *
- * У текучей книги страниц нет: место в ней — доля прочитанного. Считается по
- * тексту книги, а не по геометрии: скрытая вкладка не имеет размеров, и
- * процент по высоте у неё вышел бы нулевым — а поиск по всем книгам ищет и
- * в скрытых.
- */
 function hitPercent(hit: SearchHit): number | null {
   let total = 0;
   let before = 0;
@@ -387,7 +314,6 @@ function hitPercent(hit: SearchHit): number | null {
   return Math.max(0, Math.min(100, ((before + hit.start) / total) * 100));
 }
 
-/** Переход к вхождению по номеру: список панели адресует вхождения напрямую. */
 function gotoSearchHit(index: number): void {
   if (state.hits.length === 0) {
     return;
@@ -397,7 +323,6 @@ function gotoSearchHit(index: number): void {
   reportSearch();
 }
 
-/** Переход к соседнему вхождению поиска. */
 function stepSearch(delta: number): void {
   if (state.hits.length === 0) {
     return;
@@ -410,21 +335,13 @@ function stepSearch(delta: number): void {
   reportSearch();
 }
 
-/** Отчёт о позиции чтения. */
 function reportProgress(): void {
   state.progress = scrollProgress();
   post({ type: 'progress', value: state.progress });
 }
 
-/** Открытие книги: главы уже разобраны плагином WASM и пришли готовым HTML. */
 function openBook(chapters: { title?: string | null; html: string }[], position: number): void {
   state.chapters = chapters;
-  // Документ собирается целиком: оформление области чтения лежит в его `<head>`,
-  // а главы — в теле. Стиль не вставляется по месту, поэтому типографика книги
-  // (заголовки, цитаты, ссылки) действует одинаково для всех глав.
-  // Документ собирается целиком, но без `document.open()`: он стирает
-  // слушателей окна, и плагин перестал бы получать команды приложения.
-  // Оформление ставится в существующий `<head>`, а главы заменяют тело.
   const doc = bookDocument();
   let style = doc.getElementById('context-book-style') as HTMLStyleElement | null;
   if (!style) {
@@ -449,11 +366,9 @@ function openBook(chapters: { title?: string | null; html: string }[], position:
   if (position > 0) {
     gotoPercent(position);
   }
-  // Сноски получают ссылки возврата: возврат есть у всех сносок книги.
   installFootnoteReturns(bookDocument());
   reportProgress();
   post({ type: 'state', value: { page: null, pages: null } });
-  // Содержание книги — её главы: панель свойств показывает их списком.
   post({
     type: 'contents',
     value: chapters.map((chapter, index) => ({
@@ -467,13 +382,11 @@ function openBook(chapters: { title?: string | null; html: string }[], position:
   });
 }
 
-/** Смена инструмента. */
 function applyToolMessage(tool: ViewerTool): void {
   state.tool = tool;
   applyTool();
 }
 
-/** Обработка входящего сообщения. */
 function handleMessage(event: MessageEvent): void {
   const message = parseIncoming(event.data);
   if (!message) {
@@ -481,8 +394,6 @@ function handleMessage(event: MessageEvent): void {
   }
   switch (message.type) {
     case 'open': {
-      // Байты книги разобраны плагином WASM: сюда приходят готовые главы
-      // JSON-ом в base64? Нет — приложение присылает JSON глав текстом.
       const content = JSON.parse(decodeText(message.data)) as {
         title?: string;
         chapters?: { title?: string | null; html: string }[];
@@ -515,8 +426,6 @@ function handleMessage(event: MessageEvent): void {
       break;
     }
     case 'note-menu-action':
-      // Правка заметки принадлежит оболочке: плагин лишь исполняет команду над
-      // своим документом — перемещение, сдвиг границ цитаты или отмену.
       if (message.value.action === 'cancel') {
         cancelNoteEditing();
         break;
@@ -537,20 +446,10 @@ function handleMessage(event: MessageEvent): void {
       applyToolMessage(message.value);
       break;
     case 'reader-theme': {
-      // Тема запоминается: документ книги пересобирается при открытии, и
-      // присланные ранее переменные нужно применить к новому корню.
-      //
-      // Смена гарнитуры перестраивает поток текста: строки становятся другой
-      // ширины, и место чтения уезжало. Поэтому тема применяется с удержанием
-      // опорной строки — тем же приёмом, что и масштаб: строка у верха области
-      // остаётся на своём экранном месте, и пользователь читает дальше с того
-      // же места.
       state.theme = message.value;
       const root = bookDocument().documentElement;
       holdTopLine(() => applyReaderTheme(root, message.value));
       state.selectionStyle = selectionStyleOf(message.value.tokens ?? {});
-      // Тема применена к уже показанному тексту: движок перерисовывает его
-      // только по внешнему сигналу, иначе книга остаётся пустой до прокрутки.
       forceRepaint(root);
       drawNotes();
       break;
@@ -559,21 +458,13 @@ function handleMessage(event: MessageEvent): void {
       setViewerLocale(message.value);
       break;
     case 'show':
-      /* Вкладку показали снова. WebKitGTK после того, как скрытый документ
-         вернулся в показ, не перерисовывает текст до следующего изменения
-         разметки — книга оставалась пустой, пока не тронешь прокрутку. Тот же
-         сигнал, что даёт прокрутка, доводит кадр. */
       forceRepaint(bookDocument().documentElement);
       reportProgress();
       break;
     case 'footnote-close':
-      // Оболочка закрыла меню сноски: маркер забывается, и следующий клик по
-      // нему снова открывает меню.
       openFootnoteMarker = null;
       break;
     case 'clear-selection': {
-      // Выделение принадлежит документу книги: снимается оно здесь, а не в
-      // оболочке, иначе слой выделения остался бы на странице.
       const doc = bookDocument();
       doc.getSelection()?.removeAllRanges();
       clearSelectionLayer(doc);
@@ -602,7 +493,6 @@ function handleMessage(event: MessageEvent): void {
   }
 }
 
-/** Прокрутка по команде приложения. */
 function runCommand(id: string): void {
   switch (id) {
     case 'reader.screen.next':
@@ -626,12 +516,6 @@ function runCommand(id: string): void {
   }
 }
 
-/** Нажатие клавиши внутри книги: распознаётся по описаниям приложения.
- *
- * Полей события хватает: код клавиши физический, модификаторы — булевы
- * признаки. Правил разбора сочетаний у плагина нет, поэтому одно действие не
- * может означать разное в книге и в оболочке.
- */
 function handleKeyDown(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing) {
     return;
@@ -655,12 +539,9 @@ function handleKeyDown(event: KeyboardEvent): void {
   post({ type: 'hotkey', value: { id: binding.id } });
 }
 
-/** Позиция курсора после выделения: меню создания заметки. */
 function handleSelectionEnd(): void {
   const doc = bookDocument();
   const selection = doc.getSelection();
-  // Слой активного выделения рисуется здесь же: событие `selectionchange` в
-  // программно выставленном диапазоне приходит не всегда, а выделение уже есть.
   renderSelection(
     doc,
     selection && !selection.isCollapsed && selection.rangeCount > 0
@@ -700,9 +581,6 @@ function handleSelectionEnd(): void {
     percent,
     page: null,
   });
-  // Меню ставится у конца выделения (правого края последней строки): у рамки
-  // всего диапазона левый край — это отступ страницы, и при выделении в
-  // несколько строк меню уезжало к краю области, а не к курсору.
   const rects = range.getClientRects();
   const endRect = rects.length > 0 ? rects[rects.length - 1] : rect;
   post({
@@ -715,7 +593,6 @@ function handleSelectionEnd(): void {
   });
 }
 
-/** Доля позиции по вертикали области. */
 function percentAt(clientY: number): number {
   const height = scrollRoot().scrollHeight;
   return height > 0
@@ -723,10 +600,8 @@ function percentAt(clientY: number): number {
     : 0;
 }
 
-/** Маркер открытой сейчас сноски: повторный клик закрывает меню. */
 let openFootnoteMarker: Element | null = null;
 
-/** Клик по книге: ссылки, сноски и выбор заметки. */
 function handleClick(event: MouseEvent): void {
   const target = event.target as Element | null;
   const link = target?.closest?.('a[href]') as HTMLAnchorElement | null;
@@ -750,16 +625,12 @@ function handleClick(event: MouseEvent): void {
     if (parsed.kind === 'anchor' && parsed.anchor) {
       const footnote = bookFootnote(link, doc);
       if (footnote) {
-        // Повторный клик по тому же маркеру закрывает меню: читатель уже
-        // прочитал сноску и возвращается к тексту.
         if (openFootnoteMarker === link) {
           openFootnoteMarker = null;
           post({ type: 'footnote-close' });
           return;
         }
         openFootnoteMarker = link;
-        // Сноска показывается меню оболочки у её маркера: плагин владеет
-        // разметкой книги и готовит содержимое, а меню рисует приложение.
         const rect = link.getBoundingClientRect();
         post({
           type: 'footnote',
@@ -780,22 +651,16 @@ function handleClick(event: MouseEvent): void {
       return;
     }
     if (parsed.kind === 'external') {
-      // Форма сообщения — как у протокола приложения: значение в `value`.
       post({ type: 'open-link', value: { href: parsed.href } });
     }
     return;
   }
   const element = target?.closest?.(`mark.${NOTE_CLASS}, .${NOTE_OVERLAY_CLASS}`) as Element | null;
   const noteId = (element as HTMLElement | null)?.dataset.noteId;
-  // Во время правки щелчок по самой заметке ничего не открывает: режим уже
-  // занят ею, а меню поверх правки перехватывало бы Escape у самого режима.
   if (noteId && resizeEditing) {
     return;
   }
   if (!noteId) {
-    // Щелчок мимо заметки закрывает её меню: оно относится к конкретной
-    // заметке и без неё повисает в пустом месте. Правка границ закрывается
-    // там же: щелчок мимо — это выход из режима, а не выбор другого места.
     cancelNoteEditing();
     post({ type: 'note-menu-close' });
     return;
@@ -818,7 +683,6 @@ function handleClick(event: MouseEvent): void {
   }
 }
 
-/** Нажатие на маркер границы: начало сдвига края цитаты. */
 function beginResizeDrag(event: MouseEvent): boolean {
   const target = event.target as Element | null;
   const handle = target?.closest?.('[data-note-handle]') as Element | null;
@@ -854,8 +718,6 @@ function beginResizeDrag(event: MouseEvent): boolean {
       ...editing,
       anchor: createAnchor({ ...editing.anchor, start, end, quote }),
     };
-    /* Подсветка перерисовывается по текущему якорю правки: без этого цитата
-       стояла бы на месте до отпускания, и правка выглядела бы неработающей. */
     const note = state.notes.find((candidate) => candidate.id === editing.noteId);
     if (note) {
       clearNote(note.id);
@@ -870,8 +732,6 @@ function beginResizeDrag(event: MouseEvent): boolean {
     removeEventListener('mouseup', up);
     finishResize();
   };
-  // Слушатели ставятся и на окно книги, и на её документ: протяжка может
-  // начаться внутри книги, а закончиться за её пределами.
   doc.addEventListener('mousemove', move);
   doc.addEventListener('mouseup', up);
   addEventListener('mousemove', move);
@@ -879,16 +739,11 @@ function beginResizeDrag(event: MouseEvent): boolean {
   return true;
 }
 
-/** Начало протяжки: по инструменту «текст»/«фигура» ставится якорь точки. */
 function handlePointerDown(event: MouseEvent): void {
-  // Правка границ важнее создания новой заметки.
   if (beginResizeDrag(event)) {
     return;
   }
   if (resizeEditing) {
-    /* Во время правки нажатие мимо маркера не должно начинать выделение
-       браузера: иначе протяжка рядом с маркером тянула бы текст, а меню
-       создания заметки открывалось бы поверх режима. */
     event.preventDefault();
     return;
   }
@@ -916,7 +771,6 @@ function handlePointerDown(event: MouseEvent): void {
     post({ type: 'text-point', value: { anchor, color: state.tool.color } });
     return;
   }
-  // Фигура: две точки протяжки. Протяжка отслеживается до отпускания.
   const start = point;
   let end = point;
   const move = (moveEvent: MouseEvent) => {
@@ -943,20 +797,16 @@ function handlePointerDown(event: MouseEvent): void {
   window.addEventListener('mouseup', up);
 }
 
-/** Захват опорной строки: позиция чтения не «прыгает» при перестройке. */
 let zoomAnchor = captureAnchor(bookDocument());
 
-/** Заметка, границы цитаты которой сейчас правятся. */
 let resizeEditing: { noteId: string; anchor: QuoteAnchor; marker: Element | null } | null = null;
 
-/** Маркеры границ цитаты: только у заметки в режиме правки. */
 function clearResizeHandles(): void {
   for (const handle of Array.from(bookDocument().querySelectorAll('.context-note-handle'))) {
     handle.remove();
   }
 }
 
-/** Отрисовка маркеров границ цитаты внутри раздела главы. */
 function renderResizeHandles(): void {
   clearResizeHandles();
   const editing = resizeEditing;
@@ -984,10 +834,6 @@ function renderResizeHandles(): void {
     const handle = doc.createElement('div');
     handle.className = 'context-note-handle';
     handle.dataset.noteHandle = edge;
-    /* Маркер добавляется в документ, а координаты прямоугольника — экранные.
-       Без прокрутки читаемая строка уезжала бы вверх на её величину, и после
-       любой прокрутки маркеры оказывались бы вне экрана — правка выглядела бы
-       невключившейся. */
     const scroll = scrollRoot();
     const bounds = section.getBoundingClientRect();
     handle.style.left = `${rect.x + (edge === 'start' ? bounds.left : bounds.left + rect.width)}px`;
@@ -996,7 +842,6 @@ function renderResizeHandles(): void {
   }
 }
 
-/** Исполнение команды меню заметки. */
 function runNoteMenuAction(noteId: string, action: string): void {
   const note = state.notes.find((candidate) => candidate.id === noteId);
   if (!note || action !== 'resize') {
@@ -1010,14 +855,6 @@ function runNoteMenuAction(noteId: string, action: string): void {
   renderResizeHandles();
 }
 
-/** Якорь заметки в координатах текущего текста книги.
- *
- * Правка границ меняет смещения текста, а сохранённый якорь может разойтись с
- * книгой: её разобрали иначе или смещения сдвинулись подсветкой. Место цитаты
- * ищется тем же способом, что и для подсветки (`resolveQuotePlace`), и режим
- * получает якорь по этому месту. Иначе `rangeFromOffsets` не даёт диапазон, и
- * маркеры не строятся вовсе — правка выглядела невключившейся.
- */
 function editingAnchorOf(note: ViewerNote): QuoteAnchor | null {
   const anchor = parseAnchor(note.anchor ?? '');
   if (!anchor) {
@@ -1037,11 +874,6 @@ function editingAnchorOf(note: ViewerNote): QuoteAnchor | null {
   });
 }
 
-/** Выход из режима правки заметки без сохранения.
- *
- * Маркеры границ принадлежат конкретной заметке: без явного выхода они
- * остались бы висеть на странице после Escape или щелчка мимо.
- */
 function cancelNoteEditing(): void {
   if (!resizeEditing) {
     return;
@@ -1051,13 +883,6 @@ function cancelNoteEditing(): void {
   post({ type: 'note-edit-end' });
 }
 
-/** Ближайшая текстовая позиция к точке внутри раздела главы.
- *
- * Между строк и в поле главы движок отдаёт каретку на элементе, а не на тексте.
- * Смещение `0` у такого узла — это начало раздела, а не место под указателем:
- * конец цитаты прыгал в начало главы, и выделение тянулось на весь текст выше.
- * Поэтому такая каретка заменяется позицией на ближайшей строке.
- */
 function nearestTextPoint(
   section: Element,
   clientX: number,
@@ -1101,7 +926,6 @@ function nearestTextPoint(
   };
 }
 
-/** Смещение символа в главе по координатам указателя. */
 function offsetAtPoint(section: Element, clientX: number, clientY: number): number | null {
   const doc = bookDocument() as Document & {
     caretRangeFromPoint?: (x: number, y: number) => Range | null;
@@ -1119,9 +943,6 @@ function offsetAtPoint(section: Element, clientX: number, clientY: number): numb
   if (element(range.startContainer)?.closest(`.${CHAPTER_CLASS}`) !== section) {
     return null;
   }
-  // Каретка на элементе (между строк, в поле главы) смещения по тексту не даёт:
-  // её нулевое смещение читалось бы как начало раздела, и цитата прыгала бы на
-  // весь текст выше. Такая точка заменяется ближайшей текстовой позицией.
   if (range.startContainer.nodeType === Node.TEXT_NODE) {
     return charOffset(section, range.startContainer, range.startOffset);
   }
@@ -1129,7 +950,6 @@ function offsetAtPoint(section: Element, clientX: number, clientY: number): numb
   return nearest ? charOffset(section, nearest.node, nearest.offset) : null;
 }
 
-/** Завершение правки границ: новый якорь уходит оболочке. */
 function finishResize(): void {
   const editing = resizeEditing;
   resizeEditing = null;
@@ -1146,11 +966,8 @@ function finishResize(): void {
   post({ type: 'note-edit-end' });
 }
 
-/** Начальная загрузка модуля. */
 function start(): void {
   status.textContent = viewerText('opening');
-  // Прокручивается документ книги: событие `scroll` приходит на окно, а не на
-  // корневой элемент (он не получает его всплытием).
   addEventListener('scroll', () => {
     reportProgress();
     zoomAnchor = captureAnchor(bookDocument());
@@ -1164,8 +981,6 @@ function start(): void {
         ? selection.getRangeAt(0)
         : null;
     renderSelection(bookDocument(), range, state.selectionStyle);
-    // Снятие выделения закрывает меню оболочки: иначе оно осталось бы висеть
-    // над пустым местом и создало заметку без якоря.
     if (!range) {
       post({ type: 'selection-cleared' });
     }

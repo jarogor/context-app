@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureLibraryRail } from './project-area';
 
-/**
- * Шапки панелей и полосы управления: главное действие и поиск стоят
- * постоянными местами.
- */
 test('библиотеки: поиск под шапкой панели, рядом с добавлением', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
@@ -19,7 +15,6 @@ test('библиотеки: поиск под шапкой панели, ряд�
   await expect(search).toBeVisible();
 
   const [addBox, searchBox] = await Promise.all([add.boundingBox(), search.boundingBox()]);
-  // Поиск стоит под шапкой панели: добавление его не сдвигает.
   expect(searchBox!.y).toBeGreaterThan(addBox!.y + addBox!.height - 1);
 });
 

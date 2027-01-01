@@ -3,7 +3,6 @@ use crate::test_util;
 use crate::test_util::cleanup;
 use std::fs;
 
-/// Создание каталога модуля с несколькими файлами.
 fn setup_viewer_dir(name: &str) -> std::path::PathBuf {
     let dir = test_util::test_root(&format!("plugin-viewer-{name}"));
     fs::write(dir.join("index.html"), "<html></html>").expect("точка входа");

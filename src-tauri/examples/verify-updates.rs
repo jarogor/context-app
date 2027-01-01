@@ -1,12 +1,3 @@
-//! Сквозная проверка обновлений через локальный HTTP-сервер.
-//!
-//! Проверяет сценарий GitHub Releases для ядра (редирект, `update-index.json`,
-//! SHA-256, распаковка) и сценарий стора для демо-плагинов (установка 0.1.0,
-//! поиск обновлений 0.2.0, установка обновления и загрузка нового модуля).
-//!
-//! Запускается через `make verify-updates`; все временные файлы живут в
-//! `_tmp/verify-updates` и удаляются после проверки.
-
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpListener};
@@ -20,31 +11,22 @@ use serde_json::json;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
-/// Пакет в индексе тестового стора.
 #[derive(Debug, Clone, Deserialize)]
 struct Package {
-    /// Идентификатор плагина.
     id: String,
-    /// Имя пакета.
     name: String,
-    /// Версия пакета.
     version: String,
 }
 
-/// Индекс тестового стора.
 #[derive(Debug, Deserialize)]
 struct StoreIndex {
-    /// Пакеты стора.
     packages: Vec<Package>,
 }
 
-/// Локальный HTTP-сервер с каталогом файлов и редиректом как у GitHub Releases.
 struct HttpServer {
-    /// Адрес, на котором слушает сервер.
     address: SocketAddr,
 }
 
-/// Запуск локального HTTP-сервера над каталогом.
 fn start_server(root: PathBuf) -> Result<HttpServer, String> {
     let listener = TcpListener::bind("127.0.0.1:0").map_err(|error| error.to_string())?;
     let address = listener.local_addr().map_err(|error| error.to_string())?;
@@ -86,7 +68,6 @@ fn start_server(root: PathBuf) -> Result<HttpServer, String> {
     Ok(HttpServer { address })
 }
 
-/// Чтение пути запроса из первой строки HTTP-запроса.
 fn read_request(stream: &std::net::TcpStream) -> Option<String> {
     let mut reader = BufReader::new(stream.try_clone().ok()?);
     let mut request_line = String::new();
@@ -104,7 +85,6 @@ fn read_request(stream: &std::net::TcpStream) -> Option<String> {
         .map(|value| value.split('?').next().unwrap_or(value).to_string())
 }
 
-/// Рекурсивное копирование каталога.
 fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|error| error.to_string())?;
     for entry in fs::read_dir(from).map_err(|error| error.to_string())? {
@@ -123,14 +103,12 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Чтение индекса тестового стора.
 fn read_store(directory: &Path) -> Result<StoreIndex, String> {
     let text = fs::read_to_string(directory.join("store-index.json"))
         .map_err(|error| format!("индекс стора {}: {error}", directory.display()))?;
     serde_json::from_str(&text).map_err(|error| format!("индекс стора: {error}"))
 }
 
-/// Запись тестового portable-пакета ядра.
 fn write_core_package(path: &Path) -> Result<(), String> {
     let file = fs::File::create(path).map_err(|error| error.to_string())?;
     let mut zip = ZipWriter::new(file);
@@ -146,7 +124,6 @@ fn write_core_package(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Вызов операции базового плагина стора.
 fn store_operation(
     host: &mut AppPluginHost,
     operation: &str,
@@ -158,7 +135,6 @@ fn store_operation(
     serde_json::from_str(&text).map_err(|error| format!("ответ стора: {error}"))
 }
 
-/// Проверка обновления ядра через редирект GitHub Releases.
 fn verify_core(root: &Path, server: &HttpServer) -> Result<(), String> {
     let assets = root.join("http").join("assets");
     fs::create_dir_all(&assets).map_err(|error| error.to_string())?;
@@ -219,7 +195,6 @@ fn verify_core(root: &Path, server: &HttpServer) -> Result<(), String> {
     Ok(())
 }
 
-/// Проверка установки и обновления демо-плагинов через стор.
 fn verify_plugins(
     root: &Path,
     server: &HttpServer,
@@ -394,7 +369,6 @@ fn verify_plugins(
     Ok(())
 }
 
-/// Проверка по аргументам командной строки.
 fn run(root: &Path) -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let value_of = |name: &str, fallback: &str| -> String {
@@ -419,7 +393,6 @@ fn run(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Точка входа примера.
 fn main() -> ExitCode {
     let root = PathBuf::from("_tmp").join("verify-updates");
     let _ = fs::remove_dir_all(&root);

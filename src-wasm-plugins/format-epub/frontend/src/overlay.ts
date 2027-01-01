@@ -1,34 +1,18 @@
-/** Наложения заметок типов «текст» и «фигура» в документе книги.
- *
- * Карточка позиционируется в долях области раздела главы, фигура рисуется SVG в
- * тех же долях. Доли не зависят от масштаба и переносов, поэтому наложения
- * следуют за прокруткой и не смещаются при перестройке текста. Снятие наложений
- * разворачивает разметку, не трогая текст книги.
- */
 
 import { parseAnchor } from './anchor';
 import type { Note } from './types';
 
-/** Класс всех наложений заметок. */
 export const NOTE_OVERLAY_CLASS = 'context-overlay';
-/** Класс текстовой карточки. */
 export const NOTE_CARD_CLASS = 'context-note-card';
-/** Класс SVG-слоя фигуры. */
 export const NOTE_SHAPE_CLASS = 'context-note-shape';
 
-/** Геометрия фигуры: две точки (концы линии либо противоположные углы области). */
 export interface ShapeGeometry {
-    /** Доля горизонтали первой точки. */
     x1: number;
-    /** Доля вертикали первой точки. */
     y1: number;
-    /** Доля горизонтали второй точки. */
     x2: number;
-    /** Доля вертикали второй точки. */
     y2: number;
 }
 
-/** Разбор непрозрачной геометрии фигуры; повреждённая строка даёт null. */
 export function parseGeometry(value: string | null | undefined): ShapeGeometry | null {
     if (!value) {
         return null;
@@ -53,19 +37,16 @@ export function parseGeometry(value: string | null | undefined): ShapeGeometry |
     }
 }
 
-/** Сериализация геометрии фигуры в непрозрачную строку. */
 export function serializeGeometry(geometry: ShapeGeometry): string {
     return JSON.stringify(geometry);
 }
 
-/** Снятие наложений заметок без изменения текста книги. */
 export function clearNoteOverlays(root: ParentNode, selector: string): void {
     for (const overlay of Array.from(root.querySelectorAll(selector))) {
         overlay.remove();
     }
 }
 
-/** Наложение текстовой карточки в разделе главы по точке её якоря. */
 export function renderTextCard(section: Element, note: Note): boolean {
     const anchor = parseAnchor(note.anchor);
     if (!anchor || anchor.kind !== 'point') {
@@ -83,7 +64,6 @@ export function renderTextCard(section: Element, note: Note): boolean {
     return true;
 }
 
-/** Наложение фигуры в разделе главы по её виду и геометрии. */
 export function renderShape(section: Element, note: Note): boolean {
     const anchor = parseAnchor(note.anchor);
     const geometry = parseGeometry(note.geometry);
@@ -93,13 +73,6 @@ export function renderShape(section: Element, note: Note): boolean {
     const document = section.ownerDocument;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', `${NOTE_OVERLAY_CLASS} ${NOTE_SHAPE_CLASS}`);
-    // Слой занимает рамку фигуры, а не всю главу, а координаты внутри слоя
-    // нормируются в 0..1. Растягивать слой на всю главу нельзя: у реальных книг
-    // раздел главы бывает в десятки тысяч пикселей высотой. Но и задавать
-    // `viewBox` в долях рамки (крошечный, с масштабом в десятки тысяч) нельзя:
-    // такой SVG WebKit не отрисовывает — фигура есть в разметке, её можно
-    // выбрать и перетащить, но на странице её не видно. Поэтому `viewBox` всегда
-    // `0 0 1 1`, а точки фигуры переводятся в локальные доли рамки.
     const bounds = shapeBounds(geometry, section);
     const toLocalX = (value: number) => (value - bounds.left) / bounds.width;
     const toLocalY = (value: number) => (value - bounds.top) / bounds.height;
@@ -120,28 +93,16 @@ export function renderShape(section: Element, note: Note): boolean {
     };
     const element = shapeElement(document, note.shape ?? 'line', local);
     svg.appendChild(element);
-    // Широкая прозрачная мишень по контуру: по видимой линии в 2px трудно
-    // попасть, поэтому выбор фигуры кликом почти не срабатывал. Мишень — `<path>`,
-    // а не копия фигуры, чтобы не удваивать её элементы в разметке; она
-    // перехватывает только область контура и не мешает тексту внутри фигуры.
     const hit = shapeHitElement(document, note.shape ?? 'line', local);
     svg.appendChild(hit);
     section.appendChild(svg);
     return true;
 }
 
-/** Округление координаты до разумной точности долей, чтобы убрать шум float. */
 function round(value: number): number {
     return Math.round(value * 1e6) / 1e6;
 }
 
-/** Рамка фигуры в долях раздела: положение и размер слоя SVG.
- *
- * Минимальная сторона не даёт слою выродиться в ноль у строго горизонтальной
- * или вертикальной линии (нулевой размер viewBox не рисуется) и держит не
- * меньше ~24 px экрана, чтобы прозрачная мишень фигуры оставалась кликабельной.
- * Фигура центрируется в расширенной стороне.
- */
 function shapeBounds(
     geometry: ShapeGeometry,
     section: Element,
@@ -160,7 +121,6 @@ function shapeBounds(
     };
 }
 
-/** Создание SVG-элемента фигуры по её виду и геометрии. */
 function shapeElement(
     document: Document,
     shape: string,
@@ -191,12 +151,6 @@ function shapeElement(
     return line;
 }
 
-/** Создание прозрачной широкой мишени по контуру фигуры (`<path>`).
- *
- * Тонкая видимая линия почти не кликается, поэтому рядом с фигурой кладётся
- * неширокая прозрачная обводка по тому же контуру. Тип `path` выбран, чтобы не
- * добавлять в разметку вторые `line`/`rect`/`ellipse` и не ломать подсчёты.
- */
 function shapeHitElement(
     document: Document,
     shape: string,

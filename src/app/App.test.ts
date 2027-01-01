@@ -19,16 +19,12 @@ import { invokeCommand, listenEvent } from '../shared/app-bridge';
 const invoke = vi.mocked(invokeCommand);
 const listen = vi.mocked(listenEvent);
 
-/** Событие хранилища заметок, перехваченное оболочкой. */
 let notesChanged: ((value: unknown) => void) | undefined;
 
-/** Событие изменения настроек, перехваченное оболочкой. */
 let settingsChanged: ((value: unknown) => void) | undefined;
 
-/** Наборы, которые вернёт хранилище на запрос реестра при открытии раздела. */
 let notesSets: Array<Record<string, unknown>> = [];
 
-/** Набор реестра в ответе хранилища. */
 function aggregateSet(overrides: Record<string, unknown> = {}) {
   return {
     id: 'ns-1',
@@ -41,7 +37,6 @@ function aggregateSet(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** Свойства оболочки; реестр заметок читается при открытии раздела. */
 function appProps(sets: Array<Record<string, unknown>> = []) {
   notesSets = sets;
   return {
@@ -76,7 +71,6 @@ beforeEach(() => {
     ) {
       return { sets: notesSets };
     }
-    // Читатель выбирается по плагину формата: книга открывается через него.
     if (command === 'reader_plugin_for_format') {
       return { plugin_id: 'format-epub', flowing: true };
     }
@@ -106,7 +100,6 @@ describe('раздел «Заметки» в оболочке', () => {
   it('не читает реестр, пока раздел не открыт', async () => {
     render(App, { props: appProps([aggregateSet()]) });
 
-    // До открытия раздела запроса реестра нет.
     expect(
       invoke.mock.calls.some(
         ([command, args]) =>
@@ -167,7 +160,6 @@ describe('раздел «Заметки» в оболочке', () => {
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     const registry = screen.getByTestId('notes-library');
     const section = within(registry).getByTestId('notes-library-set');
-    // Выбор строки сразу раскрывает её заметки: отдельного пункта меню нет.
     await fireEvent.click(within(section).getByTestId('notes-library-set-toggle'));
     expect(within(section).getByTestId('notes-library-set-empty')).toBeTruthy();
   });
@@ -195,17 +187,13 @@ describe('раздел «Заметки» в оболочке', () => {
 
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    // Клик по набору открывает панель выбора проекта, а не открывает книгу молча.
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const panel = screen.getByTestId('notes-set-panel');
-    // Остальные проекты — за дополнительным шагом: раскрываем список.
     await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
 
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
     expect(screen.getByTestId('project-area')).toBeTruthy();
-    // Набор открывается вместе со своей панелью: место вкладок занято заметками,
-    // поэтому нажата только кнопка заметок, а панель вкладок не показана.
     await waitFor(() => expect(screen.getByTestId('notes-panel')).toBeTruthy());
     expect(screen.queryByTestId('open-books-panel')).toBeNull();
     expect(screen.getByTestId('project-notes-toggle').getAttribute('aria-pressed')).toBe('true');
@@ -222,7 +210,6 @@ describe('раздел «Заметки» в оболочке', () => {
         ),
       ).toBe(true),
     );
-    // Место открытия сохранено в реестре приложения, а не в заметках.
     await waitFor(() => expect(saved.length).toBeGreaterThan(0));
     const stored = saved.at(-1)?.projects as {
       note_set_projects?: Record<string, string[]>;
@@ -230,7 +217,6 @@ describe('раздел «Заметки» в оболочке', () => {
     expect(stored.note_set_projects?.['ns-1']).toEqual([registry.currentProjectId]);
   });
 
-  /** Реестр: текущий проект пуст, в истории набора — проект с книгой. */
   function recordedProjectRegistry(): ProjectRegistry {
     return {
       projects: [
@@ -266,7 +252,6 @@ describe('раздел «Заметки» в оболочке', () => {
     };
   }
 
-  /** Запросы к плагину заметок: реестр наборов. */
   function recordedSetCalls() {
     const calls: Array<Record<string, unknown>> = [];
     invoke.mockImplementation(async (command: string, args?: unknown) => {
@@ -294,17 +279,13 @@ describe('раздел «Заметки» в оболочке', () => {
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain(
       'Исследование',
     );
-    // Остальные проекты — за дополнительным шагом; место из истории видно сразу.
     expect(within(panel).queryByTestId('notes-set-project-item')).toBeNull();
     await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     expect(within(panel).getByTestId('notes-set-project-item').textContent).toContain('Текущее');
 
-    // Выбор проекта из истории: книга уже открыта там, вкладка не дублируется.
     await fireEvent.click(within(panel).getByTestId('notes-set-history-item'));
     await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
     expect(screen.getAllByTestId('project-tab')).toHaveLength(1);
-    // Открыт нужный проект: в нём его называет вкладка, а имя проекта
-    // видно в списке проектов.
     expect(screen.getByTestId('project-tab').textContent).toContain('Книга');
   });
 
@@ -330,7 +311,6 @@ describe('раздел «Заметки» в оболочке', () => {
     await fireEvent.click(screen.getByTestId('nav-notes'));
     await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    // Формы создания по умолчанию нет — она за кнопкой.
     expect(screen.queryByPlaceholderText('Новый проект')).toBeNull();
     await fireEvent.click(screen.getByTestId('notes-set-create-project'));
     await fireEvent.input(screen.getByPlaceholderText('Новый проект'), {
@@ -357,7 +337,6 @@ describe('раздел «Заметки» в оболочке', () => {
     await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-project-item'));
 
-    // Раздел остаётся открытым и показывает диагностику недоступности.
     expect(screen.getByTestId('notes-library-error').textContent).toContain('недоступна');
   });
 });
@@ -412,20 +391,12 @@ describe('тема области чтения в оболочке', () => {
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
-    // Кнопка добавления живёт в панели вкладок: при открытии проекта она
-    // открыта по умолчанию.
-    // Изначально открытие доступно: лимит по умолчанию 50 больше одной вкладки.
-    // Подпись встречается и в полосе вкладок телефона, поэтому берётся кнопка
-    // панели вкладок — именно у неё есть подсказка о лимите.
-    // Подпись «Добавить книгу» есть и в полосе вкладок телефона, поэтому кнопка
-    // берётся внутри панели списка вкладок.
     const addButton = () =>
       within(screen.getByTestId('open-books-panel')).getByLabelText(
         'Добавить книгу',
       ) as HTMLButtonElement;
     expect(addButton().disabled).toBe(false);
 
-    // Лимит уменьшен ниже уже открытого числа вкладок: превышение.
     settingsChanged?.({
       section: 'app.general',
       values: { 'window.open_tabs_limit': 0 },
@@ -439,7 +410,6 @@ describe('тема области чтения в оболочке', () => {
 });
 
 describe('состав меню разделов', () => {
-  /** Метки пунктов меню разделов в порядке сверху вниз. */
   function navLabels(): string[] {
     const side = document.querySelector('[data-testid="side-nav"]') as HTMLElement;
     const nav = side.querySelector('[data-testid="section-nav"]') as HTMLElement;
@@ -448,7 +418,6 @@ describe('состав меню разделов', () => {
     );
   }
 
-  /** Метки служебных действий левого меню. */
   function serviceLabels(): string[] {
     const side = document.querySelector('[data-testid="side-nav"]') as HTMLElement;
     return Array.from(side.querySelectorAll('[data-testid^="nav-"]')).map(
@@ -465,7 +434,6 @@ describe('состав меню разделов', () => {
     expect(labels).toContain('Заметки');
     const service = serviceLabels();
     expect(service).toContain('Настройки');
-    // Ленты уведомлений нет: в шапке остаются только тема и настройки.
     expect(service).not.toContain('Уведомления');
   });
 
@@ -480,7 +448,6 @@ describe('состав меню разделов', () => {
 });
 
 describe('активность кнопки проекта', () => {
-  /** Реестр с одним проектом и одной вкладкой книги. */
   function registryWithProject(): ProjectRegistry {
     return {
       projects: [
@@ -508,7 +475,6 @@ describe('активность кнопки проекта', () => {
     };
   }
 
-  /** Признак нажатого состояния кнопки проекта в шапке. */
   function projectPressed(): string | null {
     return screen.getByTestId('nav-project').getAttribute('aria-pressed');
   }
@@ -518,7 +484,6 @@ describe('активность кнопки проекта', () => {
       props: { ...appProps(), initialRegistry: registryWithProject() },
     });
 
-    // Проект открыт сразу при запуске: раздел показан, кнопка нажата.
     expect(projectPressed()).toBe('true');
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
   });
@@ -534,7 +499,6 @@ describe('активность кнопки проекта', () => {
     await fireEvent.click(screen.getByTestId('nav-project'));
     expect(projectPressed()).toBe('true');
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
-    // Повторное нажатие не «отжимает» кнопку: раздел остаётся на месте.
     await fireEvent.click(screen.getByTestId('nav-project'));
     expect(projectPressed()).toBe('true');
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
@@ -545,13 +509,11 @@ describe('активность кнопки проекта', () => {
       props: { ...appProps(), initialRegistry: registryWithProject() },
     });
 
-    // Раздел «Библиотеки»: повторное нажатие оставляет раздел открытым.
     await fireEvent.click(screen.getByTestId('nav-library'));
     expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-library'));
     expect(screen.getByTestId('library-page').closest('.hidden')).toBeNull();
 
-    // Раздел «Заметки»: то же поведение.
     await fireEvent.click(screen.getByTestId('nav-notes'));
     expect(screen.getByTestId('notes-library')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-notes'));
@@ -560,7 +522,6 @@ describe('активность кнопки проекта', () => {
 });
 
 describe('раздел настроек как обычная страница', () => {
-  /** Видны ли разделы приложения в левом меню. */
   function sectionsVisible(): boolean {
     return document.querySelector('[data-testid="section-nav"]') !== null;
   }
@@ -572,7 +533,6 @@ describe('раздел настроек как обычная страница',
 
     await fireEvent.click(screen.getByTestId('nav-settings'));
 
-    // Настройки — такая же страница, как остальные разделы: меню остаётся.
     expect(sectionsVisible()).toBe(true);
     expect(screen.getByTestId('settings-page')).toBeTruthy();
   });
@@ -600,19 +560,16 @@ describe('раздел настроек как обычная страница',
   it('возвращает область, из которой настройки открывали', async () => {
     render(App, { props: appProps() });
 
-    // Открываем раздел «Заметки», затем из него — настройки.
     await fireEvent.click(screen.getByTestId('nav-notes'));
     expect(screen.getByTestId('notes-library')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-settings'));
     await fireEvent.click(screen.getByLabelText('Закрыть настройки'));
 
-    // Возврат не пустой основной раздел: прежняя область сохранена.
     expect(screen.getByTestId('notes-library')).toBeTruthy();
   });
 });
 
 describe('текущий проект остаётся загруженным при смене раздела', () => {
-  /** Реестр с одним текущим проектом и одной вкладкой книги. */
   function registryWithTab(): ProjectRegistry {
     return {
       projects: [
@@ -640,7 +597,6 @@ describe('текущий проект остаётся загруженным п
     };
   }
 
-  /** Число прочтений книги из хранилища (`reader_content`). */
   function contentReads(): number {
     return invoke.mock.calls.filter(([command]) => command === 'reader_content').length;
   }
@@ -648,16 +604,13 @@ describe('текущий проект остаётся загруженным п
   it('не перечитывает книгу после ухода в раздел и возврата', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Проект открыт при запуске: книга читается один раз.
     await waitFor(() => expect(contentReads()).toBe(1));
 
-    // Уходим в «Библиотеки» и возвращаемся кнопкой проекта.
     await fireEvent.click(screen.getByTestId('nav-library'));
     expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-project'));
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
 
-    // Вкладки не размонтированы: слой вкладок существует, книга не прочитана заново.
     expect(screen.getByTestId('project-tabs-layer')).toBeTruthy();
     expect(screen.getByTestId('project-tab-page')).toBeTruthy();
     expect(contentReads()).toBe(1);
@@ -736,24 +689,18 @@ describe('текущий проект остаётся загруженным п
     };
     render(App, { props: { ...appProps(), initialRegistry: registry } });
 
-    // Список проектов открывается названием проекта в шапке.
     await fireEvent.click(screen.getByTestId('project-switcher-open'));
 
-    /** Пункт списка проекта по имени. */
     const item = (name: string) =>
       screen
         .getAllByTestId('project-item')
         .find((node) => node.textContent?.includes(name)) as HTMLElement;
 
-    // Текущий проект открыт при запуске: его книга читается один раз.
     await waitFor(() => expect(contentReads()).toBe(1));
 
-    // Повторное открытие текущего проекта не читает книгу заново.
     await fireEvent.click(within(item('Текущее')).getByTestId('project-open'));
     expect(contentReads()).toBe(1);
 
-    // Выбор проекта закрывает окно: это ответ, ради которого его открывали.
-    // Другой проект открывается новым вызовом списка.
     await fireEvent.click(screen.getByTestId('project-switcher-open'));
     await fireEvent.click(within(item('Другое')).getByTestId('project-open'));
     await waitFor(() => expect(contentReads()).toBe(2));
@@ -761,7 +708,6 @@ describe('текущий проект остаётся загруженным п
 });
 
 describe('комбинации клавиш в оболочке', () => {
-  /** Реестр с одним текущим проектом и одной вкладкой книги. */
   function registryWithTab(): ProjectRegistry {
     return {
       projects: [
@@ -793,9 +739,6 @@ describe('комбинации клавиш в оболочке', () => {
     render(App, { props: appProps() });
     expect(screen.getByTestId('nav-project').getAttribute('aria-label')).toBe('Проекты');
 
-    // Событие приходит так же, как от плагина настроек после сохранения
-    // поля «Язык интерфейса»: без перезапуска весь интерфейс берёт другой
-    // словарь, а не только открытая страница.
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
     settingsChanged?.({ section: 'app.interface', values: { 'appearance.language': 'en' } });
     await waitFor(() =>
@@ -835,7 +778,6 @@ describe('комбинации клавиш в оболочке', () => {
   it('комбинация работает на русской раскладке: сравнение идёт по коду клавиши', async () => {
     render(App, { props: appProps() });
 
-    // Символ «б» на той же физической клавише, что и «,».
     await fireEvent.keyDown(window, { key: 'б', code: 'Comma', ctrlKey: true });
     expect(screen.getByTestId('settings-page')).toBeTruthy();
   });
@@ -843,8 +785,6 @@ describe('комбинации клавиш в оболочке', () => {
   it('Escape закрывает настройки и из поля ввода: закрытие слоя разрешено в поле', async () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
 
-    // Поле берётся из списка вкладок: он открыт по умолчанию и стоит в
-    // области проекта, не перекрывая настройки модальным слоем.
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
     const field = document.querySelector('input');
     expect(field).toBeTruthy();
@@ -858,9 +798,6 @@ describe('комбинации клавиш в оболочке', () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
-    // Панель открыта при открытии проекта: состав виден сразу. Клавиша
-    // скрывает список вкладок — единственное место, где виден состав проекта,
-    // — и открывает его снова.
     expect(screen.getByTestId('open-books-panel')).toBeTruthy();
     await fireEvent.keyDown(window, { key: 'b', code: 'KeyB', ctrlKey: true });
     expect(screen.queryByTestId('open-books-panel')).toBeNull();
@@ -872,7 +809,6 @@ describe('комбинации клавиш в оболочке', () => {
     render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
     await waitFor(() => expect(screen.getByTestId('project-tab-page')).toBeTruthy());
 
-    // Читалка готова не сразу: до её готовности клавиша поиска не срабатывает.
     await waitFor(() => expect(screen.queryByTestId('reader-loading')).toBeNull());
     await fireEvent.keyDown(window, { key: 'f', code: 'KeyF', ctrlKey: true });
     await waitFor(() => expect(screen.getByTestId('search-panel')).toBeTruthy());
@@ -880,7 +816,6 @@ describe('комбинации клавиш в оболочке', () => {
     expect(screen.getByTestId('reader-search')).toBeTruthy();
 
     await fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' });
-    // Escape снимает поиск вместе с его панелью.
     expect(screen.queryByTestId('reader-search')).toBeNull();
     expect(screen.queryByTestId('search-panel')).toBeNull();
   });

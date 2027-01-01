@@ -9,7 +9,6 @@ import {
   type FilePropertiesSnapshot,
 } from './file-properties';
 
-/** Снимок свойств текучей книги с содержанием. */
 function flowingSnapshot(): FilePropertiesSnapshot {
   return {
     ...emptyProperties('epub'),
@@ -21,7 +20,6 @@ function flowingSnapshot(): FilePropertiesSnapshot {
   };
 }
 
-/** Снимок свойств страничной книги с закладками, превью и пометками. */
 function pagedSnapshot(): FilePropertiesSnapshot {
   return {
     ...emptyProperties('pdf'),
@@ -66,7 +64,6 @@ function pagedSnapshot(): FilePropertiesSnapshot {
   };
 }
 
-/** Признак вызова с обработчиком вкладки. */
 function noop() {
   return undefined;
 }
@@ -87,8 +84,6 @@ describe('панель свойств файла', () => {
   });
 
   it('переносит длинное название раздела, а не обрезает его', () => {
-    // По обрезанному «…» нельзя понять, куда ведёт пункт: название переносится
-    // на несколько строк, а иконка остаётся у первой строки.
     const longTitle = 'Глава двенадцатая: о том, как долгий заголовок не помещается в одну строку';
     render(FilePropertiesPanel, {
       props: {
@@ -116,7 +111,6 @@ describe('панель свойств файла', () => {
     expect(screen.getByTestId('properties-tab-bookmarks')).toBeTruthy();
     expect(screen.getByTestId('properties-tab-pages')).toBeTruthy();
     expect(screen.getByTestId('properties-tab-annotations')).toBeTruthy();
-    // Содержания у страничной книги нет: вкладка не появляется.
     expect(screen.queryByTestId('properties-tab-contents')).toBeNull();
   });
 
@@ -176,14 +170,11 @@ describe('панель свойств файла', () => {
     expect(rows[0].textContent).toContain('выделенный текст');
     expect(rows[0].textContent).toContain('комментарий');
 
-    // По умолчанию пометки не показаны: это чужой слой файла.
     expect(onToggleAnnotation).not.toHaveBeenCalled();
 
-    // Нажатие на строку показывает ровно эту пометку.
     await fireEvent.click(rows[0]);
     expect(onToggleAnnotation).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), true);
 
-    // Галочка снимает показ.
     const toggle = screen.getAllByTestId('properties-annotation-toggle')[0];
     await fireEvent.change(toggle, { target: { checked: false } });
     expect(onToggleAnnotation).toHaveBeenLastCalledWith(
@@ -207,9 +198,6 @@ describe('панель свойств файла', () => {
   });
 
   it('показ пометок приходит в снимке и не теряется при пересоздании панели', async () => {
-    // Дефект: набор показанного жил в самой панели. Панель пересоздаётся при
-    // смене вкладки и при закрытии свойств, и после этого она показывала
-    // «0 из N», а пометки на странице оставались — состояние расходилось.
     const snapshot: FilePropertiesSnapshot = {
       ...pagedSnapshot(),
       shownAnnotations: ['a1'],
@@ -227,8 +215,6 @@ describe('панель свойств файла', () => {
       'Скрыть все',
     );
 
-    // Повторное открытие панели читает тот же набор из снимка: выбор пользователя
-    // не сбрасывается ни закрытием, ни сменой вкладки.
     unmount();
     render(FilePropertiesPanel, {
       props: { snapshot, tab: 'annotations', currentPage: 1, onToggleAnnotation },
@@ -257,8 +243,6 @@ describe('панель свойств файла', () => {
   });
 
   it('обрезает подсказку длинной цитаты', async () => {
-    // Дефект: в подсказку шёл весь текст пометки. Выделение бывает размером со
-    // всю книгу, и подсказка занимала экран целиком.
     const long = Array.from({ length: 300 }, (_, index) => `слово${index}`).join(' ');
     const snapshot: FilePropertiesSnapshot = {
       ...pagedSnapshot(),
@@ -288,14 +272,10 @@ describe('панель свойств файла', () => {
     expect(hint.length).toBeGreaterThan(0);
     expect(hint.length).toBeLessThanOrEqual(181);
     expect(hint.endsWith('…')).toBe(true);
-    // В списке по-прежнему полный текст: обрезается только подсказка.
     expect(row.textContent).toContain('слово299');
   });
 
   it('прокручивает список к пометке, к которой привёл клик по полосе', async () => {
-    // Клик по полосе пометки сразу открывает вкладку пометок, но запись может
-    // быть далеко в списке: её нужно подкрутить в видимую часть.
-    // jsdom не умеет прокручивать: вызов перехватывается и записывается.
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function mockScroll(this: Element) {
@@ -317,7 +297,6 @@ describe('панель свойств файла', () => {
 
       const items = screen.getAllByTestId('properties-annotation-item');
       expect(scrolled).toContain(items[1]);
-      // Своего выделения у строки нет: видно только включённые пометки.
       expect(items[1].dataset.selected).toBeUndefined();
       expect(items[0].dataset.selected).toBeUndefined();
     } finally {
@@ -326,8 +305,6 @@ describe('панель свойств файла', () => {
   });
 
   it('ставит место пометки в одну строку с меткой типа', () => {
-    // Место было отдельной строкой под текстом: строка добавляла высоты без
-    // пользы. Теперь оно стоит справа от метки типа над текстом.
     render(FilePropertiesPanel, {
       props: { snapshot: pagedSnapshot(), tab: 'annotations', currentPage: 1 },
     });
@@ -335,11 +312,9 @@ describe('панель свойств файла', () => {
     const row = screen.getAllByTestId('properties-annotation-row')[0];
     const place = screen.getAllByTestId('properties-annotation-place')[0];
     expect(place.textContent).toContain('Стр. 2');
-    // Место и метка — в одном контейнере-строке, а не в разных блоках.
     const kind = screen.getAllByTestId('properties-annotation-kind')[0];
     expect(place.parentElement).toBe(kind.parentElement);
     expect(place.parentElement?.className).toContain('flex');
-    // Место больше не идёт отдельной строкой после текста.
     expect(row.textContent).not.toMatch(/highlighted text[\s\S]*Стр\. 2/);
   });
 
@@ -397,8 +372,6 @@ describe('панель свойств файла', () => {
 
     const first = onRequestThumbs.mock.calls.length;
     expect(first).toBeGreaterThan(0);
-    // Ни одна картинка не пришла: без запрета повторов панель заказывала бы те
-    // же страницы на каждое обновление снимка — бесконечный цикл отрисовки.
     await rerender({
       snapshot: { ...pagedSnapshot() },
       tab: 'pages',
@@ -439,7 +412,6 @@ describe('панель свойств файла', () => {
     });
     const rows = screen.getAllByTestId('properties-annotation-row');
     expect(rows[0].textContent).toContain('подчёркнутое');
-    // Тип пометки — короткая метка «Подчёркнуто», а не «Подчёркивание».
     expect(rows[0].textContent).toContain('Подчёркнуто');
     expect(noop()).toBeUndefined();
   });

@@ -50,7 +50,6 @@ beforeEach(() => {
   choices.mockReset().mockResolvedValue([]);
 });
 
-/** Набор реестра из сырого ответа плагина. */
 function set(raw: Record<string, unknown>) {
   return normalizeSet(raw);
 }
@@ -70,9 +69,6 @@ describe('библиотека заметок', () => {
         ],
       },
     });
-    // Счётчик найденного — внутри поля поиска, сводка — следующей строкой
-    // после него: она про весь реестр, а не про найденное. Наборов в сводке
-    // нет: их число уже показывает поле поиска.
     const search = screen.getByTestId('notes-filter-counter').closest('[data-search-field]');
     const summary = screen.getByTestId('notes-summary');
     expect(summary.textContent).toBe('2 заметки · 2 книги');
@@ -87,7 +83,6 @@ describe('библиотека заметок', () => {
     render(NotesLibraryPage, {
       props: { sets: [set({ id: 'ns-1', book_key: '/a.pdf', name: 'Основные' })] },
     });
-    // Шапка страницы дублировала название раздела в верхней панели.
     expect(screen.queryByTestId('page-header')).toBeNull();
   });
 
@@ -99,7 +94,6 @@ describe('библиотека заметок', () => {
     });
     const button = screen.getByRole('button', { name: 'Импорт' });
     expect(button.getAttribute('title')).toBe('Импортировать набор заметок из файла');
-    // Кнопка только с иконкой: подписи внутри нет.
     expect(button.textContent?.trim()).toBe('');
     expect(button.querySelector('svg')).not.toBeNull();
     await fireEvent.click(button);
@@ -107,8 +101,6 @@ describe('библиотека заметок', () => {
   });
 
   it('кнопка импорта не акцентная: она не главное действие раздела', () => {
-    // Импорт стоит рядом с поиском и не должен бросаться в глаза: заливка
-    // обычной кнопки (`secondary`), а не акцентная `primary`.
     render(NotesLibraryPage, { props: { sets: [] } });
     const button = screen.getByRole('button', { name: 'Импорт' });
     expect(button.className).toContain('btn');
@@ -128,7 +120,6 @@ describe('библиотека заметок', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Импорт' }));
 
     await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
-    // Набор принимается без книги: её можно указать позже.
     expect(complete.mock.calls[0][0]).toEqual(pending);
     expect(choices).not.toHaveBeenCalled();
   });
@@ -151,7 +142,6 @@ describe('библиотека заметок', () => {
       },
     });
 
-    // Надпись о книге выделена: набор без книги не открыть, пока её не указали.
     const noBook = screen.getByTestId('notes-library-no-book');
     expect(noBook.textContent).toBe('Книга не указана');
     expect(noBook.className).toContain('font-medium');
@@ -159,12 +149,10 @@ describe('библиотека заметок', () => {
       'Набор без книги: укажите книгу в меню набора',
     );
 
-    // Строка раскрывает заметки — они принадлежат набору, а не книге.
     const row = screen.getByTestId('notes-library-set-toggle');
     expect(row).toHaveProperty('disabled', false);
     await fireEvent.click(row);
     expect(screen.getByTestId('notes-library-notes')).toBeTruthy();
-    // Мест открытия у такого набора нет: вместо списка — что сделать.
     const panel = screen.getByTestId('notes-set-panel');
     expect(panel.querySelector('[data-testid="notes-set-no-book"]')).toBeTruthy();
     expect(panel.querySelector('[data-testid="notes-set-project-item"]')).toBeNull();
@@ -199,7 +187,6 @@ describe('библиотека заметок', () => {
       },
     });
 
-    // Книгу указывают в панели набора: это действие над выбранным набором.
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     await fireEvent.click(screen.getByTestId('notes-set-bind'));
 
@@ -270,7 +257,6 @@ describe('библиотека заметок', () => {
     const book = screen.getByTestId('notes-library-book');
     expect(book.textContent).toContain('Книга A.pdf');
     expect(book.className).toContain('font-mono');
-    // Пометки «не записано» больше нет.
     expect(screen.queryByTestId('notes-library-project')).toBeNull();
   });
 
@@ -312,8 +298,6 @@ describe('библиотека заметок', () => {
     const meta = screen.getByTestId('notes-library-set-meta');
     const project = screen.getByTestId('notes-library-project');
     const book = screen.getByTestId('notes-library-book');
-    // Перенос строки стоит после проекта и перед книгой: дата и проект
-    // читаются вместе, книга начинает свою строку.
     const lineBreak = meta.querySelector('.basis-full');
     expect(lineBreak).toBeTruthy();
     expect(
@@ -342,7 +326,6 @@ describe('библиотека заметок', () => {
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     expect(within(screen.getByTestId('notes-library-set')).getByTestId('notes-item')).toBeTruthy();
 
-    // Повторное нажатие по выбранной строке сворачивает заметки.
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     expect(screen.queryByTestId('notes-library-notes')).toBeNull();
   });
@@ -365,14 +348,12 @@ describe('библиотека заметок', () => {
 
     const panel = screen.getByTestId('notes-set-panel');
     expect(within(panel).getByTestId('notes-set-book').textContent).toContain('book.epub');
-    // Где открывалось — первым, затем остальные за дополнительным шагом.
     expect(within(panel).getByText('Последнее открытие:')).toBeTruthy();
     expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain('Второе');
     expect(within(panel).queryByTestId('notes-set-project-item')).toBeNull();
     await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
     const others = within(panel).getAllByTestId('notes-set-project-item');
     expect(others.map((item) => item.textContent?.trim())).toEqual(['Первое', 'Третье']);
-    // Форма создания не показывается по умолчанию.
     expect(within(panel).queryByPlaceholderText('Новый проект')).toBeNull();
   });
 
@@ -425,7 +406,6 @@ describe('библиотека заметок', () => {
     });
 
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    // Заметка в раскрытом наборе — не кнопка: она не обещает перехода.
     const entry = screen.getByTestId('notes-item');
     expect(entry.querySelector('[data-testid="notes-item-link"]')).toBeNull();
     expect(entry.getAttribute('data-selected')).toBe('false');
@@ -478,9 +458,6 @@ describe('библиотека заметок', () => {
   });
 
   it('после закрытия панели на узком окне список остаётся на месте', async () => {
-    // Дефект: закрытие сбрасывало только выбранный набор, а панель оставалась
-    // «открытой». На узком окне она накладная и закрывает список, поэтому
-    // страница оказывалась пустой: шапка и меню, а между ними ничего.
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: query.includes('63.99rem'),
@@ -503,7 +480,6 @@ describe('библиотека заметок', () => {
       expect(screen.getByTestId('notes-set-panel')).toBeTruthy();
       await fireEvent.click(screen.getByTestId('side-panel-close'));
       expect(screen.queryByTestId('notes-set-panel')).toBeNull();
-      // Список наборов виден, а не спрятан под панелью.
       expect(screen.getByTestId('notes-library-set')).toBeTruthy();
       await waitFor(() =>
         expect(screen.getByTestId('page-content').className).not.toContain('invisible'),
@@ -520,14 +496,11 @@ describe('библиотека заметок', () => {
     const arrow = () =>
       screen.getByTestId('notes-library-set-toggle').querySelector('svg') as SVGElement;
     const closedShape = arrow().innerHTML;
-    // Стрелка — не кнопка и не плашка: от диктора она скрыта, своей подложки и
-    // акцентного цвета у неё нет.
     expect(arrow().getAttribute('aria-hidden')).toBe('true');
     expect(arrow().className.baseVal ?? '').not.toContain('text-primary-700-300');
     expect(arrow().closest('[aria-hidden="true"] > span')).toBeNull();
 
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    // Раскрытый набор — другая стрелка: направление вниз вместо вправо.
     expect(arrow().innerHTML).not.toBe(closedShape);
     expect(arrow().className.baseVal ?? '').not.toContain('rotate');
   });
@@ -548,18 +521,13 @@ describe('библиотека заметок', () => {
     await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
     const section = screen.getByTestId('notes-library-set');
     const notes = screen.getByTestId('notes-library-notes');
-    // Раскрывается сам элемент списка: раскрытие — его продолжение, а не блок
-    // внутри ещё одного внешнего блока.
     expect(notes.parentElement).toBe(section);
-    // Рамка раскрытого набора держит одинаковый отступ со всех сторон: при
-    // прокрутке список обрезается внутри рамки, а не по её краю.
     expect(notes.className).toContain('bg-base-200');
     expect(notes.className).toContain('p-3');
     const scroller = notes.firstElementChild as HTMLElement;
     expect(scroller.className).toContain('notes-scroll');
     expect(scroller.className).toContain('overflow-y-auto');
     expect(scroller.className).toContain('max-h-[');
-    // Сама заметка внутри — отдельная карточка с собственным фоном.
     const entry = within(notes).getByTestId('notes-item');
     expect(entry.className).toContain('bg-base-100');
     const list = screen.getByTestId('notes-library-notes').querySelector('ul') as HTMLElement;
@@ -582,7 +550,7 @@ describe('библиотека заметок', () => {
     expect(list.className).not.toContain('rounded');
     expect(list.className).not.toContain('bg-[');
     for (const row of rows) {
-      expect(row.className).toContain('card-border');
+      expect(row.className).not.toContain('card-border');
       expect(row.className).toContain('bg-base-100');
     }
   });
@@ -602,7 +570,7 @@ describe('библиотека заметок', () => {
     expect(toggle(0).className).not.toContain('--row-fill');
 
     await fireEvent.click(toggle(0));
-    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-base-content/20');
+    expect(screen.getAllByTestId('notes-library-set')[0].className).toContain('bg-primary/15');
     expect(toggle(0).className).not.toContain('ring-2');
     expect(screen.getAllByTestId('notes-library-set')[0].getAttribute('data-selected')).toBe(
       'true',
@@ -641,7 +609,6 @@ describe('полоса управления реестра заметок', () =
     expect(importButton).toBeTruthy();
     expect(search).toBeTruthy();
     expect(sort).toBeTruthy();
-    // Импорт стоит левее поля поиска.
     expect(
       importButton.compareDocumentPosition(search as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -660,7 +627,6 @@ describe('полоса управления реестра заметок', () =
 
     const names = () =>
       screen.getAllByTestId('notes-library-set-name').map((element) => element.textContent?.trim());
-    // По умолчанию — по дате изменения, свежие сверху.
     expect(names()).toEqual(['Альфа', 'Бета']);
 
     await fireEvent.pointerDown(screen.getByRole('combobox', { name: 'Порядок наборов' }), {
@@ -669,7 +635,6 @@ describe('полоса управления реестра заметок', () =
     await fireEvent.pointerUp(screen.getByRole('option', { name: 'По алфавиту' }));
     await waitFor(() => expect(names()).toEqual(['Альфа', 'Бета']));
 
-    // Кнопка направления разворачивает порядок.
     await fireEvent.click(screen.getByTestId('notes-library-sort-direction'));
     await waitFor(() => expect(names()).toEqual(['Бета', 'Альфа']));
   });

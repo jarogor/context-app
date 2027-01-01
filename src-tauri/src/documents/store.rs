@@ -1,13 +1,3 @@
-//! Чтение и запись служебных документов: метка, версии, приведение и схема.
-//!
-//! Маркер и версия — часть конверта документа, а не модели: запись добавляет их
-//! в сериализованное значение, чтение проверяет и отбрасывает.
-//!
-//! **Версии.** Документ проверяется схемой **своей** версии, затем проводится по
-//! цепочке приведений `upgrade` до текущей и проверяется её схемой. Поэтому
-//! вчерашний файл читается сегодняшним приложением: старые схемы остаются в
-//! реестре, пока читаются старые документы.
-
 use std::io;
 use std::path::Path;
 
@@ -19,15 +9,8 @@ use crate::atomic_file;
 use crate::documents::schema;
 use crate::documents::DocumentKind;
 
-/// Поле версии формата в документе.
 const VERSION_FIELD: &str = "version";
 
-/// Чтение документа: `None` — файла нет.
-///
-/// Порядок: разбор значения, проверка метки, приведение версии к текущей
-/// (с проверкой схемы каждой ступени) и разбор модели. Файл без метки и версии
-/// считается документом первой версии: так читаются данные, сохранённые до
-/// введения маркеров.
 pub fn read<T: DeserializeOwned>(path: &Path, kind: &DocumentKind) -> Result<Option<T>, String> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
@@ -50,7 +33,6 @@ pub fn read<T: DeserializeOwned>(path: &Path, kind: &DocumentKind) -> Result<Opt
     })
 }
 
-/// Чтение документа; отсутствие файла даёт значение по умолчанию.
 pub fn read_or_default<T: DeserializeOwned + Default>(
     path: &Path,
     kind: &DocumentKind,
@@ -58,10 +40,6 @@ pub fn read_or_default<T: DeserializeOwned + Default>(
     Ok(read::<T>(path, kind)?.unwrap_or_default())
 }
 
-/// Запись документа с меткой формата и текущей версией.
-///
-/// Документ проверяется схемой текущей версии перед записью: битые данные не
-/// попадают на диск.
 pub fn write<T: Serialize>(path: &Path, kind: &DocumentKind, value: &T) -> Result<(), String> {
     let mut document = serde_json::to_value(value)
         .map_err(|error| format!("документ не сериализуется ({}): {error}", kind.schema_name))?;
@@ -79,7 +57,6 @@ pub fn write<T: Serialize>(path: &Path, kind: &DocumentKind, value: &T) -> Resul
     atomic_file::write_json(path, &document).map_err(|error| error.to_string())
 }
 
-/// Проверка метки и приведение документа к текущей версии.
 fn upgrade_to_current(mut value: Value, kind: &DocumentKind) -> Result<Value, String> {
     check_marker(&value, kind)?;
 
@@ -95,7 +72,6 @@ fn upgrade_to_current(mut value: Value, kind: &DocumentKind) -> Result<Value, St
             kind.schema_name
         ));
     }
-    // Документ без версии — первая версия формата.
     let mut position = if found == 0 {
         0
     } else {
@@ -110,8 +86,6 @@ fn upgrade_to_current(mut value: Value, kind: &DocumentKind) -> Result<Value, St
             break;
         };
         upgrade(&mut value)?;
-        // Документ стал следующей версией: номер фиксируется до проверки её схемы,
-        // иначе схема новой версии увидит старое значение поля `version`.
         let next = kind.versions[position + 1].version;
         if let Some(object) = value.as_object_mut() {
             object.insert(VERSION_FIELD.to_string(), Value::from(next));
@@ -125,7 +99,6 @@ fn upgrade_to_current(mut value: Value, kind: &DocumentKind) -> Result<Value, St
     Ok(value)
 }
 
-/// Проверка метки формата: чужой JSON не принимается за наш документ.
 fn check_marker(value: &Value, kind: &DocumentKind) -> Result<(), String> {
     let Some(marker) = kind.marker() else {
         return Ok(());

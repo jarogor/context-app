@@ -2,19 +2,14 @@ use super::*;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-/// Фейковые host-функции для нативных тестов.
 #[derive(Default)]
 struct FakeHost {
-    /// Служебное состояние плагина.
     state: RefCell<Option<String>>,
-    /// Опубликованные события.
     events: RefCell<Vec<(String, String)>>,
-    /// Файлы импорта по пути.
     files: RefCell<BTreeMap<String, Vec<u8>>>,
 }
 
 impl FakeHost {
-    /// Окружение с одним файлом импорта по пути `/tmp/set.notes.json`.
     fn with_import_file(text: &str) -> Self {
         let host = Self::default();
         host.files
@@ -54,20 +49,16 @@ impl Host for FakeHost {
     }
 }
 
-/// Путь файла импорта в тестах.
 const IMPORT_PATH: &str = "/tmp/set.notes.json";
 
-/// Запрос по контракту.
 fn request(action: &str, payload: serde_json::Value) -> String {
     json!({ "action": action, "payload": payload }).to_string()
 }
 
-/// Разбор ответа как JSON.
 fn parse(output: &str) -> serde_json::Value {
     serde_json::from_str(output).expect("JSON ответа")
 }
 
-/// Создание набора для книги и возврат его идентификатора.
 fn create(host: &FakeHost, book_key: &str, name: &str) -> String {
     let output = handle(
         host,
@@ -582,7 +573,6 @@ fn state_survives_reload() {
 
     let stored = host.state.borrow().clone().expect("состояние записано");
     let document: serde_json::Value = serde_json::from_str(&stored).expect("состояние — JSON");
-    // Метка и версия состояния: по ним файл опознаётся при чтении.
     assert_eq!(document["format"], "context.notes-state");
     assert_eq!(document["version"], 1);
     let state: NotesState = serde_json::from_str(&stored).expect("состояние парсится");
@@ -596,7 +586,6 @@ fn active_set_is_returned_and_persisted_without_event() {
     let first = create(&host, "lib/a", "A");
     let second = create(&host, "lib/a", "B");
 
-    // Создание набора делает его активным.
     let listed =
         handle(&host, &request("list_sets", json!({ "book_key": "lib/a" }))).expect("список");
     assert_eq!(parse(&listed)["active_set_id"], second.as_str());
@@ -668,12 +657,10 @@ fn export_set_documents_book_description_without_path() {
     assert_eq!(document["book"]["name"], "Книга.epub");
     assert_eq!(document["set"]["name"], "Мой набор");
     assert_eq!(document["set"]["notes"][0]["text"], "мысль");
-    // Путь книги — принадлежность хранилища отправителя, а не книги.
     assert!(
         !document_text.contains("/home/отправитель"),
         "путь книги не попадает в файл"
     );
-    // Экспорт не меняет состояние и не публикует событие.
     assert_eq!(
         host.events.borrow().len(),
         events_before,
@@ -726,7 +713,6 @@ fn import_set_binds_set_to_chosen_book() {
     let parsed = parse(&output);
     let set = &parsed["set"];
     assert_eq!(set["name"], "Чужой набор");
-    // Ключ книги — локальный, выбранный при импорте, а не путь отправителя.
     assert_eq!(set["book_key"], "/моя/библиотека/Чужая книга.epub");
     assert_eq!(set["book_title"], "Чужая книга");
     assert_eq!(set["created_at_millis"], 42, "время создания из файла");
@@ -836,7 +822,6 @@ fn import_set_without_book_keeps_set_and_hint() {
     .expect("набор принимается и без книги");
     let set = &parse(&output)["set"];
     assert_eq!(set["book_key"], "", "книга не выбрана");
-    // Подсказка, какую книгу указать: название из файла.
     assert_eq!(set["book_title"], "Чужая книга");
     assert_eq!(set["notes"].as_array().expect("заметки").len(), 1);
 }
@@ -876,7 +861,6 @@ fn bind_set_links_existing_set_to_book() {
         1,
         "заметки целы"
     );
-    // Привязка объявляется событием: реестр перечитывает набор.
     let events = host.events.borrow();
     assert_eq!(events.len(), events_before + 1);
     assert_eq!(events.last().expect("событие").0, "notes:changed");
@@ -921,7 +905,6 @@ fn import_set_rejects_document_without_name() {
     assert!(error.contains("нет имени набора"), "{error}");
 }
 
-/// Документ импорта с одной заметкой: книга описана, пути в файле нет.
 fn import_document() -> String {
     json!({
         "format": "context.notes-set",

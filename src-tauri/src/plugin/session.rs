@@ -1,12 +1,9 @@
-//! Generic состояние активного plugin.
-
 use std::path::{Path, PathBuf};
 
 use crate::constants::PLUGINS_DIR_NAME;
 
 use super::{get_bus, PluginError, PluginRuntime, Severity};
 
-/// Generic состояние директории, обслуживаемой plugin lifecycle.
 pub struct PluginSession {
     root: PathBuf,
     active_plugin: Option<String>,
@@ -19,7 +16,6 @@ pub struct PluginSession {
 }
 
 impl PluginSession {
-    /// Создание пустого plugin host состояния.
     pub fn idle(root: PathBuf, bundled: PathBuf) -> Self {
         Self {
             root,
@@ -33,35 +29,22 @@ impl PluginSession {
         }
     }
 
-    /// Настройка пользовательского каталога плагинов приложения.
     pub fn set_user_plugins_dir(&mut self, dir: PathBuf) {
         self.user_plugins_dir = Some(dir);
     }
 
-    /// Настройка конфигурации постоянного кэша компиляции WASM.
-    ///
-    /// `None` оставляет системный кэш wasmtime по умолчанию.
     pub fn set_wasm_cache(&mut self, cache_config: Option<PathBuf>) {
         self.wasm_cache = cache_config;
     }
 
-    /// Настройка списка отключённых плагинов.
     pub fn set_disabled_plugins(&mut self, disabled: Vec<String>) {
         self.disabled_plugins = disabled;
     }
 
-    /// Пометка текущего набора активности применённым.
-    ///
-    /// Используется на старте: сохранённый реестр уже действует, ждать
-    /// перезагрузки нечего.
     pub fn mark_activation_applied(&mut self) {
         self.applied_disabled = self.disabled_plugins.clone();
     }
 
-    /// Есть ли не применённые изменения активности плагинов.
-    ///
-    /// Сравнивает желаемый набор отключённых с набором, применённым при
-    /// последней загрузке плагинов.
     pub fn activation_pending(&self) -> bool {
         let mut desired = self.disabled_plugins.clone();
         let mut applied = self.applied_disabled.clone();
@@ -72,7 +55,6 @@ impl PluginSession {
         desired != applied
     }
 
-    /// Настройка активного plugin и его sandbox.
     pub fn configure(
         &mut self,
         root: impl Into<PathBuf>,
@@ -86,11 +68,6 @@ impl PluginSession {
         Ok(())
     }
 
-    /// Выбор source-плагина для корня по `probe` с приоритетом.
-    ///
-    /// Опрашивает загруженные source-плагины и настраивает сессию на
-    /// подтвердивший корень с наибольшим приоритетом. Возвращает идентификатор
-    /// выбранного провайдера.
     pub fn select_source(
         &mut self,
         root: impl Into<PathBuf>,
@@ -150,9 +127,6 @@ impl PluginSession {
         Ok(provider)
     }
 
-    /// Активная библиотека: путь, идентификатор и имя провайдера.
-    ///
-    /// Возвращает `None`, пока библиотека не открыта.
     pub fn active_library(&self) -> Option<(String, String, String)> {
         let provider = self.active_plugin.clone()?;
         let path = self.root.to_string_lossy().to_string();
@@ -160,38 +134,24 @@ impl PluginSession {
         Some((path, provider, provider_name))
     }
 
-    /// Выгрузка активной библиотеки.
-    ///
-    /// Сессия возвращается в пустое состояние: активный source-плагин и его
-    /// runtime отпускаются, корень сбрасывается. Настройки загрузки (каталоги
-    /// плагинов, отключённые, кэш компиляции) остаются — следующее открытие
-    /// библиотеки соберёт runtime заново.
     pub fn release(&mut self) {
         self.root = PathBuf::from(".");
         self.active_plugin = None;
         self.runtime = PluginRuntime::empty();
     }
 
-    /// Человекочитаемое имя плагина по идентификатору.
     pub fn plugin_name(&self, id: &str) -> Option<String> {
         self.runtime.plugin_name(id)
     }
 
-    /// Имена загруженных плагинов сессии.
-    ///
-    /// Нужны отчёту: источник книг и форматы чтения загружаются в сессии, и без
-    /// них отчёт показывал бы только каркасные плагины — по нему нельзя было бы
-    /// понять, что за форматы открыты.
     pub fn plugin_names(&self) -> Vec<String> {
         self.runtime.plugin_names()
     }
 
-    /// Подробности загруженных плагинов сессии: имя, назначение, версия.
     pub fn plugin_details(&self) -> Vec<crate::plugin::discovery::PluginEntry> {
         self.runtime.plugin_details()
     }
 
-    /// Вызов opaque operation активного plugin-а.
     pub fn invoke(
         &mut self,
         operation: &str,
@@ -204,20 +164,15 @@ impl PluginSession {
         self.runtime.invoke_operation(&plugin, operation, payload)
     }
 
-    /// Корень сессии.
     #[cfg(test)]
     pub fn root(&self) -> &Path {
         &self.root
     }
 
-    /// Декларации настроек плагинов активной сессии.
     pub fn settings_sources(&self) -> Vec<serde_json::Value> {
         self.runtime.settings_sources()
     }
 
-    /// Доступные source-плагины из директорий сессии.
-    ///
-    /// Плагины обнаруживаются по манифестам без загрузки WASM.
     pub fn available_source_plugins(&self) -> Vec<crate::plugin::SourceProvider> {
         let directories = plugin_directories(
             &self.root,
@@ -228,7 +183,6 @@ impl PluginSession {
         crate::plugin::discover_source_plugins(&directories)
     }
 
-    /// Разрешение и проверка корня перед загрузкой runtime.
     fn prepare(&self, root: PathBuf, writable: bool) -> Result<PathBuf, PluginError> {
         let root = if root.is_absolute() {
             root
@@ -249,7 +203,6 @@ impl PluginSession {
         Ok(root)
     }
 
-    /// Загрузка runtime, установка sandbox и корня сессии.
     fn install(
         &mut self,
         root: &Path,
@@ -288,7 +241,6 @@ impl PluginSession {
     }
 }
 
-/// Выбор провайдера с наибольшим приоритетом; при равенстве — первый.
 fn pick_best(candidates: Vec<(String, i32)>) -> Option<String> {
     let mut best: Option<(String, i32)> = None;
     for (name, priority) in candidates {
@@ -300,12 +252,6 @@ fn pick_best(candidates: Vec<(String, i32)>) -> Option<String> {
     best.map(|(name, _)| name)
 }
 
-/// Директории загрузки плагинов в порядке приоритета.
-///
-/// При совпадении имён побеждает первый загруженный плагин, поэтому порядок
-/// задаёт приоритет. `development` (ресурсы рабочей копии) идёт раньше
-/// `bundled` (копии в каталоге сборки): исходники плагинов ближе к разработке,
-/// а копия в `target` не должна перекрывать свежую сборку.
 fn plugin_directories(
     root: &Path,
     bundled: &Path,
@@ -323,14 +269,11 @@ fn plugin_directories(
     directories
 }
 
-/// Ресурсный каталог плагинов рабочей копии (только если он отличается от
-/// каталога сборки). В dev-запуске из него читаются свежие исходные артефакты.
 fn development_plugins() -> Option<PathBuf> {
     let path = crate::paths::resources_dir().join(PLUGINS_DIR_NAME);
     path.is_dir().then_some(path)
 }
 
-/// Разрешение относительного plugin storage от корня проекта.
 fn resolve_project_path(path: PathBuf) -> PathBuf {
     if path.is_absolute() {
         return path;

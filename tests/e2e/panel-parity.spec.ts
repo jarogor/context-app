@@ -2,17 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { ensureLibraryRail, ensureProjectRail } from './project-area';
 
-/** Ответ активной библиотеки для сценариев паритета разделов. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
-/**
- * Одинаковое оформление разделов.
- *
- * Проекты и библиотеки устроены одинаково: шапка и полоса проекта одного цвета
- * палитры, клавиши панелей одинаковы, пустые страницы — с одними отступами.
- * Расхождение в этих трёх местах читается как случайная разметка, поэтому оно
- * проверяется сравнением, а не отдельными значениями.
- */
 test.describe('общее оформление разделов', () => {
   test('шапка раздела и полоса проекта одного цвета', async ({ page }) => {
     await page.addInitScript((active) => {
@@ -21,14 +12,12 @@ test.describe('общее оформление разделов', () => {
       };
     }, ACTIVE_LIBRARY);
 
-    // Проекты: цвет полосы проекта.
     await page.goto('/');
     await expect(page.getByTestId('project-tabs')).toBeVisible();
     const projectBar = await page
       .getByTestId('project-tabs')
       .evaluate((el) => getComputedStyle(el).backgroundColor);
 
-    // Библиотеки: цвет шапки раздела.
     await page.getByTestId('nav-library').click();
     await expect(page.getByTestId('app-bar')).toBeVisible();
     const libraryBar = await page
@@ -39,15 +28,12 @@ test.describe('общее оформление разделов', () => {
   });
 
   test('название раздела в шапке одинаково у проекта и библиотеки', async ({ page }) => {
-    // Панелей больше нет: список открывается названием раздела в шапке, и оно
-    // должно выглядеть одинаково в проекте и в библиотеке.
     await page.addInitScript((active) => {
       (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: { active_library: () => active },
       };
     }, ACTIVE_LIBRARY);
 
-    /** Оформление клавиши названия раздела. */
     const measure = (testId: string) =>
       page.getByTestId(testId).evaluate((el) => {
         const box = el.getBoundingClientRect();
@@ -78,12 +64,10 @@ test.describe('общее оформление разделов', () => {
       };
     });
 
-    // Проект не выбран: панель проектов открыта, справа — пустое состояние.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await expect(page.getByTestId('project-not-selected')).toBeVisible();
 
-    /** Отступ пустого состояния внутри колонки и от низа шапки. */
     const offsets = (emptyId: string) =>
       page.evaluate((emptyId) => {
         const empty = document.querySelector(`[data-testid="${emptyId}"]`) as HTMLElement;
@@ -102,7 +86,6 @@ test.describe('общее оформление разделов', () => {
 
     const project = await offsets('project-not-selected');
 
-    // Библиотека не открыта: то же пустое состояние по тем же отступам.
     await page.getByTestId('nav-library').click();
     await expect(page.getByTestId('library-not-selected')).toBeVisible();
     const library = await offsets('library-not-selected');
@@ -111,9 +94,6 @@ test.describe('общее оформление разделов', () => {
 });
 
 test('сведения в свойствах стоят у нижнего края окна', async ({ page }) => {
-  // Дефект: сведения шли сразу под названием, и в свойствах оставалась пустая
-  // полоса под ними. Данные о сущности прижаты к низу панели — одинаково у
-  // проекта и у библиотеки.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -150,7 +130,6 @@ test('сведения в свойствах стоят у нижнего кра
     };
   });
 
-  // Библиотека: то же место сведений.
   await page.getByTestId('nav-library').click();
   await ensureLibraryRail(page);
   await page
@@ -170,9 +149,6 @@ test('сведения в свойствах стоят у нижнего кра
     };
   });
 
-  // Сведения прижаты к низу окна у обоих разделов. Высота окна зависит от
-  // числа книг в свойствах, поэтому общее у них — то, что сведения стоят
-  // вплотную к нижнему краю, а не одинаковый низ окна.
   expect(project.gap).toBeLessThanOrEqual(1);
   expect(library.gap).toBeLessThanOrEqual(1);
 });

@@ -1,29 +1,17 @@
-//! Реализация доступа базового плагина к host-функциям ядра.
-//!
-//! Модуль собирается только под `wasm32`: объявляет host-функции приложения и
-//! реализует [`Host`] поверх них. Плагин оставляет только диспетчеризацию
-//! действий и свои модели.
-
 #![cfg(target_arch = "wasm32")]
 
 use extism_pdk::host_fn;
 
 use crate::host::Host;
 
-/// Host-функции ядра, общие для базовых плагинов.
 #[host_fn]
 extern "ExtismHost" {
-    /// Чтение служебного состояния по ключу.
     fn state_read(key: String) -> String;
-    /// Запись служебного состояния по ключу.
     fn state_write(key: String, value: String) -> String;
-    /// Публикация именованного прикладного события.
     fn emit_event(name: String, payload: String) -> String;
-    /// Текущее время Unix в миллисекундах (строка с числом).
     fn now_millis() -> String;
 }
 
-/// Реализация [`Host`] поверх host-функций приложения.
 pub struct HostEnv;
 
 impl Host for HostEnv {

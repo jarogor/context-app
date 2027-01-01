@@ -1,9 +1,3 @@
-/** Жесты создания, перемещения и правки заметок.
- *
- * Обработчики указателя: протяжка фигуры инструментом «фигура», тяга перемещения
- * карточки или фигуры, тяга границ цитаты по тексту. Завершение жеста создаёт
- * фигуру или точку текстовой карточки; всё остальное — сообщения оболочке.
- */
 import { caretAtPoint, rangeBetweenCarets } from './carets';
 import { overlayOf, pagesEl, scrollProgress } from './dom';
 import { editor, type ResizeDrag, type ShapeDrag } from './editing-state';
@@ -24,7 +18,6 @@ import { state } from './state';
 import { beginTextSelection, moveTextSelection } from './text-selection';
 import type { NoteAnchor, Rect } from './types';
 
-/** Доли точки внутри страницы по координатам указателя. */
 export function pointFraction(
   pageEl: HTMLElement,
   clientX: number,
@@ -36,13 +29,11 @@ export function pointFraction(
   return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
 }
 
-/** Страница под координатами указателя. */
 export function pageAt(clientX: number, clientY: number): HTMLElement | null {
   const element = document.elementFromPoint(clientX, clientY);
   return element && element.closest ? (element.closest('.page') as HTMLElement | null) : null;
 }
 
-/** Якорь-точка на странице (для фигуры или текстовой карточки). */
 function pointAnchor(pageEl: HTMLElement, x: number, y: number): NoteAnchor {
   return {
     v: 1,
@@ -58,13 +49,11 @@ function pointAnchor(pageEl: HTMLElement, x: number, y: number): NoteAnchor {
   };
 }
 
-/** Страница заметки по её идентификатору. */
 function locateNotePage(noteId: string): HTMLElement | null {
   const element = document.querySelector(`[data-note-id="${noteId}"]`);
   return element ? (element.closest('.page') as HTMLElement | null) : null;
 }
 
-/** Начало тяги перемещения заметки (карточки или фигуры). */
 function beginMoveDrag(event: PointerEvent): boolean {
   const drag = editor.moveDrag;
   if (!drag) {
@@ -83,13 +72,11 @@ function beginMoveDrag(event: PointerEvent): boolean {
   try {
     pagesEl.setPointerCapture(event.pointerId);
   } catch (error) {
-    /* Захват указателя может быть недоступен — не критично. */
   }
   event.preventDefault();
   return true;
 }
 
-/** Обновление перемещения заметки: живой сдвиг её элемента. */
 function moveNoteDrag(event: PointerEvent): void {
   const drag = editor.moveDrag;
   if (!drag || event.pointerId !== drag.pointerId) {
@@ -120,7 +107,6 @@ function moveNoteDrag(event: PointerEvent): void {
   }
 }
 
-/** Завершение перемещения заметки: сохранение нового места. */
 function finishMoveDrag(event: PointerEvent): boolean {
   const drag = editor.moveDrag;
   if (!drag || event.pointerId !== drag.pointerId) {
@@ -137,7 +123,6 @@ function finishMoveDrag(event: PointerEvent): boolean {
   return true;
 }
 
-/** Снятие направляющих перемещения. */
 function clearMoveGuide(): void {
   if (editor.moveGuide) {
     editor.moveGuide.remove();
@@ -145,7 +130,6 @@ function clearMoveGuide(): void {
   }
 }
 
-/** Начало тяги границы цитаты в DjVu. */
 function beginResizeDrag(event: PointerEvent, edge: string): void {
   const drag = editor.resizeDrag;
   if (!drag) {
@@ -156,18 +140,11 @@ function beginResizeDrag(event: PointerEvent, edge: string): void {
   try {
     pagesEl.setPointerCapture(event.pointerId);
   } catch (error) {
-    /* Захват указателя может быть недоступен — не критично. */
   }
   event.preventDefault();
   event.stopPropagation();
 }
 
-/** Обновление границы цитаты: конец выделения переносится к символу под курсором.
- *
- * Прямоугольники не тянутся напрямую: по указателю находится позиция каретки в
- * текстовом слое, из пары кареток строится диапазон, а прямоугольники и текст
- * берутся из него. Так границы цитаты двигаются по тексту.
- */
 function moveResizeDrag(event: PointerEvent): void {
   const drag: ResizeDrag | null = editor.resizeDrag;
   if (!drag || event.pointerId !== drag.pointerId) {
@@ -207,7 +184,6 @@ function moveResizeDrag(event: PointerEvent): void {
   renderResizeHandles();
 }
 
-/** Завершение тяги границы цитаты: сохранение новых прямоугольников и текста. */
 function finishResizeDrag(event: PointerEvent): boolean {
   const drag: ResizeDrag | null = editor.resizeDrag;
   if (!drag || event.pointerId !== drag.pointerId) {
@@ -229,7 +205,6 @@ function finishResizeDrag(event: PointerEvent): boolean {
   return true;
 }
 
-/** Начало протяжки фигуры: запоминается первая точка и предпросмотр. */
 function startShapeDrag(event: PointerEvent): void {
   if (editor.moveDrag && beginMoveDrag(event)) {
     return;
@@ -242,12 +217,9 @@ function startShapeDrag(event: PointerEvent): void {
     }
     return;
   }
-  /* Клик по пункту меню заметки не начинает рисование: иначе кнопки меню (особенно
-     «Переместить») не срабатывали, а указатель захватывался протяжкой. */
   if (event.target instanceof Element && event.target.closest('.note-menu')) {
     return;
   }
-  // Клик по существующей заметке не создаёт новую.
   const onNote = event.target instanceof Element ? event.target.closest('[data-note-id]') : null;
   if (onNote) {
     return;
@@ -275,12 +247,10 @@ function startShapeDrag(event: PointerEvent): void {
   try {
     pagesEl.setPointerCapture(event.pointerId);
   } catch (error) {
-    /* Захват указателя может быть недоступен — не критично. */
   }
   event.preventDefault();
 }
 
-/** Обновление предпросмотра во время протяжки. */
 function moveShapeDrag(event: PointerEvent): void {
   const drag = editor.shapeDrag;
   if (!drag || event.pointerId !== drag.pointerId) {
@@ -295,7 +265,6 @@ function moveShapeDrag(event: PointerEvent): void {
   preview.style.height = Math.abs(current.y - start.y) * 100 + '%';
 }
 
-/** Завершение жеста: создание фигуры или точки текстовой карточки. */
 export function finishGesture(event: PointerEvent): void {
   if (finishMoveDrag(event)) {
     return;
@@ -324,8 +293,6 @@ export function finishGesture(event: PointerEvent): void {
     return;
   }
   if (state.tool.type === 'text' && event.button === 0) {
-    /* Клик по пункту меню заметки (в том числе «Переместить») не создаёт карточку:
-       кнопка меню не является частью элемента заметки. */
     if (event.target instanceof Element && event.target.closest('.note-menu')) {
       return;
     }
@@ -345,19 +312,9 @@ export function finishGesture(event: PointerEvent): void {
   }
 }
 
-/** Нажатие указателя: выделение текста и отмена нативного выделения.
- *
- * Под инструментом «цитата» выделение начинается только на слове текстового
- * слоя: протяжка по полю страницы или по растру выключает нативное выделение,
- * иначе браузер достроил бы его до всего документа. Остальные инструменты
- * выделение не начинают вовсе.
- */
 export function handlePointerDown(event: PointerEvent): void {
   resetGestureHandled();
   if (editor.editing) {
-    /* Во время правки нажатие мимо маркера не должно начинать своё выделение
-       браузера: иначе протяжка рядом с маркером тянула бы текст по всему
-       документу, а подсветка цитаты прыгала бы вслед за ним. */
     event.preventDefault();
     return;
   }
@@ -368,7 +325,6 @@ export function handlePointerDown(event: PointerEvent): void {
   beginTextSelection(event);
 }
 
-/** Отправка текущего выделения приложению под инструментом «цитата». */
 export function handleSelection(): void {
   const quote = selectionQuote();
   if (!quote) {
@@ -394,21 +350,12 @@ export function handleSelection(): void {
   });
 }
 
-/** Обработан ли конец жеста на `pointerup`.
- *
- * Нажатие отменяется (выделение ведёт вьюер), и после отмены движок `mouseup`
- * не присылает: цитата создавалась бы только по нему и не создавалась вовсе.
- * Но `mouseup` остаётся нужен для событий, отправленных без указателя (например,
- * из теста или расширения), поэтому слушаются оба, а повтор отсекается флагом.
- */
 let pointerGestureHandled = false;
 
-/** Начало жеста: следующий `mouseup` уже не должен повторять обработку. */
 export function resetGestureHandled(): void {
   pointerGestureHandled = false;
 }
 
-/** Конец жеста по указателю: цитата создаётся здесь. */
 export function handleSelectionPointer(): void {
   pointerGestureHandled = true;
   if (editor.editing) {
@@ -419,9 +366,7 @@ export function handleSelectionPointer(): void {
   }
 }
 
-/** Выделение цитаты выполняется только инструментом «цитата». */
 export function handleSelectionOrGesture(): void {
-  /* `mouseup` после уже обработанного `pointerup` — повтор того же жеста. */
   if (pointerGestureHandled) {
     pointerGestureHandled = false;
     return;
@@ -434,10 +379,7 @@ export function handleSelectionOrGesture(): void {
   }
 }
 
-/** Снятие меню при пропаже выделения и перерисовка слоя выделения. */
 export function handleSelectionChange(): void {
-  // Слой выделения ведётся по текущему выделению: он перерисовывается на каждое
-  // изменение, поэтому при снятии выделения слой исчезает.
   renderSelection();
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed) {
@@ -445,7 +387,6 @@ export function handleSelectionChange(): void {
   }
 }
 
-/** Обработка движения указателя: тяга заметки, границы или протяжка фигуры. */
 export function handlePointerMove(event: PointerEvent): void {
   moveTextSelection(event);
   if (editor.moveDrag) {
@@ -457,22 +398,10 @@ export function handlePointerMove(event: PointerEvent): void {
   }
 }
 
-/** Обработка нажатия по страницам: протяжка фигуры и тяги заметок. */
 export function handlePagesPointerDown(event: PointerEvent): void {
   startShapeDrag(event);
 }
 
-/** Точка попала в правимую цитату (с запасом на маркеры границ).
- *
- * Подсветка во время правки не перехватывает указатель: по позиции курсора
- * ищется символ текста. Поэтому щелчок по самой цитате приходит как щелчок
- * «мимо заметки», и его нужно отличать от щелчка вне её.
- *
- * Попадание считается по прямоугольникам цитаты, а не по элементу с
- * `data-note-id`: во время правки границ подсветка заменена черновиком, а он
- * лежит на всю страницу. По его рамке любая точка страницы оказывалась «внутри»
- * цитаты, и клик мимо не выходил из правки.
- */
 function insideEditedNote(clientX: number, clientY: number): boolean {
   const drag = editor.resizeDrag;
   if (!drag) {
@@ -500,16 +429,11 @@ function insideEditedNote(clientX: number, clientY: number): boolean {
   });
 }
 
-/** Клик по заметке: приложение выбирает её, а вьюер показывает меню действий. */
 export function handlePagesClick(event: MouseEvent): void {
   if (editor.clickSuppress) {
     editor.clickSuppress = false;
     return;
   }
-  /* Правка цитаты: клик вне её прямоугольников выходит из режима. Проверка идёт
-     до поиска заметки, потому что во время правки цитата заменена черновиком с
-     тем же `data-note-id`, и он лежал на всю страницу: клик мимо попадал в
-     черновик и считался кликом по заметке, а режим не снимался. */
   if (editor.editing) {
     closeNoteMenu();
     if (!insideEditedNote(event.clientX, event.clientY)) {
@@ -521,8 +445,6 @@ export function handlePagesClick(event: MouseEvent): void {
   const target = event.target;
   const element =
     target instanceof Element && target.closest ? target.closest('[data-note-id]') : null;
-  // Заметка-фигура — SVG, поэтому идентификатор берётся у любого элемента с
-  // атрибутом, а не только у HTML-элемента.
   const noteId = element instanceof Element ? element.getAttribute('data-note-id') : null;
   if (!element || !noteId) {
     closeNoteMenu();

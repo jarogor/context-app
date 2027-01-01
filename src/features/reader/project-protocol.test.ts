@@ -8,10 +8,8 @@ import {
 } from './project-protocol';
 import { readerPageColors, readerThemeNoteTones, readerThemeTokens } from '@context/ui';
 
-/** Активный инструмент страничного формата для значений по умолчанию. */
 const TOOL: NoteTool = { ...DEFAULT_NOTE_TOOL, type: 'shape', shape: 'ellipse', color: 'blue' };
 
-/** Сообщение области содержимого с произвольным телом. */
 function message(type: string, value?: unknown, extra: Record<string, unknown> = {}) {
   return { channel: PROJECT_CHANNEL, type, value, ...extra };
 }
@@ -42,8 +40,6 @@ describe('протокол проекта: разбор сообщений', () 
       type: 'note-menu-close',
     });
     expect(parseViewerMessage(message('open-external'), TOOL)).toEqual({ type: 'open-external' });
-    // Внешняя ссылка из книги (оглавление PDF): адрес проверяется и передаётся
-    // дальше, пустой адрес отбрасывается.
     expect(parseViewerMessage(message('open-link', { href: 'https://example.org' }), TOOL)).toEqual(
       { type: 'open-link', href: 'https://example.org' },
     );
@@ -55,7 +51,6 @@ describe('протокол проекта: разбор сообщений', () 
       type: 'state',
       value: { page: 3, pages: 10, zoom: null },
     });
-    // Нечисловая строка и отсутствующее поле дают null.
     expect(parseViewerMessage(message('state', { page: 'нет' }), TOOL)).toEqual({
       type: 'state',
       value: { page: null, pages: null, zoom: null },
@@ -126,8 +121,6 @@ describe('протокол проекта: разбор сообщений', () 
   });
 
   it('принимает клик по полосе встроенной пометки и отбрасывает пустой', () => {
-    // Полоса пометки на странице — ссылка в список пометок: модуль сообщает
-    // идентификатор записи, к которой ведёт щелчок.
     expect(parseViewerMessage(message('annotation-click', { annotationId: 'a7' }), TOOL)).toEqual({
       type: 'annotation-click',
       annotationId: 'a7',
@@ -207,7 +200,6 @@ describe('протокол проекта: разбор сообщений', () 
         ],
       },
     });
-    // Пока место не выбрано, перехода нет: `null` не превращается в ноль.
     expect(
       parseViewerMessage(message('search', { query: 'слово', total: 2, index: null }), TOOL),
     ).toEqual({
@@ -221,7 +213,6 @@ describe('протокол проекта: разбор сообщений', () 
         places: [],
       },
     });
-    // Обрезанный список и отсутствие перехода сохраняются как есть.
     expect(
       parseViewerMessage(message('search', { query: 'слово', total: 500, truncated: true }), TOOL),
     ).toEqual({
@@ -235,7 +226,6 @@ describe('протокол проекта: разбор сообщений', () 
         places: [],
       },
     });
-    // Без числа вхождений сообщение бессмысленно и отбрасывается.
     expect(parseViewerMessage(message('search', { query: 'слово' }), TOOL)).toBeNull();
   });
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { isTextEntry, matchBinding, type ViewerBinding } from './hotkeys';
 
-/** Привязка для проверки. */
 function binding(overrides: Partial<ViewerBinding> = {}): ViewerBinding {
   return {
     id: 'reader.screen.next',
@@ -15,7 +14,6 @@ function binding(overrides: Partial<ViewerBinding> = {}): ViewerBinding {
   };
 }
 
-/** Событие клавиатуры с заданными полями. */
 function keydown(overrides: Partial<KeyboardEvent> = {}): KeyboardEvent {
   return {
     code: 'PageDown',
@@ -36,7 +34,6 @@ describe('привязки клавиш в модуле рисования', () 
 
   it('не путает комбинации с разными модификаторами', () => {
     const bindings = [binding()];
-    // Ctrl+PageDown — другая комбинация, а не та же самая.
     expect(matchBinding(bindings, keydown({ ctrlKey: true }))).toBeNull();
     expect(matchBinding(bindings, keydown({ shiftKey: true }))).toBeNull();
   });

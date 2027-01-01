@@ -1,8 +1,3 @@
-//! Тесты общей схемы каталога, миграций и хелперов индекса.
-//!
-//! SQL исполняет настоящее SQLite (`sqlite-test-harness`), поэтому проверяются
-//! именно те выражения, которые формирует каркас.
-
 use std::cell::Cell;
 use std::path::PathBuf;
 
@@ -16,19 +11,14 @@ use super::{
     BookRecord, CATALOG_MIGRATIONS,
 };
 
-/// Счётчик уникальных хранилищ каждого теста.
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Тестовое окружение каркаса: настоящее SQLite и подставное время.
 struct TestDb {
-    /// Ключ хранилища в тестовом SQL-движке.
     root: PathBuf,
-    /// Текущее время, которое «видит» плагин.
     now: Cell<i64>,
 }
 
 impl TestDb {
-    /// Создание отдельного пустого хранилища.
     fn new() -> Self {
         let seed = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
         Self {
@@ -37,12 +27,10 @@ impl TestDb {
         }
     }
 
-    /// Исполнение SQL без параметров.
     fn execute(&self, sql: &str) -> Result<(), String> {
         sqlite_test_harness::test_sql::execute(&self.root, sql, "[]")
     }
 
-    /// Чтение строк запроса.
     fn query(&self, sql: &str) -> Result<Vec<serde_json::Value>, String> {
         let raw = sqlite_test_harness::test_sql::query(&self.root, sql, "[]")?;
         serde_json::from_str(&raw).map_err(|error| error.to_string())
@@ -83,7 +71,6 @@ impl Fs for TestDb {
     }
 }
 
-/// Запись книги со всеми полями общей схемы.
 fn record(id: &str, added_at_ms: Option<i64>) -> BookRecord {
     BookRecord {
         id: id.to_string(),
@@ -110,7 +97,6 @@ fn fresh_schema_has_all_catalog_tables() {
 
     ensure_schema(&db, CATALOG_MIGRATIONS, "library-state.json").expect("схема");
 
-    // Схема сразу версия 1: цепочек версий приложение пока не ведёт.
     let version = db.query("PRAGMA user_version").expect("версия схемы");
     assert_eq!(version[0]["user_version"], 1, "схема каталога — версия 1");
 
@@ -203,7 +189,6 @@ fn added_at_is_kept_when_book_is_updated() {
     ensure_schema(&db, CATALOG_MIGRATIONS, "library-state.json").expect("схема");
     upsert_book(&db, &record("a", Some(100))).expect("первая запись");
 
-    // Файл изменился: время добавления не перезаписывается.
     let mut changed = record("a", Some(900));
     changed.title = "Новое название".to_string();
     upsert_book(&db, &changed).expect("обновление");
@@ -234,10 +219,6 @@ fn covers_flag_and_batch_are_read_from_index() {
     assert_eq!(covers["a"].format, "png");
 }
 
-/// Книги читаются и из базы, где остались колонки прежней схемы.
-///
-/// `SELECT *` возвращал и лишние столбцы (например, `series`), из-за чего
-/// разбор модели падал и открытие библиотеки завершалось ошибкой.
 #[test]
 fn loads_books_from_legacy_schema_with_extra_columns() {
     let db = TestDb::new();

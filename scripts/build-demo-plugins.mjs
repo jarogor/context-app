@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Сборка демо-плагинов и тестовых store-индексов для проверки обновлений.
-//
-// Демо-плагины лежат отдельно от `src-wasm-plugins/` и в ресурсы приложения не
-// попадают. Скрипт собирает WASM только их workspace, упаковывает пакеты
-// версий «установленной» (`--previous`, по умолчанию 0.1.0) и текущей (из
-// манифестов) и пишет два стора в `_tmp/demo-plugins`:
-//   store-old/ — индекс и пакеты старой версии;
-//   store-new/ — индекс и пакеты версии обновления.
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,14 +7,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 
-/** Корень проекта. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Каталог исходников демо-плагинов. */
 const DEMO_DIR = join(ROOT, 'demo-plugins');
-/** Каталог результатов во временной зоне разработки. */
 const OUTPUT_DIR = join(ROOT, '_tmp', 'demo-plugins');
 
-/** Значение параметра командной строки. */
 function option(name, fallback = '') {
   const index = process.argv.indexOf(name);
   if (index < 0 || index + 1 >= process.argv.length) {
@@ -31,7 +19,6 @@ function option(name, fallback = '') {
   return process.argv[index + 1];
 }
 
-/** Список демо-плагинов по манифестам. */
 function listPlugins() {
   const plugins = [];
   for (const entry of readdirSync(DEMO_DIR, { withFileTypes: true })) {
@@ -50,7 +37,6 @@ function listPlugins() {
   return plugins;
 }
 
-/** Рекурсивный сбор файлов каталога относительно его корня. */
 function collectFiles(directory, base = directory, acc = []) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const full = join(directory, entry.name);
@@ -63,7 +49,6 @@ function collectFiles(directory, base = directory, acc = []) {
   return acc;
 }
 
-/** Файлы пакета плагина с подменённой версией манифеста. */
 function packageFiles(plugin, version) {
   const files = new Map();
   const manifest = { ...plugin.manifest, version };
@@ -93,7 +78,6 @@ function packageFiles(plugin, version) {
   return files;
 }
 
-/** Таблица CRC-32 для формата ZIP. */
 const CRC_TABLE = new Uint32Array(256);
 for (let index = 0; index < 256; index += 1) {
   let value = index;
@@ -103,7 +87,6 @@ for (let index = 0; index < 256; index += 1) {
   CRC_TABLE[index] = value >>> 0;
 }
 
-/** Контрольная сумма CRC-32. */
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
@@ -112,12 +95,10 @@ function crc32(buffer) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** Минимальный ZIP-архив из файлов пакета. */
 function createZip(files) {
   const chunks = [];
   const central = [];
   let offset = 0;
-  // Дата 1980-01-01 00:00:00: архив воспроизводим и не зависит от времени сборки.
   const dosTime = 0;
   const dosDate = 0x21;
   for (const [name, raw] of files) {
@@ -166,7 +147,6 @@ function createZip(files) {
   return Buffer.concat([...chunks, centralBuffer, end]);
 }
 
-/** Запись одного стора с пакетами указанной версии. */
 function writeStore(directory, plugins, versionFor) {
   rmSync(directory, { recursive: true, force: true });
   mkdirSync(directory, { recursive: true });
@@ -190,7 +170,6 @@ function writeStore(directory, plugins, versionFor) {
   return packages;
 }
 
-/** Точка входа. */
 function main() {
   const previous = option('--previous', '0.1.0');
   const plugins = listPlugins();

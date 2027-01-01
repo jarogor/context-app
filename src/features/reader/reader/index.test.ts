@@ -17,7 +17,6 @@ describe('formatFromPath', () => {
   });
 });
 
-/** Мок-бэкенд ядра для плагинов проекта. */
 function projectBackend(overrides: Partial<Record<string, unknown>> = {}): ReaderBackend {
   return {
     invoke: async (command, payload) => {
@@ -137,10 +136,6 @@ describe('readBookContent', () => {
 
 describe('readProjectBook', () => {
   it('собирает книгу склейкой порций и не перекодирует её', async () => {
-    // Порции выровнены по base64 и приходят без паддинга: содержимое собирается
-    // конкатенацией строк. Прежняя реализация декодировала каждую порцию
-    // (`atob`) и кодировала всю книгу обратно (`btoa`) на главном потоке — на
-    // большой книге это замораживало интерфейс.
     const first = btoa(String.fromCharCode(0, 1, 2));
     const second = btoa(String.fromCharCode(3, 4, 5));
     const last = btoa(String.fromCharCode(6, 7));
@@ -160,7 +155,6 @@ describe('readProjectBook', () => {
       },
     };
     const data = await readProjectBook('/lib/book.demo', backend);
-    // Склейка ровно тех строк, что пришли: без промежуточного декодирования.
     expect(data).toBe(first + second + last);
     expect(atob(data)).toBe(String.fromCharCode(0, 1, 2, 3, 4, 5, 6, 7));
     expect(call).toBe(3);
@@ -176,7 +170,6 @@ describe('readProjectBook', () => {
       },
     };
     await readProjectBook('/lib/book.demo', backend);
-    // Длина кратна трём: промежуточные порции выходят без паддинга.
     expect(lengths[0] % 3).toBe(0);
   });
 });

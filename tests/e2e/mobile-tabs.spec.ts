@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureProjectRail } from './project-area';
 
-/**
- * Полоса вкладок на телефоне.
- *
- * На узком окне рядом с книгой места нет: вкладки идут полосой под шапкой, а
- * раскладка областей выключается — одна область.
- */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -28,11 +22,9 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Проект с двумя книгами на телефоне. */
 async function phoneProject(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  // Панель проектов открывается кнопкой в шапке, как другие панели.
   await ensureProjectRail(page);
   await page.getByTestId('project-switcher-add').click();
   await page.getByPlaceholder('Новый проект').fill('Проект');

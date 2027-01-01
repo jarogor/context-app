@@ -2,7 +2,6 @@ use super::*;
 use crate::test_util;
 use std::fs;
 
-/// Запись файлового источника с индексом.
 fn write_source(root: &Path, index: &str) {
     fs::create_dir_all(root).expect("каталог источника");
     fs::write(root.join(source::INDEX_FILE_NAME), index).expect("индекс");
@@ -83,9 +82,6 @@ fn skipped_version_is_not_offered() {
 
 #[test]
 fn load_state_moves_root_source_to_nested_updates() {
-    // Источник, указанный на корень данных, переводится на каталог обновлений
-    // внутри него: в корне рядом лежат состояние, плагины и кеш, а индекс
-    // обновлений живёт в собственном каталоге.
     let root = test_util::test_root("update-source-migrate");
     let data_root = root.join("dev-data");
     write_source(
@@ -109,7 +105,6 @@ fn load_state_moves_root_source_to_nested_updates() {
         "источник переведён в подкаталог updates"
     );
 
-    // Исправление сохраняется: следующий запуск читает уже верный путь.
     let again = load_state(&root).expect("повторное чтение");
     assert_eq!(
         Path::new(&again.config.source.expect("источник").location),
@@ -120,8 +115,6 @@ fn load_state_moves_root_source_to_nested_updates() {
 
 #[test]
 fn load_state_keeps_source_with_own_index() {
-    // Каталог, в котором индекс лежит на своём уровне, не подменяется: путь
-    // выбран пользователем осознанно.
     let root = test_util::test_root("update-source-own-index");
     let source_root = root.join("my-updates");
     write_source(&source_root, r#"{"contract_version":1,"core":null}"#);
@@ -171,7 +164,6 @@ fn missing_source_is_not_an_error() {
     state::save(&root, &PersistedUpdate::default()).expect("состояние");
 
     let result = check(&root, "0.1.0").expect("проверка без источника");
-    // Пустой источник заменяется значением по умолчанию, но запуск не падает.
     assert!(result.core.is_none());
     test_util::cleanup(&root);
 }

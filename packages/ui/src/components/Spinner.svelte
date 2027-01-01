@@ -2,7 +2,6 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Дополнительные классы. */
     class?: string;
   }
 

@@ -3,15 +3,10 @@
  import { cn } from '../utils';
 
  interface Props {
- /** Состояние флажка. */
  checked?: boolean;
- /** Идентификатор для label. */
  id?: string;
- /** Недоступность. */
  disabled?: boolean;
- /** Дополнительные классы. */
  class?: string;
- /** Обработчик изменения. */
  onchange?: (event: Event & { currentTarget: HTMLInputElement }) => void;
  }
 
@@ -23,11 +18,6 @@
  onchange,
  }: Props = $props();
 
- /** Передача изменения в совместимом с прежним контрактом виде.
- *
- * Потребители читают значение как `event.currentTarget.checked`, поэтому
- * примитив Bits UI (колбэк `onCheckedChange`) оборачивается в объект-событие.
- */
  function handleChange(value: boolean) {
  onchange?.({
  currentTarget: { checked: value },

@@ -4,10 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addBookToProject } from './project-area';
 
-/** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** Точка входа модуля рисования плагина PDF из развёрнутых ресурсов. */
 function viewerEntry(): string {
   return readFileSync(
     resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-pdf', 'viewer', 'index.html'),
@@ -15,7 +13,6 @@ function viewerEntry(): string {
   );
 }
 
-/** MIME-тип файла модуля рисования по расширению. */
 function viewerMime(path: string): string {
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
   if (extension === 'html' || extension === 'htm') {
@@ -30,7 +27,6 @@ function viewerMime(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Файлы модуля рисования из развёрнутого каталога плагина. */
 function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
   const dir = resolve(ROOT, 'src-tauri', 'resources', 'plugins', 'format-pdf', 'viewer');
   return readdirSync(dir)
@@ -42,19 +38,16 @@ function viewerFiles(): Array<{ path: string; mime: string; data: string }> {
     }));
 }
 
-/** Книга с встроенными пометками: выделение и стикер. */
 function bookBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'annotated.pdf')).toString('base64');
 }
 
-/** Книга с пометкой на две строки: quads перекрываются по высоте. */
 function twoLineBookBase64(): string {
   return readFileSync(resolve(ROOT, 'tests', 'fixtures', 'annotated-two-lines.pdf')).toString(
     'base64',
   );
 }
 
-/** Каталог с книгой формата pdf. */
 const PDF_BOOKS = {
   catalog: {
     books: [
@@ -70,7 +63,6 @@ const PDF_BOOKS = {
   },
 };
 
-/** Установка мока: плагин PDF и книга с пометками. */
 async function installMock(page: Page, data: string) {
   const files = viewerFiles();
   const entry = viewerEntry();
@@ -136,7 +128,6 @@ async function installMock(page: Page, data: string) {
   );
 }
 
-/** Область содержимого плагина. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
@@ -147,14 +138,12 @@ test('встроенные пометки PDF: в панели есть, на с
   await addBookToProject(page, /Демо-PDF/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
-  // По умолчанию пометки файла на странице не рисуются.
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
   await page.getByTestId('project-properties-toggle').click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-annotations').click();
 
-  // Анализ идёт по запросу при открытии вкладки: находятся две пометки.
   const rows = panel.getByTestId('properties-annotation-row');
   await expect(rows).toHaveCount(2, { timeout: 30000 });
   await expect(panel.getByTestId('properties-annotations')).toContainText(
@@ -163,19 +152,14 @@ test('встроенные пометки PDF: в панели есть, на с
   await expect(panel.getByTestId('properties-annotations')).toContainText('My embedded comment');
   await expect(panel.getByTestId('properties-annotations')).toContainText('Sticky note comment');
 
-  // По умолчанию ни одна пометка файла не показана: это чужой слой, он не
-  // должен смешиваться с заметками приложения.
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
-  // Галочка показывает пометку на странице.
   await panel.getByTestId('properties-annotation-toggle').first().check();
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
 
-  // Снятая галочка убирает её со страницы.
   await panel.getByTestId('properties-annotation-toggle').first().uncheck();
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
-  // Кнопка «Показать» включает ровно одну пометку, остальные остаются скрытыми.
   await rows.first().click();
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
 });
@@ -196,8 +180,6 @@ test('показ встроенной пометки переживает пер
   await panel.getByTestId('properties-annotation-toggle').first().check();
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
 
-  // Панель закрыта, а пометка осталась на странице: выбор показа не сбрасывается
-  // переключением панелей, снять его можно кнопкой «Скрыть все».
   await toggle.click();
   await expect(panel).toHaveCount(0);
   await expect(content(page).locator('.file-annotation')).toHaveCount(1);
@@ -214,8 +196,6 @@ test('включение пометки не сдвигает список по�
   await panel.getByTestId('properties-tab-annotations').click();
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
 
-  // Полоса действий стоит всегда и не появляется от включения пометки: раньше
-  // она добавляла строку и список под указателем уезжал вниз.
   const bar = panel.getByTestId('properties-annotations-bar');
   await expect(bar).toBeVisible();
   const barBefore = (await bar.boundingBox())!;
@@ -245,18 +225,15 @@ test('пометка показывает свой тип меткой над т
   const rows = panel.getByTestId('properties-annotation-row');
   await expect(rows).toHaveCount(2, { timeout: 30000 });
 
-  // Тип стоит над текстом и подписан по-русски: «Выделение».
   const first = rows.first();
   const label = first.getByText('Выделение', { exact: true });
   await expect(label).toBeVisible();
   const text = first.getByText('Highlighted text on page one');
   await expect(text).toBeVisible();
-  // Метка выше текста, а не сбоку от него.
   const labelBox = (await label.boundingBox())!;
   const textBox = (await text.boundingBox())!;
   expect(labelBox.y).toBeLessThan(textBox.y);
 
-  // Место пометки — в одной строке с меткой, справа от неё.
   const place = first.getByTestId('properties-annotation-place');
   await expect(place).toContainText('Стр. 1');
   const placeBox = (await place.boundingBox())!;
@@ -276,14 +253,11 @@ test('одна кнопка-глаз показывает и скрывает в
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
 
-  // Одна кнопка-глаз: незачёркнутый глаз включает все пометки разом.
   const visibility = panel.getByTestId('properties-annotations-visibility');
   await visibility.click();
   await expect(visibility).toHaveAttribute('aria-label', 'Скрыть все');
-  // Обе пометки файла на странице: выделение и стикер.
   await expect(content(page).locator('.file-annotation')).toHaveCount(2);
 
-  // Зачёркнутый глаз снимает показ всех.
   await visibility.click();
   await expect(visibility).toHaveAttribute('aria-label', 'Показать все');
   await expect(content(page).locator('.file-annotation')).toHaveCount(0);
@@ -295,21 +269,17 @@ test('щелчок по полосе пометки открывает спис�
   await addBookToProject(page, /Демо-PDF/);
   await content(page).locator('.page canvas').first().waitFor({ timeout: 30000 });
 
-  // Пометку включают в панели свойств, затем панель закрывают: полоса остаётся
-  // на странице, и щелчок по ней должен снова привести в список пометок.
   const toggle = page.getByTestId('project-properties-toggle');
   await toggle.click();
   const panel = page.getByTestId('properties-panel');
   await panel.getByTestId('properties-tab-annotations').click();
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(2, { timeout: 30000 });
   await panel.getByTestId('properties-annotations-visibility').click();
-  // Полоса есть только у выделения: стикер показывается рамкой в своём месте.
   await expect(content(page).locator('.file-annotation[data-mark="bar"]')).toHaveCount(1);
 
   await toggle.click();
   await expect(panel).toHaveCount(0);
 
-  // Щелчок по первой полосе открывает свойства на вкладке пометок.
   const bar = content(page).locator('.file-annotation[data-mark="bar"]').first();
   await bar.click();
 
@@ -318,7 +288,6 @@ test('щелчок по полосе пометки открывает спис�
     'aria-selected',
     'true',
   );
-  // Показ сужен до кликнутой пометки: остальные сняты, включённой осталась одна.
   await expect(panel.getByTestId('properties-annotation-toggle').first()).toBeChecked();
   await expect(panel.getByTestId('properties-annotation-toggle').nth(1)).not.toBeChecked();
   const status = panel.getByTestId('properties-annotations-status');
@@ -326,7 +295,6 @@ test('щелчок по полосе пометки открывает спис�
 });
 
 test('полоса пометки на две строки одна и идёт вдоль обеих строк', async ({ page }) => {
-  // Файл с пометкой на две строки: quads перекрываются по высоте строки.
   await installMock(page, twoLineBookBase64());
   await page.goto('/');
   await addBookToProject(page, /Демо-PDF/);
@@ -338,8 +306,6 @@ test('полоса пометки на две строки одна и идёт 
   await expect(panel.getByTestId('properties-annotation-row')).toHaveCount(1, { timeout: 30000 });
   await panel.getByTestId('properties-annotations-visibility').click();
 
-  // Заливка выделения лежит в растре страницы, а на странице остаётся одна
-  // вертикальная полоса: она повторяет обе строки пометки и не налезает на текст.
   const marks = content(page).locator('.file-annotation[data-mark="bar"]');
   await expect(marks).toHaveCount(1);
   await expect(marks.first()).toHaveAttribute('data-lines', '2');

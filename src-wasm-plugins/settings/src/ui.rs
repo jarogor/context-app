@@ -1,26 +1,10 @@
-//! Построение декларативного интерфейса секций настроек.
-//!
-//! Плагин настроек описывает интерфейс дерева `ui-schema`, а хост рисует его
-//! компонентами единой дизайн-системы. Поля секций — доменная модель плагина;
-//! в декларацию они превращаются типизированными конструкторами SDK, поэтому
-//! хост не знает о типах полей.
-
 use serde_json::Value;
 use ui_sdk::{Declaration, Element, SPACE_SETTINGS_SECTION};
 
 use crate::models::{FieldSchema, RegisteredSection};
 
-/// Идентификатор действия сохранения значений секции.
 pub const ACTION_SAVE: &str = "save";
 
-/// Построение декларации пространства `settings.section` для одной секции.
-///
-/// Заголовок и описание секции передаются свойствами декларации
-/// (`title`/`description`), а не узлами `Heading`/`Text`: группу секции — её
-/// заголовок с линией и подпись — рисует хост единообразно. Кнопки сохранения в
-/// декларации нет: сохранение выполняет страница настроек одной кнопкой в нижней
-/// панели. Контролы полей не несут действий: правки копятся в черновике хоста и
-/// сохраняются явно.
 pub fn section_declaration(section: &RegisteredSection, values: &Value) -> Declaration {
     let mut declaration =
         Declaration::new(SPACE_SETTINGS_SECTION, &section.id).title(&section.title);
@@ -33,12 +17,6 @@ pub fn section_declaration(section: &RegisteredSection, values: &Value) -> Decla
     declaration
 }
 
-/// Построение узла управления для одного поля.
-///
-/// Пояснение поля прикладывается свойством `description` к самому контролу: так
-/// оно принадлежит полю и рисуется хостом компактно при нём, а не отдельным
-/// текстовым узлом вперемешку с контролами. Действий у контролов нет: хоть
-/// дискретное, хоть текстовое поле сохраняются только единой кнопкой страницы.
 fn field_node(field: &FieldSchema, value: Option<&Value>) -> Value {
     let element = match field.field_type.as_str() {
         "boolean" => Element::new("Checkbox")
@@ -73,7 +51,6 @@ fn field_node(field: &FieldSchema, value: Option<&Value>) -> Value {
     }
 }
 
-/// Варианты выбора поля `select` в виде, понятном рендереру.
 fn options_value(field: &FieldSchema) -> Value {
     Value::Array(
         field
@@ -89,7 +66,6 @@ fn options_value(field: &FieldSchema) -> Value {
     )
 }
 
-/// Строковое представление значения для контролов.
 fn display_value(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -98,10 +74,6 @@ fn display_value(value: &Value) -> String {
     }
 }
 
-/// Строковое представление числового значения без лишней дробной части.
-///
-/// Целое число показывается как `50`, а не `50.0`: числовое поле в интерфейсе
-/// не должно получать хвост `.0`, даже если значение сохранилось дробью.
 fn number_display(value: &Value) -> String {
     match value {
         Value::Number(number) => format_number(number),
@@ -109,7 +81,6 @@ fn number_display(value: &Value) -> String {
     }
 }
 
-/// Форматирование числа без хвоста `.0` для целых значений.
 fn format_number(number: &serde_json::Number) -> String {
     if let Some(integer) = number.as_i64() {
         return integer.to_string();
@@ -125,7 +96,6 @@ fn format_number(number: &serde_json::Number) -> String {
     }
 }
 
-/// Форматированный JSON для текстового поля.
 fn pretty_json(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string())
 }

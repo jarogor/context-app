@@ -3,44 +3,19 @@
  import { cn } from '../utils';
  import Icon from './Icon.svelte';
 
- /**
- * Поле поиска со счётчиком найденного внутри.
- *
- * Иконка-лупа и счётчик — части одного поля, а не соседние элементы: счётчик
- * показывает, сколько нашлось по введённому запросу, поэтому стоит в том же
- * поле справа, где и иконка слева. Рамка, фон и высота совпадают с остальными
- * полями полосы (`h-9`, на грубом указателе `h-11`).
- *
- * Поле собирается оболочкой контейнера, а не обводкой `input`: текст, счётчик
- * и кнопка очистки — части одного контрола, и их расположение не зависит от
- * ширины числа в счётчике.
- */
  interface Props {
- /** Строка запроса (двусторонняя привязка). */
  value?: string;
- /** Плейсхолдер. */
  placeholder?: string;
- /** Доступное имя поля. */
  ariaLabel?: string;
- /** Сколько записей показано по запросу. */
  shown?: number;
- /** Сколько записей всего. */
  total?: number;
- /** Показывать ли счётчик; по умолчанию — когда переданы числа. */
  showCounter?: boolean;
- /** Метка счётчика для тестов. */
  counterTestId?: string;
- /** Показывать ли кнопку очистки, когда поле не пусто. */
  clearable?: boolean;
- /** Недоступность. */
  disabled?: boolean;
- /** Ссылка на сам элемент поля (для фокуса). */
  element?: HTMLInputElement;
- /** Обработчик ввода. */
  oninput?: (event: Event & { currentTarget: HTMLInputElement }) => void;
- /** Обработчик нажатия клавиши. */
  onkeydown?: (event: KeyboardEvent) => void;
- /** Дополнительные классы контейнера. */
  class?: string;
  }
 
@@ -60,12 +35,10 @@
  class: className = '',
  }: Props = $props();
 
- /** Текст счётчика: сколько найдено из скольких всего. */
  const counterLabel = $derived(
  shown !== undefined && total !== undefined ? t('app.search.filter', { shown, total }) : '',
  );
 
- /** Очистка поля и уведомление об изменении. */
  function clear() {
  value = '';
  oninput?.({ currentTarget: { value: ''} } as unknown as Event & {
@@ -76,7 +49,7 @@
 
 <div
  class={cn(
- 'input box-border flex h-9 w-full min-w-0 items-center gap-2 px-2.5 pointer-coarse:min-h-11',
+ 'input flex w-full min-w-0 items-center gap-2 bg-base-200',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}

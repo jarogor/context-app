@@ -1,8 +1,5 @@
-//! Тесты расположения служебных каталогов приложения.
-
 use super::*;
 
-/// Состояние базовых плагинов лежит внутри каталога состояния приложения.
 #[test]
 fn base_plugins_storage_lives_inside_state_root() {
     let state_root = PathBuf::from("/data/app-state");
@@ -19,7 +16,6 @@ fn base_plugins_storage_lives_inside_state_root() {
     );
 }
 
-/// Хранилище базовых плагинов не указывает в каталог разработки.
 #[test]
 fn base_plugins_storage_is_not_dev_data() {
     let state_root = crate::constants::resolve_app_state_root(None);

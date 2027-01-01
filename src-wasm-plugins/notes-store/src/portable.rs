@@ -1,32 +1,12 @@
-//! Переносимый файл набора заметок: выгрузка и разбор при импорте.
-//!
-//! Файл набора — документ плагина заметок: метка формата, версия, время
-//! выгрузки, описание книги и сам набор с заметками.
-//!
-//! **Книга описывается, а не адресуется.** Путь к файлу книги в документ не
-//! попадает: один и тот же файл может лежать по разным путям, а набор
-//! принадлежит книге. Локальный путь выбирается при импорте — по имени файла
-//! книги и названию.
-//!
-//! Живучесть важнее педантичности: принимается и файл без оболочки (просто
-//! набор с заметками), а метка формата и версия, если они есть, проверяются.
-
 use crate::models::{
     NoteSet, PortableDocument, PortableSet, DOCUMENT_EXTENSION, DOCUMENT_FORMAT, DOCUMENT_VERSION,
 };
 
-/// Предел длины имени файла экспорта в символах.
 const FILE_NAME_LIMIT: usize = 60;
 
-/// Имя файла экспорта по имени набора.
-///
-/// Всё, что не похоже на часть имени файла, заменяется дефисом: имя набора
-/// приходит от пользователя и может содержать что угодно. Пустое имя даёт
-/// общее `notes`.
 pub fn export_file_name(name: &str) -> String {
     let mut stem = String::new();
     let mut previous_dash = false;
-    // Ограничение по числу исходных символов: каждый символ даёт не больше одного.
     for symbol in name.trim().chars().take(FILE_NAME_LIMIT) {
         if symbol.is_alphanumeric() {
             stem.push(symbol);
@@ -44,10 +24,6 @@ pub fn export_file_name(name: &str) -> String {
     }
 }
 
-/// Документ файла набора заметок: текст в переносимом формате.
-///
-/// `book_name` — имя файла книги, известное вызывающей стороне из источника;
-/// место хранения книги в документ не попадает.
 pub fn document(set: &NoteSet, book_name: &str, exported_at_millis: i64) -> Result<String, String> {
     let value = serde_json::json!({
         "format": DOCUMENT_FORMAT,
@@ -67,11 +43,6 @@ pub fn document(set: &NoteSet, book_name: &str, exported_at_millis: i64) -> Resu
         .map_err(|error| format!("набор заметок не удалось выгрузить: {error}"))
 }
 
-/// Документ из текста файла импорта.
-///
-/// Модель набора переносится как есть; метка формата, если она есть, должна
-/// совпадать, а версия — не превышать известную: файл из будущего не
-/// разбирается наугад.
 pub fn parse_document(text: &str) -> Result<PortableDocument, String> {
     let text = text.trim_start_matches('\u{feff}').trim();
     if text.is_empty() {

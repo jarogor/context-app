@@ -47,7 +47,6 @@ vi.mock('../../shared/app-bridge', () => ({
 
 const invoke = vi.mocked(invokeCommand);
 
-/** Ответ плагина с одним набором и одной заметкой-цитатой. */
 function setResponse(): unknown {
   return {
     sets: [
@@ -172,9 +171,6 @@ describe('нормализация', () => {
   });
 
   it('метка заметки задаёт заливку и подпись для любого типа', () => {
-    // Вид заметки один на все типы: цитата, текст и фигура берут одну пару
-    // «заливка и подпись». Синий плотный и подписан светлым, остальные цвета
-    // светлые и подписаны тёмным — как их выделение на странице.
     const blue = noteColorMark('blue');
     expect(blue.fill).toContain('--note-mark-blue-fill');
     expect(blue.ink).toContain('--note-mark-blue-ink');
@@ -522,7 +518,6 @@ describe('имя и место заметки', () => {
   it('ставит пользовательское название впереди содержимого', () => {
     const note = normalizeNote({ id: '1', quote: 'Длинная цитата', title: 'Тезис' });
     expect(noteName(note, 0)).toBe('Тезис');
-    // Название обрезается по той же длине, что и содержимое.
     expect(noteName(normalizeNote({ id: '2', title: 'x'.repeat(100) }), 0)).toHaveLength(81);
   });
 
@@ -535,8 +530,6 @@ describe('имя и место заметки', () => {
   it('берёт имя фигуры из её вида', () => {
     expect(noteName(normalizeNote({ id: '1', type: 'shape', shape: 'ellipse' }), 0)).toBe('Эллипс');
     expect(noteName(normalizeNote({ id: '2', type: 'shape' }), 1)).toBe('Линия');
-    // Прямоугольник называется «Рамкой»: короткое имя не растягивает список
-    // вида фигуры в панели чтения.
     expect(noteName(normalizeNote({ id: '3', type: 'shape', shape: 'rectangle' }), 2)).toBe(
       'Рамка',
     );
@@ -551,16 +544,13 @@ describe('имя и место заметки', () => {
   it('выводит начало содержимого отдельно от имени', () => {
     expect(notePreview(normalizeNote({ id: '1', quote: 'Начало цитаты' }))).toBe('Начало цитаты');
     expect(notePreview(normalizeNote({ id: '1', type: 'text', text: 'мысль' }))).toBe('мысль');
-    // У фигуры содержимого нет: вид показывает имя, превью пустое.
     expect(notePreview(normalizeNote({ id: '1', type: 'shape', shape: 'ellipse' }))).toBe('');
-    // Длинное содержимое обрезается.
     expect(notePreview(normalizeNote({ id: '1', quote: 'x'.repeat(200) }))).toHaveLength(121);
   });
 });
 
 describe('порядок заметок', () => {
   it('сортирует по расположению в книге, а не по времени добавления', () => {
-    // Вторая по времени заметка стоит выше по тексту — она должна быть первой.
     const later = normalizeNote({
       id: 'late',
       createdAtMillis: 200,
@@ -639,7 +629,6 @@ describe('доступные типы заметок по режиму чтен�
       ...tool,
       type: 'quote',
     });
-    // Доступный инструмент не меняется.
     expect(normalizeNoteTool(tool, NOTE_TYPES)).toEqual(tool);
   });
 });

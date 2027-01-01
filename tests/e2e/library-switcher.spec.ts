@@ -1,12 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureLibraryRail } from './project-area';
 
-/**
- * Окно библиотек в разделе.
- *
- * Список библиотек — окно по центру: постоянной колонки нет, каталог занимает
- * всю ширину раздела.
- */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -17,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Открытие каталога активной библиотеки. */
 async function openCatalog(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.getByTestId('nav-library').click();
@@ -33,7 +26,6 @@ test('список библиотек стоит окном по центру и
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('library-switcher-item').first()).toContainText('3 книги');
 
-  // Окно стоит по центру области раздела, а каталог под ним не сужается.
   const center = await dialog.evaluate((el) => {
     const box = el.getBoundingClientRect();
     const area = (el.parentElement as HTMLElement).getBoundingClientRect();
@@ -53,7 +45,6 @@ test('окно библиотек не перекрывает каталог н�
   const dialog = page.getByTestId('library-switcher');
   await expect(dialog).toBeVisible();
 
-  // Нажатие мимо окна закрывает его: каталог остаётся открытым.
   await page.mouse.click(5, 500);
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('library-page')).toBeVisible();
@@ -64,8 +55,6 @@ test('фильтры и книги занимают всю ширину разд
   await page.setViewportSize({ width: 1440, height: 900 });
   await openCatalog(page);
 
-  // Постоянной колонки списка больше нет: полоса управления стоит у левого
-  // края раздела, а не справа от панели.
   const controls = await page.getByTestId('library-controls').boundingBox();
   const pageBox = await page.getByTestId('library-page').boundingBox();
   expect(controls).not.toBeNull();
@@ -85,12 +74,10 @@ test('окно библиотек открывается названием и �
 
   const dialog = page.getByTestId('library-switcher');
 
-  // Список библиотек открывает название в шапке.
   await page.getByTestId('app-context-name').click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('library-switcher-item').first()).toBeVisible();
 
-  // Мимо окна — закрытие, выбранная библиотека остаётся.
   await page.mouse.click(5, 500);
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('app-context-name')).toContainText('demo-library');
@@ -103,7 +90,6 @@ test('свойства библиотеки открываются значко�
   await page.getByTestId('app-context-name').click();
   await page.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-card')).toBeVisible();
-  // Списка нет: окно открылось сразу на свойствах текущей библиотеки.
   await expect(page.getByTestId('library-switcher-list')).toHaveCount(0);
 });
 
@@ -121,7 +107,5 @@ test('карточка книги не подписана одним форма�
   await openCatalog(page);
   await ensureLibraryRail(page);
 
-  // У книги бывает несколько форматов, поэтому метки одного формата на
-  // обложке нет: она была бы ложной.
   await expect(page.getByTestId('library-book-format')).toHaveCount(0);
 });

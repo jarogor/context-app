@@ -1,19 +1,15 @@
-//! Тесты фоновой сборки runtime базовых плагинов в состоянии приложения.
-
 use super::*;
 use crate::test_util;
 use crate::test_util::cleanup;
 use std::fs;
 use std::sync::{Arc, Mutex};
 
-/// WAT-модуль, экспортирующий функцию `invoke`.
 const WAT_WITH_INVOKE: &str = r#"
     (module
       (func (export "invoke") (result i32)
         i32.const 0))
   "#;
 
-/// Создание директории базовых плагинов с одним плагином.
 fn setup_base_plugins(name: &str) -> PathBuf {
     let dir = test_util::test_root(&format!("app-state-{name}"));
     let plugin_dir = dir.join("base-sample");
@@ -36,7 +32,6 @@ fn setup_base_plugins(name: &str) -> PathBuf {
     dir
 }
 
-/// Создание состояния с заданными каталогами базовых плагинов.
 fn state_with_base(name: &str, base_root: PathBuf) -> AppState {
     let app_state_root = test_util::test_root(&format!("app-state-root-{name}"));
     let session = PluginSession::idle(PathBuf::from("."), base_root.clone());
@@ -64,7 +59,6 @@ fn state_with_base(name: &str, base_root: PathBuf) -> AppState {
     )
 }
 
-/// Runtime базовых плагинов не собирается синхронно при создании состояния.
 #[test]
 fn app_host_is_lazy_at_creation() {
     let base_root = setup_base_plugins("lazy");
@@ -76,7 +70,6 @@ fn app_host_is_lazy_at_creation() {
     cleanup(&base_root);
 }
 
-/// Обращение ожидает готовности фоновой сборки и переиспользует результат.
 #[test]
 fn app_host_loads_on_first_access() {
     let base_root = setup_base_plugins("first-access");
@@ -87,7 +80,6 @@ fn app_host_loads_on_first_access() {
         .expect("первое обращение дожидается готовности");
     assert_eq!(names, vec!["sample".to_string()], "базовый плагин загружен");
 
-    // Повторное обращение не пересобирает runtime и не теряет плагин.
     let again = state
         .with_app_host(|host| host.plugin_names())
         .expect("повторное обращение использует готовый runtime");
@@ -96,7 +88,6 @@ fn app_host_loads_on_first_access() {
     cleanup(&base_root);
 }
 
-/// Дескриптор runtime переиспользуется: повторный запуск сборки не создаётся.
 #[test]
 fn app_host_handle_is_shared() {
     let base_root = setup_base_plugins("shared");
@@ -112,12 +103,6 @@ fn app_host_handle_is_shared() {
     cleanup(&base_root);
 }
 
-/// Лёгкая команда не ждёт удержания общего замка на время компиляции.
-///
-/// Дескриптор runtime может ждать готовности, удерживая общий замок состояния:
-/// такой сценарий не должен блокировать другие команды дольше короткого захвата
-/// дескриптора. Здесь проверяется, что общий замок отпускается до ожидания, а
-/// сама сборка идёт в фоне.
 #[test]
 fn light_state_access_is_not_blocked_by_background_build() {
     let base_root = setup_base_plugins("nonblocking");
@@ -126,13 +111,11 @@ fn light_state_access_is_not_blocked_by_background_build() {
         base_root.clone(),
     )));
 
-    // Запуск фоновой сборки под коротким захватом замка.
     let handle = {
         let mut guard = state.lock().expect("замок состояния");
         guard.app_host_handle()
     };
 
-    // Общий замок свободен: лёгкое чтение диспетчеризуется, пока сборка идёт.
     let readonly = state.lock().expect("лёгкое обращение при фоновой сборке");
     assert!(
         readonly.app_state_root().exists() || !readonly.app_state_root().as_os_str().is_empty(),
@@ -140,7 +123,6 @@ fn light_state_access_is_not_blocked_by_background_build() {
     );
     drop(readonly);
 
-    // Готовность ожидается на замке runtime, а не на общем замке.
     let names = handle
         .with_ready(|host| host.plugin_names())
         .expect("сборка завершилась");
@@ -149,14 +131,6 @@ fn light_state_access_is_not_blocked_by_background_build() {
     cleanup(&base_root);
 }
 
-/// Сквозное чтение книги порциями через ответ состояния.
-///
-/// Проверяется весь путь, по которому интерфейс собирает файл: границы порций,
-/// продолжение чтения по `next`, выравнивание base64 и полный размер для
-/// прогресса. Здесь ловятся сразу три поломки, каждая из которых ломает открытие
-/// книги: копирование файла целиком вместо порции (медленное открытие), длина
-/// вместо смещения в `next` (зацикливание чтения) и паддинг `=` на стыке порций
-/// (невалидная склейка строк).
 #[test]
 fn book_chunks_rebuild_the_whole_file() {
     let dir = test_util::test_root("app-state-book-chunk");
@@ -186,8 +160,6 @@ fn book_chunks_rebuild_the_whole_file() {
             ),
             "порция содержит ровно свои байты"
         );
-        // Порция никогда не больше запрошенной: иначе ядро отдаёт файл целиком
-        // и открытие книги упирается в копирование, а не в чтение.
         assert!(next - offset <= 300, "порция не больше запрошенной длины");
         if !done {
             assert_eq!(next - offset, 300, "порция ровно запрошенной длины");
@@ -201,7 +173,6 @@ fn book_chunks_rebuild_the_whole_file() {
         assert!(offset < bytes.len(), "чтение не зацикливается");
     }
 
-    // Собранное совпадает с книгой: ни порции не потеряны, ни повторены.
     assert_eq!(offset, bytes.len());
     assert_eq!(
         parts,
@@ -213,9 +184,6 @@ fn book_chunks_rebuild_the_whole_file() {
 
 #[test]
 fn support_report_contains_everything_needed_to_investigate() {
-    // Отчёт должен отвечать на вопросы поддержки без расспросов пользователя:
-    // что за версия, на чём запущено, какие плагины установлены и что
-    // происходило в приложении.
     let info = AppInfo::build("Контекст", "1.2.3", Path::new("/data/context"));
     let entry =
         |name: &str, kind: &str, version: &str, description: &str, enabled: bool| PluginEntry {
@@ -229,8 +197,6 @@ fn support_report_contains_everything_needed_to_investigate() {
             removable: false,
             sample: false,
         };
-    // Установлены три плагина, но без открытой книги загружен только источник:
-    // отчёт обязан показать весь состав, а не только загруженное.
     let installed = vec![
         entry("books-source", "books", "0.1.0", "Источник книг", true),
         entry("format-pdf", "format", "0.2.0", "Плагин формата PDF", true),
@@ -260,7 +226,6 @@ fn support_report_contains_everything_needed_to_investigate() {
     assert!(report.contains("Версия: 1.2.3"), "версия в отчёте");
     assert!(report.contains("Платформа:"), "платформа в отчёте");
     assert!(report.contains("/data/context"), "расположение данных");
-    // Состав виден целиком, включая плагины, которые сейчас не загружены.
     assert!(
         report.contains("format-pdf"),
         "незагруженный плагин в отчёте"
@@ -273,16 +238,11 @@ fn support_report_contains_everything_needed_to_investigate() {
         report.contains("Плагины: установлено 3, загружено 1, отключено 1"),
         "счётчики состава: {report}"
     );
-    // По отчёту видно, что за плагин и какой сборкой он работает, а не только
-    // имя: иначе по журналу нельзя понять, какой формат открыт.
     assert!(
         report.contains("books-source [books] 0.1.0 — Источник книг — загружен"),
         "назначение, версия и состояние: {report}"
     );
     assert!(report.contains("Плагин формата PDF"), "описание плагина");
-    // «Не загружен» и «отключён» — разные причины, и по отчёту их нужно
-    // различать: первое нормально до открытия книги, второе — решение
-    // пользователя.
     assert!(
         report.contains("format-pdf [format] 0.2.0 — Плагин формата PDF — не загружен"),
         "признак незагруженного: {report}"
@@ -291,7 +251,6 @@ fn support_report_contains_everything_needed_to_investigate() {
         report.contains("format-djvu [format] 0.1.0 — Плагин формата DjVu — отключён"),
         "признак отключённого: {report}"
     );
-    // Неверный источник обновлений — тоже частая причина, он пишется как есть.
     assert!(
         report.contains("file: /data/updates"),
         "источник обновлений"
@@ -304,8 +263,6 @@ fn support_report_contains_everything_needed_to_investigate() {
 
 #[test]
 fn support_report_is_honest_about_an_empty_journal() {
-    // Пустой журнал — не повод для пустого места: поддержка должна видеть, что
-    // записей нет, а не гадать, потерялись они или их не было.
     let info = AppInfo::build("Контекст", "1.0.0", Path::new("/data"));
     let report = build_support_report(&info, &[], &[], None, None);
 

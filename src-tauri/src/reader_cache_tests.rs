@@ -1,20 +1,15 @@
-//! Тесты дискового кэша свойств файла.
-
 use super::*;
 use crate::test_util;
 
-/// Крошечный JPEG для проверки превью.
 const JPEG: &[u8] = &[
     0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0xFF, 0xD9,
 ];
 
-/// data-URL картинки для проверки.
 fn jpeg_url() -> String {
     let encoded = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, JPEG);
     format!("data:image/jpeg;base64,{encoded}")
 }
 
-/// Каталог кэша зависит от пути книги и не совпадает у разных путей.
 #[test]
 fn book_dir_is_unique_per_path() {
     let root = test_util::test_root("reader-cache-dirs");
@@ -22,14 +17,12 @@ fn book_dir_is_unique_per_path() {
     let second = book_dir(&root, "/lib/b.pdf");
     assert_ne!(first, second);
     assert_eq!(first, book_dir(&root, "/lib/a.pdf"));
-    // Пути с одинаковым хвостом не склеиваются: имя строится по всему пути.
     assert_ne!(
         book_dir(&root, "/lib/a/b.pdf"),
         book_dir(&root, "/lib/b/b.pdf"),
     );
 }
 
-/// Свойства и превью переживают запись и чтение.
 #[test]
 fn round_trip_properties_and_thumbs() {
     let root = test_util::test_root("reader-cache-round-trip");
@@ -57,7 +50,6 @@ fn round_trip_properties_and_thumbs() {
     assert!(entry.thumbs[&1].starts_with("data:image/jpeg;base64,"));
 }
 
-/// Пометки и свойства приходят порциями и объединяются.
 #[test]
 fn saves_merge_fields() {
     let root = test_util::test_root("reader-cache-merge");
@@ -88,13 +80,11 @@ fn saves_merge_fields() {
     .expect("пометки и превью");
 
     let meta = read_meta(&root, "/lib/a.pdf").expect("описание");
-    // Свойства первой порции не потеряны.
     assert_eq!(meta.properties.as_ref().unwrap()["pageCount"], 3);
     assert!(meta.annotations.is_some());
     assert_eq!(meta.thumbs.len(), 1);
 }
 
-/// Изменение файла сбрасывает свойства и превью прежней версии.
 #[test]
 fn changed_file_resets_entry() {
     let root = test_util::test_root("reader-cache-reset");
@@ -114,7 +104,6 @@ fn changed_file_resets_entry() {
     )
     .expect("первая версия");
 
-    // Новый размер файла: прежняя запись недействительна.
     save(
         &root,
         "/lib/a.pdf",
@@ -131,7 +120,6 @@ fn changed_file_resets_entry() {
     assert!(meta.thumbs.is_empty());
 }
 
-/// Запись без метаданных файла не сохраняется.
 #[test]
 fn save_requires_metadata() {
     let root = test_util::test_root("reader-cache-no-meta");
@@ -139,7 +127,6 @@ fn save_requires_metadata() {
     assert!(read_meta(&root, "/lib/a.pdf").is_none());
 }
 
-/// Удаление кэша убирает свойства и картинки.
 #[test]
 fn forget_removes_entry() {
     let root = test_util::test_root("reader-cache-forget");
@@ -160,11 +147,9 @@ fn forget_removes_entry() {
     .expect("сохранение");
     forget(&root, "/lib/a.pdf").expect("удаление");
     assert!(read_meta(&root, "/lib/a.pdf").is_none());
-    // Повторное удаление не ошибка: кэша уже нет.
     forget(&root, "/lib/a.pdf").expect("повторное удаление");
 }
 
-/// Неподдерживаемая картинка пропускается, остальные превью сохраняются.
 #[test]
 fn skips_unsupported_image() {
     let root = test_util::test_root("reader-cache-bad-image");
@@ -196,7 +181,6 @@ fn skips_unsupported_image() {
     assert_eq!(meta.thumbs.keys().copied().collect::<Vec<_>>(), vec![2]);
 }
 
-/// Повреждённая картинка пропускается при чтении, свойства остаются.
 #[test]
 fn broken_image_is_skipped_on_read() {
     let root = test_util::test_root("reader-cache-broken-image");
@@ -224,11 +208,6 @@ fn broken_image_is_skipped_on_read() {
     assert!(entry.properties.is_some());
 }
 
-/// Кэш большой книги читается с диска один раз и не разбирает файл заново.
-///
-/// Проверяется главное обещание кэша: страницы и картинки превью, записанные
-/// один раз, читаются без повторной обработки файла. Тест держит несколько
-/// десятков страниц с картинками, чтобы выход был заметно больше одной записи.
 #[test]
 fn many_thumbs_round_trip() {
     let root = test_util::test_root("reader-cache-many-thumbs");

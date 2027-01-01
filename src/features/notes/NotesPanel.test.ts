@@ -3,12 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import NotesPanel from './NotesPanel.svelte';
 import { noteList, normalizeNote, normalizeSetSummary, type NoteListItem } from './notes';
 
-/** Элементы списка заметок из ответов плагина. */
 function items(...notes: unknown[]): NoteListItem[] {
   return noteList(notes.map((note) => normalizeNote(note)));
 }
 
-/** Краткое описание набора для свойств панели. */
 function sets(...names: Array<[string, string]>) {
   return names.map(([id, name]) => normalizeSetSummary({ id, name, note_count: 0 }));
 }
@@ -22,11 +20,7 @@ describe('панель заметок-цитат', () => {
   it('на десктопе стоит рядом с книгой, накладная — только на узкой компоновке', () => {
     render(NotesPanel, { props: { items: [], sets: [], activeSetId: null, hasBook: true } });
     const panel = screen.getByTestId('notes-panel');
-    // Ширина — токеном панели области.
     expect(panel.className).toContain('var(--notes-panel-width)');
-    // Поверх книги панель ложится только на телефоне и планшете. На десктопе
-    // режим один — рядом с книгой: второго режима «поверх, когда тесно» нет,
-    // он и порождал налезание на текст в середине диапазона.
     expect(panel.className).toContain('max-large-tablet:absolute');
     expect(panel.className).not.toMatch(/(^|\s)absolute(\s|$)/);
   });
@@ -52,7 +46,6 @@ describe('панель заметок-цитат', () => {
     const place = screen.getByTestId('notes-item-place');
     expect(place.textContent).toBe('12.50 %');
 
-    // Дата стоит в той же строке, что тип и место, а не отдельной строкой ниже.
     const date = screen.getByTestId('notes-item-date');
     expect(date.textContent).not.toBe('');
     expect(date.parentElement).toBe(place.parentElement);
@@ -140,8 +133,6 @@ describe('панель заметок-цитат', () => {
 
     const item = screen.getByTestId('notes-item');
     expect(item.getAttribute('data-color')).toBe('purple');
-    // Цвет живёт на лейбле типа, а не полосой сбоку: полоса добавляла строке
-    // второй край и сливалась с подложкой списка.
     const type = screen.getByTestId('notes-item-type');
     const badge = type.querySelector('span') as HTMLElement;
     expect(badge.getAttribute('style')).toContain('background');
@@ -163,7 +154,6 @@ describe('панель заметок-цитат', () => {
     });
 
     expect(screen.getByText('Тезис')).toBeTruthy();
-    // Тип показан лейблом, начало цитаты — отдельной строкой под названием.
     expect(screen.getByTestId('notes-item-type').textContent).toContain('Цитата');
     expect(screen.getByTestId('notes-item-preview').textContent).toContain('Длинная цитата');
     expect(screen.getByTestId('notes-item-comment').textContent).toBe('Разобрать позже');
@@ -356,9 +346,6 @@ describe('панель заметок-цитат', () => {
   });
 
   it('отвечает на курсор заливкой пункта меню, без обводки', () => {
-    // Дефект: строка заметки под курсором рисовала контур — светлый был блёклым,
-    // тёмный грязным. Наведение берёт ту же заливку, что пункт контекстного меню,
-    // и одинаково с строкой вкладки.
     render(NotesPanel, {
       props: {
         items: items({ id: '1', quote: 'Мысль', percent: 1, created_at_millis: 1 }),

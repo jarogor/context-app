@@ -21,9 +21,6 @@ fn reads_index_from_file_source() {
 
 #[test]
 fn index_with_legacy_plugin_list_still_reads() {
-    // Плагины обновляются через стор, и поля `plugins` в этом индексе больше
-    // нет. Прежние индексы с ним должны по-прежнему разбираться: иначе
-    // обновление ядра перестало бы работать у тех, кто не перевыпустил индекс.
     let root = test_util::test_root("update-source-legacy-plugins");
     fs::write(
         root.join(INDEX_FILE_NAME),
@@ -85,10 +82,6 @@ fn rejects_escaping_artifact_path() {
     assert!(resolve_file("/tmp/updates", "../context.zip").is_err());
 }
 
-/// Чтение сетевого индекса через редирект, как у GitHub Releases.
-///
-/// `/releases/latest/download/<файл>` отвечает 302 на адрес объекта, поэтому
-/// без перехода по редиректу индекс ядра с GitHub не читался бы.
 #[test]
 fn reads_network_index_through_redirect() {
     use std::io::{Read, Write};

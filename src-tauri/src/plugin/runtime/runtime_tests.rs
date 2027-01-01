@@ -13,30 +13,23 @@ use super::host::sql::{execute_sql, parse_sql_params, query_sql, sqlite_database
 use super::host::store::store_root;
 use super::host_state::{resolve_sandboxed, resolve_storage_key, HostState, SandboxRoot};
 
-/// WAT-модуль, экспортирующий функцию `invoke`, возвращающую код 0.
 const WAT_WITH_INVOKE: &str = r#"
     (module
       (func (export "invoke") (result i32)
         i32.const 0))
   "#;
 
-/// WAT-модуль без функции `invoke`.
 const WAT_WITHOUT_INVOKE: &str = r#"
     (module
       (func (export "other") (result i32)
         i32.const 0))
   "#;
 
-/// Идентификатор тестового extension-плагина.
 const TEST_PLUGIN_ID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
-/// Идентификатор плагина-провайдера capability.
 const PROVIDER_ID: &str = "aaaaaaaa-0000-4000-8000-000000000002";
-/// Идентификатор base-плагина с декларацией настроек.
 const NOTIFICATIONS_ID: &str = "313fbeb9-8537-48bc-bb5f-5296e7b1c81e";
-/// Идентификатор тестового base-плагина.
 const BASE_ID: &str = "aaaaaaaa-0000-4000-8000-000000000007";
 
-/// Манифест плагина-расширения под контракт v3.
 const MANIFEST_JSON: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -47,7 +40,6 @@ const MANIFEST_JSON: &str = r#"{
     "host_functions": ["log"]
   }"#;
 
-/// Создание корня плагинов с одной директорией плагина.
 fn setup_plugins_root(name: &str, wasm: &[u8], manifest: &str) -> PathBuf {
     let dir = test_util::test_root(&format!("plugin-runtime-{name}"));
     let plugin_dir = dir.join("test-plugin");
@@ -187,7 +179,6 @@ fn storage_accepts_only_single_file_keys() {
     cleanup(&root);
 }
 
-/// Манифест плагина, предоставляющего capability.
 const MANIFEST_WITH_CAPABILITY: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -219,7 +210,6 @@ fn routes_capability_to_provider() {
     cleanup(&root);
 }
 
-/// Манифест плагина с декларацией настроек.
 const MANIFEST_WITH_SETTINGS: &str = r#"{
     "contract_version": 1,
     "level": "framework", "kind": "framework",
@@ -290,7 +280,6 @@ fn missing_capability_is_reported() {
     cleanup(&root);
 }
 
-/// Манифест плагина, объявившего привилегированную host-функцию стора.
 const MANIFEST_STORE_DECLARED: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000005",
@@ -301,7 +290,6 @@ const MANIFEST_STORE_DECLARED: &str = r#"{
     "host_functions": ["store_installed"]
   }"#;
 
-/// Манифест плагина без объявления привилегированной host-функции.
 const MANIFEST_STORE_UNDECLARED: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000005",
@@ -350,7 +338,6 @@ fn plugin_store_root_absent_without_configuration() {
     );
 }
 
-/// Манифест плагина, предоставляющего capability пользовательского плагина.
 const MANIFEST_CAP_USER: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000006",
@@ -362,7 +349,6 @@ const MANIFEST_CAP_USER: &str = r#"{
     "provides": ["user.cap@1"]
   }"#;
 
-/// Манифест поставляемого плагина с тем же идентификатором и другой capability.
 const MANIFEST_CAP_BUNDLED: &str = r#"{
     "contract_version": 1,
     "id": "aaaaaaaa-0000-4000-8000-000000000006",
@@ -406,7 +392,6 @@ fn earlier_directory_wins_on_id_conflict() {
     cleanup(&bundled);
 }
 
-/// Манифест базового плагина для проверки фильтра активности.
 const MANIFEST_BASE: &str = r#"{
     "contract_version": 1,
     "level": "framework", "kind": "framework",
@@ -473,8 +458,6 @@ fn load_writes_plugin_info_to_diagnostics() {
 
     let runtime = PluginRuntime::load(&[dir], root.clone()).expect("загрузка runtime");
 
-    // Загрузка плагина — техническая запись: она нужна разбору сбоя и живёт в
-    // файле диагностики, а не в ленте уведомлений пользователя.
     let content = std::fs::read_to_string(&journal).expect("журнал диагностики");
     assert!(
         content.contains("Плагин загружен: test-plugin"),
@@ -546,16 +529,11 @@ fn trace_suppressed_at_info_threshold() {
     cleanup(&root);
 }
 
-/// Направление журнала диагностики в каталог теста.
-///
-/// Журнал один на процесс, поэтому каждая проверка перед записи перенаправляет
-/// его в свой каталог и возвращает путь к файлу.
 fn setup_diagnostics(root: &std::path::Path) -> std::path::PathBuf {
     crate::plugin::diagnostics::init(root);
     root.join(crate::plugin::diagnostics::DIAGNOSTICS_FILE_NAME)
 }
 
-/// Создание host-состояния для проверок SQL-хранилища.
 fn sqlite_host_state(storage: PathBuf, sandbox: PathBuf, plugin_id: &str) -> HostState {
     let mut runtime = PluginRuntime::empty();
     runtime.set_storage_root(storage);
@@ -589,7 +567,6 @@ fn sql_database_path_is_isolated_per_library() {
     cleanup(&root);
 }
 
-/// Корень служебного хранилища host-состояния.
 fn storage_path(state: &HostState) -> PathBuf {
     state
         .roots
@@ -724,10 +701,6 @@ fn directory_entries_include_file_metadata() {
     cleanup(&root);
 }
 
-/// Снимок скомпилированных файлов кэша: путь и время изменения.
-///
-/// Служебные `.stats`-файлы wasmtime исключаются: они обновляются и при
-/// попадании в кэш, поэтому не отражают факт компиляции.
 fn cache_module_snapshot(cache_root: &std::path::Path) -> Vec<(PathBuf, std::time::SystemTime)> {
     fn walk(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
         let Ok(entries) = fs::read_dir(dir) else {
@@ -813,10 +786,8 @@ fn warm_cache_prevents_recompilation() {
     cleanup(&state_root);
 }
 
-/// Идентификатор тестового плагина проекта.
 const PROJECT_ID: &str = "aaaaaaaa-0000-4000-8000-000000000009";
 
-/// Создание корня плагинов с плагином проекта без WASM-модуля.
 fn setup_project_root(name: &str, viewer_file: bool) -> PathBuf {
     let dir = test_util::test_root(&format!("plugin-runtime-project-{name}"));
     let plugin_dir = dir.join("pdf-viewer");
@@ -896,11 +867,6 @@ fn skips_project_plugin_without_viewer_file() {
     cleanup(&root);
 }
 
-/// Все поставляемые плагины форматов загружаются и объявляют свой формат.
-///
-/// Проверка идёт по развёрнутым ресурсам, которые реально читает приложение:
-/// манифест с опечаткой (например, без `export` у WASM-модуля) отклоняется при
-/// загрузке, и формат молча становится «неподдерживаемым».
 #[test]
 fn bundled_format_plugins_load() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -930,8 +896,6 @@ fn bundled_format_plugins_load() {
         );
     }
 
-    // Текучие форматы объявляют признак: от него зависит, что приложение
-    // передаёт модулю рисования — разобранные главы или байты файла.
     assert!(
         runtime.format_plugin_flowing("epub"),
         "EPUB — текучая книга"

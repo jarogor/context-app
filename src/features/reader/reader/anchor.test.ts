@@ -12,7 +12,6 @@ import {
   serializeAnchor,
 } from './anchor';
 
-/** Корневой элемент главы с абзацами. */
 function chapterRoot(html: string): HTMLElement {
   const root = document.createElement('div');
   root.innerHTML = html;
@@ -61,7 +60,6 @@ describe('смещения выделения', () => {
     range.setEnd(second, 2);
 
     const offsets = offsetsFromRange(root, range);
-    // «Привет» (6) + «мир» до 2 = 8; начало = 3.
     expect(offsets).toEqual({ start: 3, end: 8 });
   });
 
@@ -101,8 +99,6 @@ describe('разрешение якоря в тексте главы', () => {
   });
 
   it('находит место по тексту цитаты, когда смещения указывают мимо', () => {
-    // Книга разобрана иначе: сохранённые смещения не совпадают с текстом,
-    // а сама цитата в главе есть.
     const root = chapterRoot('<p>Привет</p><p>мир</p>');
     const anchor = createAnchor({ chapter: 0, start: 0, end: 3, quote: 'мир' });
 
@@ -139,8 +135,6 @@ describe('разрешение якоря в тексте главы', () => {
   });
 
   it('находит место в большой главе за один проход по кэшу', () => {
-    // Реалистичный объём: сотни тысяч символов. Поиск не должен перебирать
-    // символы построчно на каждую заметку — иначе книга открывается долго.
     const paragraphs = Array.from(
       { length: 6000 },
       (_, index) => `<p>Абзац ${index + 1}. Текст для проверки прокрутки книги.</p>`,
@@ -153,15 +147,12 @@ describe('разрешение якоря в тексте главы', () => {
     expect(first).not.toBeNull();
     expect(first!.range.toString()).toBe(quote);
 
-    // Повторное разрешение берёт готовый текст главы из кэша.
     const second = resolveAnchorRange(root, anchor);
     expect(second).not.toBeNull();
     expect(second!.range.toString()).toBe(quote);
   });
 
   it('находит место после того, как глава уже подсвечена', () => {
-    // Подсветка заворачивает текст в `<mark>`: текст главы не меняется, и
-    // поиск по цитате продолжает работать.
     const root = chapterRoot('<p>Привет</p><p>мир</p>');
     const first = resolveAnchorRange(
       root,

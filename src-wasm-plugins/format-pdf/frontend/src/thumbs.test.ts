@@ -1,12 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Вызовы отрисовки: страница. */
 const calls: Array<number> = [];
-/** Вызовы освобождения страницы. */
 const cleaned: Array<number> = [];
-/** Отправленные приложению порции. */
 const sent: Array<Array<{ page: number }>> = [];
-/** Номера страниц, которые не рисуются. */
 let broken: number[] = [];
 
 vi.mock('./engine', () => ({
@@ -33,7 +29,6 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,AAAA');
 });
 
-/** Подмена книги в состоянии модуля. */
 function book(failing: number[] = []) {
   broken = failing;
   state.doc = {
@@ -64,9 +59,7 @@ describe('миниатюры PDF', () => {
     await sendThumbs([1, 2, 3], 96);
 
     expect(calls).toEqual([1, 2, 3]);
-    // Каждая страница приходит отдельной порцией: панель наполняется сразу.
     expect(sent.map((batch) => batch.map((thumb) => thumb.page))).toEqual([[1], [2], [3]]);
-    // Освобождены все отрисованные страницы: память не растёт с числом страниц.
     expect(cleaned).toEqual([1, 2, 3]);
   });
 
@@ -80,7 +73,6 @@ describe('миниатюры PDF', () => {
     await sendThumbs([1], 96);
 
     expect(calls).toEqual([1]);
-    // Ответ берётся из кэша: панель не ждёт повторной отрисовки.
     expect(sent).toHaveLength(2);
   });
 
@@ -94,8 +86,6 @@ describe('миниатюры PDF', () => {
       await sendThumbs([1, 2, 3], 96);
     }
 
-    // Сбойная страница пробуется ровно один раз, успешные рисуются по одному
-    // разу и дальше отдаются из кэша.
     expect(calls).toEqual([1, 3]);
     expect(sent.map((batch) => batch.map((thumb) => thumb.page))).toEqual([
       [1],

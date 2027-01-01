@@ -277,7 +277,6 @@ fn update_note_sets_and_clears_title_and_comment() {
     assert_eq!(note.title, "Черновик");
     assert_eq!(note.comment, "Проверить");
 
-    // Частичный патч меняет только название и не трогает комментарий.
     let patch = NotePatch {
         title: Some("Итог".to_string()),
         ..NotePatch::default()
@@ -291,7 +290,6 @@ fn update_note_sets_and_clears_title_and_comment() {
         "комментарий не передан — сохранён"
     );
 
-    // Явная пустая строка очищает комментарий, поле остаётся допустимым.
     let patch = NotePatch {
         comment: Some(String::new()),
         ..NotePatch::default()
@@ -310,7 +308,6 @@ fn add_note_applies_default_type_shape_and_color() {
         .create_set("lib/a", "", "A", "ns-a", 1)
         .expect("набор");
 
-    // Заметка без типа — цитата; без вида фигуры — вид по умолчанию.
     let note = state
         .add_note("ns-a", NoteInput::default(), "note-1", 10)
         .expect("заметка");
@@ -318,7 +315,6 @@ fn add_note_applies_default_type_shape_and_color() {
     assert_eq!(note.shape, crate::models::DEFAULT_SHAPE);
     assert!(note.geometry.is_empty());
 
-    // Цвет из палитры принимается как есть.
     let input = NoteInput {
         note_type: Some("shape".to_string()),
         color: Some("purple".to_string()),

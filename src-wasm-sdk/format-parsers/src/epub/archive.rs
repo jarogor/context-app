@@ -1,5 +1,3 @@
-//! Низкоуровневый доступ к архиву EPUB и манифесту OPF.
-
 use std::io::{Cursor, Read};
 
 use quick_xml::events::Event;
@@ -8,7 +6,6 @@ use zip::ZipArchive;
 
 use crate::xml::{attribute_value, local_name, text_between};
 
-/// Чтение записи архива EPUB.
 pub(super) fn read_zip_entry(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     name: &str,
@@ -22,19 +19,13 @@ pub(super) fn read_zip_entry(
     Ok(bytes)
 }
 
-/// Описание элемента манифеста OPF.
 pub struct ManifestItem {
-    /// Идентификатор элемента манифеста.
     pub id: String,
-    /// Путь к файлу относительно OPF.
     pub href: String,
-    /// Свойства элемента (например, `cover-image`).
     pub properties: String,
-    /// Медиатип элемента.
     pub media_type: Option<String>,
 }
 
-/// Метаданные манифеста OPF: идентификатор обложки и элементы.
 pub(super) fn manifest_items(opf: &[u8]) -> (Option<String>, Vec<ManifestItem>) {
     let mut reader = Reader::from_reader(opf);
     let mut buffer = Vec::new();
@@ -85,7 +76,6 @@ pub(super) fn manifest_items(opf: &[u8]) -> (Option<String>, Vec<ManifestItem>) 
     (cover_id, items)
 }
 
-/// Разрешение относительного пути `href` от пути OPF.
 pub(super) fn resolve_relative(opf_path: &str, href: &str) -> Option<String> {
     let directory = opf_path
         .rsplit_once('/')
@@ -108,7 +98,6 @@ pub(super) fn resolve_relative(opf_path: &str, href: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-/// Формат обложки по медиатипу и расширению.
 pub(super) fn cover_format(media_type: Option<&str>, href: &str) -> String {
     let media = media_type.unwrap_or_default().to_ascii_lowercase();
     if media.contains("png") || href.to_ascii_lowercase().ends_with(".png") {
@@ -122,17 +111,6 @@ pub(super) fn cover_format(media_type: Option<&str>, href: &str) -> String {
     }
 }
 
-/// Извлечение обложки EPUB из манифеста OPF.
-///
-/// Обложка ищется по стандартам EPUB в порядке надёжности:
-/// 1. `<meta name="cover" content="id">` (EPUB 2);
-/// 2. элемент манифеста с `properties="cover-image"` (EPUB 3);
-/// 3. `guide`/`reference type="cover"` со ссылкой на страницу обложки, из
-///    которой берётся первое изображение;
-/// 4. элемент манифеста, чей `id` или `href` содержит `cover`.
-///
-/// Последние два фолбэка нужны реальным книгам: часть из них не помечает
-/// обложку ни метаданными, ни свойством, и без этого обложка не находилась.
 pub(super) fn epub_cover(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     opf: &[u8],
@@ -150,17 +128,14 @@ pub(super) fn epub_cover(
         .iter()
         .find(|item| item.id.to_lowercase().contains("cover"));
 
-    // 1–2: явная метка обложки.
     if let Some(item) = by_id.or(by_property) {
         if let Some(cover) = read_cover_item(archive, opf_path, item) {
             return Some(cover);
         }
     }
-    // 3: страница обложки из guide — берём первое изображение в ней.
     if let Some(cover) = cover_from_guide(archive, opf, opf_path) {
         return Some(cover);
     }
-    // 4: имя элемента или файла содержит «cover».
     for item in [by_href, by_id_name].into_iter().flatten() {
         if is_image_item(item) {
             if let Some(cover) = read_cover_item(archive, opf_path, item) {
@@ -171,7 +146,6 @@ pub(super) fn epub_cover(
     None
 }
 
-/// Чтение обложки по элементу манифеста.
 fn read_cover_item(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     opf_path: &str,
@@ -182,7 +156,6 @@ fn read_cover_item(
     Some((bytes, cover_format(item.media_type.as_deref(), &item.href)))
 }
 
-/// Изображение ли элемент манифеста по медиатипу.
 fn is_image_item(item: &ManifestItem) -> bool {
     item.media_type
         .as_deref()
@@ -190,7 +163,6 @@ fn is_image_item(item: &ManifestItem) -> bool {
         .starts_with("image/")
 }
 
-/// Есть ли «cover» в имени файла.
 fn has_cover_in_name(href: &str) -> bool {
     href.rsplit('/')
         .next()
@@ -199,10 +171,6 @@ fn has_cover_in_name(href: &str) -> bool {
         .contains("cover")
 }
 
-/// Обложка со страницы `guide`/`reference type="cover"`.
-///
-/// Часть книг описывает обложку отдельной XHTML-страницей в `guide`; берём из
-/// неё первое изображение манифеста.
 fn cover_from_guide(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     opf: &[u8],
@@ -214,7 +182,6 @@ fn cover_from_guide(
     let page = read_zip_entry(archive, &page_path).ok()?;
     let image_src = first_image_src(&page)?;
     let image_href = resolve_relative(&page_path, &image_src)?;
-    // Медиатип ищем в манифесте по разрешённому пути; иначе по расширению.
     let media_type = items
         .iter()
         .find(|item| resolve_relative(opf_path, &item.href).as_deref() == Some(image_href.as_str()))
@@ -223,7 +190,6 @@ fn cover_from_guide(
     Some((bytes, cover_format(media_type.as_deref(), &image_href)))
 }
 
-/// Путь обложки из `guide`/`reference type="cover"`.
 fn guide_cover_href(opf: &[u8]) -> Option<String> {
     let mut reader = Reader::from_reader(opf);
     let mut buffer = Vec::new();
@@ -271,7 +237,6 @@ fn guide_cover_href(opf: &[u8]) -> Option<String> {
     None
 }
 
-/// Первый `src` изображения на XHTML-странице.
 fn first_image_src(page: &[u8]) -> Option<String> {
     let mut reader = Reader::from_reader(page);
     let mut buffer = Vec::new();
@@ -297,7 +262,6 @@ fn first_image_src(page: &[u8]) -> Option<String> {
     None
 }
 
-/// Путь к OPF-файлу из `container.xml` архива.
 pub(super) fn rootfile_path(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Result<String, String> {
     let container = read_zip_entry(archive, "META-INF/container.xml")?;
     attribute_value(&container, "rootfile", "full-path")

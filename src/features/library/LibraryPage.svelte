@@ -72,31 +72,15 @@
   import appConfig from './app-config.json';
 
   interface Props {
-    /** Активная библиотека, загруженная до первого рендера. */
     initialActiveLibrary: ActiveLibrary | null;
-    /** Показывается ли область библиотеки (форматы читалки нужны только тогда). */
     visible?: boolean;
-    /** Имя проекта, в которое попадёт книга; null — проект ещё не выбран. */
     targetProjectName?: string | null;
-    /** Открытие книги вкладкой проекта. */
     onOpenInProject: (book: { path: string; title: string; format: string }) => void;
-    /** Открыта ли книга внутри библиотеки: шапка показывает и её название. */
     onBookChange?: (title: string | null) => void;
-    /**
-     * Проект, в который добавляются книги из каталога; `null` — добавления нет.
-     *
-     * Пока цель задана, над списком стоит полоса с именем проекта и возвратом,
-     * а у книги — быстрое добавление: книги выбираются подряд, не выходя из
-     * каталога.
-     */
     addTargetName?: string | null;
-    /** Сколько книг добавлено в проект за этот заход. */
     addedCount?: number;
-    /** Возврат в проект, куда добавляли книги. */
     onReturnToProject?: () => void;
-    /** Изменилась открытость панели библиотек (кнопка в шапке раздела). */
     onRailChange?: (open: boolean) => void;
-    /** Открытая библиотека с оформлением; `null` — библиотеки нет. */
     onActiveLibrary?: (entry: ActiveLibraryEntry | null) => void;
   }
 
@@ -113,19 +97,12 @@
     onActiveLibrary,
   }: Props = $props();
 
-  /** Идёт ли добавление книги в проект из каталога. */
   const addingToProject = $derived(addTargetName !== null);
 
-  /** Наборы заметок всех книг: нужны подпись о заметках на странице книги. */
   let noteSets: NoteSet[] = $state([]);
 
-  /** Загружались ли наборы заметок хотя бы раз. */
   let noteSetsLoaded = $state(false);
 
-  /** Заметки открытой книги: число заметок во всех её наборах.
-   *
-   * Наборы принадлежат книге, поэтому у двух вкладок одной книги число одно.
-   */
   const openBookNotes = $derived.by(() => {
     const path = openedBook ? bookPath(openedBook) : '';
     if (!path) {
@@ -139,7 +116,6 @@
     };
   });
 
-  /** Загрузка наборов заметок для подписи на странице книги. */
   async function loadNoteSets() {
     if (noteSetsLoaded) {
       return;
@@ -148,38 +124,17 @@
       noteSets = await listAllSets();
       noteSetsLoaded = true;
     } catch {
-      // Заметки недоступны — страница книги работает без подписи.
     }
   }
 
-  /**
-   * Открыто ли окно библиотек.
-   *
-   * Без открытой библиотеки окно открыто сразу, как окно проектов без проекта:
-   * выбирать нечего, кроме списка, и каталогу больше нечего показывать. Закрыть
-   * его в этом состоянии нельзя — за окном нет ни выбора, ни содержимого. С
-   * открытой библиотекой окно закрыто, и открывает его название в шапке.
-   *
-   * Как только библиотека открыта, окно закрывается само: выбор — это ответ,
-   * ради которого его открывали.
-   */
   let switcherOpen = $state(
     untrack(() => initialActiveLibrary?.path == null && visible),
   );
 
-  /** Открыта ли библиотека (есть активный корень). */
   let librarySelected = $state(untrack(() => initialActiveLibrary?.path != null));
 
-  /** Была ли библиотека открыта в прошлом кадре: по нему ловится появление. */
   let hadLibrary = untrack(() => initialActiveLibrary?.path != null);
 
-  // Окно следует за появлением библиотеки, а не за каждым обновлением каталога:
-  // смена книг и фильтров открывает и закрывает каталог, но окно из-за них
-  // дёргаться не должно. Вернулись в раздел без библиотеки — окно открывается
-  // снова: выбирать нечего, кроме списка.
-  //
-  // Скрытый раздел окно не открывает: оно рисуется поверх всего приложения и
-  // перекрыло бы настройки.
   $effect(() => {
     const selected = librarySelected;
     const shown = visible;
@@ -197,107 +152,65 @@
     });
   });
 
-  /** Библиотека не открыта и раздел показан: окно выбора обязательное. */
   const switcherRequired = $derived(!librarySelected && visible);
 
-  /** Окно библиотек: нужно для вызова страницы свойств. */
   let switcher = $state<LibrarySwitcher | undefined>();
 
-  /** Записи истории открытых библиотек для окна. */
   let railEntries: LibraryHistoryEntry[] = $state([]);
 
-  /** Загружается ли история для окна. */
   let railLoading = $state(false);
 
-  /** Путь библиотеки, свойства которой открыты в окне; `null` — список. */
   let detailsPath: string | null = $state(null);
 
-  /** Путь библиотеки, которую сейчас открывает окно (`null` — нет такой). */
   let railOpening = $state<string | null>(null);
 
-  /** Идёт ли загрузка каталога, начатая выбором библиотеки в панели.
-   *
-   * Колонка каталога показывает прогресс на месте книг: пустой каталог без
-   * пояснения читался бы как «книг нет», хотя библиотека ещё индексируется.
-   */
   const railOpeningCatalog = $derived(railOpening !== null && !librarySelected);
 
-  /** Книги библиотеки с обложками. */
   let books: BookWithCover[] = $state([]);
 
-  /** Пользовательские правки и теги книг по абсолютному пути. */
   let properties: BookPropertyMap = $state({});
 
-  /** Известные обложки книг: идентификатор → data URI либо `null`.
-   *
-   * Обложки грузятся только для видимых книг; `null` — обложки нет, чтобы
-   * повторно не запрашивать её при каждом показе страницы.
-   */
   let coverUris = $state<Record<string, string | null>>({});
 
-  /** Идёт ли загрузка каталога. */
   let loading = $state(false);
 
-  /** Ошибка загрузки каталога. */
   let error: string | null = $state(null);
 
-  /** Ошибка открытия библиотеки из панели: показывается в панели, не на странице. */
   let railError: string | null = $state(null);
 
-  /** Строка поиска по названию и авторам. */
   let searchQuery = $state('');
 
-  /** Книга, для которой открыта страница (или `null` — список). */
   let openedBook: BookWithCover | null = $state(null);
 
-  /** Форматы, поддерживаемые встроенным чтением. */
   let supportedFormats: string[] = $state<string[]>([]);
 
-  /** Запрошены ли форматы чтения; повторный запрос не выполняется. */
   let formatsLoaded = $state(false);
 
-  /** Идёт ли загрузка форматов чтения: страница книги показывает заглушку, не ошибку. */
   let formatsLoading = $state(false);
 
-  /** Корень активной библиотеки для сборки абсолютного пути книги. */
   let libraryRoot = $state('');
 
-  /** Корень, для которого уже загружен каталог: повторный выбор не перечитывает. */
   let libraryRootUsed = $state('');
 
-  /** Режим показа книг: плитка или список. */
   let viewMode = $state<'grid' | 'list'>('grid');
 
-  /** Варианты переключателя режима показа книг. */
   const viewModeItems = $derived([
     { value: 'grid', label: t('app.library.mode.tiles'), icon: 'grid' as const },
     { value: 'list', label: t('app.library.mode.list'), icon: 'list' as const },
   ]);
 
-  /** Поле сортировки списка книг. */
   let sortField = $state<SortField>('title');
 
-  /** Направление сортировки. */
   let sortDirection = $state<SortDirection>('asc');
 
-  /** Выбранные значения фасетов. */
   let filters = $state<BookFilters>(emptyFilters());
 
-  /** Открыта ли панель фильтров. */
   let filtersOpen = $state(false);
 
-  /** Свёрнутые разделы фильтров: свёрнутый раздел не занимает места в панели.
-   *
-   * Память живёт только в состоянии страницы: каждый запуск приложения начинает
-   * с пустой записи, и тогда все разделы свёрнуты. Запись хранит лишь то, что
-   * пользователь развернул сам, и не попадает в файлы.
-   */
   let expandedFacets = $state<Record<string, boolean>>({});
 
-  /** Элементы разделов фильтров: к нужному разделу панель прокручивается. */
   const facetElements: Record<string, HTMLElement | undefined> = {};
 
-  /** Запоминание элемента раздела при его появлении в разметке. */
   function registerFacet(node: HTMLElement, id: FacetId) {
     facetElements[id] = node;
     return {
@@ -307,73 +220,51 @@
     };
   }
 
-  /** Раздел, к которому панель прокручивается после открытия (или null). */
   let pendingFacet: FacetId | null = $state(null);
 
-  /** Прокручиваемый список разделов фильтров. */
   let filterSections: HTMLElement | null = $state(null);
 
-  /** Раздел, к которому пришёл пользователь: подсвечивается короткое время. */
   let highlightedFacet: FacetId | null = $state(null);
 
-  /** Таймер снятия подсветки раздела. */
   let highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
 
-  /** Номер показанной страницы списка (с единицы). */
   let page = $state(1);
 
-  /** Элемент начала списка: после смены страницы список возвращается наверх. */
   let listTop: HTMLElement | null = $state(null);
 
-  /** Варианты порядка книг для выпадающего списка. */
   const sortOptions = $derived(
     SORT_FIELDS.map((field) => ({ value: field.id, label: t(field.labelKey) })),
   );
 
-  /** Имена авторов книги строкой. */
   function authorNames(book: Book): string {
     return book.authors.map((author) => author.name).join(', ');
   }
 
-  /** Каталог с наложенными правками: правка перекрывает источник. */
   const mergedBooks = $derived(applyBookProperties(books, properties, bookPath));
 
-  /** Значения фасетов фильтра по всему каталогу. */
   const facets = $derived(bookFacets(mergedBooks, currentLocale()));
 
-  /** Число активных фасетов для счётчика на кнопке фильтров. */
   const filterCount = $derived(activeFilterCount(filters));
 
-  /** Книги с учётом фильтров и выбранного порядка. */
   const viewBooks = $derived(sortBooks(filterBooks(mergedBooks, filters), sortField, sortDirection, currentLocale()));
 
-  /** Путь активной библиотеки в нижней полосе раздела.
-   *
-   * Показывается тем же компонентом, что путь книги в строке чтения: врезка с
-   * адресом и кнопка копирования рядом. Полоса есть, когда есть постраничность.
-   */
   const libraryPath = $derived(libraryRootUsed || libraryRoot);
 
-  /** Число страниц списка (не меньше одной). */
   const totalPages = $derived(Math.max(1, Math.ceil(viewBooks.length / LIBRARY_PAGE_SIZE)));
 
-  /** Номер страницы в границах списка: фильтр может сократить число страниц. */
   const currentPage = $derived(Math.min(page, totalPages));
 
-  /** Книги текущей страницы. */
   const pageBooks = $derived(
     viewBooks.slice((currentPage - 1) * LIBRARY_PAGE_SIZE, currentPage * LIBRARY_PAGE_SIZE),
   );
 
-  /** Книги страницы с уже известными обложками. */
   const pageBooksWithCovers = $derived(
     pageBooks.map((book) =>
       coverUris[book.id] ? { ...book, coverUri: coverUris[book.id] as string } : book,
     ),
   );
 
-  /** Номера страниц для перехода: окно из трёх страниц вокруг текущей. */
   const pageItems = $derived.by((): number[] => {
     const windowSize = 3;
     let start = Math.max(1, currentPage - 1);
@@ -382,67 +273,54 @@
     return Array.from({ length: end - start + 1 }, (_, index) => start + index);
   });
 
-  /** Переход на страницу списка с возвратом прокрутки к началу списка. */
   function goToPage(next: number) {
     const target = Math.min(Math.max(1, next), totalPages);
     if (target === currentPage) {
       return;
     }
     page = target;
-    // Прокрутка возвращается к началу: иначе следующая страница открывается
-    // с середины, где стоял пользователь.
     listTop?.scrollIntoView?.({ block: 'start' });
   }
 
-  /** Смена поля сортировки: направление по умолчанию задаёт само поле. */
   function chooseSort(field: SortField) {
     sortField = field;
     sortDirection = sortFieldInfo(field).defaultDirection;
     page = 1;
   }
 
-  /** Переключение значения фасета: список начинается с начала. */
   function onFacetToggle(id: FacetId, value: string) {
     filters = toggleFacet(filters, id, value);
     page = 1;
   }
 
-  /** Фильтр «только без обложки». */
   function chooseWithoutCover(value: boolean) {
     filters = withWithoutCover(filters, value);
     page = 1;
   }
 
-  /** Сброс всех фильтров. */
   function resetFilters() {
     filters = emptyFilters();
     page = 1;
   }
 
-  /** Чтение правок свойств книг. */
   async function refreshProperties() {
     try {
       properties = await loadBookProperties();
     } catch {
-      // Без правок список показывает то, что дал источник.
       properties = {};
     }
   }
 
-  /** Сохранение правки открытой книги: список и карточка обновляются сразу. */
   async function saveProperties(entry: BookPropertyEntry) {
     if (!openedBook) {
       return;
     }
     const path = bookPath(openedBook);
     properties = await saveBookProperties(path, entry);
-    // Карточка собирается заново из книги источника: снятая правка возвращает
-    // значения файла, а не оставляет прежние.
     const source = books.find((book) => book.id === openedBook?.id) ?? openedBook;
     openedBook = applyBookProperties([source], properties, bookPath)[0];
   }
 
-  /** Переход к списку книг с фильтром по свойству открытой книги. */
   function filterBy(kind: 'author' | 'format' | 'language' | 'tag', value: string) {
     openedBook = null;
     const facet =
@@ -455,46 +333,26 @@
             : 'tags';
     filters = { ...emptyFilters(), [facet]: [kind === 'format' ? value.toLowerCase() : value] };
     page = 1;
-    // Переход с карточки книги ведёт в уже отфильтрованный список: панель
-    // фильтров открывается сама, а раздел с выбранным значением разворачивается
-    // и подводится в видимую часть. Без этого пользователь видит другой список
-    // и не понимает, почему книг стало меньше.
     expandedFacets = { ...expandedFacets, [facet]: true };
     pendingFacet = facet;
     filtersOpen = true;
     highlightFacet(facet);
   }
 
-  /**
-   * Подсветка раздела, к которому пришёл пользователь.
-   *
-   * Прокрутка не всегда возможна: при коротком списке панель уже показывает
-   * раздел целиком, и тогда переход ничем не отмечен. Подсветка отмечает
-   * выбранный раздел в любом случае — пользователь видит, что фильтр применён
-   * именно здесь.
-   */
   function highlightFacet(id: FacetId) {
     highlightedFacet = id;
     clearTimeout(highlightTimer);
     highlightTimer = setTimeout(() => (highlightedFacet = null), 2000);
   }
 
-  /** Развёрнут ли раздел: по умолчанию все разделы свёрнуты. */
   function isFacetExpanded(id: FacetId): boolean {
     return expandedFacets[id] === true;
   }
 
-  /** Переключение свёрнутости раздела фильтров. */
   function toggleFacetSection(id: FacetId) {
     expandedFacets = { ...expandedFacets, [id]: !isFacetExpanded(id) };
   }
 
-  /** Прокрутка панели к разделу, к которому пришёл пользователь.
-   *
-   * Выполняется после раскрытия панели: до неё раздела ещё нет в разметке.
-   * Прокрутка ставит раздел в начало видимой части — тогда выбранное значение
-   * и подпись раздела оказываются на виду.
-   */
   $effect(() => {
     const facet = pendingFacet;
     if (facet === null || !filtersOpen) {
@@ -510,9 +368,6 @@
       if (!container) {
         return;
       }
-      // Раздел уже виден, поэтому `scrollIntoView` ничего бы не сделал: список
-      // прокручивается вручную, чтобы раздел встал в начало видимой части.
-      // В тестовом окружении раскладки нет — прокрутка пропускается.
       const top = section.getBoundingClientRect().top - container.getBoundingClientRect().top;
       if (typeof container.scrollTo === 'function') {
         container.scrollTo({ top: container.scrollTop + top, behavior: 'auto' });
@@ -520,33 +375,26 @@
     });
   });
 
-  /** Возврат открытой книги к значениям файла. */
   async function resetProperties() {
     await saveProperties({});
   }
 
-  /** Выбор режима показа. */
   function chooseViewMode(mode: 'grid' | 'list') {
     viewMode = mode;
     rememberViewMode(mode);
   }
 
-  /** Запоминание режима показа в браузере. */
   function rememberViewMode(mode: 'grid' | 'list') {
     try {
       localStorage.setItem('library-view-mode', mode);
     } catch {
-      /* Хранилище недоступно — режим остаётся в состоянии страницы. */
     }
   }
 
-  /** Задержка перед серверным поиском, чтобы не слать вызов на каждый символ. */
   const SEARCH_DEBOUNCE_MS = 300;
 
-  /** Таймер отложенного поиска. */
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** Отложенный поиск при вводе, отменяющий предыдущий таймер. */
   function onSearchInput() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
@@ -554,11 +402,6 @@
     }, SEARCH_DEBOUNCE_MS);
   }
 
-  /** Загрузка каталога активной библиотеки.
-   *
-   * Без активной библиотеки каталог пуст, но панель библиотек остаётся: из неё
-   * выбирают или добавляют библиотеку.
-   */
   async function load() {
     if (!librarySelected) {
       loading = false;
@@ -567,14 +410,11 @@
     }
     loading = true;
     error = null;
-    // Новый набор книг открывается с первой страницы.
     page = 1;
     try {
       const list = await listBooks(searchQuery);
       books = list;
     } catch (cause) {
-      // Пользователю — что не удалось, без подробностей ядра и плагинов;
-      // техническая причина уходит в журнал диагностики.
       error = t('app.library.empty.loadFailed');
       void logEvent({
         message: `Каталог библиотеки не прочитан: ${String(cause)}`,
@@ -586,23 +426,14 @@
     }
   }
 
-  /** Загрузка обложек видимых книг одним вызовом источника. */
   async function loadPageCovers(ids: string[]) {
     try {
       const covers = await loadCovers(ids);
       coverUris = { ...coverUris, ...covers };
     } catch {
-      // Обложки не должны мешать списку: он показывается без них.
     }
   }
 
-  /** Загрузка форматов, поддерживаемых чтением.
-   *
-   * Форматы требуют плагинов чтения, которые не нужны первому кадру, поэтому
-   * запрос выполняется при показе области библиотеки или открытии книги, а
-   * не при запуске приложения. Повторный вызов использует уже полученный
-   * результат и не загружает плагины чтения дважды.
-   */
   async function ensureFormats() {
     if (formatsLoaded) {
       return;
@@ -619,12 +450,6 @@
     }
   }
 
-  /** Открытие библиотеки снаружи: обновление корня и перезагрузка каталога.
-   *
-   * Корень берётся из события, а не только из разового чтения при монтировании:
-   * библиотека может быть открыта уже после первого кадра, и без обновления
-   * абсолютный путь книги собирался бы от пустого корня.
-   */
   async function onCatalogChanged(value?: unknown) {
     const payload = value as ActiveLibrary | null;
     const nextRoot = payload?.path ?? '';
@@ -637,9 +462,6 @@
         libraryRoot = '';
       }
     }
-    // Библиотеки нет: её выгрузили. Каталог не перечитывается, а раздел
-    // возвращается к пустому состоянию — показывать книги выгруженной
-    // библиотеки нельзя.
     if (nextRoot === '' && libraryRoot === '') {
       librarySelected = false;
       libraryRootUsed = '';
@@ -652,15 +474,11 @@
       error = null;
       return;
     }
-    // Та же библиотека уже загружена: не перечитываем каталог и обложки заново.
-    // Библиотека перечитывается только при смене корня.
     if (librarySelected && nextRoot !== '' && nextRoot === libraryRootUsed && books.length > 0) {
       return;
     }
     libraryRootUsed = libraryRoot;
     librarySelected = true;
-    // Другая библиотека — другие обложки: прежние по тем же идентификаторам
-    // показывать нельзя.
     coverUris = {};
     searchQuery = '';
     clearTimeout(searchTimer);
@@ -669,42 +487,31 @@
     await load();
   }
 
-  /** Загрузка истории библиотек для панели. */
   async function loadRail() {
     railLoading = true;
     try {
       railEntries = await loadLibraryHistory();
     } catch {
-      // История недоступна — панель показывает пустоту, а не ошибку
-      // страницы: каталог продолжает работать.
       railEntries = [];
     } finally {
       railLoading = false;
     }
   }
 
-  /** Открытие окна библиотек по нажатию названия в шапке.
-   *
-   * Каждый вызов перечитывает историю: библиотеку могли добавить или убрать,
-   * пока каталог был открыт.
-   */
   function openSwitcher() {
     switcherOpen = true;
     void loadRail();
   }
 
-  /** Сообщение наружу об открытости окна: кнопка шапки следует за ним. */
   $effect(() => {
     onRailChange?.(switcherOpen);
   });
 
-  /** Открытие библиотеки из окна: тот же путь, что у раздела библиотек. */
   async function openFromRail(path: string) {
     if (path === libraryRootUsed) {
       return;
     }
     railOpening = path;
-    // Свойства прежней библиотеки закрываются: окно показывает список.
     detailsPath = null;
     railError = null;
     try {
@@ -712,8 +519,6 @@
         path,
         storageRoot: appConfig.state_dir,
       })) as { provider?: string; provider_name?: string } | null;
-      // Открытие библиотеки приходит событием; если событие уже прошло, корень
-      // и каталог обновляются здесь же по ответу ядра.
       if (libraryRootUsed !== path) {
         await onCatalogChanged({
           path,
@@ -723,8 +528,6 @@
       }
       await loadRail();
     } catch (cause) {
-      // Сообщение стоит у списка, а не на странице каталога: там его увидят
-      // рядом с той библиотекой, которую открывали.
       railError = t('app.library.libraries.openFailed');
       void logEvent({
         message: `Библиотека не открыта: ${String(cause)}`,
@@ -736,7 +539,6 @@
     }
   }
 
-  /** Выбор новой папки из панели: добавление библиотеки без ухода в раздел. */
   async function openRailAdd() {
     try {
       const selected = await openDialog({ directory: true, multiple: false });
@@ -744,8 +546,6 @@
         await openFromRail(selected);
       }
     } catch (cause) {
-      // Техническая причина остаётся в журнале: пользователю она ничего не
-      // объясняет, а подробности реализации — не его дело.
       void logEvent({
         message: `Папка библиотеки не выбрана: ${String(cause)}`,
         severity: 'error',
@@ -754,28 +554,20 @@
     }
   }
 
-  /** Открытие страницы книги по клику на карточку. */
   function openBook(book: BookWithCover) {
     void ensureFormats();
     void loadNoteSets();
     openedBook = book;
   }
 
-  /** Возврат к списку книг с сохранённым поиском. */
   export function closeBook() {
     openedBook = null;
   }
 
-  /** Сброс открытой книги при уходе из раздела библиотеки. */
   export function resetBook() {
     openedBook = null;
   }
 
-  /** Показ свойств активной библиотеки окном.
-   *
-   * Вызывается нажатием кнопки свойств рядом с названием в шапке: окно
-   * открывается сразу на свойствах текущей библиотеки.
-   */
   export function showDetails() {
     const path = libraryRootUsed || libraryRoot;
     if (!path) {
@@ -785,23 +577,14 @@
     switcher?.showDetails();
   }
 
-  /** Открытие окна библиотек по нажатию названия в шапке. */
   export function openSwitcherFromHeader() {
     openSwitcher();
   }
 
-  /** Сообщение наружу об открытой книге: шапка называется ею. */
   $effect(() => {
     onBookChange?.(openedBook ? openedBook.title : null);
   });
 
-  /**
-   * Открытая библиотека для шапки: имя, иконка и цвет.
-   *
-   * Шапка берёт пользовательское оформление из истории, поэтому название в ней
-   * совпадает со списком, а не показывается именем каталога. Пока запись
-   * истории не пришла, шапка называет библиотеку по пути.
-   */
   const activeEntry = $derived.by((): ActiveLibraryEntry | null => {
     const path = libraryRootUsed || libraryRoot;
     if (!path) {
@@ -814,12 +597,10 @@
     return { path, label: lastSegment(path) };
   });
 
-  /** Сообщение наружу об открытой библиотеке с её оформлением. */
   $effect(() => {
     onActiveLibrary?.(activeEntry);
   });
 
-  /** Форматы файлов-содержимого книги: формат и поддерживается ли чтением. */
   function bookFormats(book: Book): BookFormatInfo[] {
     return book.files
       .filter((file) => file.kind === 'book')
@@ -829,22 +610,15 @@
       });
   }
 
-  /** Формат файла содержимого книги, который откроется чтением (или первый). */
   function bookFormat(book: Book): string {
     const formats = bookFormats(book);
     return (formats.find((entry) => entry.readable) ?? formats[0])?.format ?? '';
   }
 
-  /** Поддерживает ли книгу чтение хотя бы в одном формате. */
   function canRead(book: Book): boolean {
     return bookFormats(book).some((entry) => entry.readable);
   }
 
-  /** Файл содержимого книги заданного формата (или читаемого по умолчанию).
-   *
-   * Если формат задан явно, файл другого формата не подставляется: иначе выбор
-   * FB2 открывал бы PDF, когда совпадения нет.
-   */
   function bookFile(book: Book, format?: string): BookFile | undefined {
     if (format) {
       const target = format.toLowerCase();
@@ -860,12 +634,10 @@
     );
   }
 
-  /** Абсолютный путь файла содержимого книги (вложение вкладки). */
   function bookPath(book: Book, format?: string): string {
     return absoluteBookPath(libraryRoot, bookFile(book, format)?.path ?? '');
   }
 
-  /** Открытие книги вкладкой проекта. */
   function startReading(book: BookWithCover, format?: string) {
     onOpenInProject({
       path: bookPath(book, format),
@@ -874,13 +646,10 @@
     });
   }
 
-  /** Ошибка открытия файла книги. */
   let openError: string | null = $state(null);
 
-  /** Формат файла, открываемого сейчас (или null). */
   let openingFormat: string | null = $state(null);
 
-  /** Открытие файла заданного формата книги. */
   async function openFormatFile(book: BookWithCover, format: string) {
     openError = null;
     openingFormat = format;
@@ -900,22 +669,17 @@
         viewMode = stored;
       }
     } catch {
-      /* Хранилище недоступно — режим по умолчанию остаётся. */
     }
     let unlisten: (() => void) | undefined;
     void (async () => {
       unlisten = await listenEvent('source-catalog-changed', (value) => {
         void onCatalogChanged(value);
       });
-      // Корень берётся при монтировании: библиотека могла быть открыта в
-      // панели, и без корня каталог не собрал бы пути книг.
       try {
         libraryRoot = await activeLibraryPath();
       } catch {
         libraryRoot = '';
       }
-      // Библиотека уже загружена — панель показывает её активной; каталог
-      // читается, только если она есть.
       if (libraryRoot) {
         librarySelected = true;
         libraryRootUsed = libraryRoot;
@@ -924,8 +688,6 @@
         await load();
       }
     })();
-    // Панель библиотек нужна сразу: без неё каталог без активной библиотеки
-    // не даёт ни выбрать, ни добавить её.
     void loadRail();
     void refreshProperties();
     return () => {
@@ -934,8 +696,6 @@
     };
   });
 
-  // Обложки запрашиваются только для видимых книг: base64 на весь каталог —
-  // мегабайты, и список ждал бы их вместо первой отрисовки.
   $effect(() => {
     const missing = pageBooks
       .filter((book) => book.hasCover !== false && coverUris[book.id] === undefined)
@@ -945,8 +705,6 @@
     }
   });
 
-  // Форматы запрашиваются, когда область библиотеки становится видимой:
-  // при старте страница скрыта за проектом и плагины чтения не нужны.
   $effect(() => {
     if (visible) {
       void ensureFormats();
@@ -976,10 +734,7 @@
     noteSetCount={openBookNotes.sets}
   />
 {:else}
-  <!--
-    Список библиотек живёт в окне: постоянной колонки нет, поэтому каталогу
-    отдаётся вся ширина, а окно открывается нажатием названия в шапке раздела.
-  -->
+  
   <div class="relative flex min-h-0 min-w-0 flex-1">
     {#if visible}
     <LibrarySwitcher
@@ -1001,24 +756,9 @@
 
     <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     {#if librarySelected}
-      <!--
-        Полоса управления каталогом.
-
-        На смартфоне — две полосы: сверху фильтры и поиск со счётчиком (счётчик
-        вплотную к полю, он относится к поиску), снизу сортировка и переключатель
-        вида. На планшете и десктопе всё в одну строку: выбор библиотеки,
-        фильтры, поиск со счётчиком, затем сортировка и вид. От сортировки
-        счётчик отделяет отступ — счётчик не слипается с выпадающим списком.
-
-        Поля по вертикали сняты: промежутки до шапки и до списка задаёт общий шаг
-        каркаса, иначе элементы прижимались к заголовку.
-      -->
+      
       {#if addingToProject}
-        <!--
-          Полоса добавления: видно, в какой проект идут книги, сколько уже
-          добавлено, и есть возврат. Каталог при этом не закрывается — так
-          выбирают несколько книг подряд.
-        -->
+        
         <div
           class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-primary px-4 py-2 text-primary-content tablet:px-6"
           data-testid="library-add-target"
@@ -1045,7 +785,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 bg-base-200 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-base-100 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -1062,12 +802,7 @@
             <Icon name="layers" />
             <span class="max-tablet:hidden">{t('app.library.filters.open')}</span>
             {#if filterCount > 0}
-              <!--
-                Число наследует цвет подписи кнопки: в открытом состоянии кнопка
-                залита акцентом, и цвет темы на ней сливался с заливкой. Доля
-                прозрачности делает его тише подписи, но читаемым на любой
-                заливке и в обеих сторонах темы.
-              -->
+              
               <span
                 class="role-caption opacity-75"
                 data-testid="library-filters-count">{filterCount}</span>
@@ -1089,8 +824,7 @@
           </div>
         </div>
 
-        <!-- Растягивающийся разделитель: держит явный зазор между счётчиком
-             поиска и группой сортировки на планшете и десктопе. -->
+        
         <span class="hidden tablet:block tablet:w-6 tablet:flex-none" aria-hidden="true"></span>
 
         <div
@@ -1132,7 +866,7 @@
               data-testid="library-filter-sections"
               bind:this={filterSections}
             >
-              <!-- Обложка — обычный флажок: сворачивать нечего. -->
+              
               <label
                 class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-base-content/10"
               >
@@ -1149,12 +883,7 @@
                 {@const values = facets[id]}
                 {@const selected = filters[id]}
                 {#if values.length > 0}
-                  <!--
-                    Раздел фильтра сворачивается: длинный список авторов не
-                    вытесняет остальные разделы. Выбранное число всегда видно на
-                    заголовке, поэтому свёрнутый раздел не скрывает, что он
-                    фильтрует список.
-                  -->
+                  
                   <section
                     class="flex flex-col gap-1 rounded-field transition-colors {highlightedFacet ===
  id
@@ -1255,20 +984,15 @@
             data-testid="library-grid"
           >
             {#each pageBooksWithCovers as book (book.id)}
-              <!-- Карточка — колонка: обложка, подписи и кнопка добавления
-                   стоят на одной высоте у всех книг, даже если название в
-                   две строки. -->
+              
               <li class="flex flex-col">
                 <button
-                  class="card card-border border-base-300 group flex w-full flex-1 cursor-pointer flex-col gap-2 bg-base-100 p-2 text-left hover:bg-base-content/10"
+                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 bg-base-100 p-2 text-left hover:bg-base-content/10"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
                 >
-                  <!--
-                    Обложка без метки формата: у книги бывает несколько
-                    форматов, и подпись одним из них была бы ложной.
-                  -->
+                  
                   <span class="relative block overflow-hidden rounded-field">
                     <BookCover
                       src={book.coverUri ?? null}
@@ -1281,10 +1005,7 @@
                     </p>
                   </div>
                 </button>
-                <!--
-                  Добавление вкладкой прямо из сетки: в режиме добавления не
-                  нужно открывать страницу книги ради одной кнопки.
-                -->
+                
                 {#if addingToProject}
                   <Button
                     variant="secondary"
@@ -1302,7 +1023,7 @@
           </ul>
         {:else}
           <ul
-            class="card card-border border-base-300 m-0 flex list-none flex-col overflow-hidden bg-base-100 p-0"
+            class="card m-0 flex list-none flex-col overflow-hidden bg-base-100 p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1344,26 +1065,12 @@
       </ScrollArea>
     </div>
 
-    <!--
-      Нижняя полоса раздела: выбор библиотеки и постраничность в одной строке.
-      Кнопка «Библиотеки» слева всегда доступна из списка книг, иначе из книг
-      активной библиотеки нельзя было бы выбрать другую. Постраничность — справа,
-      окно из трёх страниц вокруг текущей и переходы к началу и концу: всех
-      номеров нет даже на десктопе. Кнопки одинаковы на всех режимах, а на
-      смартфоне (подступень `phone`, как `PHONE_MAX_WIDTH`) от окна остаётся одна текущая
-      страница — иначе строка не помещается. Планшет и десктоп показывают три.
-    -->
+    
     {#if librarySelected}
-      <!--
-        Постраничность повторяет полосу управления: ни собственной заливки, ни
-        высокой полосы. При меню слева нижняя плашка прежней структуры спорила с
-        содержимым и обрезала его край. Слева в этой же полосе — путь активной
-        библиотеки: им подписан источник книг, как путь файла в пункте вкладки
-        проекта.
-      -->
+      
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-200 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-100 px-4 tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

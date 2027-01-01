@@ -94,8 +94,6 @@ fn select_source_warns_on_missing_path() {
     let parent = test_util::test_root("plugin-session-missing-path");
     let missing = parent.join("no-such-library");
     let mut session = PluginSession::idle(PathBuf::from("."), parent.join("plugins"));
-    // Предупреждение пишется в файл диагностики: это техническая запись, она
-    // нужна разбору сбоя, а не ленте пользователя.
     crate::plugin::diagnostics::init(&parent);
 
     let result = session.select_source(&missing, false, parent.join("state"));
@@ -109,13 +107,11 @@ fn select_source_warns_on_missing_path() {
     test_util::cleanup(&parent);
 }
 
-/// Раскладка generic-библиотеки для проверки переключения источника.
 fn write_generic_library(root: &std::path::Path, title: &str) {
     std::fs::create_dir_all(root).expect("корень generic-библиотеки");
     std::fs::write(root.join(format!("{title}.pdf")), "pdf").expect("книга");
 }
 
-/// Раскладка Calibre для проверки переключения источника.
 fn write_calibre_library(root: &std::path::Path) {
     let book = root.join("Автор").join("Книга");
     std::fs::create_dir_all(&book).expect("папка книги");
@@ -141,7 +137,6 @@ fn switching_between_generic_and_calibre_uses_new_root() {
         .join("plugins");
     let mut session = PluginSession::idle(PathBuf::from("."), bundled);
 
-    // Первая библиотека: generic-источник.
     let provider = session
         .select_source(&generic_root, false, &storage)
         .expect("выбор generic-источника");
@@ -160,7 +155,6 @@ fn switching_between_generic_and_calibre_uses_new_root() {
         "каталог generic-библиотеки содержит её книгу"
     );
 
-    // Вторая библиотека: Calibre; каталог не должен содержать книги первой.
     let provider = session
         .select_source(&calibre_root, false, &storage)
         .expect("выбор Calibre");
@@ -186,7 +180,6 @@ fn switching_between_generic_and_calibre_uses_new_root() {
     test_util::cleanup(&parent);
 }
 
-/// Выгрузка освобождает активную библиотеку: её больше нет в сессии.
 #[test]
 fn release_drops_active_library() {
     let parent = test_util::test_root("plugin-session-release");

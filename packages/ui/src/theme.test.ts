@@ -9,7 +9,6 @@ import {
   type ThemePreference,
 } from './theme';
 
-/** Поддельный список медиа-запросов для проверки подписки на тему ОС. */
 function fakeMedia(initialDark: boolean) {
   const listeners = new Set<() => void>();
   return {
@@ -20,7 +19,6 @@ function fakeMedia(initialDark: boolean) {
     removeEventListener: (_type: string, listener: () => void) => {
       listeners.delete(listener);
     },
-    /** Смена темы ОС и уведомление подписчиков. */
     emit(matches: boolean) {
       this.matches = matches;
       for (const listener of listeners) {
@@ -47,8 +45,6 @@ describe('resolveTheme', () => {
 
 describe('oppositeTheme', () => {
   it('переключает только между явными сторонами темы', () => {
-    // Кнопка в шапке не имеет третьего положения: нажатие всегда даёт
-    // противоположную сторону, в том числе когда интерфейс следует теме ОС.
     expect(oppositeTheme('light')).toBe('dark');
     expect(oppositeTheme('dark')).toBe('light');
   });

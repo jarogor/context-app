@@ -1,16 +1,11 @@
 use super::*;
 use std::path::{Path, PathBuf};
 
-/// Направление журнала диагностики в каталог теста.
-///
-/// Журнал один на процесс, поэтому каждая проверка перед записью перенаправляет
-/// его в свой каталог и возвращает путь к файлу.
 fn setup_diagnostics(root: &Path) -> PathBuf {
     crate::plugin::diagnostics::init(root);
     root.join(crate::plugin::diagnostics::DIAGNOSTICS_FILE_NAME)
 }
 
-/// Публикация события пишет запись в журнал диагностики.
 #[test]
 fn publish_writes_diagnostics_record() {
     let root = crate::test_util::test_root("bus-publish");
@@ -34,7 +29,6 @@ fn publish_writes_diagnostics_record() {
     crate::test_util::cleanup(&root);
 }
 
-/// Порядок событий сохраняется.
 #[test]
 fn preserves_order() {
     let root = crate::test_util::test_root("bus-order");
@@ -61,7 +55,6 @@ fn preserves_order() {
     crate::test_util::cleanup(&root);
 }
 
-/// Степень серьёзности разбирается из строки независимо от регистра.
 #[test]
 fn parses_severity() {
     assert_eq!(Severity::parse("error"), Some(Severity::Error));
@@ -72,7 +65,6 @@ fn parses_severity() {
     assert_eq!(Severity::parse("unknown"), None);
 }
 
-/// Порог допускает событие не ниже себя по важности.
 #[test]
 fn threshold_allows_more_severe() {
     assert!(Severity::Error.allows(Severity::Info));

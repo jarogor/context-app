@@ -1,11 +1,9 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import SegmentedControl from './SegmentedControl.svelte';
 import type { SegmentedItem } from './SegmentedControl.svelte';
 
-/** Набор вариантов для проверок. */
 const ITEMS: SegmentedItem[] = [
   { value: 'grid', label: 'Плитка', icon: 'grid' },
   { value: 'list', label: 'Список', icon: 'list' },
@@ -42,14 +40,10 @@ describe('SegmentedControl', () => {
     });
 
     const group = screen.getByRole('group');
-    // Та же высота, что у кнопок, полей и списков базового размера (`h-9`).
-    expect(group.className).toContain('h-9');
+    expect(group.className).not.toContain('h-9');
 
-    // Внутренняя кнопка заполняет высоту блока за вычетом отступа, поэтому
-    // растёт вместе со шкалой, а не отстаёт от неё на крупном масштабе.
     const button = screen.getByRole('button', { name: 'Плитка' });
-    expect(button.className).toContain('h-full');
-    expect(button.className).toContain('aspect-square');
+    expect(button.className).toContain('btn-square');
     expect(button.className).toContain('join-item');
     expect(button.className).toContain('[&_svg]:size-4');
   });

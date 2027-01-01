@@ -1,5 +1,3 @@
-//! SQLite-хранилище плагина и host-функции SQL.
-
 use std::fs;
 use std::path::PathBuf;
 
@@ -8,11 +6,6 @@ use extism::{CurrentPlugin, UserData, Val};
 use super::super::host_state::HostState;
 use crate::plugin::{get_bus, Severity};
 
-/// Запись сбоя SQL в журнал диагностики.
-///
-/// Ошибка host-функции в Extism превращается в trap модуля: плагин не получает
-/// её как значение, и в журнале остаётся только трасса из адресов. Поэтому
-/// причина пишется здесь — с текстом ошибки и самим запросом.
 fn log_sql_failure(operation: &str, sql: &str, error: &str) {
     get_bus().publish(
         Severity::Error,
@@ -22,13 +15,6 @@ fn log_sql_failure(operation: &str, sql: &str, error: &str) {
     );
 }
 
-/// Разрешение пути к SQLite-базе плагина в служебной области приложения.
-///
-/// База изолирована на библиотеку и провайдера. Ключом служит устойчивый
-/// идентификатор библиотеки (том носителя, а не точка монтирования): иначе
-/// съёмный диск, смонтированный в другом проекте, давал вторую базу с теми же
-/// данными. Файл лежит вне директории библиотеки, что сохраняет read-only
-/// источника.
 pub(crate) fn sqlite_database_path(state: &HostState) -> Result<PathBuf, String> {
     let storage = state.storage_root()?;
     let sandbox = state
@@ -44,7 +30,6 @@ pub(crate) fn sqlite_database_path(state: &HostState) -> Result<PathBuf, String>
         .join("index.sqlite"))
 }
 
-/// Открытие соединения с SQLite-базой плагина с созданием каталога.
 fn open_sqlite(state: &HostState) -> Result<(), String> {
     let mut guard = state
         .sqlite
@@ -62,7 +47,6 @@ fn open_sqlite(state: &HostState) -> Result<(), String> {
     Ok(())
 }
 
-/// Разбор JSON-массива параметров в значения SQLite.
 pub(crate) fn parse_sql_params(raw: &str) -> Result<Vec<rusqlite::types::Value>, String> {
     let value: serde_json::Value = serde_json::from_str(raw).map_err(|error| error.to_string())?;
     let array = value
@@ -90,7 +74,6 @@ pub(crate) fn parse_sql_params(raw: &str) -> Result<Vec<rusqlite::types::Value>,
     Ok(params)
 }
 
-/// Преобразование значения SQLite в JSON.
 fn sqlite_value_to_json(value: rusqlite::types::ValueRef<'_>) -> serde_json::Value {
     use rusqlite::types::ValueRef;
     match value {
@@ -109,10 +92,6 @@ fn sqlite_value_to_json(value: rusqlite::types::ValueRef<'_>) -> serde_json::Val
     }
 }
 
-/// Исполнение SQL в SQLite-хранилище состояния.
-///
-/// Пустой список параметров допускает несколько выражений (скрипт, DDL);
-/// непустой список исполняет один параметризованный запрос.
 pub(crate) fn execute_sql(
     state: &HostState,
     sql: &str,
@@ -138,7 +117,6 @@ pub(crate) fn execute_sql(
     }
 }
 
-/// Чтение строк SQL-запроса как JSON-массива объектов «столбец → значение».
 pub(crate) fn query_sql(
     state: &HostState,
     sql: &str,
@@ -173,7 +151,6 @@ pub(crate) fn query_sql(
     Ok(result)
 }
 
-/// Host-функция `sql_execute`: исполнение SQL в хранилище активной библиотеки.
 pub(super) fn host_sql_execute(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -196,7 +173,6 @@ pub(super) fn host_sql_execute(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `sql_query`: чтение строк SQL-запроса как JSON-массива объектов.
 pub(super) fn host_sql_query(
     plugin: &mut CurrentPlugin,
     args: &[Val],

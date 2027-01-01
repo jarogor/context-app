@@ -1,5 +1,3 @@
-//! Generic IPC-команды host-приложения.
-
 use std::sync::{Mutex, MutexGuard};
 
 use crate::plugin::AppState;
@@ -236,19 +234,10 @@ pub use window_pane_limit::__cmd__window_pane_limit;
 pub use window_pane_limit::__tauri_command_name_window_pane_limit;
 pub use window_pane_limit::window_pane_limit;
 
-/// Захват общего состояния приложения с единым сообщением об ошибке.
 pub fn lock_state(state: &Mutex<AppState>) -> Result<MutexGuard<'_, AppState>, String> {
     Mutex::lock(state).map_err(|error| error.to_string())
 }
 
-/// Ожидание готовности app-level runtime и выполнение операции над ним.
-///
-/// Дескриптор runtime берётся под коротким общим замком состояния, который
-/// сразу освобождается; готовность фоновой сборки ожидается уже на замке самого
-/// runtime. Сама операция идёт в пуле блокирующих задач: вызов WASM синхронный
-/// и, выполняясь в потоке асинхронного рантайма, занимал его на всё время
-/// работы — очередь команд росла, и нажатия в интерфейсе срабатывали с
-/// задержкой.
 pub async fn with_app_host<T, F>(state: &Mutex<AppState>, action: F) -> Result<T, String>
 where
     T: Send + 'static,

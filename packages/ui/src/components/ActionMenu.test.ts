@@ -58,8 +58,6 @@ describe('ActionMenu', () => {
   });
 
   it('даёт пунктам иконки из общего каталога, а не только по месту', async () => {
-    // Иконка берётся по смыслу действия: «переименовать» — карандаш, «удалить» —
-    // корзина. Это одинаково во всех меню, поэтому здесь проверяется каталог.
     render(ActionMenu, { props: { items: ITEMS, ariaLabel: 'Действия' } });
 
     await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
@@ -68,7 +66,6 @@ describe('ActionMenu', () => {
     const remove = screen.getByRole('menuitem', { name: 'Удалить' });
     expect(rename.querySelector('svg')).not.toBeNull();
     expect(remove.querySelector('svg')).not.toBeNull();
-    // Иконки пунктов разные: одинаковый значок у разных действий путает.
     expect(rename.querySelector('svg path')?.getAttribute('d')).not.toBe(
       remove.querySelector('svg path')?.getAttribute('d'),
     );
@@ -92,11 +89,8 @@ describe('ActionMenu', () => {
 
     const colorReset = screen.getByTestId('menu-color-reset');
     const iconReset = screen.getByTestId('menu-icon-reset');
-    // Кнопка стоит в строке своей палитры: цвет отдельно, иконки отдельно.
     expect(colorReset.parentElement).toBe(screen.getByTestId('menu-color-picker').parentElement);
     expect(iconReset.parentElement).toBe(screen.getByTestId('menu-icon-picker').parentElement);
-    // Фон плашки у выбора оформления один: его задаёт строка палитры, в которой
-    // стоят и образцы, и кнопка сброса.
     expect(colorReset.parentElement?.className).toContain('bg-base-200');
 
     await fireEvent.click(colorReset);
@@ -122,7 +116,6 @@ describe('ActionMenu', () => {
 
     const colorReset = screen.getByTestId('menu-color-reset');
     const iconReset = screen.getByTestId('menu-icon-reset');
-    // Обе кнопки — квадратные btn daisyUI по центру своего ряда.
     expect(colorReset.className).toContain('btn-square');
     expect(iconReset.className).toContain('btn-square');
     expect(colorReset.className).not.toContain('self-stretch');
@@ -131,8 +124,6 @@ describe('ActionMenu', () => {
   });
 
   it('рисует видимые разделители между группами пунктов', async () => {
-    // Дефект: после удаления обводок разделители остались прозрачными `h-px`
-    // и в меню не читались; промежуток между палитрой и пунктами не был виден.
     render(ActionMenu, {
       props: {
         items: [
@@ -165,8 +156,6 @@ describe('ActionMenu', () => {
 
     await fireEvent.pointerDown(screen.getByLabelText('Действия'), { button: 0 });
 
-    // Палитры стоят соседними строками без зазора, а примыкающие углы скруглены
-    // только снаружи: стык фонов не виден, блок читается единым.
     const color = screen.getByTestId('menu-color-picker');
     const icons = screen.getByTestId('menu-icon-picker');
     const colorRow = color.parentElement;
@@ -175,8 +164,6 @@ describe('ActionMenu', () => {
     expect(colorRow?.parentElement?.className).not.toContain('gap-');
     expect(colorRow?.className).toContain('rounded-b-none');
     expect(iconRow?.className).toContain('rounded-t-none');
-    // Фон палитры — самая светлая ступень палитры: на ней цветные образцы
-    // держат контраст, а на сером фоне страницы светлые оттенки сливались.
     expect(colorRow?.className).toContain('bg-base-200');
   });
 });

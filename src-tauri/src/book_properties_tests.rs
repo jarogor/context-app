@@ -1,5 +1,3 @@
-//! Тесты пользовательских свойств книг: документ, правка и удаление записи.
-
 use std::fs;
 
 use super::{BookProperties, BookPropertyEntry};
@@ -7,7 +5,6 @@ use crate::documents::{self, BOOK_PROPERTIES};
 use crate::test_util;
 use serde_json::json;
 
-/// Правка с названием и тегами.
 fn entry() -> BookPropertyEntry {
     BookPropertyEntry {
         title: Some("Уточнённое название".to_string()),

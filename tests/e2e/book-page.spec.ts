@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { showLibraryBookList } from './project-area';
 
-/** Ответ активной библиотеки для сценариев страницы книги. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -12,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Показ списка книг библиотеки через раздел «Библиотеки». */
 async function showLibrary(page: import('@playwright/test').Page) {
   await showLibraryBookList(page);
 }
@@ -25,7 +23,6 @@ test('клик по книге открывает страницу книги с
   await library.getByRole('button', { name: /Демо-книга/ }).click();
 
   await expect(library.getByTestId('book-title')).toHaveText('Демо-книга');
-  // Автор — ссылка на список его книг, отдельного свойства «автор» нет.
   await expect(library.getByTestId('book-author-link')).toHaveText('Тестовый автор');
 });
 
@@ -36,7 +33,6 @@ test('страница книги предлагает чтение и откр�
 
   await library.getByRole('button', { name: /Демо-книга/ }).click();
 
-  // Формат — отдельная строка со своими действиями: читать здесь и открыть.
   const row = library.getByTestId('book-format-epub');
   await expect(row).toContainText('EPUB');
   await expect(row.getByTestId('book-read-epub')).toBeVisible();
@@ -79,7 +75,6 @@ test('для неподдерживаемого формата добавлен�
   await library.getByRole('button', { name: /Вторая книга/ }).click();
 
   await expect(library.getByTestId('book-title')).toHaveText('Вторая книга');
-  // Чтение здесь недоступно, но файл можно открыть.
   await expect(library.getByTestId('book-unsupported')).toContainText('Формат не поддерживается');
   await expect(library.getByTestId('book-read-docx')).toHaveCount(0);
   await expect(library.getByTestId('book-open-docx')).toBeVisible();
@@ -87,7 +82,6 @@ test('для неподдерживаемого формата добавлен�
 });
 
 test('книга с несколькими форматами: показаны все, читается поддерживаемый', async ({ page }) => {
-  // У Calibre книга может иметь несколько файлов: один формат читается, другой нет.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -124,7 +118,6 @@ test('книга с несколькими форматами: показаны 
   const library = page.locator('main');
   await library.getByRole('button', { name: /Книга в двух форматах/ }).click();
 
-  // Оба формата показаны: EPUB читается здесь, PDF — нет.
   await expect(library.getByTestId('book-format-epub')).toBeVisible();
   await expect(library.getByTestId('book-format-pdf')).toBeVisible();
   await expect(library.getByTestId('book-read-epub')).toBeVisible();
@@ -134,12 +127,10 @@ test('книга с несколькими форматами: показаны 
 });
 
 test('книга с несколькими читаемыми форматами: своя кнопка на каждый формат', async ({ page }) => {
-  // Два читаемых формата: на каждый — своя кнопка, выбор одним нажатием.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
         active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
-        // Форматы объявляют плагины: EPUB и PDF стоят одновременно.
         reader_formats: () => ['epub', 'fb2'],
         reader_plugin_for_format: (payload: unknown) =>
           (payload as { format?: string } | null)?.format === 'fb2'
@@ -186,12 +177,10 @@ test('книга с несколькими читаемыми форматами
   const library = page.locator('main');
   await library.getByRole('button', { name: /Книга в двух читаемых/ }).click();
 
-  // Отдельное действие чтения на каждый формат.
   await expect(library.getByTestId('book-read-epub')).toBeVisible();
   await expect(library.getByTestId('book-read-fb2')).toBeVisible();
   await library.getByTestId('book-read-fb2').click();
 
-  // Затем — выбор проекта (его ещё нет).
   const picker = page.getByTestId('project-picker-item');
   if (
     await picker
@@ -202,7 +191,6 @@ test('книга с несколькими читаемыми форматами
     await picker.first().click();
   }
   await expect(page.getByTestId('project-tab')).toHaveText('Книга в двух читаемых');
-  // Открылся именно файл FB2, а не первый файл записи.
   await expect
     .poll(() =>
       page.evaluate(
@@ -225,7 +213,6 @@ test('возврат к списку сохраняет поиск', async ({ pa
   await expect(library.getByText('Вторая книга')).toBeHidden();
 });
 
-/** Книга с заполненными свойствами для сценариев страницы. */
 const FULL_BOOK = {
   id: 'full',
   title: 'Книга с авторами',
@@ -241,7 +228,6 @@ const FULL_BOOK = {
   files: [{ kind: 'book', path: 'full.epub', format: 'epub' }],
 };
 
-/** Открытие страницы книги с заданным каталогом. */
 async function openBookPage(
   page: import('@playwright/test').Page,
   books: unknown[],
@@ -250,7 +236,6 @@ async function openBookPage(
 ) {
   await page.addInitScript(
     ({ catalog, readerFormats }) => {
-      // Правки свойств копятся в памяти: ядро в моке хранит тот же документ.
       const stored: Record<string, unknown> = {};
       (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: {
@@ -304,7 +289,6 @@ test('все форматы книги равноправны: у каждого
     ['epub', 'pdf'],
   );
 
-  // Ни «основного» формата, ни группы «другие файлы»: строки одинаковы.
   await expect(library.getByTestId('book-other-formats')).toHaveCount(0);
   for (const format of ['epub', 'pdf']) {
     const row = library.getByTestId(`book-format-${format}`);
@@ -316,7 +300,6 @@ test('все форматы книги равноправны: у каждого
 test('режим правки открывает каждое поле своим действием', async ({ page }) => {
   const library = await openBookPage(page, [FULL_BOOK], /Книга с авторами/);
 
-  // Обычный режим: значения только читаются, названия разделов на месте.
   await expect(library.getByTestId('book-edit-save')).toHaveCount(0);
   await expect(library.getByTestId('book-description')).toBeVisible();
 
@@ -325,7 +308,6 @@ test('режим правки открывает каждое поле свои�
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 
-  // Авторы правятся по одному, описание — отдельным действием.
   await expect(library.getByTestId('book-author-0').getByLabel('Изменить: автор')).toBeVisible();
   await expect(library.getByTestId('book-author-1').getByLabel('Изменить: автор')).toBeVisible();
   await expect(library.getByLabel('Изменить: описание')).toBeVisible();
@@ -336,7 +318,6 @@ test('правка по месту не сбрасывает значения с
   const library = await openBookPage(page, [FULL_BOOK], /Книга с авторами/);
   await library.getByTestId('book-edit-toggle').click();
 
-  // Правка названия сохраняется, а издатель остаётся прежним.
   await library.getByLabel('Изменить: Название').click();
   const titleField = library.getByLabel('Название');
   await titleField.fill('Уточнённое название');
@@ -350,7 +331,6 @@ test('на телефоне действие и содержание досту�
   await page.setViewportSize({ width: 390, height: 844 });
   const library = await openBookPage(page, [FULL_BOOK], /Книга с авторами/);
 
-  // Обложка и главное действие в первом экране: книга и «Читать» видны сразу.
   const cover = library.getByTestId('book-page').locator('img, svg').first();
   await expect(cover).toBeVisible();
   const read = library.getByTestId('book-read-epub');
@@ -358,7 +338,6 @@ test('на телефоне действие и содержание досту�
   const box = await read.boundingBox();
   expect(box!.y).toBeLessThan(520);
 
-  // Горизонтальной прокрутки нет.
   const overflow = await library.getByTestId('book-page').evaluate((element) => {
     const scroller = element.querySelector('[class*="overflow-y-auto"]') ?? element;
     return scroller.scrollWidth - scroller.clientWidth;
@@ -367,12 +346,9 @@ test('на телефоне действие и содержание досту�
 });
 
 test('масштаб интерфейса увеличивает набор страницы книги', async ({ page }) => {
-  // Ширина окна набор не меняет: его задаёт настройка масштаба. Проверяется,
-  // что настройка действительно доходит до текста страницы.
   await page.setViewportSize({ width: 1440, height: 1000 });
   const library = await openBookPage(page, [FULL_BOOK], /Книга с авторами/);
 
-  /** Кегль заголовка страницы при текущем масштабе. */
   const measure = async () =>
     library.getByTestId('book-page').evaluate((element) => {
       const title = element.querySelector('[data-testid="book-title"]') as HTMLElement;
@@ -381,7 +357,6 @@ test('масштаб интерфейса увеличивает набор ст
 
   const normal = await measure();
 
-  // Масштаб 150% ставится через настройки — тем же путём, что и пользователь.
   await page.getByTestId('nav-settings').click();
   const scale = page.getByLabel('Масштаб', { exact: true });
   await scale.click();
@@ -391,6 +366,5 @@ test('масштаб интерфейса увеличивает набор ст
   await page.getByLabel('Закрыть настройки').click();
 
   const scaled = await measure();
-  // Заголовок вырос вместе со шкалой: настройка применена ко всему интерфейсу.
   expect(scaled).toBeGreaterThan(normal);
 });

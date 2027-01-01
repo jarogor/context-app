@@ -1,9 +1,3 @@
-//! Регистрация host-функций в builder плагина.
-//!
-//! Плагин получает только объявленные права: host-функция, не названная в
-//! `host_functions` манифеста, не регистрируется в runtime, и её вызов плагином
-//! отклоняется как вызов в неизвестную функцию.
-
 use extism::{PluginBuilder, UserData, ValType};
 
 use crate::plugin::contract::{
@@ -19,11 +13,6 @@ use crate::plugin::PluginManifest;
 use super::super::host_state::RuntimeRoots;
 use super::{fs, log, sql, state, store};
 
-/// Регистрация host-функций, объявленных в манифесте плагина.
-///
-/// Каждая host-функция выдаётся только плагину, объявившему её в
-/// `host_functions`; необъявленная функция в runtime отсутствует, поэтому её
-/// вызов отклоняется. Состав функций и их сигнатуры заданы контрактом.
 pub(crate) fn register<'a>(
     mut builder: PluginBuilder<'a>,
     roots: &RuntimeRoots,
@@ -253,7 +242,6 @@ pub(crate) fn register<'a>(
     builder
 }
 
-/// Признак, что манифест объявил host-функцию.
 pub(crate) fn declares_host_function(manifest: &PluginManifest, function: &str) -> bool {
     manifest
         .host_functions

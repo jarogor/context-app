@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import ListRow from './ListRow.svelte';
 
-/** Сниппет с заданным текстом. */
 function text(value: string) {
   return createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 }
@@ -54,15 +53,11 @@ describe('ListRow', () => {
 
     const row = screen.getByTestId('row');
     const button = screen.getByRole('button');
-    // Фон наведения — на самой строке, кнопка его не несёт: иначе подсвечивалась
-    // бы только часть пункта, а не вся строка целиком.
     expect(row.className).toContain('hover:bg');
     expect(button.className).not.toContain('hover:bg');
   });
 
   it('не рисует собственный контур: у списка уже есть обводка', () => {
-    // Второй контур рядом с обводкой списка читался двойной рамкой и перекрывал
-    // скругление, поэтому строка своего контура не рисует.
     render(ListRow, {
       props: {
         testId: 'row',
@@ -78,8 +73,6 @@ describe('ListRow', () => {
   });
 
   it('берёт подпись выбранной строки из подписи плотной заливки', () => {
-    // Дефект: на выбранной строке подпись бралась только у тихой ступени, и на
-    // плотной заливке она сливалась с фоном (тёмное на глубоком синем).
     render(ListRow, {
       props: {
         testId: 'row',
@@ -91,13 +84,10 @@ describe('ListRow', () => {
 
     const row = screen.getByTestId('row');
     expect(row.className).toContain('text-[var(--row-ink-selected,var(--color-base-content))]');
-    // Вторичный текст следует той же подписи, что и название.
     expect(row.getAttribute('style')).toContain('--meta-ink: var(--row-ink-selected');
   });
 
   it('оставляет наведение в семье цвета строки', () => {
-    // Дефект: цветная строка под курсором становилась серой темой, и её подпись
-    // под заливку не подходила.
     render(ListRow, {
       props: {
         testId: 'row',
@@ -112,8 +102,6 @@ describe('ListRow', () => {
   });
 
   it('не задаёт подпись вторичного текста строке без оформления', () => {
-    // Без цвета фон и подпись берут классы: лишние переменные оставили бы
-    // строке подкраску, которой у нецветной записи быть не должно.
     render(ListRow, {
       props: { testId: 'row', titleContent: text('Название') },
     });

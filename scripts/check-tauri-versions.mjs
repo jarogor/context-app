@@ -1,27 +1,16 @@
 #!/usr/bin/env node
-// Сверка версий Tauri: npm-пакеты и Rust-крейты обязаны совпадать по minor.
-//
-// Tauri CLI отказывается запускать приложение при расхождении: `tauri dev`
-// падает с «Found version mismatched Tauri packages», и запуск не происходит.
-// Проверка здесь ловит это до сборки и говорит, что именно расходится, а не
-// оставляет пользователя с непонятной ошибкой посреди запуска.
-//
-// Сверяются пары одного назначения: CLI, библиотека, плагины.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Корень проекта. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Minor-версия строки вида `2.12.7` или `^2.12`. */
 function minorOf(version) {
   const match = /(\d+)\.(\d+)/.exec(String(version));
   return match ? `${match[1]}.${match[2]}` : null;
 }
 
-/** Версии npm-пакетов `@tauri-apps/*` из `package.json`. */
 function npmVersions() {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   const versions = {};
@@ -35,7 +24,6 @@ function npmVersions() {
   return versions;
 }
 
-/** Версии Rust-крейтов Tauri из `Cargo.lock`. */
 function crateVersions() {
   const lockPath = join(ROOT, 'src-tauri', 'Cargo.lock');
   if (!existsSync(lockPath)) {
@@ -53,7 +41,6 @@ function crateVersions() {
   return versions;
 }
 
-/** Пары «npm-пакет ↔ Rust-крейт», которые обязаны совпадать по minor. */
 const PAIRS = [
   { npm: '@tauri-apps/cli', crate: null, note: 'CLI (версия Rust-крейта tauri)' },
   { npm: '@tauri-apps/api', crate: 'tauri', note: 'библиотека' },
@@ -61,12 +48,10 @@ const PAIRS = [
   { npm: '@tauri-apps/plugin-fs', crate: 'tauri-plugin-fs', note: 'файлы' },
 ];
 
-/** Найденные расхождения. */
 function problems() {
   const npm = npmVersions();
   const crates = crateVersions();
   const found = [];
-  // CLI сверяется с Rust-крейтом `tauri`: CLI задаёт проверку при запуске.
   const cliMinor = npm['@tauri-apps/cli']?.minor;
   const tauriMinor = crates['tauri']?.minor;
   if (cliMinor && tauriMinor && cliMinor !== tauriMinor) {

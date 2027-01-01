@@ -1,55 +1,42 @@
-//! Тесты версионированных миграций схемы.
-//!
-//! SQL исполняет настоящий SQLite (`rusqlite`), чтобы проверять именно те
-//! скрипты, что формируют плагины.
-
 use super::{apply, latest_version, Migration, Outcome};
 
-/// Миграция, создающая таблицу книг.
 const V1: Migration = Migration {
     version: 1,
     sql: "CREATE TABLE books (id TEXT PRIMARY KEY, title TEXT NOT NULL);",
 };
 
-/// Миграция, добавляющая таблицу обложек.
 const V2: Migration = Migration {
     version: 2,
     sql: "CREATE TABLE covers (book_id TEXT PRIMARY KEY, data TEXT NOT NULL);",
 };
 
-/// Миграция, добавляющая книге свойство (будущее расширение).
 const V3: Migration = Migration {
     version: 3,
     sql: "ALTER TABLE books ADD COLUMN rating INTEGER;",
 };
 
-/// Миграция с некорректным SQL.
 const BROKEN: Migration = Migration {
     version: 3,
     sql: "THIS IS NOT SQL;",
 };
 
-/// SQL-хранилище на базе настоящего SQLite в памяти.
 struct Db {
     connection: rusqlite::Connection,
 }
 
 impl Db {
-    /// Создание пустой базы.
     fn new() -> Self {
         Self {
             connection: rusqlite::Connection::open_in_memory().expect("открытие SQLite"),
         }
     }
 
-    /// Исполнение SQL без параметров.
     fn execute(&self, sql: &str) -> Result<(), String> {
         self.connection
             .execute_batch(sql)
             .map_err(|error| error.to_string())
     }
 
-    /// Чтение строк как JSON-массива объектов.
     fn query(&self, sql: &str) -> Result<String, String> {
         let mut statement = self
             .connection
@@ -73,7 +60,6 @@ impl Db {
         serde_json::to_string(&result).map_err(|error| error.to_string())
     }
 
-    /// Текущая версия схемы.
     fn version(&self) -> i64 {
         let raw = self.query("PRAGMA user_version").expect("версия схемы");
         let rows: Vec<serde_json::Value> = serde_json::from_str(&raw).expect("JSON версии");
@@ -83,13 +69,11 @@ impl Db {
             .unwrap_or(0)
     }
 
-    /// Применение миграций к этой базе.
     fn apply(&self, migrations: &[Migration]) -> Result<Outcome, String> {
         apply(migrations, |sql| self.execute(sql), |sql| self.query(sql))
     }
 }
 
-/// Преобразование значения SQLite в JSON.
 fn value_to_json(value: rusqlite::types::ValueRef<'_>) -> serde_json::Value {
     use rusqlite::types::ValueRef;
     match value {

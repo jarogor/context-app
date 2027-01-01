@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Заметки на странице книги.
- *
- * Страница книги показывает, что книга размечена: число заметок и наборов.
- * Редактор остаётся в проекте — здесь только подпись.
- */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -13,7 +7,6 @@ test.beforeEach(async ({ page }) => {
         active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
       },
     };
-    // Набор заметок книги с двумя заметками: страница должна это показать.
     window.localStorage.setItem(
       'context-notes',
       JSON.stringify([

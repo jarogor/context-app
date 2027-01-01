@@ -1,8 +1,3 @@
-//! Анализатор метаданных FB2.
-//!
-//! Извлекает название (`book-title`), авторов (`author`) и встроенную обложку
-//! (`coverpage` → `binary`).
-
 use base64::Engine;
 use format_parsers::xml::strip_markup;
 use quick_xml::events::Event;
@@ -10,7 +5,6 @@ use quick_xml::Reader;
 
 use crate::models::BookMetadata;
 
-/// Извлечение метаданных из содержимого FB2.
 pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(true);
@@ -28,8 +22,6 @@ pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
     let mut publisher: Option<String> = None;
     let mut identifier: Option<String> = None;
     let mut description: Option<String> = None;
-    // Глубина вложенности внутри `<annotation>`: описание может содержать
-    // разметку, поэтому текст собирается по всем вложенным элементам.
     let mut annotation_depth = 0usize;
     let mut annotation_text = String::new();
 
@@ -77,8 +69,6 @@ pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
             Ok(Event::Text(event)) => {
                 let text = event.unescape().unwrap_or_default().into_owned();
                 if annotation_depth > 0 {
-                    // Текст OPF обрезан по краям: границы слов между вложенными
-                    // элементами восстанавливаются пробелом.
                     let chunk = text.trim();
                     if !chunk.is_empty() {
                         let needs_space = annotation_text
@@ -179,7 +169,6 @@ pub(crate) fn extract(bytes: &[u8]) -> BookMetadata {
     }
 }
 
-/// Значение, если после обрезки оно не пустое.
 fn non_empty(value: String) -> Option<String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -189,7 +178,6 @@ fn non_empty(value: String) -> Option<String> {
     }
 }
 
-/// Запись названия, если оно ещё не задано.
 fn capture_title(title: &mut Option<String>, text: &str) {
     if title.is_none() {
         let value = text.trim();
@@ -199,7 +187,6 @@ fn capture_title(title: &mut Option<String>, text: &str) {
     }
 }
 
-/// Локальное имя элемента без префикса пространства имён.
 fn local_name(name: &[u8]) -> String {
     let value = String::from_utf8_lossy(name);
     value
@@ -209,7 +196,6 @@ fn local_name(name: &[u8]) -> String {
         .to_ascii_lowercase()
 }
 
-/// Значение атрибута с указанным локальным именем.
 fn attribute(event: &quick_xml::events::BytesStart<'_>, attribute: &str) -> Option<String> {
     for entry in event.attributes().flatten() {
         let key = String::from_utf8_lossy(entry.key.as_ref());
@@ -222,7 +208,6 @@ fn attribute(event: &quick_xml::events::BytesStart<'_>, attribute: &str) -> Opti
     None
 }
 
-/// Значение атрибута `href` (с любым префиксом).
 fn href_attribute(event: &quick_xml::events::BytesStart<'_>) -> Option<String> {
     for entry in event.attributes().flatten() {
         let key = String::from_utf8_lossy(entry.key.as_ref());
@@ -235,7 +220,6 @@ fn href_attribute(event: &quick_xml::events::BytesStart<'_>) -> Option<String> {
     None
 }
 
-/// Формат изображения по медиатипу.
 fn format_from(content_type: &str) -> String {
     let value = content_type.to_ascii_lowercase();
     if value.contains("png") {

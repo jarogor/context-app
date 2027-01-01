@@ -5,9 +5,6 @@ import { forceRepaint, bookStyle, SHAPE_FRAME_CLASS } from './document';
 describe('перерисовка книги после смены темы', () => {
   it('сдвигает прокрутку на пиксель и возвращает её на место', () => {
     const scrolling = document.scrollingElement ?? document.documentElement;
-    // Запись `scrollTop` — единственный сигнал движку, который заставляет его
-    // перерисовать уже показанный текст. Проверяются сами записи: без них
-    // книга остаётся пустой до прокрутки.
     let stored = 120;
     const written: number[] = [];
     Object.defineProperty(scrolling, 'scrollTop', {
@@ -28,7 +25,6 @@ describe('перерисовка книги после смены темы', () 
       });
 
     forceRepaint(document.documentElement);
-    // Перерисовка идёт следующим кадром, а не внутри обработчика сообщения.
     expect(written).toEqual([]);
     expect(frames).toHaveLength(1);
     frames[0](0);
@@ -52,8 +48,6 @@ describe('рамка области фигуры при переходе к за
     expect(index, 'правило рамки фигуры найдено').toBeGreaterThanOrEqual(0);
     const end = style.indexOf('}', index);
     const rule = style.slice(index, end);
-    // Фигура лежит на тексте умножением, и её цвет на бумаге слабый: рамка
-    // обязана рисоваться в нормальном режиме, иначе она тоже побледнеет.
     expect(rule).toContain('mix-blend-mode:normal');
     expect(rule).toContain('outline:2px dashed');
   });

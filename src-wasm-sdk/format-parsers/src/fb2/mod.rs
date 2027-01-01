@@ -1,13 +1,3 @@
-//! Разбор FB2 внутри WASM без доступа к операционной системе.
-//!
-//! Модуль не зависит от целевой архитектуры: используется как в WASM-точке
-//! входа, так и в нативных тестах. FB2 — это XML-документ, поэтому главы
-//! строятся обходом дерева: разделы становятся главами, а теги книги —
-//! безопасным HTML.
-//!
-//! Состав: определение кодировки (`decode`), сборка глав (`mod`) и
-//! преобразование разметки (`html`).
-
 mod decode;
 mod html;
 mod metadata;
@@ -17,21 +7,12 @@ pub use metadata::{extract, Fb2Metadata};
 use roxmltree::{Document, Node};
 use serde::Serialize;
 
-/// Глава FB2 для рабочей страницы чтения.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Fb2Chapter {
-    /// Заголовок главы, если найден.
     pub title: Option<String>,
-    /// Внутренний HTML главы с изображениями в data-URI.
     pub html: String,
 }
 
-/// Извлечение глав FB2 в порядке следования книги.
-///
-/// Основное тело книги делится на главы по верхнеуровневым секциям. Тело
-/// сносок добавляется последней главой, поэтому внутренние ссылки `#id`
-/// работают в общем документе чтения. Изображения из `<binary>` встраиваются
-/// как `data:`-URI. При отсутствии секций тело показывается одной главой.
 pub fn read_fb2_chapters(bytes: &[u8]) -> Result<Vec<Fb2Chapter>, String> {
     let source = decode::decode(bytes);
     let document = Document::parse(&source).map_err(|_| "не удалось разобрать FB2".to_string())?;
@@ -73,7 +54,6 @@ pub fn read_fb2_chapters(bytes: &[u8]) -> Result<Vec<Fb2Chapter>, String> {
     Ok(chapters)
 }
 
-/// Главы из тела книги: верхнеуровневые секции либо всё тело одной главой.
 fn body_chapters(body: Node<'_, '_>, binaries: &html::Binaries) -> Vec<Fb2Chapter> {
     let sections = body
         .children()
@@ -98,7 +78,6 @@ fn body_chapters(body: Node<'_, '_>, binaries: &html::Binaries) -> Vec<Fb2Chapte
         .collect()
 }
 
-/// Значение атрибута без учёта пространства имён (`l:href` → `href`).
 pub(crate) fn attribute<'a>(node: Node<'a, 'a>, name: &str) -> Option<&'a str> {
     node.attributes()
         .find(|attribute| attribute.name() == name)

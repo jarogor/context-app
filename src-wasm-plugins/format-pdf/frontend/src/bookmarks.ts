@@ -1,39 +1,20 @@
-/** Встроенное оглавление PDF: дерево закладок документа.
- *
- * В PDF оглавление хранится не в тексте, а в структуре `Outlines`: узлы с
- * названием и целью перехода. Цель бывает явной (`[ref, ...]`), именованной
- * (`getDestination`) или внешней ссылкой. Здесь дерево приводится к общему виду
- * закладки — название и номер страницы, — чтобы оболочка рисовала его одной
- * панелью для всех форматов.
- */
 import type { PdfDocument } from './engine';
 
-/** Узел оглавления pdf.js в объёме, нужном для перехода. */
 interface OutlineNode {
-  /** Название пункта. */
   title?: string;
-  /** Цель перехода: имя, явный массив или `null`. */
   dest?: unknown;
-  /** Внешний адрес ссылки. */
   url?: string | null;
-  /** Вложенные пункты. */
   items?: OutlineNode[];
 }
 
-/** Встроенная закладка файла в общем виде. */
 export interface ViewerBookmark {
-  /** Название пункта. */
   title: string;
-  /** Страница перехода (1-based) или `null`. */
   page: number | null;
-  /** Вложенные пункты. */
   children: ViewerBookmark[];
 }
 
-/** Предел числа узлов оглавления, которые разбираются. */
 const BOOKMARK_LIMIT = 2000;
 
-/** Разрешение цели перехода в номер страницы с единицы. */
 async function destinationPage(
   doc: PdfDocument,
   dest: unknown,
@@ -64,12 +45,6 @@ async function destinationPage(
   return null;
 }
 
-/** Дерево оглавления документа в порядке показа.
- *
- * Узлы без цели остаются заголовками разделов: по ним нельзя перейти, но они
- * держат вложенные пункты. Ошибка чтения оглавления даёт пустой список, а не
- * срыв открытия книги.
- */
 export async function readBookmarks(doc: PdfDocument): Promise<ViewerBookmark[]> {
   let outline: OutlineNode[];
   try {
@@ -79,7 +54,6 @@ export async function readBookmarks(doc: PdfDocument): Promise<ViewerBookmark[]>
   }
   let budget = BOOKMARK_LIMIT;
 
-  /** Разбор узла оглавления с учётом бюджета. */
   async function node(source: OutlineNode): Promise<ViewerBookmark | null> {
     if (budget <= 0) {
       return null;

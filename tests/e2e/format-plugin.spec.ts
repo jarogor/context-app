@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { addBookToProject, openProjectArea } from './project-area';
 import { mockFlowingBook } from './plugin-viewer';
 
-/** Открытие книги во вкладке проекта. */
 async function openBook(page: Page, title: RegExp | string = /Демо-книга/): Promise<void> {
   await page.goto('/');
   await openProjectArea(page);
@@ -11,7 +10,6 @@ async function openBook(page: Page, title: RegExp | string = /Демо-книг�
   await expect(page.getByTestId('project-tab')).toContainText(text);
 }
 
-/** Область содержимого книги, нарисованная плагином. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
@@ -25,8 +23,6 @@ test('книгу текучего формата рисует плагин фо�
   ]);
   await openBook(page);
 
-  // Текст главы нарисован модулем рисования плагина: содержимое живёт в его
-  // песочнице, а не в компоненте оболочки.
   await expect(content(page).getByText('Первый абзац книги.')).toBeVisible();
   await expect(content(page).getByText('Заголовок главы')).toBeVisible();
 
@@ -47,7 +43,6 @@ test('книга FB2 открывается своим плагином форм
   await mockFlowingBook(page, 'fb2', [
     { title: 'Глава FB2', html: '<h1>Глава FB2</h1><p>Текст FB2.</p>' },
   ]);
-  // Книга каталога с файлом FB2: формат выбирает плагин своего формата.
   await openBook(page, 'Вторая книга');
 
   await expect(content(page).getByText('Текст FB2.')).toBeVisible();

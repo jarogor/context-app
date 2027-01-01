@@ -14,7 +14,6 @@ import {
 import { searchBandsOf } from './notes';
 import { state } from './state';
 
-/** Отрисованная страница с текстовым слоем из слов. */
 function page(number: number, words: string[]): HTMLElement {
   const pageEl = document.createElement('div');
   pageEl.className = 'page';
@@ -30,8 +29,6 @@ function page(number: number, words: string[]): HTMLElement {
   overlay.className = 'overlay';
   pageEl.append(layer, overlay);
   pagesEl.append(pageEl);
-  // jsdom не считает геометрию: строка текста объявляется измеряемой, иначе
-  // подсветке нечего ставить на страницу.
   (layer.firstElementChild as HTMLElement).getBoundingClientRect = () =>
     ({ x: 0, y: 0, width: 40, height: 16, top: 0, left: 0, right: 40, bottom: 16 }) as DOMRect;
   pageEl.getBoundingClientRect = () =>
@@ -42,7 +39,6 @@ function page(number: number, words: string[]): HTMLElement {
   return pageEl;
 }
 
-/** Документ с текстом страниц для поиска без отрисовки. */
 function fakeDocument(pages: string[][]): void {
   state.pageCount = pages.length;
   state.doc = {
@@ -55,10 +51,8 @@ function fakeDocument(pages: string[][]): void {
   } as never;
 }
 
-/** Страницы, текст которых запрашивался у документа, в порядке запроса. */
 let fetched: number[] = [];
 
-/** Документ, запоминающий порядок разбора страниц. */
 function trackedDocument(pages: string[][]): void {
   state.pageCount = pages.length;
   state.doc = {
@@ -74,7 +68,6 @@ function trackedDocument(pages: string[][]): void {
   } as never;
 }
 
-/** Сообщения поиска, отправленные приложению, с числом разобранных страниц. */
 async function runAndCollect(query: string): Promise<Array<{ total: number; index: number | null; fetched: number }>> {
   const reported: Array<{ total: number; index: number | null; fetched: number }> = [];
   const listener = (event: MessageEvent) => {
@@ -107,8 +100,6 @@ beforeEach(() => {
 
 describe('поиск в модуле рисования PDF', () => {
   it('ищет от текущей страницы, сообщает найденное до конца разбора и переходит', async () => {
-    // Читатель стоит на 20-й странице, где слово и есть. Разбор обязан начаться
-    // с неё: иначе первое найденное приходит только после разбора всей книги.
     const pages = Array.from({ length: 60 }, (_, index) =>
       index === 19 ? ['искомое'] : ['прочее'],
     );
@@ -120,10 +111,7 @@ describe('поиск в модуле рисования PDF', () => {
     expect(fetched[0]).toBe(20);
     expect(fetched.indexOf(1)).toBeGreaterThan(pages.length - 20);
     expect(searchSession.hits).toEqual([{ page: 20, ordinal: 0 }]);
-    // Книга не двигается: найденное соберётся в список панели, а место
-    // выберет читатель. Перехода по поиску сам поиск не делает.
     expect(searchSession.index).toBeNull();
-    // Найденное сообщено приложению до конца разбора книги.
     const firstFound = reported.find(
       (item) => item.total > 0 && item.index === null,
     );
@@ -139,14 +127,11 @@ describe('поиск в модуле рисования PDF', () => {
     ]);
     state.currentPage = 3;
 
-    // Регистр и лишние пробелы в запросе не важны; страницы — в порядке книги,
-    // хотя разбор начат с текущей.
     expect(searchSession.hits).toHaveLength(0);
     await runAndCollect('  слово ');
     expect(searchSession.hits.map((hit) => hit.page)).toEqual([1, 2, 3]);
     expect(searchSession.index).toBeNull();
 
-    // Пустой запрос снимает результат.
     await runAndCollect('   ');
     expect(searchSession.hits).toHaveLength(0);
     expect(searchSession.index).toBeNull();
@@ -159,7 +144,6 @@ describe('поиск в модуле рисования PDF', () => {
     ]);
     state.currentPage = 1;
 
-    // Без уточнений поиск нестрогий: находятся и «котором», и «котёнок».
     await runAndCollect('кот');
     expect(searchSession.hits).toEqual([
       { page: 1, ordinal: 0 },
@@ -167,20 +151,16 @@ describe('поиск в модуле рисования PDF', () => {
       { page: 1, ordinal: 2 },
       { page: 2, ordinal: 0 },
     ]);
-    // Фрагмент — куски текста книги с отмеченным совпадением: регистр книги
-    // сохранён, а найденное отмечено для показа в панели.
     expect(searchSession.previews).toHaveLength(searchSession.hits.length);
     expect(searchSession.previews[0].map((piece) => piece.text).join('')).toContain('Кот');
     expect(searchSession.previews[0].find((piece) => piece.match)?.text).toBe('Кот');
 
-    // Граница слова отсекает вхождения внутри других слов.
     await searchBook('кот', { wholeWord: true });
     expect(searchSession.hits).toEqual([
       { page: 1, ordinal: 0 },
       { page: 1, ordinal: 1 },
     ]);
 
-    // Точный регистр отсекает «Кот» с заглавной буквы.
     await searchBook('кот', { caseSensitive: true, wholeWord: true });
     expect(searchSession.hits).toEqual([{ page: 1, ordinal: 0 }]);
     expect(searchSession.previews[0].find((piece) => piece.match)?.text).toBe('кот');
@@ -193,16 +173,12 @@ describe('поиск в модуле рисования PDF', () => {
       { page: 1, ordinal: 0 },
       { page: 1, ordinal: 1 },
     ];
-    // Пока место не выбрано, страница чистая: вся книга не размечается.
     searchSession.index = null;
     markPage(pageEl);
     expect(searchBandsOf(pageEl)).toHaveLength(0);
 
     searchSession.index = 0;
     markPage(pageEl);
-    // Подсветка — тон в растре страницы, а не слой над текстом: заливка слоем
-    // гасила буквы, и найденное место становилось нечитаемым. Разметки в
-    // прозрачном текстовом слое тоже нет.
     expect(searchBandsOf(pageEl)).toHaveLength(1);
     expect(searchBandsOf(pageEl)[0].active).toBe(true);
     expect(pageEl.dataset.searchActive).toBe('true');
@@ -215,13 +191,11 @@ describe('поиск в модуле рисования PDF', () => {
     stepSearch(-1);
     expect(searchSession.index).toBe(1);
 
-    // Снятие подсветки возвращает растр к чистому кадру и не трогает текст.
     clearSearchMarks();
     expect(searchBandsOf(pageEl)).toHaveLength(0);
     expect(pageEl.dataset.searchActive).toBeUndefined();
     expect(pagesEl.textContent).toBe('словоислово');
 
-    // Без вхождений переход ничего не делает.
     searchSession.hits = [];
     searchSession.index = null;
     stepSearch(1);
@@ -230,9 +204,6 @@ describe('поиск в модуле рисования PDF', () => {
   });
 
   it('показ обходит все страницы и не снимает подсветку соседней', () => {
-    // Две отрисованные страницы: показ обходит их по порядку, и раньше заход на
-    // вторую снимал полосу, только что поставленную на первой. Читатель видел
-    // подсветку мельком, а дальше место оставалось чистым.
     const first = page(1, ['слово']);
     const second = page(2, ['слово']);
     searchSession.query = 'слово';
@@ -248,8 +219,6 @@ describe('поиск в модуле рисования PDF', () => {
     expect(first.dataset.searchActive).toBe('true');
     expect(second.dataset.searchActive).toBeUndefined();
 
-    // Переход ко второму вхождению переносит подсветку: прежняя страница
-    // очищается, новая получает полосу, и обе остаются в согласии с выбором.
     searchSession.index = 1;
     markRenderedPages();
     expect(searchBandsOf(first)).toHaveLength(0);

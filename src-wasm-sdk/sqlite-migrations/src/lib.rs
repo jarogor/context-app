@@ -1,36 +1,19 @@
-//! Версионированные миграции схемы SQLite-хранилища плагинов.
-//!
-//! Схема индекса принадлежит плагину, а исполнение SQL — ядру (opaque SQL host
-//! API). Модуль не зависит от конкретного `Fs`-трейта: он принимает замыкания
-//! `execute`/`query`. Миграции применяются по возрастанию версии к
-//! `PRAGMA user_version`; версия фиксируется только после успешного применения,
-//! а ошибка или более новая сохранённая версия означают необходимость полной
-//! перестройки индекса.
-
 use std::fmt;
 
-/// Одна миграция схемы.
 #[derive(Debug, Clone, Copy)]
 pub struct Migration {
-    /// Версия схемы после применения миграции.
     pub version: i64,
-    /// SQL-скрипт миграции (может содержать несколько выражений).
     pub sql: &'static str,
 }
 
-/// Результат применения миграций.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// Схема уже на актуальной версии.
     UpToDate,
-    /// Схема обновлена до указанной версии.
     Migrated(i64),
-    /// Сохранённая версия новее поддерживаемой — нужна полная перестройка.
     Rebuild,
 }
 
 impl fmt::Display for Outcome {
-    /// Форматирование результата для диагностики.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Outcome::UpToDate => write!(f, "схема актуальна"),
@@ -40,7 +23,6 @@ impl fmt::Display for Outcome {
     }
 }
 
-/// Наибольшая версия среди миграций (0, если список пуст).
 pub fn latest_version(migrations: &[Migration]) -> i64 {
     migrations
         .iter()
@@ -49,11 +31,6 @@ pub fn latest_version(migrations: &[Migration]) -> i64 {
         .unwrap_or(0)
 }
 
-/// Применение миграций к SQL-хранилищу.
-///
-/// `execute` исполняет SQL без параметров, `query` читает `PRAGMA user_version`.
-/// Каждая миграция применяется в транзакции; при ошибке транзакция
-/// откатывается, а версия остаётся прежней.
 pub fn apply<E, Q>(migrations: &[Migration], execute: E, query: Q) -> Result<Outcome, String>
 where
     E: Fn(&str) -> Result<(), String>,
@@ -89,7 +66,6 @@ where
     Ok(Outcome::Migrated(version))
 }
 
-/// Чтение текущей версии схемы из `PRAGMA user_version`.
 fn read_version<Q>(query: &Q) -> Result<i64, String>
 where
     Q: Fn(&str) -> Result<String, String>,

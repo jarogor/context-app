@@ -1,17 +1,7 @@
-//! Приведение значений контролов к типам полей секции настроек.
-//!
-//! Значения приходят из интерфейса как строки; здесь они приводятся к типу
-//! поля (`boolean`, `number`, `json`). Неизвестные поля секции остаются как
-//! есть, некорректное значение даёт ошибку с названием поля.
-
 use serde_json::json;
 
 use crate::models::FieldSchema;
 
-/// Приведение значений контролов к типам полей секции.
-///
-/// Возвращает ошибку с человекочитаемым названием поля, если значение не
-/// соответствует типу; в этом случае интент не сохраняется.
 pub fn coerce_values(
     fields: &[FieldSchema],
     values: &serde_json::Value,
@@ -31,7 +21,6 @@ pub fn coerce_values(
     Ok(serde_json::Value::Object(result))
 }
 
-/// Приведение одного значения к типу поля.
 fn coerce_value(
     field: &FieldSchema,
     value: &serde_json::Value,
@@ -56,10 +45,6 @@ fn coerce_value(
     }
 }
 
-/// Разбор числовой строки поля типа `number`.
-///
-/// Целое значение сохраняется целым числом, а не числом с плавающей точкой:
-/// иначе введённое `50` возвращалось бы в интерфейс как `50.0`.
 fn parse_number(text: &str) -> Option<serde_json::Value> {
     if let Ok(integer) = text.trim().parse::<i64>() {
         return Some(json!(integer));

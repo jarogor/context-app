@@ -1,13 +1,6 @@
-/** Каретки текстового слоя: поиск позиции и восстановление концов цитаты.
- *
- * Анкер цитаты хранит прямоугольники, а не смещения текста. Чтобы тянуть границы
- * по символам, концы выделения восстанавливаются как позиции каретки в текстовом
- * слое, а прямоугольники строятся из диапазона между ними.
- */
 import { TEXT_LAYER_CLASS, elementOf } from './dom';
 import type { Caret, NoteAnchor, Rect } from './types';
 
-/** Крайние прямоугольники цитаты: первый и последний по порядку чтения. */
 export function edgeRects(
   rects: Rect[] | null | undefined,
 ): { first: Rect; last: Rect } | null {
@@ -18,33 +11,17 @@ export function edgeRects(
   return { first: sorted[0], last: sorted[sorted.length - 1] };
 }
 
-/** Кусок строки текстового слоя: span, его текстовый узел и экранные границы. */
 interface TextSpan {
-  /** Элемент куска. */
   span: Element;
-  /** Текстовый узел куска. */
   text: Text;
-  /** Экранные границы куска. */
   bounds: DOMRect;
 }
 
-/** Строка текстового слоя: куски по порядку чтения и общие границы. */
 interface TextLine {
-  /** Куски строки слева направо. */
   spans: TextSpan[];
-  /** Общие экранные границы строки. */
   bounds: { top: number; bottom: number; left: number; right: number };
 }
 
-/** Строки текстового слоя в порядке чтения.
- *
- * В слое DjVu слова приходят отдельными `span`: без сборки строк каждый `span`
- * считался бы строкой, и позиция по горизонтали искалась бы только внутри него.
- * Из-за этого выделение и правка границы прыгали между словами, а страница
- * дёргалась. Здесь куски с общим вертикальным перекрытием собираются в одну
- * строку и упорядочиваются по левому краю — так же, как при сборке полос
- * выделения (`tileByLine`).
- */
 function textLines(layer: Element): TextLine[] {
   const spans: TextSpan[] = Array.from(layer.querySelectorAll('span'))
     .filter((span) => span.firstChild && span.firstChild.nodeType === Node.TEXT_NODE)
@@ -63,7 +40,6 @@ function textLines(layer: Element): TextLine[] {
       ? Math.min(line.bounds.bottom, span.bounds.bottom) -
         Math.max(line.bounds.top, span.bounds.top)
       : 0;
-    // Заметное вертикальное перекрытие — та же строка.
     if (line && height > 0 && overlap > height * 0.5) {
       line.spans.push(span);
       line.bounds.top = Math.min(line.bounds.top, span.bounds.top);
@@ -88,14 +64,6 @@ function textLines(layer: Element): TextLine[] {
   return lines;
 }
 
-/** Строка, к которой относится точка: ближайшая по вертикали.
- *
- * В промежутке между строками зазор до соседних строк одинаков, и направление
- * протяжки решает, какая ближе: вперёд — нижняя, назад — верхняя. Без этого
- * конец выделения откатывался к строке с якорем и «залипал» на месте.
- * Направление нужно только для выбора строки; позиция внутри неё считается по
- * горизонтали.
- */
 function lineAt(lines: TextLine[], clientY: number, forward?: boolean): TextLine | null {
   let best: TextLine | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -121,14 +89,6 @@ function lineAt(lines: TextLine[], clientY: number, forward?: boolean): TextLine
   return best;
 }
 
-/** Каретка на краю текстового блока, если точка за его пределами.
- *
- * Внутри блока и в промежутках между строками текстовой позиции нет только по
- * вертикали, но горизонталь известна: там каретка считается по ближайшей строке
- * (см. `layerCaretAtPoint`). Край нужен лишь когда точка ушла выше первой строки
- * или ниже последней — тогда выделение доводится до начала или до конца текста,
- * как это делает движок.
- */
 export function lineEdgeCaretAtPoint(
   layer: Element,
   clientY: number,
@@ -151,7 +111,6 @@ export function lineEdgeCaretAtPoint(
   return { node: span.text, offset: above ? 0 : span.text.data.length };
 }
 
-/** Позиция в строке по горизонтали: кусок и смещение внутри него. */
 function positionInLine(
   line: TextLine,
   clientX: number,
@@ -192,7 +151,6 @@ function positionInLine(
   return { node: best.text, offset };
 }
 
-/** Каретка по координатам указателя штатными средствами движка. */
 function caretRangeAtPoint(clientX: number, clientY: number): Range | null {
   if (typeof document.caretRangeFromPoint === 'function') {
     return document.caretRangeFromPoint(clientX, clientY);
@@ -210,7 +168,6 @@ function caretRangeAtPoint(clientX: number, clientY: number): Range | null {
   return null;
 }
 
-/** Каретка движка в текстовом слое, если он отдал её текстовой позицией. */
 function engineCaretInLayer(
   layer: Element,
   clientX: number,
@@ -224,16 +181,6 @@ function engineCaretInLayer(
   return { node: node as Text, offset: range.startOffset };
 }
 
-/** Каретка в текстовом слое по геометрии строк.
- *
- * Нужна жестам, когда ответ движка бесполезен: точка между строк, в поле
- * страницы, ниже текста. Строка выбирается по вертикали, позиция внутри неё — по
- * горизонтали. Поле `inside` говорит, попала ли точка в полосу строки: над щелью
- * между строками позиции по тексту нет, и там нужен край строки.
- *
- * Ответ движка не отбрасывается: он точнее расчёта по ширине куска, но только
- * когда попал в ту же строку, что и точка.
- */
 export function layerCaretAtPoint(
   layer: Element,
   clientX: number,
@@ -250,11 +197,6 @@ export function layerCaretAtPoint(
     return null;
   }
   const inside = clientY >= line.bounds.top && clientY <= line.bounds.bottom;
-  /* Позиция считается только по геометрии строки. Ответ движка точнее на глаз,
-     но расходится с расчётом по ширине куска на пару символов. Пока внутри
-     полосы брался он, а в промежутке между строками — расчёт, конец выделения
-     дрожал на этих двух символах при каждом переходе через границу полосы.
-     Геометрия даёт одну непрерывную шкалу на всю страницу. */
   const position = positionInLine(line, clientX);
   if (!position) {
     return null;
@@ -262,12 +204,6 @@ export function layerCaretAtPoint(
   return { ...position, inside };
 }
 
-/** Диапазон визуальной строки под точкой: от начала полосы до её конца.
- *
- * Тройное нажатие выделяет строку — так же, как это делает движок. Выделение
- * строится по собранным строкам слоя, поэтому строка — это все слова полосы, а
- * не один `span` под указателем.
- */
 export function lineRangeAtPoint(
   layer: Element,
   clientY: number,
@@ -296,7 +232,6 @@ export function lineRangeAtPoint(
   return range.toString().length > 0 ? range : null;
 }
 
-/** Каретка от движка по координатам указателя, если он её отдал. */
 function caretFromEngine(
   pageEl: HTMLElement,
   clientX: number,
@@ -317,15 +252,6 @@ function caretFromEngine(
   return { node, offset: range.startOffset, layer };
 }
 
-/** Позиция каретки в текстовом слое страницы по координатам указателя.
- *
- * Строка выбирается по геометрии слоя, а не по ответу движка: для точки между
- * строк, в поле страницы или ниже текста он отдаёт ближайший текст по-своему и
- * нередко строкой выше. Из-за этого конец цитаты прыгал на предыдущую строку,
- * и правка «не шла» дальше неё. Здесь строка определяется по вертикали, а
- * позиция внутри строки — по горизонтали; ответ движка берётся только тогда,
- * когда он попал в ту же строку.
- */
 export function caretAtPoint(
   pageEl: HTMLElement,
   clientX: number,
@@ -354,12 +280,8 @@ export function caretAtPoint(
   return { node: position.node, offset: position.offset, layer };
 }
 
-/** Диапазон между двумя позициями каретки независимо от их порядка. */
 export function rangeBetweenCarets(startCaret: Caret, endCaret: Caret): Range | null {
   const build = (from: Caret, to: Caret): Range | null => {
-    /* Диапазон строится только по текстовым позициям: у элемента смещение
-       относится к дочерним узлам, и граница встала бы не по курсору, а на краю
-       слоя. */
     if (from.node.nodeType !== Node.TEXT_NODE || to.node.nodeType !== Node.TEXT_NODE) {
       return null;
     }
@@ -375,7 +297,6 @@ export function rangeBetweenCarets(startCaret: Caret, endCaret: Caret): Range | 
   return build(startCaret, endCaret) || build(endCaret, startCaret);
 }
 
-/** Восстановление концов цитаты как кареток по её крайним прямоугольникам. */
 export function resolveResizeCarets(
   anchor: NoteAnchor,
   pageEl: HTMLElement,

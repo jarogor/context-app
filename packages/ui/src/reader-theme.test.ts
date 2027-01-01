@@ -53,7 +53,6 @@ describe('applyReaderTheme', () => {
   });
 });
 
-/** Каналы цвета и прозрачность из `#rrggbb` или `rgba()`. */
 const parseColor = (value: string): number[] => {
   const hex = /^#([0-9a-f]{6})$/i.exec(value.trim());
   if (hex) {
@@ -64,7 +63,6 @@ const parseColor = (value: string): number[] => {
   return [Number(match[0]), Number(match[1]), Number(match[2]), Number(match[3] ?? 1)];
 };
 
-/** Видимый на бумаге цвет: полупрозрачный тон, положенный на фон. */
 const overBackground = (tone: string, background: string): number[] => {
   const front = parseColor(tone);
   const back = parseColor(background);
@@ -73,7 +71,6 @@ const overBackground = (tone: string, background: string): number[] => {
   );
 };
 
-/** Заметность цвета на фоне: модуль разницы яркостей. */
 const visibility = (tone: string, background: string): number => {
   const color = overBackground(tone, background);
   const back = parseColor(background);

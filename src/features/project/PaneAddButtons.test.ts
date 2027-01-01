@@ -7,8 +7,6 @@ describe('кнопки добавления области', () => {
     render(PaneAddButtons, { props: { layout: 'columns' } });
 
     const group = screen.getByTestId('open-books-pane-buttons');
-    // Кнопки — один набор действий над вкладкой, поэтому у них общая группа:
-    // по отдельности они читались двумя знаками в строке.
     expect(group.getAttribute('role')).toBe('group');
     expect(group.getAttribute('aria-label')).toBe('Добавить область');
     expect(group.querySelectorAll('button')).toHaveLength(2);
@@ -18,7 +16,6 @@ describe('кнопки добавления области', () => {
     render(PaneAddButtons, { props: { layout: 'columns' } });
 
     const group = screen.getByTestId('open-books-pane-buttons');
-    // Кнопки собраны общим join daisyUI: зазора нет, скругление задаёт группа.
     expect(group.className).toContain('join');
     expect(group.className).toContain('gap-0');
     for (const button of group.querySelectorAll('button')) {
@@ -29,7 +26,6 @@ describe('кнопки добавления области', () => {
   it('называет кнопки добавлением, а не показом', () => {
     render(PaneAddButtons, { props: { layout: 'columns' } });
 
-    // Вкладка уже открыта, кнопка добавляет место рядом с ней.
     expect(screen.getByTestId('open-books-pane-before').getAttribute('title')).toBe(
       'Добавить слева',
     );

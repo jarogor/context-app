@@ -1,7 +1,6 @@
 use super::*;
 use crate::models::ExternalBook;
 
-/// Книга с заданными полями поиска.
 fn book(title: &str, authors: &[&str], identifier: Option<&str>) -> ExternalBook {
     ExternalBook {
         id: title.to_string(),
@@ -28,7 +27,6 @@ fn finds_by_title_and_author() {
 #[test]
 fn finds_by_isbn() {
     let catalog = vec![book("Наука логики", &["Гегель"], Some("978-5-244-00001-2"))];
-    // Поле поиска обещает ISBN: часть номера тоже должна находить.
     assert_eq!(filter_books(&catalog, "978-5-244").len(), 1);
 }
 

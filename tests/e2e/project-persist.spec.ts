@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 import { addBookToProject, enableOpenLastProject } from './project-area';
 import { viewerBundle } from './plugin-viewer';
 
-/** Ответ активной библиотеки для сценариев сохранения проекта. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test('состав и активная вкладка восстанавливаются после перезагрузки', async ({ page }) => {
@@ -53,7 +52,6 @@ test('состав и активная вкладка восстанавлива
 
   await page.reload();
 
-  // Последний открытый проект восстанавливается при запуске: вкладки сразу.
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 });
 
@@ -100,11 +98,8 @@ test('недоступную книгу можно переуказать на �
   const bundle = viewerBundle('format-epub');
   await page.addInitScript((viewer) => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
-      // Пользователь выбирает на диске доступный файл книги.
       dialogResult: '/library/demo-1.epub',
       handlers: {
-        // Книгу рисует плагин формата: его модуль нужен и здесь,
-        // иначе недоступность файла неотличима от пустой области.
         reader_plugin_for_format: () => ({ plugin_id: 'format-epub', flowing: true }),
         reader_viewer: () => viewer.entry,
         reader_viewer_files: () =>
@@ -117,8 +112,6 @@ test('недоступную книгу можно переуказать на �
           const found = viewer.files.find((file: { path: string }) => file.path === path);
           return { path, data: found?.data ?? '' };
         },
-        // Файл недоступен, пока путь не переуказан: чтение по старому
-        // пути завершается ошибкой, по новому — отдаёт содержимое.
         reader_content: (payload: unknown) => {
           const path = (payload as { path?: string })?.path ?? '';
           if (path.includes('gone')) {
@@ -165,7 +158,6 @@ test('недоступную книгу можно переуказать на �
   await enableOpenLastProject(page);
   await page.goto('/');
 
-  // Книга не читается — вкладка предлагает указать файл, не падает.
   await expect(page.getByTestId('reader-unavailable')).toBeVisible();
   await page.getByRole('button', { name: 'Указать файл' }).click();
 
@@ -179,7 +171,6 @@ test('проект читает книгу без открытой библио�
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
-        // Библиотека вовсе не открыта: проект не зависит от неё.
         active_library: () => null,
         get_projects: () => ({
           projects: [
@@ -212,7 +203,6 @@ test('проект читает книгу без открытой библио�
   await enableOpenLastProject(page);
   await page.goto('/');
 
-  // Никакого состояния «библиотека не открыта»: книга просто читается.
   await expect(page.getByTestId('reader-unavailable')).toHaveCount(0);
   await expect(page.getByTestId('reader-error')).toHaveCount(0);
   await expect(

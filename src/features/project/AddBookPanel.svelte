@@ -6,33 +6,14 @@
   import { searchBookChoices } from '../library/library';
   import { pushDismissLayer } from '../hotkeys/dismiss-layer';
 
-  /**
-   * Панель быстрого добавления книги.
-   *
-   * Простой сценарий: пользователь знает, что ищет. Поле поиска и первые
-   * совпадения активной библиотеки дают книгу в один шаг; у книги, уже открытой
-   * вкладкой, это видно, а повторное добавление создаёт новую вкладку — так
-   * задумано, одна книга может быть открыта многими вкладками.
-   *
-   * Сложный сценарий — «Открыть библиотеку и выбрать…»: уход в каталог с
-   * фильтрами, сортировкой и страницей книги. Из проекта при этом не выходим:
-   * кнопка возврата стоит в шапке проекта.
-   */
   interface Props {
-    /** Открыта ли панель. */
     open: boolean;
-    /** Уже открытые вкладки: путь → номер вкладки. */
     openPaths: Record<string, number>;
-    /** Сколько вкладок открыто и каков лимит. */
     tabCount: number;
     openTabsLimit: number;
-    /** Добавление книги новой вкладкой. */
     onAdd: (book: { path: string; title: string; format: string }) => void;
-    /** Открытие полного каталога библиотеки. */
     onOpenLibrary: () => void;
-    /** Открытие файла с диска. */
     onAddFile: () => void;
-    /** Закрытие панели. */
     onClose: () => void;
   }
 
@@ -47,44 +28,32 @@
     onClose,
   }: Props = $props();
 
-  /** Задержка поиска: набор текста не должен порождать запрос на каждую букву. */
   const SEARCH_DELAY_MS = 250;
 
-  /** Сколько книг показывает панель: список — подсказка, а не каталог. */
   const RESULT_LIMIT = 8;
 
-  /** Запрос поиска. */
   let query = $state('');
 
-  /** Найденные книги. */
   let choices: BookChoice[] = $state([]);
 
-  /** Всего книг в активной библиотеке. */
   let total = $state(0);
 
-  /** Идёт ли загрузка. */
   let loading = $state(false);
 
-  /** Текст ошибки загрузки; пустая строка — ошибки нет. */
   let error = $state('');
 
-  /** Номер последнего запроса: ответы устаревших запросов отбрасываются. */
   let token = 0;
 
-  /** Таймер отложенного поиска. */
   let timer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Доступно ли добавление новой вкладки. */
   const blocked = $derived(tabCount >= openTabsLimit);
 
-  /** Подсказка заблокированной кнопке. */
   const blockedTitle = $derived(
     tabCount > openTabsLimit
       ? t('app.project.area.limitExceeded')
       : t('app.project.area.limitReached'),
   );
 
-  /** Загрузка книг по текущему запросу. */
   async function load(): Promise<void> {
     const current = ++token;
     loading = true;
@@ -108,7 +77,6 @@
     }
   }
 
-  /** Отложенная загрузка: текст набирают быстрее, чем отвечает каталог. */
   function schedule(): void {
     if (timer) {
       clearTimeout(timer);
@@ -119,7 +87,6 @@
     }, SEARCH_DELAY_MS);
   }
 
-  /** Закрытие панели: сброс поиска, чтобы следующее открытие начиналось с чистого поля. */
   function close(): void {
     if (timer) {
       clearTimeout(timer);
@@ -129,10 +96,6 @@
     onClose();
   }
 
-  // Загрузка при открытии: панель показывает книги активной библиотеки сразу,
-  // не дожидаясь ввода. Чтение запроса внутри `load` не должно стать
-  // зависимостью эффекта: иначе каждая буква запускала бы запрос мимо задержки
-  // `schedule`, и поиск ходил бы в каталог на каждый символ.
   $effect(() => {
     if (!open) {
       return;
@@ -143,7 +106,6 @@
     });
   });
 
-  // Escape закрывает панель, не трогая проект: это верхний слой.
   $effect(() => {
     if (!open) {
       return;
@@ -153,7 +115,6 @@
     });
   });
 
-  /** Добавление книги вкладкой. */
   function add(choice: BookChoice): void {
     if (blocked) {
       return;
@@ -165,12 +126,6 @@
     });
   }
 
-  /**
-   * Частые запросы: слова из найденных книг, повторяющиеся чаще других.
-   *
-   * Считаются по уже загруженной выдаче, поэтому подсказки не стоят отдельного
-   * запроса к источнику и всегда соответствуют библиотеке.
-   */
   const recentQueries = $derived.by(() => {
     const counts = new Map<string, number>();
     for (const choice of choices) {
@@ -185,7 +140,6 @@
       .map(([word]) => word);
   });
 
-  /** Подпись второй строки: авторы, а без них — имя файла. */
   function subtitle(choice: BookChoice): string {
     return choice.authors?.trim() || choice.name;
   }
@@ -200,10 +154,7 @@
   class="w-[var(--notes-panel-width)]"
   onClose={close}
 >
-  <!--
-    Поиск стоит над списком: он главное действие панели. Подсказка о лимите
-    появляется только у достигнутого предела и не занимает места заранее.
-  -->
+  
   <div class="flex flex-col gap-2 p-2">
     <Input
       bind:value={query}
@@ -218,16 +169,13 @@
         {blockedTitle}
       </p>
     {/if}
-    <!--
-      Частые запросы — быстрый повтор: нажатие подставляет слово в поиск, а не
-      делает что-то ещё. Подсказки не занимают места, когда поиск пуст.
-    -->
+    
     {#if query.trim() === '' && recentQueries.length > 0}
       <div class="flex flex-wrap items-center gap-1 px-1" data-testid="add-book-suggestions">
         {#each recentQueries as suggestion (suggestion)}
           <button
             type="button"
-            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:border-transparent hover:bg-base-content/10"
+            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:bg-base-content/10"
             data-testid="add-book-suggestion"
             onclick={() => {
               query = suggestion;
@@ -300,12 +248,9 @@
     {/if}
   </div>
 
-  <!--
-    Выход в сложный сценарий. Отдельная строка внизу: он реже, чем простое
-    добавление, и не должен спорить с ним за внимание.
-  -->
+  
   <div
-    class="flex flex-none flex-col gap-1.5 border-t border-base-300 p-2"
+    class="flex flex-none flex-col gap-1.5 p-2"
     data-testid="add-book-deep"
   >
     <Button variant="secondary" class="w-full justify-start" onclick={onOpenLibrary}>

@@ -1,22 +1,7 @@
-/** Подсветка найденного поиском в тексте книги.
- *
- * Отдельно от подсветки заметок: найденное — рабочий слой поиска, его
- * разметка снимается без следа (поиск перезапускается на каждый запрос и на
- * каждый переход), а заметки должны переживать любой поиск. Поэтому классы и
- * идентификаторы здесь свои.
- *
- * Разметка ставится за один обход текста главы: смещения всех вхождений
- * раскладываются по текстовым узлам заранее, а `<mark>` вставляется уже внутри
- * узла. Обход дерева на каждое вхождение (как при поиске места цитаты) на книге
- * с сотнями вхождений занимал секунды и подвешивал интерфейс.
- */
 
-/** Класс подсветки найденного поиском. */
 export const SEARCH_CLASS = 'context-search-hit';
-/** Класс подсветки вхождения, перед которым стоит переход. */
 export const SEARCH_ACTIVE_CLASS = 'context-search-hit-active';
 
-/** Снятие подсветки поиска: разметка разворачивается обратно. */
 export function clearSearchHighlights(root: ParentNode): void {
     for (const mark of Array.from(root.querySelectorAll(`mark.${SEARCH_CLASS}`))) {
         const parent = mark.parentNode;
@@ -30,17 +15,12 @@ export function clearSearchHighlights(root: ParentNode): void {
     }
 }
 
-/** Текстовые узлы главы с началом каждого в смещениях символов главы. */
 interface TextNodeAt {
-    /** Текстовый узел. */
     node: Text;
-    /** Смещение начала узла в тексте главы. */
     start: number;
-    /** Длина текста узла. */
     length: number;
 }
 
-/** Текстовые узлы главы в порядке документа. */
 function textNodes(root: Element): TextNodeAt[] {
     const document = root.ownerDocument;
     if (!document) {
@@ -60,7 +40,6 @@ function textNodes(root: Element): TextNodeAt[] {
     return nodes;
 }
 
-/** Узел и смещение в нём по смещению символа в тексте главы. */
 function locate(
     nodes: TextNodeAt[],
     offset: number,
@@ -85,15 +64,6 @@ function locate(
     return { node: found.node, offset: offset - found.start };
 }
 
-/** Подсветка всех вхождений в главе по их смещениям символов.
- *
- * Возвращает `true`, если подсвечено хотя бы одно вхождение. Смещения
- * раскладываются по узлам заранее, а разметка в каждом узле ставится от конца к
- * началу: вставка `<mark>` сдвигает текст только своего узла.
- *
- * Каждый кусок помнит начало своего вхождения (`data-start`): по нему переход
- * находит и выделяет все куски одного вхождения, не пересобирая подсветку.
- */
 export function highlightSearchHits(
     root: Element,
     hits: Array<{ start: number; end: number }>,
@@ -107,7 +77,6 @@ export function highlightSearchHits(
     if (nodes.length === 0) {
         return false;
     }
-    /** Куски для подсветки по узлам: границы в смещениях внутри узла. */
     const fragments = new Map<Text, Array<{ from: number; to: number; start: number }>>();
     for (const hit of hits) {
         const first = locate(nodes, hit.start);
@@ -115,8 +84,6 @@ export function highlightSearchHits(
         if (!first || !last) {
             continue;
         }
-        // Вхождение может пересекать несколько узлов (например, границу
-        // `em`): каждый затронутый кусок подсвечивается отдельно.
         const from = first.node;
         const to = last.node;
         if (from === to) {
@@ -142,9 +109,6 @@ export function highlightSearchHits(
     }
     let marked = false;
     for (const [node, spans] of fragments) {
-        // Куски одного узла собираются в новое содержимое узла за один раз:
-        // каждая вставка `<mark>` по одной перестраивала бы весь текст узла, и
-        // на сотнях вхождений в длинном узле это занимало секунды.
         const text = node.nodeValue ?? '';
         const ordered = [...spans]
             .filter((span) => span.to > span.from)
@@ -181,7 +145,6 @@ export function highlightSearchHits(
     return marked;
 }
 
-/** Добавление куска подсветки в узел. */
 function pushFragment(
     fragments: Map<Text, Array<{ from: number; to: number; start: number }>>,
     node: Text,

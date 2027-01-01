@@ -1,57 +1,23 @@
-/** Модель заметок: типы, цвета, названия и нормализация ответов плагина.
- *
- * Заметка — это **цитата**: выделенный в тексте книги фрагмент с непрозрачным
- * якорем, точно восстанавливающим выделение. Книга ведёт несколько именованных
- * наборов заметок. Модуль чист от Svelte и обращений к мосту: только данные.
- */
-
 import { t } from '@context/i18n';
 import { ACCENT_COLORS, ACCENT_COLOR_SWATCHES, type AccentMarkStyle } from '@context/ui';
 
-/** Идентификатор активной библиотеки в ключе книги. */
 const NO_LIBRARY = 'no-library';
-/** Имя набора заметок, который книга заводит по умолчанию.
- *
- * Перевод берётся из словаря: имя набора сохраняется в хранилище как есть, но
- * создаётся уже на языке интерфейса, выбранном в момент создания.
- */
 export function defaultSetName(): string {
   return t('app.note.defaultSet');
 }
 
-/** Цвет подсветки заметки по умолчанию. */
 export const DEFAULT_NOTE_COLOR = 'yellow';
 
-/** Доступные цвета подсветки заметки.
- *
- * Идентификаторы общие для интерфейса: тот же набор выбирает цвет вкладки,
- * библиотеки и любой другой сущности с оформлением, поэтому список цветов не
- * расходится между областями.
- */
 export const NOTE_COLORS = ACCENT_COLORS;
 
-/** Идентификатор цвета подсветки заметки. */
 export type NoteColor = (typeof NOTE_COLORS)[number];
 
-/** Названия цветов подсветки для интерфейса на активном языке. */
 export function noteColorLabel(color: NoteColor): string {
   return t(`app.note.color.${color}`);
 }
 
-/** Насыщенные акценты палитры: образцы выбора цвета (панель, меню, список).
- *
- * Один набор на все области выбора: насыщенные базовые цвета, чтобы образец
- * был узнаваем. Вид заметки на странице и её метка в списке берут плотную
- * ступень палитры (`--note-mark-*`), а не этот образец.
- */
 export const NOTE_COLOR_SWATCHES: Record<NoteColor, string> = ACCENT_COLOR_SWATCHES;
 
-/** Метка цвета заметки в списке: заливка и подпись на ней.
- *
- * Пара берётся из пользовательских цветов заметок (`--note-mark-*-*`),
- * поэтому метка и подсветка цитаты читаются одним цветом на обеих сторонах темы.
- */
-/** Метка цвета заметки в списке: заливка и подпись на ней. */
 export function noteColorMark(color: NoteColor): AccentMarkStyle {
   return {
     fill: `var(--note-mark-${color}-fill)`,
@@ -59,66 +25,40 @@ export function noteColorMark(color: NoteColor): AccentMarkStyle {
   };
 }
 
-/** Тип заметки по умолчанию: цитата. */
 export const DEFAULT_NOTE_TYPE = 'quote';
 
-/** Известные типы заметок. */
 export const NOTE_TYPES = ['quote', 'text', 'shape'] as const;
 
-/** Тип заметки: цитата, текстовая карточка или фигура. */
 export type NoteType = (typeof NOTE_TYPES)[number];
 
-/** Названия типов заметок для интерфейса на активном языке. */
 export function noteTypeLabel(type: NoteType): string {
   return t(`app.note.type.${type}`);
 }
 
-/** Вид фигуры по умолчанию: линия. */
 export const DEFAULT_SHAPE_KIND = 'line';
 
-/** Известные виды фигур. */
 export const SHAPE_KINDS = ['line', 'rectangle', 'ellipse'] as const;
 
-/** Вид геометрической фигуры. */
 export type ShapeKind = (typeof SHAPE_KINDS)[number];
 
-/** Активный инструмент создания заметок: тип, вид фигуры и цвет. */
 export interface NoteTool {
-  /** Тип создаваемой заметки. */
   type: NoteType;
-  /** Вид фигуры для типа `shape`. */
   shape: ShapeKind;
-  /** Цвет создаваемой заметки. */
   color: NoteColor;
 }
 
-/** Инструмент заметок по умолчанию: цитата жёлтого цвета. */
 export const DEFAULT_NOTE_TOOL: NoteTool = {
   type: DEFAULT_NOTE_TYPE,
   shape: DEFAULT_SHAPE_KIND,
   color: DEFAULT_NOTE_COLOR,
 };
 
-/** Типы заметок, доступные **текучему** режиму чтения.
- *
- * Текучий режим — встроенное текстовое чтение разметки (EPUB, позже FB2 и
- * подобные): поток текста перестраивается при смене размера области и масштаба,
- * поэтому точки и геометрия заметок неустойчивы. Здесь надёжна только цитата,
- * привязанная текстовыми смещениями.
- */
 export const FLOWING_NOTE_TYPES: readonly NoteType[] = ['quote'];
 
-/** Доступные типы заметок по режиму чтения: страничный — все три, текучий — цитата. */
 export function allowedNoteTypes(paged: boolean): readonly NoteType[] {
   return paged ? NOTE_TYPES : FLOWING_NOTE_TYPES;
 }
 
-/** Приведение инструмента к доступным типам режима.
- *
- * Если активный тип недоступен (например, при переключении на текучий формат с
- * инструмента «фигура»), инструмент становится цитатой; выбранный цвет и вид
- * фигуры сохраняются.
- */
 export function normalizeNoteTool(tool: NoteTool, types: readonly NoteType[]): NoteTool {
   if (types.includes(tool.type)) {
     return tool;
@@ -126,17 +66,10 @@ export function normalizeNoteTool(tool: NoteTool, types: readonly NoteType[]): N
   return { ...tool, type: DEFAULT_NOTE_TYPE };
 }
 
-/** Русские названия видов фигур для интерфейса.
- *
- * Названия короткие: список вида фигуры в панели чтения равен ширине самого
- * длинного варианта, а длинное «Прямоугольник» растягивало его и вытесняло
- * соседние инструменты. «Рамка» — то же действие: обвести область по контуру.
- */
 export function shapeKindLabel(kind: ShapeKind): string {
   return t(`app.note.shape.${kind}`);
 }
 
-/** Приведение значения к доступному цвету; неизвестное даёт цвет по умолчанию. */
 export function normalizeColor(value: unknown): NoteColor {
   const candidate = String(value ?? '').trim();
   return (NOTE_COLORS as readonly string[]).includes(candidate)
@@ -144,7 +77,6 @@ export function normalizeColor(value: unknown): NoteColor {
     : DEFAULT_NOTE_COLOR;
 }
 
-/** Приведение значения к известному типу; неизвестное даёт цитату. */
 export function normalizeType(value: unknown): NoteType {
   const candidate = String(value ?? '').trim();
   return (NOTE_TYPES as readonly string[]).includes(candidate)
@@ -152,7 +84,6 @@ export function normalizeType(value: unknown): NoteType {
     : DEFAULT_NOTE_TYPE;
 }
 
-/** Приведение значения к известному виду фигуры; неизвестное даёт линию. */
 export function normalizeShapeKind(value: unknown): ShapeKind {
   const candidate = String(value ?? '').trim();
   return (SHAPE_KINDS as readonly string[]).includes(candidate)
@@ -160,92 +91,51 @@ export function normalizeShapeKind(value: unknown): ShapeKind {
     : DEFAULT_SHAPE_KIND;
 }
 
-/** Заметка к книге: цитата, текстовая карточка или фигура. */
 export interface Note {
-  /** Идентификатор заметки. */
   id: string;
-  /** Тип заметки. */
   type: NoteType;
-  /** Непрозрачный якорь места в книге. */
   anchor: string;
-  /** Выделенный текст цитаты. */
   quote: string;
-  /** Метка главы или раздела места в книге. */
   chapter: string;
-  /** Пользовательское название заметки; пустое, если не задано. */
   title: string;
-  /** Пользовательский комментарий к заметке; пустой, если не задан. */
   comment: string;
-  /** Цвет подсветки заметки. */
   color: NoteColor;
-  /** Доля позиции выделения в книге в процентах. */
   percent: number | null;
-  /** Номер страницы для страничных форматов; может отсутствовать. */
   page: number | null;
-  /** Текст текстовой карточки. */
   text: string;
-  /** Вид фигуры для заметки типа `shape`. */
   shape: ShapeKind;
-  /** Непрозрачная геометрия фигуры. */
   geometry: string;
-  /** Время создания (Unix, мс). */
   createdAtMillis: number;
-  /** Время последнего изменения (Unix, мс). */
   updatedAtMillis: number;
 }
 
-/** Набор заметок книги вместе с заметками.
- *
- * Тот же тип используется и в реестре: агрегат `list_all_sets` отдаёт наборы всех
- * книг целиком, поэтому отдельного «агрегатного» типа нет.
- */
 export interface NoteSet {
-  /** Идентификатор набора. */
   id: string;
-  /** Ключ книги, которой принадлежит набор. */
   bookKey: string;
-  /** Отображаемое имя книги; пустое, если не задано. */
   bookTitle: string;
-  /** Человекочитаемое имя набора. */
   name: string;
-  /** Время создания (Unix, мс). */
   createdAtMillis: number;
-  /** Заметки набора. */
   notes: Note[];
 }
 
-/** Краткое описание набора в списке. */
 export interface NoteSetSummary {
-  /** Идентификатор набора. */
   id: string;
-  /** Ключ книги. */
   bookKey: string;
-  /** Отображаемое имя книги; пустое, если не задано. */
   bookTitle: string;
-  /** Человекочитаемое имя набора. */
   name: string;
-  /** Число заметок в наборе. */
   noteCount: number;
 }
 
-/** Ключ книги по пути к её файлу (вложению вкладки).
- *
- * Пока нет стабильной идентификации книги (`book-identity`), ключ формирует
- * оболочка. Единый ключ для всех вкладок одной книги сохраняет заметки общими,
- * а проект при этом не знает, откуда книга.
- */
 export function bookKey(path: string | null): string {
   const value = (path ?? '').trim();
   return value || NO_LIBRARY;
 }
 
-/** Число из значения или значение по умолчанию. */
 function toNumber(value: unknown, fallback: number): number {
   const result = Number(value);
   return Number.isFinite(result) ? result : fallback;
 }
 
-/** Необязательное число: отсутствие и нечисло дают null. */
 function toOptionalNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === '') {
     return null;
@@ -254,7 +144,6 @@ function toOptionalNumber(value: unknown): number | null {
   return Number.isFinite(result) ? result : null;
 }
 
-/** Нормализация заметки из ответа плагина. */
 export function normalizeNote(value: unknown): Note {
   const record = (value ?? {}) as Record<string, unknown>;
   return {
@@ -276,7 +165,6 @@ export function normalizeNote(value: unknown): Note {
   };
 }
 
-/** Нормализация набора с заметками из ответа плагина. */
 export function normalizeSet(value: unknown): NoteSet {
   const record = (value ?? {}) as Record<string, unknown>;
   const notes = Array.isArray(record.notes) ? record.notes.map(normalizeNote) : [];
@@ -290,7 +178,6 @@ export function normalizeSet(value: unknown): NoteSet {
   };
 }
 
-/** Нормализация краткого описания набора. */
 export function normalizeSetSummary(value: unknown): NoteSetSummary {
   const record = (value ?? {}) as Record<string, unknown>;
   return {

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { applyWithAnchor } from './zoom-anchor';
 
-/** Документ с опорной строкой внутри `body`. */
 function bookDocument(top: number): {
   doc: Document;
   range: Range;
@@ -16,7 +15,6 @@ function bookDocument(top: number): {
   range.setEnd(paragraph.firstChild as Text, 0);
   let lineTop = top;
   range.getBoundingClientRect = () => new DOMRect(0, lineTop, 100, 20);
-  // Верхнюю строку области документ отдаёт этой же кареткой.
   (doc as Document & { caretRangeFromPoint?: () => Range }).caretRangeFromPoint = () => range;
   return { doc, range, setTop: (value) => (lineTop = value) };
 }
@@ -27,8 +25,6 @@ describe('удержание места чтения при перестройк
     const root = doc.scrollingElement ?? doc.documentElement;
     root.scrollTop = 500;
 
-    // Перестройка текста сдвигает строку на 260 px вниз: без компенсации
-    // пользователь оказывался бы на другом месте книги.
     applyWithAnchor(doc, () => setTop(360));
 
     expect(root.scrollTop).toBe(760);

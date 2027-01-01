@@ -3,12 +3,9 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  /* Фон вокруг страниц следует теме области чтения (приложение шлёт
-     значение в переменную). */
   background: var(--reader-background, #525659);
   font-family: system-ui, sans-serif;
 }
-/* Область прокрутки: книга показывается целиком, все страницы подряд. */
 #viewer {
   position: absolute;
   inset: 0;
@@ -31,53 +28,30 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Контейнер растягивается под самую широкую страницу, поэтому страница
-     шире области чтения переполняет контейнер вправо (достижима прокруткой),
-     а не влево (левая часть такой страницы была бы обрезана и недостижима).
-     При страницах уже области чтения min-width удерживает ширину окна, и
-     страницы центрируются. */
   width: max-content;
   min-width: 100%;
-  /* Промежуток между страницами задаётся отступом самой страницы: список
-     виртуальный, и его высота считается по этим промежуткам. */
   gap: 0;
   padding: 16px 0;
 }
-/* Виртуальные распорки списка страниц: держат высоту книги вне окна. */
 .page-spacer {
   flex: none;
   width: 100%;
 }
 .page {
   position: relative;
-  /* Пока страница не отрисована (или показана окном при сильном
-     увеличении), виден фон рамки: в тёмной теме он тоже тёмный, иначе
-     белые прямоугольники вспыхивали бы на тёмном окружении. */
   background: var(--page-background, #fff);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  /* Подсветки заметок смешиваются только со страницей, не с фоном окна. */
   isolation: isolate;
 }
 .page canvas {
-  /* Канвас покрывает видимую область страницы и позиционируется по ней. */
   position: absolute;
   display: block;
 }
 .overlay {
   position: absolute;
   inset: 0;
-  /* Слой заметок лежит выше канваса и текстового слоя по порядку в DOM
-     (вставляется последним), поэтому `z-index` ему не нужен. И его нельзя
-     задавать: `z-index` создаёт контекст наложения, внутри которого
-     `mix-blend-mode` подсветки смешивался бы с прозрачным фоном слоя, а не
-     с канвасом страницы, и полупрозрачный цвет выбеливал бы текст. */
   pointer-events: none;
 }
-/* Подсветка цитаты нарисована в растре страницы (наложение `multiply` на
-   канвасе): в WebKitGTK CSS-наложение не применяется, и непрозрачная заливка
-   слоем закрывала текст. Здесь — только прозрачная мишень того же места: по ней
-   приходит клик, и на ней показывается вспышка перехода. Красить её нельзя, она
-   лежит над текстом. */
 .overlay .note {
   position: absolute;
   background: transparent;
@@ -85,14 +59,9 @@ body {
   pointer-events: auto;
   cursor: pointer;
 }
-/* Фаза мигания: заметка притухает, а не исчезает и не красится другим цветом.
-   Полное исчезновение читается как сбой отрисовки; лёгкое притухание — как знак
-   «смотри сюда». Мишень цитаты прозрачна: заливка нарисована в растре, и там она
-   слабеет по силе тона. */
 .overlay .note[data-flash-hidden='true'] {
   opacity: 0.15;
 }
-/* Карточка текстовой заметки в долях страницы. */
 .overlay .note-card {
   position: absolute;
   max-width: 220px;
@@ -101,12 +70,10 @@ body {
   font-size: 13px;
   line-height: 1.4;
   white-space: pre-wrap;
-  /* Текст карточки берёт сторону темы: на тёмной подложке — светлый. */
   color: var(--reader-foreground, #1f2937);
   pointer-events: auto;
   cursor: pointer;
 }
-/* Слой фигур: не перехватывает события вне своих линий. */
 .overlay .note-shape {
   position: absolute;
   left: 0;
@@ -114,24 +81,15 @@ body {
   width: 100%;
   height: 100%;
   overflow: visible;
-  /* Фигура ложится на текст умножением, как подсветка цитаты: цвет заливки
-     сохраняется, а текст под ней остаётся контрастным. Режим задан на слое
-     фигуры, а не на её SVG-элементах: на дочерних элементах он в WebKit не
-     применяется, и фигура становится невидимой. */
   mix-blend-mode: multiply;
   pointer-events: none;
 }
-/* Фигура — полупрозрачная заливка цветом заметки, как подсветка цитаты,
-   без обводки: прямоугольник и эллипс залиты, линия — толстый штрих.
-   Видимая фигура пропускает события, выбор идёт по мишени ниже. */
 .overlay .note-shape line,
 .overlay .note-shape rect,
 .overlay .note-shape ellipse {
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
-/* Мягкость заливки задаётся прозрачностью на слое фигуры: цвет берётся из
-   темы области чтения, а прозрачность — общая для всех областей. */
 .overlay .note-shape rect,
 .overlay .note-shape ellipse {
   fill-opacity: 0.5;
@@ -139,8 +97,6 @@ body {
 .overlay .note-shape line {
   stroke-opacity: 0.6;
 }
-/* Прозрачная мишень по всей фигуре: у линии это широкий штрих, у
-   прямоугольника и эллипса — вся залитая область. */
 .overlay .note-shape .note-shape-hit {
   fill: transparent;
   stroke: transparent;
@@ -149,7 +105,6 @@ body {
   pointer-events: all;
   cursor: pointer;
 }
-/* Направляющие перемещения: рамка выбранной заметки и её оси. */
 .overlay .note-move-guide {
   position: absolute;
   box-sizing: border-box;
@@ -179,23 +134,14 @@ body {
 }
 .overlay .note-card[data-flash-hidden='true'],
 .overlay .note-shape[data-flash-hidden='true'] {
-  /* Притухание заметное: слабое изменение глаз не ловит на пёстрой странице. */
   opacity: 0.15;
 }
-/* Рамка области фигуры на время мигания при переходе к заметке.
-   Фигура лежит на странице умножением, и её собственный цвет на светлой бумаге
-   слабый: пунктирный контрастный контур рисуется в нормальном режиме и виден на
-   любой странице.
-
-   Рамка — отдельный элемент по области фигуры, а не `outline` у слоя: слой
-   занимает всю страницу, и контур шёл по её краю вместо области фигуры. */
 .overlay .note-shape-frame {
   position: absolute;
   box-sizing: border-box;
   border: 1.5px dashed var(--reader-link, #1d4ed8);
   border-radius: 4px;
   pointer-events: none;
-  /* Рамка появляется мягко: резкое появление спорит с притуханием заметки. */
   animation: note-shape-frame-in 120ms ease-out;
 }
 
@@ -207,15 +153,11 @@ body {
     opacity: 1;
   }
 }
-/* Рамка предпросмотра фигуры во время протяжки. */
 .overlay .note-preview {
   position: absolute;
   border: 1px dashed #2563eb;
   pointer-events: none;
 }
-/* Черновик правимой цитаты: полосы поверх текста, пока тянется маркер.
-   Наложение умножением — как у подсветки в растре: буквы остаются читаемыми,
-   а страница не перерисовывается на каждое движение указателя. */
 .overlay .note-resize-draft {
   position: absolute;
   inset: 0;
@@ -230,7 +172,6 @@ html[data-reader-theme='dark'] .overlay .note-resize-draft {
   position: absolute;
   border-radius: 2px;
 }
-/* Контекстное меню заметки на странице. */
 .overlay .note-menu {
   position: absolute;
   z-index: 20;
@@ -263,14 +204,11 @@ html[data-reader-theme='dark'] .overlay .note-resize-draft {
 .overlay .note-menu button:hover {
   background: #e5e7eb;
 }
-/* Во время правки границ цитаты подсветка не должна перехватывать
-   указатель: по позиции курсора определяется символ текста под ним. */
 body[data-editing='resize'] .overlay .note,
 body[data-editing='resize'] .overlay .note-card,
 body[data-editing='resize'] .overlay .note-shape {
   pointer-events: none;
 }
-/* Маркер границы цитаты при правке. */
 .overlay .note-handle {
   position: absolute;
   width: 12px;
@@ -292,10 +230,6 @@ body[data-editing='move'] .overlay [data-note-id] {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* Свойства ниже выравнивают метрики слоя с зонами текста DjVu: без них
-     унаследованные от оболочки `letter-spacing`/`word-spacing`/`text-align`/
-     `text-size-adjust` сдвигали бы глифы относительно прямоугольников
-     выделения. */
   text-align: initial;
   line-height: 1;
   letter-spacing: normal;
@@ -312,24 +246,9 @@ body[data-editing='move'] .overlay [data-note-id] {
   cursor: text;
   transform-origin: 0% 0%;
 }
-/* Выделение текста рисует собственный слой (см. `renderSelection`), а не
-   браузер: браузер кладёт прямоугольник на каждую строку, и при плотном
-   межстрочном интервале они перекрываются — на стыках заливка темнеет, а
-   текст мутнеет. Нативное выделение прозрачно, только для копирования. */
 .textLayer ::selection {
   background: transparent;
 }
-/* Подсветка найденного поиском рисуется в растре страницы (см. `notes.ts`),
-   а не слоем над текстом: полоса слоем гасит буквы, и найденное место
-   становится нечитаемым. Тон ложится только на бумагу. */
-/* Слой выделения: полосы строк и вертикальные метки по краям всего
-   выделения. Заливка рисуется полосами, а не одним элементом с маской:
-   `clip-path` показывает заливку во всю страницу, пока браузер не разрешил
-   маску, — на кадре выделение захватывало лист целиком, а текст темнел.
-   Полосы видны сразу и покрывают только выделенный текст.
-   Наложение задаётся на самом слое, а не на полосах внутри него: в WebKit
-   `mix-blend-mode` не действует на дочерних элементах слоя, и заливка ложилась
-   плёнкой поверх букв — текст под выделением тускнел. */
 .context-selection-layer {
   position: absolute;
   inset: 0;
@@ -342,12 +261,8 @@ html[data-reader-theme='dark'] .context-selection-layer {
 .context-selection-layer .context-selection-band {
   position: absolute;
   pointer-events: none;
-  /* Скругления нет: полоса служит ещё и рамкой обводки, а радиус обрезал бы
-     её концы. */
   border-radius: 0;
 }
-/* Инструменты текста и фигуры не работают с выделением: прицел вместо
-   текстового курсора и запрет выделения текста под протяжкой. */
 body[data-tool='text'],
 body[data-tool='shape'] {
   cursor: crosshair;
@@ -357,10 +272,6 @@ body[data-tool='shape'] * {
   cursor: crosshair !important;
   user-select: none;
 }
-/* Под инструментами «текст» и «фигура» поверх существующей заметки новую
-   не поставить: клик открывает меню уже имеющейся заметки. Заметка при
-   этом кликабельна, и курсор это показывает — указатель вместо прицела,
-   чтобы место не читалось как свободное. */
 body[data-tool='text'] .overlay .note,
 body[data-tool='text'] .overlay .note-card,
 body[data-tool='text'] .overlay .note-shape .note-shape-hit,
@@ -375,9 +286,6 @@ body[data-tool='shape'] .overlay .note-shape .note-shape-hit {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Надпись — вторичный текст темы области чтения: цвет приходит из палитры
-   * вместе с фоном, поэтому в светлой и тёмной стороне читается на своей
-   * подложке. Раньше здесь стоял зашитый светлый цвет, одинаковый для всех тем. */
   color: var(--reader-muted-foreground, #6b7280);
   padding: 24px;
   text-align: center;

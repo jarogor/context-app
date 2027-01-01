@@ -8,15 +8,8 @@ import {
   type AccentStrength,
 } from './accent';
 
-/** Ступени силы цвета. */
 const STRENGTHS: readonly AccentStrength[] = ['tint', 'soft', 'active'];
 
-/** Канонический тон цвета: его держат все ступени.
- *
- * Тона согласованы с выбранными пользователем цветами: зелёный салатовый,
- * фиолетовый фиолетовый (а не розовый), жёлтый чистый (а не красноватый), красный
- * сдвинут к оранжевому.
- */
 const HUE: Record<AccentColor, number> = {
   yellow: 90,
   green: 136,
@@ -25,32 +18,27 @@ const HUE: Record<AccentColor, number> = {
   purple: 292,
 };
 
-/** Каналы цвета из `#rrggbb`. */
 function channels(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
-/** Линейная составляющая канала sRGB — ступень расчёта светлоты. */
 function linear(channel: number): number {
   const value = channel / 255;
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 }
 
-/** Относительная яркость по WCAG. */
 function luminance(hex: string): number {
   const [red, green, blue] = channels(hex).map(linear);
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** Контраст по WCAG. */
 function contrast(first: string, second: string): number {
   const a = luminance(first);
   const b = luminance(second);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-/** OKLab: светлота, насыщенность и тон цвета. */
 function oklch(hex: string): { lightness: number; chroma: number; hue: number } {
   const [r, g, b] = channels(hex).map(linear);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -66,7 +54,6 @@ function oklch(hex: string): { lightness: number; chroma: number; hue: number } 
   return { lightness, chroma: Math.hypot(a, axisB), hue };
 }
 
-/** Расстояние между цветами в OKLab: воспринимаемая разница. */
 function distance(first: string, second: string): number {
   const a = oklch(first);
   const b = oklch(second);
@@ -77,7 +64,6 @@ function distance(first: string, second: string): number {
   return Math.hypot(a.lightness - b.lightness, ax - bx, ay - by) * 100;
 }
 
-/** Разница тонов в градусах: «жёлтый остаётся жёлтым». */
 function hueDistance(first: number, second: number): number {
   const difference = Math.abs(first - second) % 360;
   return difference > 180 ? 360 - difference : difference;
@@ -85,8 +71,6 @@ function hueDistance(first: number, second: number): number {
 
 describe('значения пользовательских цветов', () => {
   it('держит природный тон каждого цвета во всех ступенях и сторонах', () => {
-    // Дефект: смешение с подложкой уводило цвет — жёлтый становился серым,
-    // зелёный бирюзовым, красный розовым. Готовое значение этого не допускает.
     for (const side of ['light', 'dark'] as const) {
       for (const color of ACCENT_COLORS) {
         for (const strength of STRENGTHS) {
@@ -101,10 +85,6 @@ describe('значения пользовательских цветов', () =>
   });
 
   it('держит цвет собой: насыщенность достаточная, чтобы различать цвета', () => {
-    // Дефект: заливки были приглушены до C 0.03–0.07, и цвет переставал быть
-    // собой — красный уходил в бледно-бордовый, жёлтый в светло-коричневый, а
-    // синий, зелёный, красный и фиолетовый становились почти неразличимы.
-    // Нижний предел насыщенности возвращает цвету узнаваемость.
     const minimum: Record<AccentColor, number> = {
       yellow: 0.055,
       green: 0.055,
@@ -126,8 +106,6 @@ describe('значения пользовательских цветов', () =>
   });
 
   it('не теряет цвет в тёмной стороне: жёлтый золотой, а не коричневый', () => {
-    // Глубокий приглушённый жёлтый неизбежно коричневый. В тёмной стороне
-    // заливка жёлтого держится в светлой полосе, поэтому остаётся золотой.
     for (const strength of STRENGTHS) {
       const fill = ACCENT_FILL_COLORS.dark.yellow[strength];
       expect(oklch(fill).lightness, `жёлтый в тёмной теме (${strength})`).toBeGreaterThan(0.68);
@@ -135,7 +113,6 @@ describe('значения пользовательских цветов', () =>
   });
 
   it('читается подписью на каждой заливке', () => {
-    // Подпись одна на всё приложение: заливки держатся в полосе, где она читается.
     for (const side of ['light', 'dark'] as const) {
       for (const color of ACCENT_COLORS) {
         for (const strength of STRENGTHS) {

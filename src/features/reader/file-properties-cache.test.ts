@@ -34,7 +34,6 @@ describe('кэш свойств файла', () => {
     expect(cached!.pageCount).toBe(12);
     expect(cached!.bookmarks).toEqual([{ title: 'Глава', page: 2 }]);
     expect(cached!.annotations.map((item) => item.id)).toEqual(['a1']);
-    // Не картинка отбрасывается: панель не должна получить произвольный URL.
     expect(Object.keys(cached!.thumbs)).toEqual(['1']);
   });
 

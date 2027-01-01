@@ -1,6 +1,3 @@
-//! Общие текстовые ярлыки и сообщения source-плагинов.
-
-/// Название и путь библиотеки из payload открытия.
 pub fn library_label(payload: &serde_json::Value) -> (String, String) {
     let path = payload
         .get("path")
@@ -15,7 +12,6 @@ pub fn library_label(payload: &serde_json::Value) -> (String, String) {
     (name, path)
 }
 
-/// Сообщение об индексации с названием и путём библиотеки.
 pub fn indexed_message(base: &str, name: &str, path: &str) -> String {
     if path.is_empty() {
         base.to_string()

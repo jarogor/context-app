@@ -1,11 +1,5 @@
-/** Геометрия заметок: разбор фигур, построение их SVG-элементов и мишеней.
- *
- * Модуль чист от состояния: принимает геометрию в долях страницы и строит
- * элементы, не завися от страниц и заметок.
- */
 import type { ShapeGeometry, ShapeKind } from './types';
 
-/** Разбор геометрии фигуры: две точки в долях страницы. */
 export function parseGeometry(value: string | null | undefined): ShapeGeometry | null {
   let geometry: unknown;
   try {
@@ -29,10 +23,8 @@ export function parseGeometry(value: string | null | undefined): ShapeGeometry |
   };
 }
 
-/** Пространство имён SVG. */
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-/** Создание SVG-элемента фигуры по её виду и геометрии. */
 export function shapeElement(shape: ShapeKind, geometry: ShapeGeometry): SVGElement {
   const { x1, y1, x2, y2 } = geometry;
   if (shape === 'rectangle') {
@@ -59,7 +51,6 @@ export function shapeElement(shape: ShapeKind, geometry: ShapeGeometry): SVGElem
   return line;
 }
 
-/** Описание контура фигуры для прозрачной мишени клика. */
 export function shapeHitPath(shape: ShapeKind, geometry: ShapeGeometry): string {
   const { x1, y1, x2, y2 } = geometry;
   if (shape === 'rectangle') {
@@ -83,20 +74,12 @@ export function shapeHitPath(shape: ShapeKind, geometry: ShapeGeometry): string 
   return `M${x1} ${y1}L${x2} ${y2}`;
 }
 
-/**
- * Создание прозрачной широкой мишени по контуру фигуры (`<path>`).
- *
- * Тонкая видимая линия почти не кликается, поэтому рядом с фигурой кладётся
- * прозрачная обводка по тому же контуру. Тип `path` выбран, чтобы не добавлять
- * в разметку вторые `line`/`rect`/`ellipse` и не ломать подсчёты.
- */
 export function shapeHitElement(shape: ShapeKind, geometry: ShapeGeometry): SVGElement {
   const path = document.createElementNS(SVG_NAMESPACE, 'path');
   path.setAttribute('d', shapeHitPath(shape, geometry));
   return path;
 }
 
-/** Смещение точки внутри страницы на указанный сдвиг с зажимом в долях. */
 export function shiftGeometry(
   geometry: ShapeGeometry,
   dx: number,

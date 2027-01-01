@@ -1,5 +1,3 @@
-//! Сохранение реестра проектов.
-
 use std::sync::Mutex;
 
 use serde_json::Value;
@@ -7,12 +5,6 @@ use tauri::State;
 
 use crate::plugin::AppState;
 use crate::project_state::{self, ProjectsFile};
-/// Сохранение реестра проектов в служебный каталог приложения.
-///
-/// Команда асинхронная: запись файла идёт в фоновом потоке, а общий
-/// `Mutex<AppState>` берётся только на мгновенное чтение корня состояния. Иначе
-/// сериализация и запись большого реестра занимали главный поток, и интерфейс
-/// подвисал на каждом сохранении.
 #[tauri::command]
 pub async fn save_projects(
     state: State<'_, Mutex<AppState>>,

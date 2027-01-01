@@ -1,15 +1,5 @@
 import { expect, test, devices } from '@playwright/test';
 
-/**
- * Режим смартфона и планшета.
- *
- * Проверяется настоящая эмуляция устройства, а не только узкая ширина окна:
- * `devices[...]` включает грубый указатель (`pointer: coarse`), сенсорный ввод
- * и безопасные зоны экрана — именно они меняют размеры кнопок и положение
- * нижней навигации. Тест на одной ширине окна этого не ловит.
- */
-
-/** Устройства, на которых включается телефонная компоновка. */
 const PHONES = ['iPhone SE', 'iPhone 13', 'Pixel 5', 'iPad Mini'];
 
 test('на телефоне меню разделов переезжает в нижнюю навигацию', async ({ page }) => {
@@ -23,13 +13,11 @@ test('на телефоне меню разделов переезжает в н
     await expect(nav).toHaveAttribute('data-mobile', 'true');
     await expect(nav).toBeVisible();
 
-    // Нижняя полоса прижата к нижнему краю экрана.
     const navBox = await nav.boundingBox();
     const viewport = page.viewportSize()!;
     expect(navBox).not.toBeNull();
     expect(navBox!.y + navBox!.height).toBeGreaterThanOrEqual(viewport.height - 1);
 
-    // В верхней панели разделов нет: активна ровно одна компоновка меню.
     await expect(page.getByTestId('app-bar').getByTestId('nav-project')).toHaveCount(0);
   }
 });
@@ -46,15 +34,12 @@ test('на телефоне нижняя навигация даёт все ра
         page.getByTestId('section-nav').getByLabel(label, { exact: true }),
       ).toBeVisible();
     }
-    // Тема тоже доступна с телефона — кнопка в шапке туда не помещается.
     await expect(page.getByTestId('section-nav').getByTestId('nav-theme')).toBeVisible();
   }
 });
 
 test.describe('сенсорный экран', () => {
   test('пункты нижней навигации — сенсорные цели не меньше 44px', async ({ browser }) => {
-    // Грубый указатель — свойство устройства, а не ширины окна: `setViewportSize`
-    // его не включает, поэтому контекст создаётся с эмуляцией телефона.
     const context = await browser.newContext({ ...devices['iPhone SE'] });
     const page = await context.newPage();
     await page.goto('/');
@@ -81,8 +66,6 @@ test('нижняя навигация не растягивается на вс�
   await page.goto('/');
   await page.getByTestId('section-nav').waitFor();
 
-  // Полоса занимает только нижний край: её высота много меньше экрана, а
-  // контент раздела остаётся доступен над ней.
   const navBox = await page.getByTestId('section-nav').boundingBox();
   expect(navBox).not.toBeNull();
   expect(navBox!.height).toBeLessThan(120);
@@ -124,7 +107,6 @@ test('на телефоне из нижней навигации работаю�
 
   await nav.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
-  // В полноэкранных настройках своя шапка с закрытием — нижнее меню скрыто.
   await expect(page.getByTestId('section-nav')).toBeHidden();
 });
 
@@ -153,8 +135,6 @@ test('на планшете в нижней полосе видны коротк
   await page.goto('/');
   await page.getByTestId('section-nav').waitFor();
 
-  // Широкий телефон и планшет показывают подписи под иконками, узкий — только
-  // иконки: полоса обязана помещаться по ширине.
   const project = page.getByTestId('section-nav').getByTestId('nav-project');
   await expect(project).toContainText('Проекты');
   await expect(page.getByTestId('section-nav').getByTestId('nav-library')).toContainText(

@@ -1,9 +1,3 @@
-//! Базовый плагин настроек приложения «Контекст» и её плагинов.
-//!
-//! Владеет реестром секций настроек и их значениями, хранит состояние в
-//! служебном состоянии плагина и публикует событие `settings:changed` при
-//! сохранении значений. Экспортирует функцию `invoke` по контракту приложения.
-
 pub mod coerce;
 pub mod models;
 pub mod registry;
@@ -22,10 +16,8 @@ use crate::models::Source;
 use crate::registry::Registry;
 use crate::store::SettingsState;
 
-/// Ключ служебного состояния с реестром и значениями настроек.
 const STATE_KEY: &str = "settings.json";
 
-/// Диспетчеризация действий плагина настроек.
 pub fn handle(host: &impl Host, input: &str) -> Result<String, String> {
     let request = Request::parse(input)?;
     match request.action.as_str() {
@@ -40,7 +32,6 @@ pub fn handle(host: &impl Host, input: &str) -> Result<String, String> {
     }
 }
 
-/// Регистрация деклараций настроек и замена реестра.
 fn register(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let sources: Vec<Source> = payload
         .get("sources")
@@ -56,13 +47,11 @@ fn register(host: &impl Host, payload: &serde_json::Value) -> Result<String, Str
     Ok(json!({ "sections": state.sections_with_values() }).to_string())
 }
 
-/// Список секций с текущими значениями.
 fn list(host: &impl Host) -> Result<String, String> {
     let state = load(host)?;
     Ok(json!({ "sections": state.sections_with_values() }).to_string())
 }
 
-/// Значения конкретной секции.
 fn get(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let id = section_id(payload);
     let state = load(host)?;
@@ -72,7 +61,6 @@ fn get(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> 
     Ok(json!({ "values": values }).to_string())
 }
 
-/// Сохранение значений секции и публикация события об изменении.
 fn set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let id = section_id(payload);
     let values = payload.get("values").cloned().unwrap_or_else(|| json!({}));
@@ -85,11 +73,6 @@ fn set(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> 
     Ok(json!({ "values": merged }).to_string())
 }
 
-/// Сохранение значений нескольких секций одним неделимым действием.
-///
-/// Значения всех переданных секций проверяются приведением к типам полей, и
-/// только при успехе записываются все секции разом; при ошибке в любой секции не
-/// изменяется ни одна. По каждой записанной секции публикуется `settings:changed`.
 fn save_sections(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let records = payload
         .get("sections")
@@ -101,7 +84,6 @@ fn save_sections(host: &impl Host, payload: &serde_json::Value) -> Result<String
     }
 
     let mut state = load(host)?;
-    // Проверка всех секций до записи: сохранение неделимо.
     let mut prepared: Vec<(String, serde_json::Value)> = Vec::new();
     for record in &records {
         let id = section_id(record);
@@ -127,13 +109,11 @@ fn save_sections(host: &impl Host, payload: &serde_json::Value) -> Result<String
     Ok(declarations_response(&state, None))
 }
 
-/// Декларации пространства `settings.section` для всех секций реестра.
 fn ui(host: &impl Host) -> Result<String, String> {
     let state = load(host)?;
     Ok(declarations_response(&state, None))
 }
 
-/// Обработка интента интерфейса: применение действия и возврат свежих деклараций.
 fn intent(host: &impl Host, payload: &serde_json::Value) -> Result<String, String> {
     let space = payload
         .get("space")
@@ -174,7 +154,6 @@ fn intent(host: &impl Host, payload: &serde_json::Value) -> Result<String, Strin
     Ok(declarations_response(&state, None))
 }
 
-/// Сериализация ответа со всеми декларациями и необязательной ошибкой действия.
 fn declarations_response(state: &SettingsState, error: Option<&str>) -> String {
     let declarations: Vec<ui_sdk::Declaration> = state
         .registry()
@@ -191,7 +170,6 @@ fn declarations_response(state: &SettingsState, error: Option<&str>) -> String {
     response.to_string()
 }
 
-/// Извлечение полного идентификатора секции из payload.
 fn section_id(payload: &serde_json::Value) -> String {
     payload
         .get("section")
@@ -200,15 +178,10 @@ fn section_id(payload: &serde_json::Value) -> String {
         .to_string()
 }
 
-/// Загрузка состояния из служебного хранилища.
-///
-/// Загруженное состояние помечается меткой формата и версией: прежние файлы без
-/// метки переписываются с ней при следующем сохранении.
 fn load(host: &impl Host) -> Result<SettingsState, String> {
     Ok(state::load::<SettingsState>(host, STATE_KEY)?.marked())
 }
 
-/// Сохранение состояния в служебное хранилище.
 fn save(host: &impl Host, state: &SettingsState) -> Result<(), String> {
     state::save(host, STATE_KEY, state)
 }

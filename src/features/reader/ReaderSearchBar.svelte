@@ -5,45 +5,22 @@
   import type { SearchOptions, SearchScope, SearchState } from './search-state';
   import { DEFAULT_SEARCH_OPTIONS } from './search-state';
 
-  /** Поле поиска в своей панели.
-   *
-   * Поиск выполняет область чтения: текучая книга ищется по главам, плагин
-   * формата — по текстовому слою страниц. При поиске по всем книгам панель
-   * собирает ответы всех вкладок проекта. Здесь только запрос, счётчик,
-   * переключатель области и строгость.
-   *
-   * Строгость — те же два уточнения, что в редакторах кода: точный регистр и
-   * границы слова. Оба выключены по умолчанию, и поиск тогда нестрогий —
-   * регистр не важен, слово находится и внутри другого слова.
-   */
 
   interface Props {
-    /** Текущий запрос. */
     query?: string;
-    /** Состояние поиска: сколько найдено и к какому вхождению ведёт переход. */
     state: SearchState;
-    /** Строгость поиска. */
     options?: SearchOptions;
-    /** Где искать: в открытой книге или во всех вкладках проекта. */
     scope?: SearchScope;
-    /** Идёт ли поиск (медленный формат отвечает не сразу). */
     busy?: boolean;
-    /** Ошибка поиска. */
     error?: string | null;
-    /** Изменение запроса. */
     onQuery?: (value: string) => void;
-    /** Переход к соседнему вхождению. */
     onStep?: (delta: 1 | -1) => void;
-    /** Изменение строгости поиска. */
     onOptions?: (options: SearchOptions) => void;
-    /** Смена области поиска. */
     onScope?: (scope: SearchScope) => void;
   }
 
   let {
     query = '',
-    // Внутри компонента проп называется `search`: имя `state` конфликтует с
-    // руной Svelte `$state`.
     state: search,
     options = DEFAULT_SEARCH_OPTIONS,
     scope = 'book',
@@ -55,10 +32,8 @@
     onScope,
   }: Props = $props();
 
-  /** Есть ли вхождения для перехода. */
   const canStep = $derived(search.total > 0);
 
-  /** Подпись счётчика: «2 из 17», а до выбора места — «Найдено: 17». */
   const counter = $derived(
     search.total === 0
       ? ''
@@ -67,7 +42,6 @@
         : t('app.reader.search.found', { total: search.total }),
   );
 
-  /** Сообщение о результате: пустой запрос молчит, найденное показывает счётчик. */
   const hint = $derived(
     error
       ? error
@@ -80,15 +54,12 @@
             : '',
   );
 
-  /** Поле ввода: при открытии поиска курсор сразу в нём. */
   let searchField = $state<HTMLInputElement | undefined>();
 
   onMount(() => {
-    // Поиск открывается действием или кнопкой: печатать запрос нужно сразу.
     searchField?.focus();
   });
 
-  /** Переключение уточнения строгости: одно нажатие — одно уточнение. */
   function toggleOption(name: keyof SearchOptions): void {
     onOptions?.({ ...options, [name]: !options[name] });
   }
@@ -142,11 +113,7 @@
     </Button>
   </div>
 
-  <!--
-    Нижняя строка панели — область и строгость поиска. Область отвечает на
-    вопрос «где искать», строгость — «как»; обе стоят одной строкой под полем и
-    не двигают его.
-  -->
+  
   <div class="flex flex-wrap items-center gap-1">
     <Button
       variant={scope === 'book' ? 'primary' : 'ghost'}

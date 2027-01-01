@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { edgeRects } from './carets';
 import type { Rect } from './types';
 
-/** Прямоугольник в долях страницы. */
 function rect(x: number, y: number, width = 0.1, height = 0.05): Rect {
   return { x, y, width, height };
 }

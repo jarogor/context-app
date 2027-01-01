@@ -1,10 +1,7 @@
-//! Тесты очистки устаревших данных движка webview.
-
 use super::*;
 use crate::test_util;
 use std::fs;
 
-/// Установка времени изменения файла.
 fn set_age(path: &Path, age_days: u64) {
     let time = SystemTime::now() - Duration::from_secs(age_days * 86_400);
     fs::File::options()
@@ -34,7 +31,6 @@ fn removes_only_old_cache_entries() {
 
 #[test]
 fn keeps_application_state_untouched() {
-    // localStorage и прочее состояние приложения — не кэш: его нельзя терять.
     let root = test_util::test_root("webview-cache-state");
     let state = root.join("localstorage");
     fs::create_dir_all(&state).expect("каталог состояния");
@@ -50,7 +46,6 @@ fn keeps_application_state_untouched() {
 
 #[test]
 fn removes_empty_cache_directories() {
-    // После очистки пустые ветки кэша не нужны: они ничего не хранят.
     let root = test_util::test_root("webview-cache-empty");
     let nested = root.join("WebKitCache").join("Records").join("deep");
     fs::create_dir_all(&nested).expect("вложенный каталог");
@@ -73,7 +68,6 @@ fn missing_directory_is_safe() {
 
 #[test]
 fn keeps_record_with_fresh_file_inside() {
-    // Каталог с хотя бы одной свежей записью остаётся: в нём есть нужное.
     let root = test_util::test_root("webview-cache-mixed");
     let dir = root.join("WebKitCache").join("mixed");
     fs::create_dir_all(&dir).expect("каталог кэша");

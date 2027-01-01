@@ -2,18 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import NoteMenu from './NoteMenu.svelte';
 
-/** Общие реквизиты меню: заметка под точкой (100, 100). */
 const AREA = { width: 800, height: 600 };
 const AT = { left: 100, top: 100, bottom: 120 };
 
-/** Порядок кнопок меню по их доступным именам. */
 function buttonOrder(): string[] {
   return Array.from(screen.getByTestId('note-menu').querySelectorAll('button')).map(
     (button) => button.getAttribute('aria-label') ?? '',
   );
 }
 
-/** Кнопки группы действий над заметкой (без закрытия меню). */
 function groupButtons(): HTMLElement[] {
   return Array.from(screen.getByTestId('note-menu-actions').querySelectorAll('button'));
 }
@@ -42,7 +39,6 @@ describe('контекстное меню заметки', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Изменить выделение' }));
     expect(onResize).toHaveBeenCalled();
 
-    // Своей кнопки закрытия нет: меню закрывается кликом мимо него.
     expect(buttonOrder()).toEqual(['Копировать текст', 'Изменить выделение']);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -66,7 +62,6 @@ describe('контекстное меню заметки', () => {
 
     await fireEvent.click(screen.getByRole('button', { name: 'Копировать текст' }));
 
-    // Копируется текст без внешних пробелов, меню закрывается.
     expect(writeText).toHaveBeenCalledWith('Первый абзац книги.');
     expect(onClose).toHaveBeenCalled();
   });
@@ -116,7 +111,6 @@ describe('контекстное меню заметки', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Изменить текст' }));
     expect(onEditText).toHaveBeenCalled();
 
-    // Порядок карточки: изменить текст → переместить.
     expect(buttonOrder()).toEqual(['Изменить текст', 'Переместить']);
   });
 
@@ -135,7 +129,6 @@ describe('контекстное меню заметки', () => {
 
     expect(screen.getByRole('button', { name: 'Переместить' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Изменить текст' })).toBeNull();
-    // Порядок фигуры: одно действие — переместить.
     expect(buttonOrder()).toEqual(['Переместить']);
   });
 
@@ -154,12 +147,10 @@ describe('контекстное меню заметки', () => {
 
     const group = screen.getByTestId('note-menu-actions');
     expect(group.getAttribute('role')).toBe('group');
-    // Все кнопки меню — действия над заметкой: правка текста и перемещение.
     expect(groupButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
       'Изменить текст',
       'Переместить',
     ]);
-    // Кнопки закрытия нет: меню закрывает клик мимо него.
     expect(screen.queryByRole('button', { name: 'Закрыть' })).toBeNull();
   });
 
@@ -177,8 +168,6 @@ describe('контекстное меню заметки', () => {
     });
 
     const resize = screen.getByRole('button', { name: 'Изменить выделение' });
-    // Карандаш — ожидаемый признак правки; прежняя иконка со стрелками
-    // читалась как изменение размера, а не как редактирование.
     expect(resize.innerHTML).toContain('M4 20h4l10-10-4-4L4 16z');
     expect(resize.innerHTML).not.toContain('M4 9h13');
   });
@@ -196,7 +185,6 @@ describe('контекстное меню заметки', () => {
     });
 
     const style = screen.getByTestId('note-menu').getAttribute('style') ?? '';
-    // Меню не выходит за правый и нижний края: оно поднимается над заметкой.
     expect(style).toContain('top: 534px');
     expect(style).not.toContain('top: 601px');
   });

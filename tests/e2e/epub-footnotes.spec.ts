@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockFlowingBook } from './plugin-viewer';
 import { addBookToProject, openCurrentProject } from './project-area';
 
-/** Главы EPUB со сноской: разметка `epub:type` и ссылка в файл сносок. */
 const CHAPTERS = [
   {
     title: 'Глава 1',
@@ -23,17 +22,14 @@ const CHAPTERS = [
   },
 ];
 
-/** Установка мока: книга текучего формата, нарисованная плагином. */
 async function installMock(page: Page) {
   await mockFlowingBook(page, 'epub', CHAPTERS);
 }
 
-/** Область содержимого книги. */
 function content(page: Page) {
   return page.frameLocator('iframe[title="Содержимое книги"]');
 }
 
-/** Открытие книги EPUB вкладкой проекта. */
 async function openBook(page: Page) {
   await page.goto('/');
   await openCurrentProject(page);
@@ -49,8 +45,6 @@ test.beforeEach(async ({ page }) => {
   await installMock(page);
 });
 
-// Книги EPUB размечают сноски по-разному: `epub:type`, роли ARIA или только
-// ссылкой в отдельный файл сносок. Все эти случаи должны открывать меню.
 test('меню сноски EPUB по разметке epub:type', async ({ page }) => {
   await openBook(page);
 
@@ -59,7 +53,6 @@ test('меню сноски EPUB по разметке epub:type', async ({ page
   const menu = page.getByTestId('footnote-menu');
   await expect(menu).toBeVisible();
   await expect(menu.getByTestId('footnote-text')).toContainText('Первая сноска EPUB.');
-  // В меню попадает одна сноска, а не вся группа сносок.
   await expect(menu.getByTestId('footnote-text')).not.toContainText('Вторая сноска EPUB.');
 });
 
@@ -74,8 +67,6 @@ test('меню сноски EPUB без разметки: ссылка в фай
 });
 
 test('сноска EPUB без epub:type: пара ссылок с обратным переходом', async ({ page }) => {
-  // Реальное оформление книги: маркер цифрой в тексте и ссылка «↩» в сноске,
-  // никаких `epub:type` и `role` — сноску выдаёт только эта пара ссылок.
   await page.addInitScript(() => {
     const target = window as unknown as {
       __TEXTURE_MOCK_OVERRIDES__?: { handlers?: Record<string, unknown> };
@@ -113,9 +104,7 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
   const menu = page.getByTestId('footnote-menu');
   await expect(menu).toBeVisible();
   await expect(menu.getByTestId('footnote-text')).toContainText('Текст сноски без разметки.');
-  // Издательский возврат уже стоит: второй читалка не добавляет.
   await expect(content(page).locator('.context-footnote-back')).toHaveCount(0);
-  // Переход к сноске уводит книгу, а ссылка «↩» издателя возвращает назад.
   await menu.getByTestId('footnote-goto').click();
   await content(page).locator('a#n1').click();
   await expect
@@ -130,7 +119,6 @@ test('сноска EPUB без epub:type: пара ссылок с обратн�
 test('возврат к месту ссылки есть у каждой сноски книги', async ({ page }) => {
   await openBook(page);
 
-  // Ссылки возврата добавлены в сами сноски, а не показываются кнопкой.
   await expect(content(page).locator('.context-footnote-back')).toHaveCount(2);
 
   await page
@@ -140,7 +128,6 @@ test('возврат к месту ссылки есть у каждой сно�
     .catch(() => undefined);
   await content(page).locator('.context-footnote-back').first().click();
 
-  // Возврат встаёт на маркер первой сноски.
   await expect
     .poll(async () =>
       content(page)
@@ -153,7 +140,6 @@ test('возврат к месту ссылки есть у каждой сно�
 test('меню сноски следует теме интерфейса, а не теме книги', async ({ page }) => {
   await openBook(page);
 
-  /** Фон меню, открытого на текущей теме чтения. */
   async function menuBackground() {
     await content(page).locator('a[epub\\:type="noteref"]').click();
     const menu = page.getByTestId('footnote-menu');
@@ -166,7 +152,6 @@ test('меню сноски следует теме интерфейса, а н�
 
   const before = await menuBackground();
 
-  // Смена темы книги не меняет меню: оформление принадлежит интерфейсу.
   await page.getByTestId('reader-theme-toggle').click();
   await expect(content(page).locator('html')).toHaveAttribute('data-reader-theme', 'dark');
 

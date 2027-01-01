@@ -1,13 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openCurrentProject } from './project-area';
 
-/**
- * Сложный сценарий добавления: уход в каталог библиотеки с целью.
- *
- * Пользователь не знает, что ищет: открывает библиотеку из проекта, листает,
- * фильтрует и добавляет книги, не теряя проект. Тесты проверяют полосу цели,
- * быстрое добавление из сетки, счётчик и возврат.
- */
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -18,7 +11,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-/** Открытие проекта и переход в каталог библиотеки через панель добавления. */
 async function openLibraryFromProject(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
@@ -44,7 +36,6 @@ test('книга добавляется вкладкой прямо из сет�
 
   await page.getByTestId('library-quick-add').first().click();
 
-  // Каталог остался: следующую книгу выбирают здесь же.
   await expect(page.getByTestId('library-page')).toBeVisible();
   await expect(page.getByTestId('library-add-count')).toContainText('1 книга');
 });
@@ -85,7 +76,6 @@ test('на странице книги действие называется «�
 test('обычный заход в раздел библиотек цели не ставит', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('nav-library').click();
-  // Активная библиотека загружена, поэтому раздел сразу открывает её каталог.
   await expect(page.getByTestId('library-page')).toBeVisible();
 
   await expect(page.getByTestId('library-add-target')).toHaveCount(0);

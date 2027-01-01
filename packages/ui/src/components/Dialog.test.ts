@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import Dialog from './Dialog.svelte';
 
-/** Содержимое диалога для теста. */
 const children = createRawSnippet(() => ({ render: () => '<p>Тело диалога</p>' }));
 
 describe('Dialog', () => {

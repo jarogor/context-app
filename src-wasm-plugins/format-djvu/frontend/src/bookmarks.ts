@@ -1,29 +1,14 @@
-/** Встроенное оглавление DjVu: разбор чанка `NAVM`.
- *
- * Оглавление DjVu — дерево закладок с названием и ссылкой перехода, сжатое BZZ.
- * После распаковки оно состоит из общего числа узлов (`u16`, старший байт
- * первым) и узлов: число детей (`u8`), название, ссылка, затем дети. Строки —
- * длина (`u24`) и байты UTF-8.
- *
- * Ссылка ведёт на страницу либо на якорь вида `#page=25`; в составных книгах
- * после `#` стоит имя файла страницы (`#p0002.djvu`), а в книгах с якорями —
- * номер по порядку.
- */
 import { bzzDecode } from './bzz';
 import type { ViewerBookmark } from './types';
 
-/** Предел числа узлов оглавления, которые разбираются. */
 const BOOKMARK_LIMIT = 5000;
 
-/** Предел вложенности узлов: защита от повреждённого файла. */
 const DEPTH_LIMIT = 32;
 
-/** Чтение трёхбайтовой длины от старшего байта. */
 function readU24(data: Uint8Array, offset: number): number {
   return (data[offset] * 0x10000) + (data[offset + 1] << 8) + data[offset + 2];
 }
 
-/** Чтение строки с длиной и байтами UTF-8. */
 function readString(
   data: Uint8Array,
   state: { offset: number },
@@ -44,18 +29,10 @@ function readString(
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    // Имена в старых книгах бывают в однобайтовой кодировке: показываем
-    // их читаемо, а не теряем пункт оглавления целиком.
     return new TextDecoder('windows-1251').decode(bytes);
   }
 }
 
-/** Номер страницы из ссылки пункта оглавления.
- *
- * Поддерживаются три вида ссылок: `#page=N` и `#N` — номер по порядку,
- * `#имя.djvu` — имя страницы составной книги. Имя разрешает вызывающая сторона
- * по каталогу компонентов, если оно ей известно.
- */
 export function pageFromUrl(url: string): { page: number | null; name: string | null } {
   const value = String(url ?? '').trim();
   if (!value) {
@@ -72,7 +49,6 @@ export function pageFromUrl(url: string): { page: number | null; name: string | 
   return { page: null, name: hash };
 }
 
-/** Разбор распакованного оглавления DjVu. */
 export function parseNavm(decoded: Uint8Array): ViewerBookmark[] {
   if (decoded.length < 2) {
     return [];
@@ -84,7 +60,6 @@ export function parseNavm(decoded: Uint8Array): ViewerBookmark[] {
   const state = { offset: 2 };
   let parsed = 0;
 
-  /** Разбор узла и его детей. */
   function node(depth: number): ViewerBookmark | null {
     if (
       parsed >= total ||
@@ -133,7 +108,6 @@ export function parseNavm(decoded: Uint8Array): ViewerBookmark[] {
   return result;
 }
 
-/** Разбор оглавления `NAVM` с распаковкой BZZ. */
 export function readNavm(payload: Uint8Array): ViewerBookmark[] {
   try {
     return parseNavm(bzzDecode(payload));
@@ -142,12 +116,6 @@ export function readNavm(payload: Uint8Array): ViewerBookmark[] {
   }
 }
 
-/** Поиск чанка `NAVM` в байтах книги и разбор оглавления.
- *
- * Оглавление составной книги лежит в её форме `DJVM`; у одиночного файла —
- * в форме `DJVU`. Чанк ищется по метке: полный разбор контейнера уже есть в
- * `djvm`, но оглавление читается и без него.
- */
 export function readBookmarksFromBytes(bytes: Uint8Array): ViewerBookmark[] {
   const at = indexOf(bytes, 'NAVM');
   if (at < 0 || at + 8 > bytes.length) {
@@ -164,7 +132,6 @@ export function readBookmarksFromBytes(bytes: Uint8Array): ViewerBookmark[] {
   return readNavm(bytes.slice(at + 8, at + 8 + size));
 }
 
-/** Позиция подстроки ASCII в байтах. */
 function indexOf(bytes: Uint8Array, text: string): number {
   const first = text.charCodeAt(0);
   for (let index = 0; index + text.length <= bytes.length; index += 1) {

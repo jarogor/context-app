@@ -5,7 +5,6 @@ import BookPage from './BookPage.svelte';
 import type { BookPropertyEntry } from './book-properties';
 import type { Book, BookFormatInfo } from './library';
 
-/** Книга с заполненными свойствами. */
 function book(overrides: Partial<Book> = {}): Book {
   return {
     id: 'a',
@@ -24,10 +23,8 @@ function book(overrides: Partial<Book> = {}): Book {
   };
 }
 
-/** Форматы файлов книги для страницы. */
 const FORMATS: BookFormatInfo[] = [{ format: 'epub', readable: true }];
 
-/** Пропсы страницы книги. */
 function pageProps(overrides: Record<string, unknown> = {}) {
   return {
     book: book(),
@@ -48,7 +45,6 @@ function pageProps(overrides: Record<string, unknown> = {}) {
   };
 }
 
-/** Включение режима правки переключателем в шапке. */
 async function startEditing() {
   await fireEvent.click(screen.getByTestId('book-edit-toggle'));
 }
@@ -76,7 +72,6 @@ describe('страница книги', () => {
     expect(file.textContent).toContain('2 КБ');
     expect(file.textContent).toContain('2024');
 
-    // Действие папки подписано: иконка «папка» сама по себе не читается кнопкой.
     const folder = screen.getByTestId('book-open-folder');
     expect(folder.textContent).toContain('Открыть папку');
   });
@@ -130,7 +125,6 @@ describe('страница книги', () => {
       }),
     });
 
-    // Ни «основного» формата, ни отдельной группы «другие файлы».
     expect(screen.queryByTestId('book-other-formats')).toBeNull();
     const epub = screen.getByTestId('book-format-epub');
     const pdf = screen.getByTestId('book-format-pdf');
@@ -162,7 +156,6 @@ describe('страница книги', () => {
     });
 
     expect(screen.getByTestId('book-formats-loading')).toBeTruthy();
-    // Загрузка — не повод объявлять формат неподдерживаемым.
     expect(screen.queryByTestId('book-unsupported')).toBeNull();
   });
 
@@ -182,7 +175,6 @@ describe('страница книги', () => {
   it('включает режим правки переключателем, а не отдельной формой', () => {
     render(BookPage, { props: pageProps() });
 
-    // До включения правки полей нет: страница только читается.
     expect(screen.queryByTestId('book-edit-save')).toBeNull();
 
     const toggle = screen.getByTestId('book-edit-toggle');
@@ -244,7 +236,6 @@ describe('страница книги', () => {
     render(BookPage, { props: pageProps({ onSaveProperties }) });
     await startEditing();
 
-    // Авторов видно по отдельности: их может быть несколько.
     expect(screen.getByTestId('book-author-0').textContent).toContain('Автор');
     expect(screen.getByTestId('book-author-1').textContent).toContain('Соавтор');
 

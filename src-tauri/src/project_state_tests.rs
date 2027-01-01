@@ -1,7 +1,6 @@
 use super::*;
 use crate::test_util;
 
-/// Вкладка тестового проекта.
 fn tab(id: &str, path: &str, zoom: u32, position: f64) -> ProjectTab {
     ProjectTab {
         id: id.to_string(),
@@ -18,7 +17,6 @@ fn tab(id: &str, path: &str, zoom: u32, position: f64) -> ProjectTab {
     }
 }
 
-/// Проект с одной вкладкой.
 fn project(id: &str, name: &str) -> ProjectRecord {
     ProjectRecord {
         id: id.to_string(),
@@ -137,7 +135,6 @@ fn saves_and_loads_tab_appearance() {
     let loaded = load(&root).expect("загрузка");
 
     assert_eq!(loaded.projects[0].tabs[0], decorated);
-    // Незаданные поля оформления не пишутся в файл: контракт остаётся прежним.
     save(
         &root,
         &ProjectsFile {
@@ -220,7 +217,6 @@ fn saved_registry_wins_over_legacy() {
 fn reads_registry_saved_under_previous_name() {
     let root = test_util::test_root("projects-previous-name");
     std::fs::create_dir_all(&root).expect("каталог");
-    // Реестр под прежним именем файла и меткой: переименование не теряет данные.
     std::fs::write(
         root.join("workspaces.json"),
         r#"{"format":"context.workspaces","version":1,"workspaces":[{"id":"ws-1","name":"Старое","tabs":[{"id":"t1","path":"/lib/Книга.epub","title":"Книга"}]}],"active_workspace_id":"ws-1","note_set_workspaces":{"ns-1":["ws-1"]}}"#,
@@ -243,7 +239,6 @@ fn reads_registry_saved_under_previous_name() {
 fn registry_without_marker_is_read_and_marked_on_save() {
     let root = test_util::test_root("projects-legacy-registry");
     std::fs::create_dir_all(&root).expect("каталог");
-    // Реестр прежней записи: ни метки, ни версии, путь книги — старым полем.
     std::fs::write(
         root.join("projects.json"),
         r#"{"projects":[{"id":"ws-1","name":"Старое","tabs":[{"id":"t1","book_id":"/lib/Книга.epub","title":"Книга"}]}]}"#,
@@ -301,8 +296,6 @@ fn defaults_missing_project_appearance() {
 
 #[test]
 fn unknown_layout_reads_as_single() {
-    // Испорченное или прежнее значение не ломает проект: читается обычное
-    // чтение одной областью.
     let file: ProjectsFile = serde_json::from_str(
         r#"{"projects":[{"id":"p1","name":"Проект","layout":"spiral","tabs":[],"active_tab_id":null}],"active_project_id":null}"#,
     )
@@ -313,8 +306,6 @@ fn unknown_layout_reads_as_single() {
 
 #[test]
 fn default_layout_is_not_written() {
-    // Обычная раскладка не шумит в файле: поле появляется только при выборе
-    // нескольких областей.
     let file = ProjectsFile {
         projects: vec![project("p1", "Проект")],
         active_project_id: Some("p1".to_string()),

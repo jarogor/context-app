@@ -7,7 +7,6 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 
-/** Подсветка заметки в разметке страницы. */
 function markOf(noteId: string): HTMLElement {
   const mark = document.createElement('div');
   mark.className = 'note';
@@ -21,26 +20,20 @@ describe('мигание заметки в PDF', () => {
     const mark = markOf('n1');
 
     flashNote('n1');
-    // Первый кадр — гашение: заметка исчезает, а не перекрашивается.
     expect(mark.dataset.flashHidden).toBe('true');
     vi.advanceTimersByTime(2000);
-    // К концу заметка снова видна.
     expect(mark.dataset.flashHidden).toBeUndefined();
-    // Цвет подсветки не менялся: его и не было — заливка живёт в растре.
     expect(mark.style.background).toBe('');
   });
 
   it('идёт коротко: подсказка не задерживает взгляд', () => {
     const mark = markOf('n1');
     flashNote('n1');
-    // Прежнее мигание занимало около 0,8 с; теперь весь цикл короче.
     vi.advanceTimersByTime(400);
     expect(mark.dataset.flashHidden).toBeUndefined();
   });
 
   it('ставит фигуре рамку области по её границам и держит её всё мигание', () => {
-    // Слой фигуры занимает всю страницу, поэтому рамка — отдельный элемент по
-    // области самой фигуры, а не `outline` у слоя.
     const page = document.createElement('div');
     page.className = 'page';
     const overlay = document.createElement('div');
@@ -63,13 +56,11 @@ describe('мигание заметки в PDF', () => {
     flashNote('n2');
     const frame = overlay.querySelector('.note-shape-frame') as HTMLElement | null;
     expect(frame).not.toBeNull();
-    // Рамка стоит по области фигуры, а не по краю страницы.
     expect(frame?.style.left).toBe('20%');
     expect(frame?.style.top).toBe('10%');
     expect(frame?.style.width).toBe('50%');
     expect(frame?.style.height).toBe('30%');
     vi.advanceTimersByTime(2000);
-    // Рамка снимается вместе с концом мигания.
     expect(overlay.querySelector('.note-shape-frame')).toBeNull();
   });
 
@@ -78,9 +69,7 @@ describe('мигание заметки в PDF', () => {
     flashNote('n3');
     expect(mark.dataset.flashHidden).toBe('true');
     vi.advanceTimersByTime(100);
-    // Пауза: заметка снова видна, гашение не держится постоянно.
     expect(mark.dataset.flashHidden).toBeUndefined();
-    // Второе гашение — после паузы.
     vi.advanceTimersByTime(30);
     expect(mark.dataset.flashHidden).toBe('true');
   });

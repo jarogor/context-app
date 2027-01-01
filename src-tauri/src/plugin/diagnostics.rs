@@ -1,57 +1,26 @@
-//! Файловый журнал диагностики.
-//!
-//! Технические события нужны не пользователю, а поддержке: когда что-то не
-//! работает, по ним видно, что именно произошло в приложении. Поэтому события
-//! пишутся **в файл** рядом с состоянием приложения, а не показываются в ленте
-//! уведомлений: пользователю незачем читать «Плагин загружен», а без записи
-//! на диск отчёт нечего было бы отдать.
-//!
-//! Журнал кольцевой: файл ограничен по размеру, старые записи вытесняются. Он
-//! не является источником истины для интерфейса и не читается при обычной
-//! работе — только когда пользователь просит отчёт.
-
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
 use crate::plugin::Severity;
 
-/// Имя файла журнала диагностики в каталоге состояния приложения.
 pub const DIAGNOSTICS_FILE_NAME: &str = "diagnostics.log";
 
-/// Предельный размер журнала: после него старые записи вытесняются.
-///
-/// Размер небольшой: журнал живёт ради одного отчёта, а не истории. Мегабайта
-/// хватает на сотни событий с подробностями, при этом отчёт остаётся удобным
-/// для пересылки.
 const MAX_BYTES: u64 = 1_024 * 1_024;
 
-/// Доля файла, сохраняемая при вытеснении старых записей.
 const KEEP_RATIO: f64 = 0.5;
 
-/// Общий журнал диагностики: путь к файлу и замок записи.
 struct Diagnostics {
-    /// Путь к файлу журнала.
     path: PathBuf,
-    /// Замок, чтобы записи из разных потоков не перемешивались.
     lock: Mutex<()>,
 }
 
-/// Единственный журнал процесса.
-///
-/// Замок вокруг значения позволяет тестам перенаправлять журнал в свой каталог:
-/// файл один на процесс, но проверки должны видеть только свои записи.
 static DIAGNOSTICS: OnceLock<Mutex<Option<Diagnostics>>> = OnceLock::new();
 
-/// Ячейка журнала процесса.
 fn slot() -> &'static Mutex<Option<Diagnostics>> {
     DIAGNOSTICS.get_or_init(|| Mutex::new(None))
 }
 
-/// Настройка файла журнала диагностики.
-///
-/// Вызывается один раз при старте: до этого технические события не пишутся.
-/// Повторный вызов безвреден и оставляет первый путь.
 pub fn init(state_root: &Path) {
     let path = state_root.join(DIAGNOSTICS_FILE_NAME);
     if let Some(parent) = path.parent() {
@@ -65,7 +34,6 @@ pub fn init(state_root: &Path) {
     }
 }
 
-/// Путь к файлу журнала диагностики, если он настроен.
 pub fn path() -> Option<PathBuf> {
     slot()
         .lock()
@@ -73,7 +41,6 @@ pub fn path() -> Option<PathBuf> {
         .and_then(|current| current.as_ref().map(|item| item.path.clone()))
 }
 
-/// Признак настроенного журнала диагностики.
 pub fn is_ready() -> bool {
     slot()
         .lock()
@@ -81,24 +48,15 @@ pub fn is_ready() -> bool {
         .unwrap_or(false)
 }
 
-/// Чтение журнала диагностики целиком.
-///
-/// Возвращает `None`, если журнал не настроен или файла ещё нет: отчёт
-/// поддержки в этом случае честно пишет, что журнал пуст.
 pub fn read() -> Option<String> {
     let path = path()?;
     std::fs::read_to_string(path).ok()
 }
 
-/// Дата отчёта в читаемом виде.
 pub fn timestamp_for_report() -> String {
     utc_timestamp()
 }
 
-/// Метка времени для имени файла: `ГГГГММДД-ччммсс`.
-///
-/// Двоеточия и дефисы из полного времени в имени файла недопустимы на части
-/// систем, поэтому метка собирается отдельно.
 pub fn file_stamp() -> String {
     let stamp = utc_timestamp();
     let compact: String = stamp
@@ -108,12 +66,6 @@ pub fn file_stamp() -> String {
     format!("{}-{}", &compact[0..8], &compact[8..14])
 }
 
-/// Запись технического события в файл.
-///
-/// Формат — одна строка на событие: время, важность, источник, текст и
-/// подробности. Такой журнал читается глазами и не требует разбора.
-/// Ошибка записи не влияет на работу приложения: диагностика не должна ломать
-/// то, что она описывает.
 pub fn record(severity: Severity, message: &str, source: &str, details: &serde_json::Value) {
     let Ok(current) = slot().lock() else {
         return;
@@ -125,15 +77,9 @@ pub fn record(severity: Severity, message: &str, source: &str, details: &serde_j
         return;
     };
     let line = format_line(severity, message, source, details);
-    if append(&diagnostics.path, &line).is_err() {
-        // Сбой записи диагностики не должен всплывать наружу.
-    }
+    if append(&diagnostics.path, &line).is_err() {}
 }
 
-/// Формирование одной строки журнала.
-///
-/// Время — в UTC с миллисекундами, без внешних библиотек: формат разбирается
-/// поддержкой, а не интерфейсом. Подробности пишутся компактным JSON.
 fn format_line(
     severity: Severity,
     message: &str,
@@ -159,7 +105,6 @@ fn format_line(
     )
 }
 
-/// Имя степени серьёзности для журнала.
 fn severity_name(severity: Severity) -> &'static str {
     match severity {
         Severity::Error => "ERROR",
@@ -170,7 +115,6 @@ fn severity_name(severity: Severity) -> &'static str {
     }
 }
 
-/// Текущее время в виде `ГГГГ-ММ-ДДTчч:мм:сс.мссZ`.
 fn utc_timestamp() -> String {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -187,9 +131,6 @@ fn utc_timestamp() -> String {
     )
 }
 
-/// Преобразование числа дней от эпохи в календарную дату.
-///
-/// Алгоритм Говарда Хиннанта: без зависимостей и часовых поясов.
 fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
@@ -204,7 +145,6 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (if month <= 2 { year + 1 } else { year }, month, day)
 }
 
-/// Дописывание строки в файл с вытеснением старых записей.
 fn append(path: &Path, line: &str) -> std::io::Result<()> {
     let size = std::fs::metadata(path).map(|meta| meta.len()).unwrap_or(0);
     if size + line.len() as u64 > MAX_BYTES {
@@ -217,19 +157,12 @@ fn append(path: &Path, line: &str) -> std::io::Result<()> {
     file.write_all(line.as_bytes())
 }
 
-/// Вытеснение старых записей: в файле остаётся последняя половина.
 fn rotate(path: &Path) -> std::io::Result<()> {
     let content = std::fs::read_to_string(path).unwrap_or_default();
     let mut keep_from = (content.len() as f64 * (1.0 - KEEP_RATIO)) as usize;
-    // Смещение половины файла редко приходится на границу символа — а журнал
-    // пишется по-русски, и срез по такому байту паникует. Паника в вытеснении
-    // не даёт записать ни одного следующего события: журнал молча перестаёт
-    // пополняться. Граница выравнивается до начала символа.
     while keep_from > 0 && !content.is_char_boundary(keep_from) {
         keep_from -= 1;
     }
-    // Границу сдвигаем к началу следующей строки: обрезанная запись хуже её
-    // отсутствия. Начало файла тоже не рвём.
     if keep_from > 0 {
         keep_from = content[keep_from..]
             .find('\n')

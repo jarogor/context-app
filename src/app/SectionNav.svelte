@@ -2,58 +2,21 @@
   import { Icon, type IconName } from '@context/ui';
   import { t } from '@context/i18n';
 
-  /**
-   * Навигация по разделам приложения — единственный источник переходов.
-   *
-   * Две компоновки одного и того же меню, выбираемые шириной окна; в разметке
-   * активна ровно одна:
-   * - **широкое окно** — вкладки в верхней панели с подписями: раздел читается
-   *   как закладка в книге, а акцентная заливка активной вкладки задаёт ось;
-   * - **телефон** — нижняя навигация: те же разделы и служебные пункты иконками
-   *   с короткими подписями, прижатая к нижнему краю и учитывающая безопасную
-   *   зону экрана. Верхняя панель на телефоне разделов не рисует: одна
-   *   компоновка меню, без дублирования разметки и доступных имён.
-   */
   interface Props {
-    /** Открыт ли раздел проектов. */
     projectActive: boolean;
-    /** Открыт ли раздел «Библиотеки». */
     libraryActive: boolean;
-    /** Открыт ли раздел «Заметки». */
     notesActive: boolean;
-    /** Открыт ли раздел настроек (телефонная компоновка). */
     settingsOpen?: boolean;
-    /**
-     * В настройках есть важное, что ждёт внимания.
-     *
-     * Точка на кнопке настроек — единственный сигнал об этом: отдельного
-     * индикатора замечаний в шапке нет, а сведения живут на самой странице.
-     */
     settingsAlert?: boolean;
-    /** Показанная сейчас сторона темы (телефонная компоновка). */
     theme?: 'light' | 'dark';
-    /** Телефонная компоновка: нижняя навигация вместо вкладок. */
     mobile?: boolean;
-    /**
-     * Компоновка меню разделов.
-     *
-     * `tabs` — вкладки в шапке, `mobile` — нижняя навигация, `sidebar` — колонка
-     * разделов в левом меню десктопа. В разметке активна ровно одна.
-     */
     layout?: 'tabs' | 'mobile' | 'sidebar';
-    /** Меню свёрнуто: только иконки, без подписей (компоновка `sidebar`). */
     collapsed?: boolean;
-    /** Выбор раздела «Проекты». */
     onProject: () => void;
-    /** Выбор раздела «Библиотеки». */
     onLibrary: () => void;
-    /** Выбор раздела «Заметки». */
     onNotes: () => void;
-    /** Открытие раздела настроек (телефонная компоновка). */
     onSettings?: () => void;
-    /** Переключение темы (телефонная компоновка). */
     onTheme?: () => void;
-    /** Дополнительные классы. */
     class?: string;
   }
 
@@ -75,7 +38,6 @@
     class: className = '',
   }: Props = $props();
 
-  /** Разделы приложения в порядке показа. */
   const sections: Array<{ id: string; label: string; short: string; icon: IconName; active: boolean }> =
     $derived([
       {
@@ -101,17 +63,14 @@
       },
     ]);
 
-  /** Иконка кнопки темы: показывает текущую сторону темы. */
   const themeIcon: IconName = $derived(theme === 'dark' ? 'moon' : 'sun');
 
-  /** Подпись кнопки темы: называет показанную сейчас сторону. */
   const themeLabel = $derived(
     t('app.theme.title', {
       theme: theme === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
     }),
   );
 
-  /** Обработчик раздела по идентификатору. */
   function selectSection(id: string) {
     if (id === 'project') {
       onProject();
@@ -124,16 +83,12 @@
 </script>
 
 {#snippet sidebarItem(item: { id: string; label: string; icon: IconName; active: boolean })}
-  <!--
-    Раздел левого меню: иконка и подпись в столбик. Активный раздел выделяется
-    той же акцентной заливкой, что и вкладка в шапке: выделение одно на всё
-    приложение. В свёрнутом меню подпись прячется, остаётся иконка по центру.
-  -->
+  
   <button
     type="button"
-    class="btn h-9 min-w-0 shrink-0 items-center justify-start gap-2 px-2 pointer-coarse:h-11 {collapsed
+    class="btn min-w-0 shrink-0 items-center justify-start gap-2 px-2 {collapsed
       ? 'w-10 justify-center self-center px-0'
-      : 'w-full'} {item.active ? 'btn-primary' : 'btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content'}"
+      : 'w-full'} {item.active ? 'btn-primary' : 'btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -148,18 +103,12 @@
 {/snippet}
 
 {#snippet sectionTab(item: { id: string; label: string; icon: IconName; active: boolean })}
-  <!--
-    Все кнопки меню — одного цвета в покое: разделы, тема и настройки берут один
-    приглушённый тон, поэтому панель читается единым рядом действий.
-    Активный раздел выделяется **той же плотной акцентной заливкой**, что и
-    активная вкладка книги: одно выделение на всё приложение, без второго
-    «своего» цвета у меню.
-  -->
+  
   <button
     type="button"
-    class="btn h-9 min-w-0 shrink items-center gap-2 px-2 tablet:px-3 pointer-coarse:h-11 {item.active
+    class="btn min-w-0 shrink items-center gap-2 px-2 tablet:px-3 {item.active
  ? 'btn-primary'
- : 'btn-ghost text-base-content/70 hover:text-base-content hover:border-transparent hover:bg-base-content/10'}"
+ : 'btn-ghost text-base-content/70 hover:text-base-content hover:bg-base-content/10'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -184,17 +133,14 @@
     type="button"
     class="btn h-auto min-h-[var(--touch-target)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 {item.active
  ? 'btn-primary'
- : 'btn-ghost text-base-content/70 hover:text-base-content hover:border-transparent hover:bg-base-content/10'}"
+ : 'btn-ghost text-base-content/70 hover:text-base-content hover:bg-base-content/10'}"
     aria-pressed={item.active}
     aria-label={item.title}
     title={item.title}
     data-testid={`nav-${item.id}`}
     onclick={item.onClick}
   >
-    <!--
-      Точка привязана к значку, а не к кнопке: кнопка растянута на всю ячейку,
-      и точка в её углу оказывалась в стороне от самого действия.
-    -->
+    
     <span class="relative flex">
       <Icon name={item.icon} class="size-[calc(var(--spacing)*5.5)]" />
       {#if item.alert}
@@ -210,11 +156,7 @@
 {/snippet}
 
 {#if layout === 'sidebar'}
-  <!--
-    Разделы левого меню десктопа: колонка кнопок с подписями. Состав тот же, что
-    у вкладок в шапке, — служебные действия (тема, настройки) живут внизу меню и
-    сюда не входят.
-  -->
+  
   <nav
     class="flex w-full flex-none flex-col gap-1.5 {className}"
     aria-label={t('app.sections.label')}
@@ -227,14 +169,9 @@
     {/each}
   </nav>
 {:else if layout === 'mobile'}
-  <!--
-    Нижняя навигация телефона: те же разделы и служебные действия, что и в
-    верхней панели, но прижатые к нижнему краю и удобные пальцу. Высота — от
-    цели `--touch-target`, снизу добавляется безопасная зона экрана. Верхняя
-    панель на телефоне это меню не дублирует.
-  -->
+  
   <nav
-    class="flex w-full flex-none items-stretch gap-1 bg-base-200 px-1 pt-1 {className}"
+    class="flex w-full flex-none items-stretch gap-1 bg-base-100 px-1 pt-1 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

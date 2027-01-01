@@ -2,7 +2,6 @@ use base64::Engine;
 
 use super::extract;
 
-/// FB2 с названием, автором и встроенной обложкой.
 #[test]
 fn extracts_title_authors_and_cover() {
     let binary = base64::engine::general_purpose::STANDARD.encode(b"hello");
@@ -27,7 +26,6 @@ fn extracts_title_authors_and_cover() {
     assert_eq!(format, "png");
 }
 
-/// Не-FB2 даёт пустые метаданные.
 #[test]
 fn falls_back_without_metadata() {
     let metadata = extract(b"not xml");
@@ -37,7 +35,6 @@ fn falls_back_without_metadata() {
     assert!(metadata.cover.is_none());
 }
 
-/// Свойства издания: язык, дата, издатель, ISBN и описание из аннотации.
 #[test]
 fn extracts_publication_properties() {
     let xml = r#"<?xml version="1.0"?>

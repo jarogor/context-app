@@ -4,45 +4,19 @@
   import logoMarkup from './context-logo.svg?raw';
   import SectionNav from './SectionNav.svelte';
 
-  /**
-   * Левое меню десктопа: постоянная колонка оболочки.
-   *
-   * Сверху — знак приложения, под ним разделы (проекты, книги, заметки).
-   * Внизу — служебные действия: тема, настройки и сворачивание меню.
-   *
-   * Меню живёт в двух состояниях: развёрнутое — колонка с подписями, свёрнутое —
-   * узкая полоса только с иконками. Свёрнутое состояние освобождает место
-   * содержимому, не убирая навигацию совсем.
-   *
-   * Нижние действия стоят именно внизу: они меняются реже разделов и не должны
-   * спорить с ними за внимание.
-   */
   interface Props {
-    /** Открыт ли раздел проектов. */
     projectActive: boolean;
-    /** Открыт ли раздел «Библиотеки». */
     libraryActive: boolean;
-    /** Открыт ли раздел «Заметки». */
     notesActive: boolean;
-    /** Открыт ли раздел настроек. */
     settingsOpen: boolean;
-    /** В настройках есть важное, что ждёт внимания: точка на кнопке. */
     settingsAlert?: boolean;
-    /** Показанная сейчас сторона темы. */
     theme: ResolvedTheme;
-    /** Меню свёрнуто: только иконки, без подписей. */
     collapsed: boolean;
-    /** Выбор раздела «Проекты». */
     onProject: () => void;
-    /** Выбор раздела «Библиотеки». */
     onLibrary: () => void;
-    /** Выбор раздела «Заметки». */
     onNotes: () => void;
-    /** Открытие раздела настроек. */
     onSettings: () => void;
-    /** Переключение темы. */
     onTheme: () => void;
-    /** Сворачивание и раскрытие меню. */
     onToggleCollapsed: () => void;
   }
 
@@ -62,48 +36,31 @@
     onToggleCollapsed,
   }: Props = $props();
 
-  /** Иконка кнопки темы: показывает текущую сторону. */
   const themeIcon: IconName = $derived(theme === 'dark' ? 'moon' : 'sun');
 
-  /** Подпись кнопки темы: называет показанную сейчас сторону. */
   const themeTitle = $derived(
     t('app.theme.title', {
       theme: theme === 'dark' ? t('app.theme.dark') : t('app.theme.light'),
     }),
   );
 
-  /** Ширина колонки: подписи требуют места, иконки — нет.
-   *
-   * Ширина меняется сразу, без перехода. Подписи и разметка кнопок меняются
-   * одним кадром вместе с ней; при анимации ширины подписи успевали исчезнуть
-   * на первом кадре, кнопки прыгали к центру ещё широкой колонки, и только
-   * потом панель доезжала до узкой — это читалось как два разных движения.
-   */
   const widthClass = $derived(collapsed ? 'w-14' : 'w-52');
 
-  /** Классы кнопки меню: свёрнутая кнопка — квадрат по центру полосы. */
   const buttonClass = $derived(
     cn(
-      'btn h-9 min-w-0 shrink-0 items-center justify-start gap-2 px-2 pointer-coarse:h-11',
+      'btn min-w-0 shrink-0 items-center justify-start gap-2 px-2',
       collapsed ? 'w-10 justify-center self-center px-0' : 'w-full',
     ),
   );
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-neutral px-2 text-neutral-content {widthClass}"
+  class="flex flex-none flex-col gap-1 bg-base-100 px-2 text-base-content {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
 >
-  <!--
-    Знак приложения. В свёрнутом меню он остаётся один: по нему узнают
-    приложение, и он же — единственный опознавательный знак полосы.
-
-    Блок занимает высоту верхней панели страницы (`--app-bar-height-wide`), а
-    знак стоит в нём по центру. Так знак выровнен по центру панели любого
-    раздела и остаётся там при смене своего размера или масштаба.
-  -->
+  
   <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">
     <span
       class="text-primary flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
@@ -119,10 +76,7 @@
     {/if}
   </div>
 
-  <!--
-    Разделы приложения. Названия — «Проект», «Библиотеки», «Заметки»: это
-    те же разделы, что были в шапке, но в столбик и с постоянными подписями.
-  -->
+  
   <SectionNav
     layout="sidebar"
     {projectActive}
@@ -136,14 +90,11 @@
 
   <div class="flex-1"></div>
 
-  <!--
-    Служебные действия внизу: тема, настройки, сворачивание. Порядок снизу
-    вверх — от редкого к частому: сворачивание у самого края, настройки выше.
-  -->
+  
   <div class="flex flex-col gap-1.5" data-testid="side-nav-actions">
     <button
       type="button"
-      class="{buttonClass} btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content"
+      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content"
       title={themeTitle}
       aria-label={t('app.theme.switch')}
       data-testid="nav-theme"
@@ -156,7 +107,7 @@
     </button>
     <button
       type="button"
-      class="{buttonClass} relative {settingsOpen ? 'btn-primary' : 'btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content'}"
+      class="{buttonClass} relative {settingsOpen ? 'btn-primary' : 'btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}
       aria-pressed={settingsOpen}
@@ -179,7 +130,7 @@
     </button>
     <button
       type="button"
-      class="{buttonClass} btn-ghost text-neutral-content/80 hover:border-transparent hover:bg-neutral-content/10 hover:text-neutral-content"
+      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       aria-label={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       aria-expanded={!collapsed}

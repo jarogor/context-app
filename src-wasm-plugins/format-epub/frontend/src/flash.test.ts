@@ -15,7 +15,6 @@ describe('вспышка заметки в EPUB', () => {
     document.body.append(mark);
 
     flashNote(() => document, 'n1');
-    // Первый кадр — гашение: подсветка снята, цвет не подменяется.
     expect(mark.classList.contains('context-note-flash')).toBe(true);
     vi.advanceTimersByTime(1500);
     expect(mark.classList.contains('context-note-flash')).toBe(false);
@@ -55,7 +54,6 @@ describe('вспышка заметки в EPUB', () => {
     flashNote(() => document, 'n3');
     expect(first.classList.contains('context-note-flash')).toBe(true);
     vi.advanceTimersByTime(100);
-    // Пауза: заметка снова видна.
     expect(first.classList.contains('context-note-flash')).toBe(false);
     vi.advanceTimersByTime(30);
     expect(first.classList.contains('context-note-flash')).toBe(true);

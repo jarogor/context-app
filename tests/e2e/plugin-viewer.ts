@@ -1,20 +1,10 @@
-/** Обработчики мока для модуля рисования плагина формата.
- *
- * Браузерные тесты читают **развёрнутый ресурс** плагина, который реально грузит
- * приложение: иначе устаревшая сборка плагина осталась бы незамеченной. Ресурсы
- * собираются `scripts/build-wasm-plugins.sh`, а сервер тестов
- * (`npm run dev:test`) запускает сборку перед прогоном.
- */
-
 import type { Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Корень репозитория. */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** MIME-тип файла модуля рисования по расширению (как в ядре приложения). */
 function viewerMime(path: string): string {
   const extension = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
   if (extension === 'html' || extension === 'htm') {
@@ -29,7 +19,6 @@ function viewerMime(path: string): string {
   return 'application/octet-stream';
 }
 
-/** Развёрнутый модуль рисования плагина: точка входа и файлы. */
 export function viewerBundle(plugin: string): {
   entry: string;
   files: Array<{ path: string; mime: string; data: string }>;
@@ -46,12 +35,6 @@ export function viewerBundle(plugin: string): {
   return { entry, files };
 }
 
-/** Модуль рисования плагина и настройка мока текучей книги.
- *
- * Обработчики мока строятся **внутри страницы**: `addInitScript` не переносит
- * функции из тестового процесса, поэтому в контекст передаются только данные
- * (главы, файлы модуля), а обработчики создаются уже в браузере.
- */
 export async function mockFlowingBook(
   page: Page,
   format: string,
@@ -72,17 +55,11 @@ export async function mockFlowingBook(
         __TEXTURE_MOCK_OVERRIDES__?: { handlers?: Record<string, unknown> };
       };
       const files = payload.bundle.files;
-      // Порядок важен: базовые обработчики книги идут первыми, а настройки
-      // сценария (`extra`) кладутся поверх — иначе повторная настройка мока
-      // стирала бы перехват команды, сделанный тестом раньше.
       target.__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: {
           ...(target.__TEXTURE_MOCK_OVERRIDES__?.handlers ?? {}),
           active_library: () => ({ path: '/demo-library', provider_name: 'books-source' }),
-          // В приложении стоят плагины обоих текучих форматов: формат книги
-          // выбирается по расширению файла, а не по этому списку.
           reader_formats: () => ['epub', 'fb2'],
-          // Текучая книга: плагин получает разобранные главы, а не байты.
           reader_plugin_for_format: () => ({ plugin_id: payload.plugin, flowing: true }),
           reader_content: () => ({ title: 'Демо-книга', authors: [], chapters: payload.chapters }),
           reader_cover: () => ({ data: null }),

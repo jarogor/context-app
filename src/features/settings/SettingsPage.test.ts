@@ -12,21 +12,17 @@ vi.mock('../../shared/app-bridge', () => ({
 const invoke = vi.mocked(invokeCommand);
 const listen = vi.mocked(listenEvent);
 
-/** Обработчик события `settings:changed`, подписанный страницей. */
 let onSettingsChanged: ((payload: unknown) => void) | undefined;
 
-/** Публикация события `settings:changed` для подписанной страницы. */
 async function emitSettingsChanged(section: string): Promise<void> {
   await waitFor(() => {
     expect(onSettingsChanged).toBeTypeOf('function');
   });
   onSettingsChanged?.({ section, values: {} });
-  // Даём странице завершить реакцию на событие.
   await Promise.resolve();
   await Promise.resolve();
 }
 
-/** Ответ плагина настроек с одной секцией. */
 function uiResponse(nodes: unknown[]) {
   return {
     version: 1,
@@ -131,8 +127,6 @@ describe('страница настроек из декларации', () => {
       onDirtyChange,
     });
 
-    // Кнопкой сохранения владеет шапка раздела: страница сообщает только, есть
-    // ли что сохранять, и без правок это «нет».
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
@@ -219,7 +213,6 @@ describe('страница настроек из декларации', () => {
     await fireEvent.click(screen.getByRole('checkbox'));
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
 
-    // Сохраняет страница, а не кнопка: кнопка стоит в шапке раздела.
     component.save();
 
     await waitFor(() => {
@@ -235,10 +228,6 @@ describe('страница настроек из декларации', () => {
   });
 
   it('не перезагружает декларации по событию своего сохранения', async () => {
-    // Дефект: после сохранения страница получала событие settings:changed и
-    // заново загружала весь интерфейс настроек, хотя ответ на сохранение уже
-    // содержал актуальные декларации. Повторная загрузка задерживала отклик,
-    // и закрытие раздела срабатывало с запозданием.
     const declaration = {
       space: 'settings.section',
       id: 'app.general',
@@ -271,25 +260,17 @@ describe('страница настроек из декларации', () => {
     });
     const afterSave = invoke.mock.calls.length;
 
-    // Событие о той же секции, что только что сохранена, не должно тянуть за
-    // собой повторную загрузку интерфейса.
     await emitSettingsChanged('app.general');
     expect(invoke.mock.calls.length).toBe(afterSave);
   });
 
   it('не откатывает правку к ответу сохранения и не перерисовывает дерево', async () => {
-    // Дефект: ответ на сохранение подменял декларации целиком, и `UiRenderer`
-    // пересобирал контролы из ответа — страница перерисовывалась в момент, когда
-    // пользователь закрывает раздел (при большом числе настроек это заметная
-    // пауза), а значение контрола возвращалось к тому, что пришло в ответе.
     const declaration = {
       space: 'settings.section',
       id: 'app.general',
       title: 'Общие',
       nodes: [{ type: 'Checkbox', props: { name: 'flag', label: 'Флаг', checked: false } }],
     };
-    // Ответ приходит со **старым** значением: правка пользователя не должна
-    // откатиться, а дерево — пересобраться.
     invoke.mockResolvedValue({
       version: 1,
       spaces: [
@@ -320,13 +301,10 @@ describe('страница настроек из декларации', () => {
     await waitFor(() => {
       expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     });
-    // Правка на месте: ответ сохранения не переписал контрол.
     expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('true');
   });
 
   it('показывает только перечисленные секции', async () => {
-    // Раздел «Система» собирает техническую секцию приложения, а «Общие» — все
-    // остальные: фильтр задаёт страница, а не плагин.
     invoke.mockResolvedValue({
       version: 1,
       spaces: [
@@ -359,10 +337,8 @@ describe('страница настроек из декларации', () => {
     const { container } = render(SettingsPage);
 
     await waitFor(() => expect(screen.getByText('Флаг')).toBeTruthy());
-    // Кнопка сохранения стоит в шапке раздела, а не панелью у низа страницы.
     expect(container.querySelector('[data-testid="settings-footer"]')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
-    // Прокрутку даёт страница-хозяин: второй полосы быть не должно.
     expect(container.querySelector('[data-testid="settings-sections"]')).toBeNull();
   });
 });

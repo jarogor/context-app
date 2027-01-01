@@ -4,7 +4,6 @@ use serde_json::json;
 
 use crate::models::{FieldOption, FieldSchema, RegisteredSection};
 
-/// Секция с одним полем заданного типа.
 fn section_with(field: FieldSchema) -> RegisteredSection {
     RegisteredSection {
         id: "app.general".to_string(),
@@ -16,7 +15,6 @@ fn section_with(field: FieldSchema) -> RegisteredSection {
     }
 }
 
-/// Поле секции.
 fn field(key: &str, title: &str, field_type: &str) -> FieldSchema {
     FieldSchema {
         key: key.to_string(),
@@ -28,14 +26,12 @@ fn field(key: &str, title: &str, field_type: &str) -> FieldSchema {
     }
 }
 
-/// Поле секции с пояснением.
 fn described_field(key: &str, title: &str, field_type: &str, description: &str) -> FieldSchema {
     let mut field = field(key, title, field_type);
     field.description = Some(description.to_string());
     field
 }
 
-/// Поиск узла декларации по имени компонента среди верхнего уровня.
 fn find_node<'a>(declaration: &'a Declaration, kind: &str) -> &'a Value {
     declaration
         .nodes
@@ -52,7 +48,6 @@ fn boolean_field_becomes_checkbox_without_action() {
     assert_eq!(node["props"]["name"], "flag");
     assert_eq!(node["props"]["label"], "Флаг");
     assert_eq!(node["props"]["checked"], true);
-    // Дискретное поле не сохраняется само: действий у узла нет.
     assert!(node.get("on").is_none());
 }
 
@@ -91,7 +86,6 @@ fn json_field_becomes_textarea_with_pretty_json() {
 fn section_declaration_carries_title_and_description_without_group_nodes() {
     let section = section_with(field("name", "Имя", "string"));
     let declaration = section_declaration(&section, &json!({ "name": "значение" }));
-    // Заголовок и описание несут свойства декларации, а не узлы.
     assert_eq!(declaration.title.as_deref(), Some("Общие"));
     assert_eq!(declaration.description.as_deref(), Some("Общие параметры"));
     let kinds: Vec<&str> = declaration
@@ -99,7 +93,6 @@ fn section_declaration_carries_title_and_description_without_group_nodes() {
         .iter()
         .filter_map(|node| node["type"].as_str())
         .collect();
-    // Ни заголовка, ни описания, ни кнопки сохранения в узлах нет.
     assert!(!kinds.contains(&"Heading"));
     assert!(!kinds.contains(&"Text"));
     assert!(!kinds.contains(&"Button"));
@@ -127,7 +120,6 @@ fn number_field_becomes_number_input() {
 #[test]
 fn number_field_drops_trailing_fraction() {
     let section = section_with(field("count", "Количество", "number"));
-    // Ранее сохранённое значение-дробь `50.0` показывается как целое `50`.
     let declaration = section_declaration(&section, &json!({ "count": 50.0 }));
     let node = find_node(&declaration, "Input");
     assert_eq!(node["props"]["value"], "50");
@@ -137,10 +129,8 @@ fn number_field_drops_trailing_fraction() {
 fn field_description_lives_on_control() {
     let section = section_with(described_field("flag", "Флаг", "boolean", "Пояснение поля"));
     let declaration = section_declaration(&section, &json!({ "flag": true }));
-    // Пояснение приложено к контролу, а не отдельным узлом `Text`.
     let node = find_node(&declaration, "Checkbox");
     assert_eq!(node["props"]["description"], "Пояснение поля");
-    // Отдельных текстовых узлов в декларации нет: описание секции — в свойствах.
     assert!(declaration.nodes.iter().all(|node| node["type"] != "Text"));
 }
 

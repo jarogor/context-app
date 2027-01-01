@@ -1,10 +1,3 @@
-//! Сканирование библиотеки Calibre.
-//!
-//! Библиотека Calibre хранится раскладкой «<автор>/<книга>». Название книги —
-//! имя папки книги, авторы — имя родительской папки; при наличии `metadata.opf`
-//! или EPUB метаданные уточняются из файла. Обход перечисляет файлы без чтения
-//! содержимого; чтение выполняется только для новых и изменённых папок.
-
 use std::path::Path;
 
 use super::epub;
@@ -12,23 +5,13 @@ use super::fs::Fs;
 use super::models::{BookListing, EntryKind, ExternalBook, ExternalFile, ExternalFileKind};
 use super::opf;
 
-/// Расширения файлов, считающихся содержимым книги.
 const BOOK_FORMATS: &[&str] = &[
     "epub", "mobi", "azw", "azw3", "pdf", "fb2", "txt", "djvu", "rtf", "docx", "html",
 ];
-/// Расширения файлов, считающихся обложкой.
 const COVER_FORMATS: &[&str] = &["jpg", "jpeg", "png", "gif", "webp"];
 
-/// Приоритет Calibre при выборе source-плагина: выше generic-источника.
 pub(crate) const PROBE_PRIORITY: i32 = 10;
 
-/// Проверка, что корень имеет структуру библиотеки Calibre.
-///
-/// Библиотека Calibre всегда содержит файл `metadata.db` в корне; без него
-/// директория не признаётся Calibre, чтобы не перехватывать произвольные папки
-/// с похожей вложенностью. Признаком служит именно `metadata.db`: обход
-/// раскладки здесь не выполняется, чтобы распознавание было дешёвым и не
-/// задерживало построение индекса.
 pub(crate) fn probe(fs: &impl Fs) -> Result<Option<i32>, String> {
     let root = fs.list_dir("")?;
     if root
@@ -40,7 +23,6 @@ pub(crate) fn probe(fs: &impl Fs) -> Result<Option<i32>, String> {
     Ok(None)
 }
 
-/// Перечисление папок книг без чтения метаданных.
 pub(crate) fn list_books(fs: &impl Fs) -> Result<Vec<BookListing>, String> {
     let mut books = Vec::new();
     for author in fs.list_dir("")? {
@@ -61,7 +43,6 @@ pub(crate) fn list_books(fs: &impl Fs) -> Result<Vec<BookListing>, String> {
     Ok(books)
 }
 
-/// Перечисление файлов одной папки книги и построение её подписи.
 fn list_book(
     fs: &impl Fs,
     folder_author: &str,
@@ -138,7 +119,6 @@ fn list_book(
     }))
 }
 
-/// Построение книги с чтением `metadata.opf` или EPUB ради метаданных.
 pub(crate) fn build_book(fs: &impl Fs, listing: &BookListing) -> ExternalBook {
     let mut title = listing
         .id
@@ -158,7 +138,6 @@ pub(crate) fn build_book(fs: &impl Fs, listing: &BookListing) -> ExternalBook {
     let mut description: Option<String> = None;
     let mut identifier: Option<String> = None;
 
-    // Основной источник метаданных Calibre — `metadata.opf` в папке книги.
     if let Some(opf_name) = &listing.opf {
         if let Ok(bytes) = fs.read_bytes(&join(&listing.id, opf_name)) {
             let metadata = opf::extract(&bytes);
@@ -180,7 +159,6 @@ pub(crate) fn build_book(fs: &impl Fs, listing: &BookListing) -> ExternalBook {
         .iter()
         .find(|file| file.format == "epub" && matches!(file.kind, ExternalFileKind::Book))
     {
-        // Фолбэк: метаданные из EPUB, если `metadata.opf` отсутствует.
         if let Ok(bytes) = fs.read_bytes(&epub_file.path) {
             if let Ok(metadata) = epub::extract(&bytes) {
                 if let Some(value) = metadata.title.filter(|value| !value.is_empty()) {
@@ -214,12 +192,6 @@ pub(crate) fn build_book(fs: &impl Fs, listing: &BookListing) -> ExternalBook {
     }
 }
 
-/// Обложка из файла `cover.*` рядом с файлом книги.
-///
-/// Библиотека адресуется файлом книги (`<автор>/<книга>/<файл>`), а обложка
-/// Calibre лежит в той же папке отдельным файлом `cover.jpg`. Папка книги —
-/// родительская для переданного пути; в ней ищется файл с базовым именем
-/// `cover` и расширением из допустимых. Возвращает байты и формат обложки.
 pub(crate) fn sibling_cover(fs: &impl Fs, path: &str) -> Result<Option<(Vec<u8>, String)>, String> {
     let folder = match path.rsplit_once('/') {
         Some((folder, _)) => folder,
@@ -250,7 +222,6 @@ pub(crate) fn sibling_cover(fs: &impl Fs, path: &str) -> Result<Option<(Vec<u8>,
     Ok(None)
 }
 
-/// Является ли файл содержимым книги по его имени.
 fn is_book_file(name: &str) -> bool {
     Path::new(name)
         .extension()
@@ -258,7 +229,6 @@ fn is_book_file(name: &str) -> bool {
         .is_some_and(|extension| BOOK_FORMATS.contains(&extension.to_ascii_lowercase().as_str()))
 }
 
-/// Объединение сегментов относительного пути через `/`.
 fn join(parent: &str, name: &str) -> String {
     if parent.is_empty() {
         name.to_string()
@@ -267,7 +237,6 @@ fn join(parent: &str, name: &str) -> String {
     }
 }
 
-/// Проверка, что имя начинается с точки (скрытый элемент).
 fn is_hidden(name: &str) -> bool {
     name.starts_with('.')
 }

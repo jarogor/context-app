@@ -1,11 +1,3 @@
-//! Подготовка и применение обновления ядра приложения.
-//!
-//! Артефакт скачивается в служебный каталог, проверяется по SHA-256 и
-//! распаковывается. Замена файлов выполняется отдельным процессом-помощником:
-//! он ждёт завершения приложения, накладывает новый выпуск на каталог установки
-//! и запускает его заново. Так обновляется всё ядро целиком — приложение и
-//! каркасные плагины, живущие рядом с ним.
-
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -17,22 +9,14 @@ use zip::ZipArchive;
 use super::models::{ApplyOutcome, CoreRelease, ReleaseArtifact, ReleaseMode, UpdateConfig};
 use super::{source, version, MAX_ARTIFACT_BYTES};
 
-/// Максимальное число записей в пакете обновления.
 const MAX_ENTRIES: usize = 8192;
 
-/// Максимальный суммарный размер распакованного пакета.
 const MAX_EXTRACTED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
-/// Имя каталога подготовленных обновлений в состоянии приложения.
 const UPDATES_DIR_NAME: &str = "updates";
 
-/// Имя журнала применения обновления.
 const APPLY_LOG_NAME: &str = "apply.log";
 
-/// Подготовка обновления ядра и запуск процесса применения.
-///
-/// Возвращает результат сразу после запуска помощника: он ждёт завершения
-/// приложения, поэтому перезапуск выполняет именно он.
 pub fn apply_core(
     state_root: &Path,
     config: &UpdateConfig,
@@ -58,7 +42,6 @@ pub fn apply_core(
     apply_release(state_root, source, &core, artifact)
 }
 
-/// Подготовка конкретного выпуска ядра.
 pub(super) fn apply_release(
     state_root: &Path,
     source: &super::models::UpdateSource,
@@ -115,7 +98,6 @@ pub(super) fn apply_release(
     })
 }
 
-/// Загрузка артефакта и проверка контрольной суммы.
 fn download_artifact(
     source: &super::models::UpdateSource,
     artifact: &ReleaseArtifact,
@@ -129,10 +111,6 @@ fn download_artifact(
     )
 }
 
-/// Проверка SHA-256 файла.
-///
-/// `required` делает отсутствие ожидаемой суммы ошибкой; для файлового
-/// источника сумма необязательна, но если указана — проверяется.
 pub fn verify_sha256(path: &Path, expected: Option<&str>, required: bool) -> Result<(), String> {
     let Some(expected) = expected.map(str::trim).filter(|value| !value.is_empty()) else {
         return if required {
@@ -150,7 +128,6 @@ pub fn verify_sha256(path: &Path, expected: Option<&str>, required: bool) -> Res
     Ok(())
 }
 
-/// Вычисление SHA-256 файла в hex.
 pub fn sha256_of(path: &Path) -> Result<String, String> {
     let mut file =
         File::open(path).map_err(|error| format!("файл не открыт для проверки: {error}"))?;
@@ -168,7 +145,6 @@ pub fn sha256_of(path: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
-/// Безопасная распаковка zip-пакета обновления.
 pub fn extract_package(archive: &Path, destination: &Path) -> Result<(), String> {
     let file = File::open(archive).map_err(|error| format!("пакет не открыт: {error}"))?;
     let mut zip =
@@ -219,7 +195,6 @@ pub fn extract_package(archive: &Path, destination: &Path) -> Result<(), String>
     Ok(())
 }
 
-/// Перенос прав исполнения из zip-записи на распакованный файл.
 fn apply_unix_mode(path: &Path, mode: Option<u32>) {
     #[cfg(unix)]
     if let Some(mode) = mode {
@@ -231,7 +206,6 @@ fn apply_unix_mode(path: &Path, mode: Option<u32>) {
     let _ = (path, mode);
 }
 
-/// Каталог подготовленного обновления.
 fn staging_dir(state_root: &Path, version: &str, mode: ReleaseMode) -> PathBuf {
     let safe_version: String = version
         .chars()
@@ -248,7 +222,6 @@ fn staging_dir(state_root: &Path, version: &str, mode: ReleaseMode) -> PathBuf {
         .join(format!("{safe_version}-{}", mode_name(mode)))
 }
 
-/// Имя способа установки для пути подготовки.
 fn mode_name(mode: ReleaseMode) -> &'static str {
     match mode {
         ReleaseMode::Portable => "portable",
@@ -257,7 +230,6 @@ fn mode_name(mode: ReleaseMode) -> &'static str {
     }
 }
 
-/// Каталог установки приложения: рядом с исполняемым файлом или корень `.app`.
 pub fn install_target(executable: &Path) -> PathBuf {
     #[cfg(target_os = "macos")]
     {
@@ -275,12 +247,10 @@ pub fn install_target(executable: &Path) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Путь текущего AppImage, если приложение запущено из него.
 pub fn appimage_path() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE").map(PathBuf::from)
 }
 
-/// Запуск процесса-помощника, который применит обновление после выхода.
 fn spawn_helper(
     staging: &Path,
     mode: ReleaseMode,
@@ -312,7 +282,6 @@ fn spawn_helper(
     Ok(())
 }
 
-/// Команда запуска помощника для текущей платформы.
 fn helper_command(staging: &Path, args: &[&str]) -> Result<Command, String> {
     #[cfg(windows)]
     {
@@ -338,7 +307,6 @@ fn helper_command(staging: &Path, args: &[&str]) -> Result<Command, String> {
     }
 }
 
-/// Запись скрипта помощника.
 fn write_helper_script(path: &Path, content: &str) -> Result<(), String> {
     let mut file =
         File::create(path).map_err(|error| format!("скрипт обновления не создан: {error}"))?;
@@ -346,7 +314,6 @@ fn write_helper_script(path: &Path, content: &str) -> Result<(), String> {
         .map_err(|error| format!("скрипт обновления не записан: {error}"))
 }
 
-/// Скрипт применения обновления на Unix.
 #[cfg(not(windows))]
 const UNIX_HELPER: &str = r#"#!/bin/sh
 pid="$1"
@@ -387,7 +354,6 @@ case "$mode" in
 esac
 "#;
 
-/// Скрипт применения обновления на Windows.
 #[cfg(windows)]
 const POWERSHELL_HELPER: &str = r#"param(
   [int]$TargetPid,

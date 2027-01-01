@@ -3,7 +3,6 @@ import { normalizeSet } from '../notes/notes';
 import { setLocale } from '@context/i18n';
 import { bookTitleOf, fallbackBookTitle, librarySets, noteCountLabel } from './notes-library';
 
-/** Набор реестра из сырого ответа плагина. */
 function set(raw: Record<string, unknown>) {
   return normalizeSet(raw);
 }
@@ -39,8 +38,6 @@ describe('склонение числа заметок', () => {
   });
 
   it('склоняет запись по-английски', () => {
-    // Язык интерфейса меняет не только словарь, но и правила склонения:
-    // английский различает только единственное и множественное число.
     setLocale('en');
     expect(noteCountLabel(1)).toBe('1 note');
     expect(noteCountLabel(2)).toBe('2 notes');
@@ -88,7 +85,6 @@ describe('наборы реестра', () => {
       ],
       '',
     );
-    // Два набора одной книги — две записи, у каждой своя книга-подпись.
     expect(rows).toHaveLength(2);
     expect(rows[0].bookKey).toBe('opaque-key');
     expect(rows[1].bookKey).toBe('opaque-key');

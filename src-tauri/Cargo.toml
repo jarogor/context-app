@@ -10,20 +10,20 @@ name = "context_app_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.8", features = [] }
+tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
 # Tauri 2.12 тянет tao >= 0.37, где исправлен баг Wayland CSD: окно,
 # созданное скрытым и показанное позже, оставляло системные кнопки
 # неработоспособными (tauri-apps/tao#1046, PR #1218).
-tauri = { version = "2.13", features = [] }
+tauri = { version = "2.12", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 semver = "1"
 sha2 = "0.10"
 ureq = "3"
 tempfile = "3"
-extism = "1.42"
+extism = "1.41"
 base64 = "0.22"
 tauri-plugin-dialog = "2"
 open = "5"

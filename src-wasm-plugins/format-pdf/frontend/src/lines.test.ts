@@ -19,8 +19,6 @@ describe('tileByLine', () => {
       { x: 0, y: 0.02, width: 0.5, height: 0.02 },
     ]);
     expect(merged).toHaveLength(2);
-    // Граница проходит посередине между серединами строк: первая строка
-    // опускается до половины шага, вторая начинается там же — наложения нет.
     expect(merged[0].y + merged[0].height).toBeCloseTo(merged[1].y);
   });
 

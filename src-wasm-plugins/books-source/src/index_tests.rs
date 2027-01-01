@@ -1,9 +1,3 @@
-//! Тесты локального SQLite-индекса generic-источника.
-//!
-//! Индекс в WASM-окружении работает через SQL host-функции; в нативных тестах
-//! SQL исполняет `TestFs` настоящим SQLite, а число прочитанных файлов
-//! показывает инкрементальность.
-
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -12,16 +6,13 @@ use super::{load_catalog, load_cover, sync, write_catalog};
 use crate::models::{ExternalBook, ExternalFile, ExternalFileKind};
 use crate::test_fs::TestFs;
 
-/// Счётчик для уникальных имён временных папок каждого теста.
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Создание уникальной временной папки для теста.
 fn test_root() -> PathBuf {
     let seed = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!("library-index-{seed}"))
 }
 
-/// Создание пустого корня библиотеки.
 fn prepare_root() -> PathBuf {
     let root = test_root();
     let _ = fs::remove_dir_all(&root);
@@ -122,7 +113,6 @@ fn write_catalog_and_load_roundtrip() {
 
     assert_eq!(revision, 1);
     assert_eq!(catalog.revision, 1);
-    // Признак обложки — свойство индекса: у записанной книги обложки нет.
     assert_eq!(
         catalog.books,
         vec![ExternalBook {
@@ -143,7 +133,6 @@ fn sql_failure_is_propagated() {
     );
 }
 
-/// Запись FB2 с встроенной обложкой.
 fn write_fb2_with_cover(path: &std::path::Path, title: &str, cover: &[u8]) {
     use base64::Engine;
     let binary = base64::engine::general_purpose::STANDARD.encode(cover);
@@ -214,7 +203,6 @@ fn publishes_progress_only_when_processing() {
     let fs = TestFs::new(root);
 
     sync(&fs).expect("построение индекса");
-    // Считаются только события прогресса: журнал этапов — отдельные события.
     let events: Vec<_> = fs
         .events()
         .into_iter()

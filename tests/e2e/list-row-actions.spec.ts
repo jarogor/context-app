@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addBookToProject, openCurrentProject } from './project-area';
 
-/** Ответ активной библиотеки для сценария. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -29,7 +28,6 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Открытие проекта и книги вкладкой. */
 async function openBook(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
@@ -40,7 +38,6 @@ async function openBook(page: import('@playwright/test').Page) {
 test('меню в строке вкладки стоит так же, как меню в строке заметки', async ({ page }) => {
   await openBook(page);
 
-  // Строка списка вкладок: панель списка открыта по умолчанию.
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
   const tabMenu = await page.evaluate(
     ({ row, label }) => {
@@ -52,8 +49,6 @@ test('меню в строке вкладки стоит так же, как м�
       const buttonBox = button.getBoundingClientRect();
       const style = getComputedStyle(element);
       return {
-        // Отступ от внутреннего края строки: у строк разный padding, а меню
-        // в обоих списках прижато к содержимому, а не к внешней границе.
         inset: Math.round(rowBox.right - buttonBox.right - parseFloat(style.paddingRight)),
         top: Math.round(buttonBox.top - rowBox.top),
         bottom: Math.round(rowBox.bottom - buttonBox.bottom),
@@ -65,7 +60,6 @@ test('меню в строке вкладки стоит так же, как м�
   );
   expect(tabMenu).not.toBeNull();
 
-  // Строка списка заметок: заметка создаётся выделением абзаца книги.
   await page.getByTestId('project-notes-toggle').click();
   await expect(page.getByTestId('notes-panel')).toBeVisible();
   const frame = page
@@ -106,7 +100,6 @@ test('меню в строке вкладки стоит так же, как м�
   );
   expect(noteMenu).not.toBeNull();
 
-  // Одинаковый вид меню: те же размеры и отступы, что в списке заметок.
   expect(tabMenu!.height).toBe(noteMenu!.height);
   expect(tabMenu!.width).toBe(noteMenu!.width);
   expect(Math.abs(tabMenu!.inset - noteMenu!.inset)).toBeLessThanOrEqual(1);
@@ -115,12 +108,9 @@ test('меню в строке вкладки стоит так же, как м�
 });
 
 test('номер, описание и мета пункта вкладки начинаются у края строки', async ({ page }) => {
-  // Строка задаёт отступ один раз: номер, описание и мета начинаются у её
-  // края, а название сдвинуто вправо колонкой номера.
   await openBook(page);
   await expect(page.getByTestId('open-books-panel')).toBeVisible();
 
-  // Правка описания открывает под названием дополнительные строки пункта.
   await page.getByLabel('Оформление вкладки').first().click();
   await page.getByRole('menuitem', { name: 'Описание' }).click();
   const editor = page.getByTestId('open-books-item-editor');
@@ -151,11 +141,8 @@ test('номер, описание и мета пункта вкладки на�
     };
   });
   expect(offsets).not.toBeNull();
-  // Номер, описание и мета стоят на левом отступе строки.
   expect(offsets!.description).toBe(offsets!.number);
   expect(offsets!.meta).toBe(offsets!.number);
-  // Название идёт после колонки номера, а не с края строки.
   expect(offsets!.title).toBeGreaterThan(offsets!.number);
-  // И снизу остаётся тот же отступ строки, без лишнего внутреннего.
   expect(offsets!.bottom).toBeLessThanOrEqual(12);
 });

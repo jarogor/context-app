@@ -1,5 +1,3 @@
-//! Host-функции runtime, сгруппированные по назначению.
-
 pub(super) mod fs;
 pub(super) mod log;
 pub(super) mod registration;

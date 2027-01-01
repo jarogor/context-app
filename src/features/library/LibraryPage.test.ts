@@ -14,7 +14,6 @@ vi.mock('../../shared/app-bridge', () => ({
 const invoke = vi.mocked(invokeCommand);
 const listen = vi.mocked(listenEvent);
 
-/** Каталог с одной книгой-вложением. */
 const CATALOG = {
   catalog: {
     books: [
@@ -29,10 +28,8 @@ const CATALOG = {
   },
 };
 
-/** Обработчик события смены активной библиотеки. */
 let catalogChanged: ((value: unknown) => void) | undefined;
 
-/** Каталог из заданного числа книг; названия дополнены нулями, чтобы порядок был очевиден. */
 function catalogOf(count: number) {
   return {
     catalog: {
@@ -81,7 +78,6 @@ describe('страница библиотеки', () => {
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
-    // Форматы требуют плагинов чтения: без показа библиотеки запрос не идёт.
     expect(invoke.mock.calls.some(([command]) => command === 'reader_formats')).toBe(false);
   });
 
@@ -102,20 +98,17 @@ describe('страница библиотеки', () => {
       props: { initialActiveLibrary: null, onOpenInProject },
     });
 
-    // При монтировании библиотека ещё не открыта — корень пуст.
     await waitFor(() => expect(catalogChanged).toBeTruthy());
     await waitFor(() =>
       expect(invoke.mock.calls.some(([command]) => command === 'active_library')).toBe(true),
     );
 
-    // Библиотека открывается позже: событие несёт путь корня.
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
     await screen.findByText('Демо-книга');
 
     await fireEvent.click(screen.getByRole('button', { name: /Демо-книга/ }));
     await fireEvent.click(screen.getByTestId('book-read-epub'));
 
-    // Путь книги — абсолютный: корень из события, а не пустой из монтирования.
     expect(onOpenInProject).toHaveBeenCalledWith(
       expect.objectContaining({ path: '/demo-library/demo-1.epub' }),
     );
@@ -139,7 +132,6 @@ describe('страница библиотеки', () => {
   });
 
   it('показывает заглушку форматов, пока плагины чтения грузятся', async () => {
-    /** Отложенный ответ списка форматов: до него страница книги не знает их. */
     let releaseFormats: (value: string[]) => void = () => {};
     invoke.mockImplementation(async (command) => {
       if (command === 'reader_formats') {
@@ -161,13 +153,11 @@ describe('страница библиотеки', () => {
     });
 
     await waitFor(() => expect(catalogChanged).toBeTruthy());
-    // Каталог приходит раньше форматов: страница книги уже открыта.
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
     await screen.findByText('Демо-книга');
     await fireEvent.click(screen.getByRole('button', { name: /Демо-книга/ }));
 
     expect(screen.getByTestId('book-formats-loading')).toBeTruthy();
-    // Незавершённая загрузка не объявляет формат неподдерживаемым.
     expect(screen.queryByTestId('book-unsupported')).toBeNull();
 
     releaseFormats(['epub']);
@@ -178,7 +168,6 @@ describe('страница библиотеки', () => {
     const onOpenInProject = vi.fn();
     invoke.mockImplementation(async (command) => {
       if (command === 'reader_formats') {
-        // Форматы объявляют плагины формата: без плагина формат не читается.
         return ['fb2', 'pdf'];
       }
       if (command === 'active_library') {
@@ -218,7 +207,6 @@ describe('страница библиотеки', () => {
     await screen.findByText('Демо-книга');
     await fireEvent.click(screen.getByRole('button', { name: /Демо-книга/ }));
 
-    // Отдельное действие чтения на каждый формат: FB2 и PDF.
     expect(screen.getByTestId('book-read-fb2')).toBeTruthy();
     expect(screen.getByTestId('book-read-pdf')).toBeTruthy();
 
@@ -252,7 +240,6 @@ describe('страница библиотеки', () => {
         ),
       ).toBe(true),
     );
-    // Задержка схлопывает ввод в один вызов: поиск отработал по последнему значению.
     await waitFor(() =>
       expect(
         invoke.mock.calls.filter(
@@ -287,7 +274,6 @@ describe('страница библиотеки', () => {
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
     await screen.findByText('Книга 001');
 
-    // Каталог длиннее страницы: показывается её начало, а не весь список.
     const lastTitle = `Книга ${String(total).padStart(3, '0')}`;
     expect(screen.getByText('Страница 1 из 2')).toBeTruthy();
     expect(screen.queryByText(lastTitle)).toBeNull();
@@ -298,11 +284,9 @@ describe('страница библиотеки', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Следующая страница' }));
     await screen.findByText(lastTitle);
 
-    // Вторая страница — остаток каталога: первой книги на ней нет.
     expect(screen.getByText('Страница 2 из 2')).toBeTruthy();
     expect(screen.queryByText('Книга 001')).toBeNull();
 
-    // Новый запрос перечитывает каталог и показывает его с первой страницы.
     await fireEvent.input(screen.getByPlaceholderText('Название или автор'), {
       target: { value: 'Книга' },
     });
@@ -311,8 +295,6 @@ describe('страница библиотеки', () => {
   });
 
   it('подписывает нижнюю полосу путём активной библиотеки', async () => {
-    // Дефект: источник книг читался только по названию в шапке. Нижняя полоса
-    // показывает путь так же, как путь файла в пункте вкладки проекта.
     invoke.mockImplementation(async (command) => {
       if (command === 'reader_formats') {
         return ['epub'];
@@ -321,7 +303,6 @@ describe('страница библиотеки', () => {
         return null;
       }
       if (command === 'invoke_plugin_operation') {
-        // Каталог длиннее страницы: нижняя полоса с пагинацией показана.
         return catalogOf(LIBRARY_PAGE_SIZE + 1);
       }
       return null;
@@ -335,8 +316,6 @@ describe('страница библиотеки', () => {
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
     await screen.findByText('Книга 001');
 
-    // Путь стоит в той же нижней полосе, что и постраничность, и показан тем же
-    // компонентом, что путь книги: врезка адреса с кнопкой копирования.
     const nav = screen.getByTestId('library-pagination');
     expect(screen.getByTestId('library-path').textContent).toContain('/demo-library');
     expect(nav.textContent).toContain('/demo-library');
@@ -344,7 +323,6 @@ describe('страница библиотеки', () => {
   });
 });
 
-/** Каталог из двух книг разных форматов и без других свойств. */
 const FORMAT_CATALOG = {
   catalog: {
     books: [
@@ -382,7 +360,6 @@ describe('сортировка и фильтры библиотеки', () => {
     });
   });
 
-  /** Открытие библиотеки с каталогом двух форматов. */
   async function openLibrary() {
     render(LibraryPage, {
       props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
@@ -396,11 +373,9 @@ describe('сортировка и фильтры библиотеки', () => {
     await openLibrary();
 
     await fireEvent.click(screen.getByTestId('library-filters-open'));
-    // По умолчанию разделы свёрнуты: пользователь раскрывает нужный сам.
     await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
     const formats = await screen.findByTestId('library-facet-formats');
     const checkboxes = within(formats).getAllByRole('checkbox');
-    // Значения фасета идут по алфавиту: EPUB, затем FB2.
     await fireEvent.click(checkboxes[1]);
 
     await waitFor(() => expect(screen.queryByText('Книга EPUB')).toBeNull());
@@ -422,7 +397,6 @@ describe('сортировка и фильтры библиотеки', () => {
     for (const id of ['authors', 'formats', 'languages', 'tags']) {
       const toggle = screen.queryByTestId(`library-facet-toggle-${id}`);
       if (!toggle) {
-        // Раздел не показан: значений в каталоге нет.
         continue;
       }
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -442,8 +416,6 @@ describe('сортировка и фильтры библиотеки', () => {
       ),
     );
 
-    // Панель закрыта и открыта заново: раскрытый раздел остаётся раскрытым,
-    // остальные — свёрнуты. Состояние живёт в памяти страницы, не в файлах.
     await fireEvent.click(screen.getByTestId('library-filters-open'));
     await waitFor(() => expect(screen.queryByTestId('library-filters')).toBeNull());
     await fireEvent.click(screen.getByTestId('library-filters-open'));
@@ -464,7 +436,6 @@ describe('сортировка и фильтры библиотеки', () => {
     await openLibrary();
 
     const controls = screen.getByTestId('library-controls');
-    // Поле порядка и переключатель направления — один контрол в полосе.
     const sort = within(controls).getByTestId('library-sort');
     expect(within(sort).getByRole('combobox', { name: 'Сортировка' })).toBeTruthy();
     const direction = within(sort).getByTestId('library-sort-direction');
@@ -482,24 +453,19 @@ describe('сортировка и фильтры библиотеки', () => {
     await openLibrary();
 
     await fireEvent.click(screen.getByRole('button', { name: /Книга EPUB/ }));
-    // Страница книги: переход по метке формата ведёт к отфильтрованному списку.
     await fireEvent.click(screen.getByTestId('book-format-link-epub'));
 
-    // Панель открыта сама: иначе фильтр незаметен и список выглядит случайным.
     const panel = await screen.findByTestId('library-filters');
     expect(panel).toBeTruthy();
 
-    // Раздел форматов раскрыт, и на нём виден счётчик выбранного.
     const formats = within(panel).getByTestId('library-facet-formats');
     expect(formats).toBeTruthy();
     expect(screen.getByTestId('library-facet-count-formats').textContent).toContain('1');
-    // Выбран именно EPUB: в списке отмечен один флажок.
     const checked = within(formats)
       .getAllByRole('checkbox')
       .filter((element) => element.getAttribute('aria-checked') === 'true');
     expect(checked).toHaveLength(1);
 
-    // И список уже отфильтрован: книги другого формата в нём нет.
     await waitFor(() => expect(screen.queryByText('Книга FB2')).toBeNull());
   });
 
@@ -508,7 +474,6 @@ describe('сортировка и фильтры библиотеки', () => {
 
     await fireEvent.click(screen.getByTestId('library-filters-open'));
     const panel = await screen.findByTestId('library-filters');
-    // Раздел раскрывается пользователем: по умолчанию он свёрнут.
     await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
     const formats = within(panel).getByTestId('library-facet-formats');
     await fireEvent.click(within(formats).getAllByRole('checkbox')[1]);
@@ -517,7 +482,6 @@ describe('сортировка и фильтры библиотеки', () => {
       expect(screen.getByTestId('library-facet-count-formats').textContent).toContain('1'),
     );
 
-    // Сворачивание раздела: список скрывается, а счётчик остаётся видимым.
     await fireEvent.click(screen.getByTestId('library-facet-toggle-formats'));
     await waitFor(() => expect(within(panel).queryByTestId('library-facet-formats')).toBeNull());
     expect(screen.getByTestId('library-facet-count-formats').textContent).toContain('1');
@@ -529,7 +493,6 @@ describe('сортировка и фильтры библиотеки', () => {
     await fireEvent.click(screen.getByTestId('library-filters-open'));
     const panel = await screen.findByTestId('library-filters');
     const toggle = screen.getByTestId('library-facet-toggle-formats');
-    // По умолчанию свёрнут: первый клик раскрывает, второй — сворачивает.
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
 
     await fireEvent.click(toggle);
@@ -556,9 +519,6 @@ describe('сортировка и фильтры библиотеки', () => {
 
 describe('открытая библиотека для шапки', () => {
   it('сообщает пользовательское имя, иконку и цвет из истории', async () => {
-    // Дефект: шапка называла библиотеку именем каталога и показывала отдельную
-    // кнопку свойств. Название берёт оформление записи истории: имя, иконку и
-    // цвет, — и совпадает со списком библиотек.
     invoke.mockImplementation(async (command) => {
       if (command === 'reader_formats') {
         return ['epub'];
@@ -620,9 +580,6 @@ describe('открытая библиотека для шапки', () => {
 
 describe('выгрузка библиотеки', () => {
   it('сбрасывает каталог, когда активной библиотеки не осталось', async () => {
-    // Удаление активной библиотеки выгружает её: ядро присылает событие без
-    // пути, и список книг обязан закрыться — показывать книги выгруженной
-    // библиотеки нельзя.
     render(LibraryPage, {
       props: { initialActiveLibrary: null, onOpenInProject: vi.fn() },
     });
@@ -631,7 +588,6 @@ describe('выгрузка библиотеки', () => {
     await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
     await screen.findByText('Демо-книга');
 
-    // Выгрузка: активного корня больше нет.
     await catalogChanged?.(null);
 
     await waitFor(() => expect(screen.queryByText('Демо-книга')).toBeNull());

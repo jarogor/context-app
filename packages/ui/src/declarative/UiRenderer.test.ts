@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import UiRenderer from './UiRenderer.svelte';
 import type { UiSpaceDeclaration } from '@context/ui-schema';
 
-/** Декларация секции настроек с флажком. */
 function declaration(): UiSpaceDeclaration {
   return {
     space: 'settings.section',
@@ -31,7 +30,6 @@ describe('UiRenderer', () => {
       props: { declaration: declaration(), showGroup: true, onintent: vi.fn() },
     });
 
-    // Строка сразу за текстом заголовка продолжает горизонтальная линия.
     const heading = screen.getByTestId('settings-group-heading');
     const line = heading.querySelector('[aria-hidden="true"]');
     expect(line).toBeTruthy();
@@ -39,8 +37,6 @@ describe('UiRenderer', () => {
   });
 
   it('выравнивает тело группы по заголовку, без лишнего отступа слева', () => {
-    // Поля стоят в тех же границах, что и заголовок группы: настройки читаются
-    // одним блоком, как карточки остальных разделов.
     render(UiRenderer, {
       props: { declaration: declaration(), showGroup: true, onintent: vi.fn() },
     });
@@ -119,14 +115,12 @@ describe('UiRenderer', () => {
   it('выводит название поля акцентно', () => {
     render(UiRenderer, { props: { declaration: declaration(), onintent: vi.fn() } });
 
-    // Название контрола — акцентным стилем, а не приглушённым серым текстом.
     const label = screen.getByText('Флаг').closest('label');
     expect(label?.className).toContain('font-medium');
     expect(label?.className).not.toContain('text-base-content/70');
   });
 
   it('подсвечивает поле, отличающееся от сохранённой базы', () => {
-    // Декларация содержит `flag: true`, а сохранённая база — `false`.
     render(UiRenderer, {
       props: { declaration: declaration(), onintent: vi.fn(), baseline: { flag: false } },
     });
@@ -162,7 +156,6 @@ describe('UiRenderer', () => {
     const descriptionNode = screen.getByText('Сколько штук');
     expect(descriptionNode.className).toContain('text-xs');
     expect(descriptionNode.className).toContain('text-base-content/70');
-    // Пояснение стоит в одном блоке с полем после него, а не отдельным абзацем выше.
     const container = descriptionNode.closest('div');
     expect(container?.querySelector('input')).toBeTruthy();
     expect(

@@ -1,5 +1,3 @@
-//! Тесты импорта книги в портируемую библиотеку.
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::Write;
@@ -11,23 +9,16 @@ use crate::fs::Fs;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
-/// Счётчик уникальных SQL-хранилищ тестов.
 static NEXT_SQL_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Подставная файловая система для тестов импорта.
 struct FakeFs {
-    /// Байты EPUB, возвращаемые при чтении файла импорта.
     epub: Vec<u8>,
-    /// Записанные файлы portable-хранилища.
     files: RefCell<HashMap<String, Vec<u8>>>,
-    /// Служебное состояние плагина.
     state: RefCell<HashMap<String, String>>,
-    /// Ключ SQL-хранилища теста.
     sql_root: PathBuf,
 }
 
 impl FakeFs {
-    /// Создание подставной ФС с заданным EPUB.
     fn new(epub: Vec<u8>) -> Self {
         let seed = NEXT_SQL_ROOT.fetch_add(1, Ordering::Relaxed);
         Self {
@@ -81,7 +72,6 @@ impl Fs for FakeFs {
     }
 }
 
-/// Сборка минимального EPUB с метаданными.
 fn build_epub(title: &str, author: &str) -> Vec<u8> {
     let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default();
@@ -105,7 +95,6 @@ fn build_epub(title: &str, author: &str) -> Vec<u8> {
     writer.finish().expect("finish").into_inner()
 }
 
-/// Импорт EPUB добавляет книгу в портируемый каталог.
 #[test]
 fn imports_epub_into_portable_catalog() {
     let fs = FakeFs::new(build_epub("Моя книга", "Автор"));

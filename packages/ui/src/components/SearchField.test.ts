@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -26,7 +25,6 @@ describe('SearchField', () => {
     });
 
     const counter = screen.getByTestId('counter');
-    // Счётчик — часть поля, а не соседний элемент.
     expect(counter.closest('[data-search-field]')).toBeTruthy();
     expect(counter.textContent).toBe('2 из 5');
   });

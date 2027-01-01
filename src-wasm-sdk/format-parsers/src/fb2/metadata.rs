@@ -1,29 +1,15 @@
-//! Метаданные FB2: название, авторы и встроенная обложка.
-//!
-//! Разбор общий для плагина формата и источника книг: оба показывают название и
-//! авторов, а обложка нужна списку книг. Изображения книги (`<binary>`) здесь не
-//! разбираются в главы — это дело [`crate::fb2`].
-
 use base64::Engine;
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
-/// Метаданные книги FB2.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Fb2Metadata {
-    /// Название книги; пустое, если не задано.
     pub title: String,
-    /// Авторы в порядке книги.
     pub authors: Vec<String>,
-    /// Встроенная обложка: байты и формат (`png`, `jpeg`), если она есть.
     #[serde(skip)]
     pub cover: Option<(Vec<u8>, String)>,
 }
 
-/// Извлечение метаданных из содержимого FB2.
-///
-/// Ошибка разбора не прерывает чтения: возвращаются те поля, которые удалось
-/// прочитать. Так книга без корректного заголовка всё равно открывается.
 pub fn extract(bytes: &[u8]) -> Fb2Metadata {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(true);
@@ -130,7 +116,6 @@ pub fn extract(bytes: &[u8]) -> Fb2Metadata {
     }
 }
 
-/// Имя тега без пространства имён.
 fn local_name(name: &[u8]) -> String {
     let text = String::from_utf8_lossy(name);
     text.rsplit(':')
@@ -139,7 +124,6 @@ fn local_name(name: &[u8]) -> String {
         .to_ascii_lowercase()
 }
 
-/// Значение атрибута по локальному имени.
 fn attribute(event: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
     event.attributes().flatten().find_map(|attribute| {
         let name = String::from_utf8_lossy(attribute.key.as_ref()).to_string();
@@ -155,12 +139,10 @@ fn attribute(event: &quick_xml::events::BytesStart, key: &str) -> Option<String>
     })
 }
 
-/// Атрибут ссылки на изображение (`href` или `xlink:href`).
 fn href_attribute(event: &quick_xml::events::BytesStart) -> Option<String> {
     attribute(event, "href")
 }
 
-/// Запоминание названия книги (первое непустое).
 fn capture_title(title: &mut Option<String>, value: &str) {
     if title.is_some() {
         return;
@@ -171,7 +153,6 @@ fn capture_title(title: &mut Option<String>, value: &str) {
     }
 }
 
-/// Формат обложки по MIME-типу.
 fn format_from(content_type: &str) -> String {
     let lowered = content_type.to_ascii_lowercase();
     if lowered.contains("png") {

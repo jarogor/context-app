@@ -1,8 +1,3 @@
-//! WASM-точка входа плагина.
-//!
-//! Модуль собирается только под целевую архитектуру `wasm32`: объявляет
-//! host-функции приложения и экспортируемую функцию `invoke` по контракту.
-
 use crate::fs::Fs;
 use crate::lifecycle;
 use crate::models::{SourceCapabilities, SourceCatalog, SOURCE_PROTOCOL_VERSION};
@@ -14,7 +9,6 @@ use source_protocol::labels::{indexed_message, library_label};
 use source_protocol::request::Request;
 use std::rc::Rc;
 
-/// Установка обработчика паник, пишущего причину в журнал.
 fn install_panic_hook() {
     use std::sync::Once;
     static HOOK: Once = Once::new();
@@ -39,20 +33,12 @@ fn install_panic_hook() {
     });
 }
 
-/// Ответ операции открытия source-сессии.
 #[derive(serde::Serialize)]
 struct OpenResponse {
-    /// Идентификатор source-сессии.
     session_id: String,
-    /// Согласованный snapshot каталога.
     catalog: SourceCatalog,
 }
 
-/// Точка расширения: диспетчеризация действий плагина.
-///
-/// Перед работой ставится обработчик паник: сообщение паники уходит в журнал
-/// диагностики. Без него в журнале остаётся только трасса из номеров
-/// wasm-функций, по которой невозможно понять, что сломалось.
 #[plugin_fn]
 pub fn invoke(input: String) -> FnResult<String> {
     install_panic_hook();
@@ -130,8 +116,6 @@ pub fn invoke(input: String) -> FnResult<String> {
                 .get("query")
                 .and_then(|value| value.as_str())
                 .unwrap_or_default();
-            // Правило поиска одно на все источники: название, авторы, ISBN,
-            // издатель и теги.
             let books = source_protocol::search::filter_books(&catalog.books, query);
             serde_json::to_string(&json!({ "books": books }))?
         }
@@ -227,7 +211,6 @@ pub fn invoke(input: String) -> FnResult<String> {
     Ok(payload)
 }
 
-/// Открытие или восстановление каталога source-библиотеки.
 fn open_catalog(fs: &impl Fs, portable: bool) -> Result<Rc<SourceCatalog>, String> {
     if portable {
         lifecycle::restore(fs)
@@ -236,7 +219,6 @@ fn open_catalog(fs: &impl Fs, portable: bool) -> Result<Rc<SourceCatalog>, Strin
     }
 }
 
-/// Каталог для ответа: последний согласованный или пустой snapshot.
 fn current_catalog() -> SourceCatalog {
     lifecycle::catalog()
         .map(|catalog| (*catalog).clone())
@@ -247,7 +229,6 @@ fn current_catalog() -> SourceCatalog {
         })
 }
 
-/// Путь и формат файла книги из opaque идентификатора или явного пути.
 fn book_file_info(payload: &serde_json::Value) -> Result<(String, String), extism_pdk::Error> {
     if let Some(path) = payload.get("path").and_then(|value| value.as_str()) {
         let format = std::path::Path::new(path)

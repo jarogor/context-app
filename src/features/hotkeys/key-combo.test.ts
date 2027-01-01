@@ -11,7 +11,6 @@ import {
   type KeyEventLike,
 } from './key-combo';
 
-/** Событие клавиатуры с заданной клавишей и модификаторами. */
 function keyEvent(overrides: Partial<KeyEventLike> = {}): KeyEventLike {
   return {
     key: 'f',
@@ -83,7 +82,6 @@ describe('разбор записи комбинации', () => {
 
 describe('комбинация события', () => {
   it('берёт физический код, а не символ раскладки', () => {
-    // Русская раскладка: символ «а», но физически та же клавиша F.
     const combo = comboOfEvent(keyEvent({ key: 'а', code: 'KeyF', ctrlKey: true }));
     expect(comboId(combo)).toBe('Ctrl+KeyF');
   });

@@ -1,10 +1,8 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import SortControl from './SortControl.svelte';
 
-/** Варианты поля порядка для проверок. */
 const ITEMS = [
   { value: 'title', label: 'По названию' },
   { value: 'added', label: 'По дате добавления' },
@@ -25,7 +23,6 @@ describe('SortControl', () => {
     });
 
     const control = screen.getByTestId('list-sort');
-    // Поле и направление живут внутри одного контрола.
     expect(control.querySelector('[aria-label="Сортировка"]')).toBeTruthy();
     expect(control.querySelector('[data-testid="list-sort-direction"]')).toBeTruthy();
   });
@@ -66,7 +63,6 @@ describe('SortControl', () => {
     });
 
     const direction = screen.getByTestId('mode-sort-direction');
-    // Показывается текущая сторона, подсказка называет действие.
     expect(direction.getAttribute('aria-label')).toBe('По убыванию');
 
     await fireEvent.click(direction);

@@ -11,7 +11,6 @@ import { invokeCommand } from '../../shared/app-bridge';
 
 const invoke = vi.mocked(invokeCommand);
 
-/** Книга источника. */
 function book(overrides: Partial<Book> = {}): Book {
   return {
     id: 'a',
@@ -76,9 +75,7 @@ describe('пользовательские свойства книг', () => {
 
     expect(merged[0].title).toBe('Новое название');
     expect(merged[0].authors).toEqual([{ name: 'Пётр' }]);
-    // Теги у книги одни: правка заменяет теги файла.
     expect(merged[0].tags).toEqual([{ name: 'мой тег' }]);
-    // Описание правится как любое другое свойство.
     expect(merged[0].description).toBe('Своё описание');
     expect(merged[0].language).toBe('ru');
   });

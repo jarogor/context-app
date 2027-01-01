@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { fractionRect, selectionRects } from './selection';
 
-/** Рамка с заданными полями. */
 function rect(left: number, top: number, width: number, height: number): DOMRect {
   return {
     left,
@@ -26,10 +25,6 @@ describe('fractionRect', () => {
 
 describe('selectionRects', () => {
   it('не отнимает у слова хвостовой пробел зоны', () => {
-    // Дефект: ширина слова делилась на полную длину текста, включая пробел,
-    // который `buildTextLayer` добавляет к каждой зоне. Двойной клик выделяет
-    // слово без пробела, и рамка выходила короче видимого слова на долю
-    // пробела — на полбуквы-букву.
     const layer = document.createElement('div');
     layer.className = 'textLayer';
     const span = document.createElement('span');
@@ -48,8 +43,6 @@ describe('selectionRects', () => {
     Object.defineProperty(range, 'getClientRects', { value: () => [] });
     try {
       const rects = selectionRects(range, rect(0, 0, 1000, 1000));
-      // Куски текстового узла и спана могут дублироваться — важно, что рамка
-      // слова не короче его ширины.
       expect(rects.length).toBeGreaterThan(0);
       const widest = rects.reduce((a, b) => (b.width > a.width ? b : a));
       expect(widest.width).toBeCloseTo(0.09, 5);

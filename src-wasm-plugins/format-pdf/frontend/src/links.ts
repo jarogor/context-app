@@ -1,66 +1,33 @@
-/** Ссылки страницы PDF: оглавление и перекрёстные ссылки документа.
- *
- * В PDF оглавление и сноски — не текст, а **аннотации-ссылки**: прямоугольник на
- * странице и цель перехода. Растр и текстовый слой pdf.js их не рисуют, поэтому
- * до этого модуля клик по пункту содержания ничего не делал.
- *
- * Ссылка ведёт либо внутрь документа (страница или именованная цель), либо наружу
- * (URL). Внутренний переход выполняется здесь же прокруткой к странице; внешний
- * отдаётся приложению сообщением `open-link` — область книги живёт в песочнице и
- * сама браузером ссылки не открывает.
- */
 import type { PdfDocument, PdfPage, PdfViewport } from './engine';
 import { gotoPage } from './navigation';
 import { post } from './protocol';
 
-/** Класс слоя ссылок страницы. */
 export const LINK_LAYER_CLASS = 'link-layer';
-/** Класс одной ссылки. */
 export const LINK_CLASS = 'page-link';
 
-/** Вид аннотации-ссылки в pdf.js. */
 const ANNOTATION_LINK = 2;
 
-/** Аннотация-ссылка pdf.js в объёме, нужном для перехода. */
 interface LinkAnnotation {
-  /** Подтип аннотации: ссылки — `Link`. */
   subtype?: string;
-  /** Вид аннотации в pdf.js (`AnnotationType.LINK`). */
   annotationType?: number;
-  /** Прямоугольник аннотации в координатах страницы. */
   rect?: number[];
-  /** Цель перехода внутри документа: имя или явный массив. */
   dest?: unknown;
-  /** Внешний адрес ссылки. */
   url?: string;
-  /** Непроверенный адрес: используется, если нет `url`. */
   unsafeUrl?: string;
-  /** Подсказка ссылки. */
   title?: string;
 }
 
-/** Прямоугольник ссылки в пикселях окна страницы. */
 interface LinkBox {
-  /** Отступ слева. */
   left: number;
-  /** Отступ сверху. */
   top: number;
-  /** Ширина. */
   width: number;
-  /** Высота. */
   height: number;
 }
 
-/** Признак аннотации-ссылки. */
 function isLinkAnnotation(annotation: LinkAnnotation): boolean {
   return annotation.subtype === 'Link' || annotation.annotationType === ANNOTATION_LINK;
 }
 
-/** Разрешение цели перехода в номер страницы с единицы.
- *
- * Поддерживаются оба вида цели: явный массив (`[ref, ...]`) и именованная цель
- * (строка) — её разрешает документ через `getDestination`.
- */
 async function resolveDestinationPage(
   doc: PdfDocument,
   dest: unknown,
@@ -79,7 +46,6 @@ async function resolveDestinationPage(
   const ref = value[0];
   let index: number | null = null;
   if (typeof ref === 'number') {
-    // Прямой номер страницы (нумерация с нуля).
     index = ref;
   } else if (ref && typeof ref === 'object') {
     try {
@@ -94,11 +60,6 @@ async function resolveDestinationPage(
   return index + 1;
 }
 
-/** Прямоугольник аннотации в координатах окна страницы.
- *
- * Система координат PDF начинается снизу, окна страницы — сверху, поэтому
- * прямоугольник переводится через преобразование вида.
- */
 function linkBox(annotation: LinkAnnotation, viewport: PdfViewport): LinkBox | null {
   const rect = annotation.rect;
   if (!Array.isArray(rect) || rect.length < 4) {
@@ -108,9 +69,6 @@ function linkBox(annotation: LinkAnnotation, viewport: PdfViewport): LinkBox | n
   if (![x1, y1, x2, y2].every(Number.isFinite)) {
     return null;
   }
-  /* pdf.js 6 убрал `convertToViewportRectangle`: углы прямоугольника
-     переводятся по одному — результат тот же, а преобразование вида остаётся
-     единственным источником перевода координат. */
   const first = viewport.convertToViewportPoint(Math.min(x1, x2), Math.min(y1, y2));
   const second = viewport.convertToViewportPoint(Math.max(x1, x2), Math.max(y1, y2));
   const corners = [first[0], first[1], second[0], second[1]];
@@ -124,22 +82,14 @@ function linkBox(annotation: LinkAnnotation, viewport: PdfViewport): LinkBox | n
   return { left, top, width, height };
 }
 
-/** Слой ссылок страницы по её элементу. */
 export function linkLayerOf(pageEl: Element): HTMLElement | null {
   return pageEl.querySelector(`.${LINK_LAYER_CLASS}`);
 }
 
-/** Удаление слоя ссылок страницы. */
 export function clearLinkLayer(pageEl: Element): void {
   linkLayerOf(pageEl)?.remove();
 }
 
-/** Обработка нажатия на ссылку.
- *
- * Внешний адрес уходит приложению, внутренняя цель прокручивает документ к
- * странице. Нажатие не всплывает: иначе оно попало бы в обработчики страницы и
- * создало бы заметку.
- */
 function activateLink(
   event: MouseEvent,
   doc: PdfDocument,
@@ -162,12 +112,6 @@ function activateLink(
   });
 }
 
-/** Построение слоя ссылок страницы.
- *
- * Слой лежит **над** текстовым слоем: ссылка должна нажиматься, как в любом
- * просмотрщике PDF, даже если под ней есть текст. Сам слой событий не ловит
- * (`pointer-events: none`), их принимают только прямоугольники ссылок.
- */
 export async function renderLinks(
   doc: PdfDocument,
   page: PdfPage,
@@ -214,8 +158,6 @@ export async function renderLinks(
   if (!layer.children.length) {
     return;
   }
-  // Слой вставляется после текстового слоя и до наложения заметок: ссылки выше
-  // текста, но подсветки и карточки остаются выше ссылок.
   const overlay = pageEl.querySelector('.overlay');
   pageEl.insertBefore(layer, overlay);
 }

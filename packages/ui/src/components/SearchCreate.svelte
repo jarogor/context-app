@@ -5,21 +5,13 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Запрос поиска (двусторонняя привязка). */
     query?: string;
-    /** Плейсхолдер поиска; пустая строка скрывает поиск. */
     searchPlaceholder?: string;
-    /** Плейсхолдер поля создания; пустая строка скрывает создание. */
     createPlaceholder?: string;
-    /** Подпись кнопки создания. */
     createTitle?: string;
-    /** Метка доступности кнопки создания. */
     createAriaLabel?: string;
-    /** Обработчик создания элемента с введённым именем. */
     onCreate?: (name: string) => void;
-    /** Обработчик изменения поискового запроса (например, серверный поиск). */
     onSearch?: (value: string) => void;
-    /** Дополнительные классы. */
     class?: string;
   }
 
@@ -34,10 +26,8 @@
     class: className = '',
   }: Props = $props();
 
-  /** Ввод имени нового элемента. */
   let newName = $state('');
 
-  /** Создание элемента из поля ввода. */
   function create() {
     const name = newName.trim();
     if (!name) {

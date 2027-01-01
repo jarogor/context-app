@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addBookToProject, openCurrentProject } from './project-area';
 
-/** Простейший модуль рисования плагина проекта для браузерного теста. */
 const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
   <div id="out">Ожидание книги</div>
   <script>
@@ -24,7 +23,6 @@ const VIEWER_HTML = `<!doctype html><html lang="ru"><body>
   </script>
 </body></html>`;
 
-/** Каталог с книгой формата demo, обслуживаемого плагином проекта. */
 const DEMO_BOOKS = {
   catalog: {
     books: [
@@ -58,7 +56,6 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-/** Открытие книги формата demo на проекте. */
 async function openProject(page: import('@playwright/test').Page) {
   await page.goto('/');
   await openCurrentProject(page);
@@ -84,7 +81,6 @@ test('плагин проекта сообщает прогресс и полу�
   const before = await html.evaluate((element) => getComputedStyle(element).fontSize);
   await page.getByRole('button', { name: 'Увеличить масштаб' }).click();
   await expect(page.getByTestId('reader-zoom')).toHaveText('110%');
-  // Управление масштабом расположено в единой панели чтения.
   await expect(page.getByTestId('book-bar').getByTestId('reader-zoom')).toBeVisible();
   await expect
     .poll(async () => html.evaluate((element) => getComputedStyle(element).fontSize))
@@ -96,31 +92,25 @@ test('сосредоточенное чтение скрывает хром и �
 }) => {
   await openProject(page);
 
-  // Хром интерфейса виден: меню разделов, панель вкладок, панель чтения.
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('book-bar')).toBeVisible();
 
   await page.getByRole('button', { name: 'Сосредоточенное чтение' }).click();
 
-  // Хром скрыт: меню разделов и строка книги уходят, а шапка остаётся —
-  // с названием проекта и выходом из режима на месте прежней кнопки.
   await expect(page.getByTestId('section-nav')).toHaveCount(0);
   await expect(page.getByTestId('project-tabs')).toBeVisible();
   await expect(page.getByTestId('project-header-name')).toBeVisible();
   await expect(page.getByTestId('book-bar')).toHaveCount(0);
   await expect(page.getByTestId('project-focus-exit')).toBeVisible();
-  // Действия, открывающие панели, в режиме не показываются.
   await expect(page.getByTestId('project-notes-toggle')).toHaveCount(0);
   await expect(page.getByTestId('project-properties-toggle')).toHaveCount(0);
   await expect(page.getByTestId('project-books-toggle')).toHaveCount(0);
   await expect(page.getByTestId('reader-search-toggle')).toHaveCount(0);
-  // Книга остаётся открытой: содержимое на месте.
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').getByText('Получено'),
   ).toBeVisible();
 
-  // Выход возвращает раскладку, а состояние чтения не изменяется.
   await page.getByTestId('project-focus-exit').click();
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();

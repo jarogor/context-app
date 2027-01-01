@@ -1,10 +1,3 @@
-//! Host-runtime для плагинов.
-//!
-//! Сканирует директории плагинов, загружает их в Extism runtime без WASI и без
-//! доступа к сети и предоставляет host-функции, объявленные общим контрактом
-//! плагинов. Загрузка плагинов вынесена в [`load`], трассировка вызовов — в
-//! [`trace`], host-функции — в [`host`], общие корни — в [`host_state`].
-
 mod host;
 mod host_state;
 mod load;
@@ -16,16 +9,12 @@ use crate::plugin::{LoadedPlugin, PluginError, PluginKind};
 
 use host_state::{RuntimeRoots, SandboxRoot};
 
-/// Плагинная подсистема приложения.
 pub struct PluginRuntime {
-    /// Загруженные плагины в порядке обнаружения.
     plugins: Vec<LoadedPlugin>,
-    /// Общие корни и переключатели, разделяемые с host-функциями.
     roots: RuntimeRoots,
 }
 
 impl PluginRuntime {
-    /// Создание пустого runtime без песочницы.
     pub fn empty() -> Self {
         Self {
             plugins: Vec::new(),
@@ -33,7 +22,6 @@ impl PluginRuntime {
         }
     }
 
-    /// Установка source-корня для host-функций файловой системы.
     pub fn set_sandbox_root(&mut self, root: PathBuf) {
         let mut current = self
             .roots
@@ -43,7 +31,6 @@ impl PluginRuntime {
         *current = SandboxRoot::new(root);
     }
 
-    /// Установка отдельного корня служебного хранилища source-плагинов.
     pub fn set_storage_root(&mut self, root: PathBuf) {
         let mut current = self
             .roots
@@ -53,7 +40,6 @@ impl PluginRuntime {
         *current = Some(root);
     }
 
-    /// Установка корня пользовательского каталога плагинов для стора.
     pub fn set_plugin_store_root(&mut self, root: PathBuf) {
         let mut current = self
             .roots
@@ -63,7 +49,6 @@ impl PluginRuntime {
         *current = Some(root);
     }
 
-    /// Установка корня реестра активности плагинов.
     pub fn set_activation_root(&mut self, root: PathBuf) {
         let mut current = self
             .roots
@@ -73,7 +58,6 @@ impl PluginRuntime {
         *current = Some(root);
     }
 
-    /// Установка директорий для перечня плагинов стора.
     pub fn set_catalog_dirs(&mut self, directories: Vec<PathBuf>) {
         let mut current = self
             .roots
@@ -83,7 +67,6 @@ impl PluginRuntime {
         *current = directories;
     }
 
-    /// Разрешение записи в активный plugin-корень.
     pub fn set_sandbox_writable(&mut self, writable: bool) {
         let mut state = self
             .roots
@@ -93,16 +76,10 @@ impl PluginRuntime {
         *state = writable;
     }
 
-    /// Человекочитаемые имена загруженных плагинов.
     pub fn plugin_names(&self) -> Vec<String> {
         self.plugins.iter().map(|p| p.name.clone()).collect()
     }
 
-    /// Подробности загруженных плагинов: имя, назначение, версия.
-    ///
-    /// Отчёт поддержки показывает по плагину не только имя: без назначения и
-    /// версии по нему нельзя понять, какой формат или источник открыт и с какой
-    /// сборкой он работает.
     pub fn plugin_details(&self) -> Vec<crate::plugin::discovery::PluginEntry> {
         self.plugins
             .iter()
@@ -120,7 +97,6 @@ impl PluginRuntime {
             .collect()
     }
 
-    /// Человекочитаемое имя плагина по идентификатору.
     pub fn plugin_name(&self, id: &str) -> Option<String> {
         self.plugins
             .iter()
@@ -128,7 +104,6 @@ impl PluginRuntime {
             .map(|plugin| plugin.name.clone())
     }
 
-    /// Идентификаторы загруженных source-плагинов.
     pub fn source_plugin_ids(&self) -> Vec<String> {
         self.plugins
             .iter()
@@ -137,7 +112,6 @@ impl PluginRuntime {
             .collect()
     }
 
-    /// Идентификаторы загруженных плагинов формата чтения.
     pub fn format_plugin_ids(&self) -> Vec<String> {
         self.plugins
             .iter()
@@ -146,10 +120,6 @@ impl PluginRuntime {
             .collect()
     }
 
-    /// Форматы книг, поддерживаемые загруженными плагинами формата.
-    ///
-    /// Значения нормализуются к нижнему регистру и дедуплицируются; порядок
-    /// сохраняется по первому появлению.
     pub fn supported_formats(&self) -> Vec<String> {
         let mut formats: Vec<String> = Vec::new();
         for plugin in self
@@ -168,7 +138,6 @@ impl PluginRuntime {
         formats
     }
 
-    /// Идентификатор плагина проекта, обслуживающего формат.
     pub fn format_plugin_for_format(&self, format: &str) -> Option<String> {
         self.plugins
             .iter()
@@ -176,10 +145,6 @@ impl PluginRuntime {
             .map(|plugin| plugin.id.clone())
     }
 
-    /// Текучая ли книга формата, обслуживаемого плагином.
-    ///
-    /// Признак объявляет сам плагин: от него зависит, что приложение передаёт
-    /// модулю рисования — разобранные главы или байты файла.
     pub fn format_plugin_flowing(&self, format: &str) -> bool {
         self.plugins
             .iter()
@@ -188,7 +153,6 @@ impl PluginRuntime {
             .unwrap_or(false)
     }
 
-    /// Абсолютный путь к модулю рисования плагина проекта.
     pub fn viewer_path(&self, id: &str) -> Option<PathBuf> {
         let plugin = self
             .plugins
@@ -198,17 +162,11 @@ impl PluginRuntime {
         Some(plugin.dir.join(viewer))
     }
 
-    /// Каталог модуля рисования плагина проекта.
-    ///
-    /// Каталог определяется по объявленному пути модуля: файлы перечисляются и
-    /// читаются относительно него. Возвращается `None`, если плагин не найден,
-    /// не является плагином проекта или не объявил модуль рисования.
     pub fn viewer_dir(&self, id: &str) -> Option<PathBuf> {
         let path = self.viewer_path(id)?;
         path.parent().map(Path::to_path_buf)
     }
 
-    /// Опрос source-плагина: приоритет поддержки корня или `None`.
     pub(crate) fn probe_priority(&mut self, id: &str) -> Result<Option<i32>, PluginError> {
         let output = self.invoke_operation(id, "probe", serde_json::json!({}))?;
         let value: serde_json::Value = serde_json::from_str(&output)
@@ -227,7 +185,6 @@ impl PluginRuntime {
         Ok(Some(priority))
     }
 
-    /// Вызов экспортируемой функции загруженного плагина по идентификатору.
     pub fn invoke(&mut self, id: &str, input: &str) -> Result<String, PluginError> {
         let started = std::time::Instant::now();
         let name = self.plugin_name(id).unwrap_or_else(|| id.to_string());
@@ -236,7 +193,6 @@ impl PluginRuntime {
         result
     }
 
-    /// Непосредственный вызов плагина без трассировки.
     fn invoke_raw(&mut self, id: &str, input: &str) -> Result<String, PluginError> {
         self.plugins
             .iter_mut()
@@ -245,7 +201,6 @@ impl PluginRuntime {
             .invoke(input)
     }
 
-    /// Выполнение произвольной операции source-плагина без интерпретации payload ядром.
     pub(crate) fn invoke_operation(
         &mut self,
         id: &str,
@@ -266,12 +221,6 @@ impl PluginRuntime {
         result
     }
 
-    /// Декларации настроек загруженных плагинов.
-    ///
-    /// Для каждого плагина с непустой декларацией возвращается источник
-    /// `{ owner, kind, schema }`, пригодный для opaque-передачи базовому
-    /// плагину настроек. Владельцем выступает идентификатор плагина.
-    /// Содержимое схемы ядро не интерпретирует.
     pub(crate) fn settings_sources(&self) -> Vec<serde_json::Value> {
         self.plugins
             .iter()
@@ -289,7 +238,6 @@ impl PluginRuntime {
             .collect()
     }
 
-    /// Идентификатор плагина, предоставляющего указанную capability.
     pub fn plugin_providing(&self, capability: &str) -> Option<String> {
         self.plugins
             .iter()
@@ -297,9 +245,6 @@ impl PluginRuntime {
             .map(|plugin| plugin.id.clone())
     }
 
-    /// Выполнение операции плагина, предоставляющего capability.
-    ///
-    /// Ядро маршрутизирует opaque-запрос провайдеру, не интерпретируя payload.
     pub(crate) fn invoke_capability(
         &mut self,
         capability: &str,

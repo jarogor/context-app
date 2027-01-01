@@ -59,7 +59,6 @@ describe('parseIncoming', () => {
       type: 'search',
       value: { query: 'слово', caseSensitive: false, wholeWord: false },
     });
-    // Строгость приходит теми же двумя уточнениями, что в редакторах кода.
     expect(
       parseIncoming({
         channel: CHANNEL,
@@ -74,7 +73,6 @@ describe('parseIncoming', () => {
       type: 'search',
       value: { query: '', caseSensitive: false, wholeWord: false },
     });
-    // Переход по номеру: список панели адресует вхождение напрямую.
     expect(
       parseIncoming({ channel: CHANNEL, type: 'search-goto', value: { index: 3 } }),
     ).toEqual({ type: 'search-goto', value: { index: 3 } });
@@ -82,7 +80,6 @@ describe('parseIncoming', () => {
       type: 'search-step',
       value: { delta: -1 },
     });
-    // Некорректное направление трактуется как «следующее вхождение».
     expect(parseIncoming({ channel: CHANNEL, type: 'search-step' })).toEqual({
       type: 'search-step',
       value: { delta: 1 },

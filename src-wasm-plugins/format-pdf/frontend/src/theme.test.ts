@@ -44,8 +44,6 @@ describe('recolorImageData', () => {
   });
 
   it('сохраняет цветной оттенок пикселя', () => {
-    // Насыщенный красный: яркость низкая, значит ближе к «чернилам», но
-    // разница каналов от яркости остаётся и даёт красный оттенок.
     const data = new Uint8ClampedArray([255, 0, 0, 255]);
     recolorImageData(data, createPageColors({ paper: '#000000', ink: '#000000' }));
     expect(data[0]).toBeGreaterThan(data[1]);

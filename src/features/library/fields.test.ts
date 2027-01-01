@@ -11,7 +11,6 @@ import {
 } from './fields';
 import type { Book } from './library';
 
-/** Книга с заданными свойствами. */
 function book(overrides: Partial<Book> & { id: string }): Book {
   return {
     title: overrides.id,
@@ -22,7 +21,6 @@ function book(overrides: Partial<Book> & { id: string }): Book {
   };
 }
 
-/** Названия книг в порядке списка. */
 function titles(books: Book[]): string[] {
   return books.map((item) => item.title);
 }
@@ -67,7 +65,6 @@ describe('сортировка книг', () => {
     expect(titles(sortBooks(catalog, 'published', 'asc', 'ru'))).toEqual(['Б', 'А', 'В']);
     expect(titles(sortBooks(catalog, 'added', 'desc', 'ru'))).toEqual(['Б', 'А', 'В']);
     const same = [book({ id: 'one', title: 'Одна' }), book({ id: 'two', title: 'Две' })];
-    // При равных значениях порядок задаёт название — список не «перетасовывается».
     expect(titles(sortBooks(same, 'size', 'asc', 'ru'))).toEqual(['Две', 'Одна']);
   });
 });
@@ -97,7 +94,6 @@ describe('фильтры книг', () => {
     }),
   ];
 
-  /** Фильтры из одного фасета. */
   function withFacet(id: keyof BookFilters, values: string[]): BookFilters {
     return { ...emptyFilters(), [id]: values };
   }
@@ -119,7 +115,6 @@ describe('фильтры книг', () => {
       formats: ['pdf'],
     };
 
-    // Книга 3 подходит по обоим фасетам, книги 1 и 2 — только по одному.
     expect(titles(filterBooks(catalog, filters))).toEqual(['Книга 3']);
   });
 

@@ -1,9 +1,3 @@
-//! Обработчики действий source-плагина Calibre.
-//!
-//! Диспетчер [`invoke`](crate::wasm::invoke) разбирает запрос, а каждый
-//! обработчик выполняет одно действие поверх [`Fs`] и модели каталога. Здесь
-//! живёт вся host-обвязка плагина, кроме объявления точки входа.
-
 use crate::fs::Fs;
 use crate::lifecycle;
 use crate::models::{SourceCapabilities, SourceCatalog, SOURCE_PROTOCOL_VERSION};
@@ -16,7 +10,6 @@ use std::rc::Rc;
 
 use crate::wasm::OpenResponse;
 
-/// Возможности source-плагина Calibre.
 pub(crate) fn capabilities() -> Result<String, String> {
     serde_json::to_string(&SourceCapabilities {
         protocol_version: SOURCE_PROTOCOL_VERSION,
@@ -26,7 +19,6 @@ pub(crate) fn capabilities() -> Result<String, String> {
     .map_err(|error| error.to_string())
 }
 
-/// Проверка пригодности каталога с публикацией технического уведомления.
 pub(crate) fn probe() -> Result<String, String> {
     let fs = HostFs;
     match scanner::probe(&fs) {
@@ -54,7 +46,6 @@ pub(crate) fn probe() -> Result<String, String> {
     }
 }
 
-/// Сканирование и открытие каталога Calibre с публикацией уведомлений.
 pub(crate) fn open(request: &Request) -> Result<String, String> {
     let fs = HostFs;
     let (name, path) = library_label(&request.payload);
@@ -83,13 +74,11 @@ pub(crate) fn open(request: &Request) -> Result<String, String> {
     }
 }
 
-/// Последний согласованный каталог.
 pub(crate) fn catalog(_request: &Request) -> Result<String, String> {
     let catalog = current_catalog();
     serde_json::to_string(&json!({ "catalog": &*catalog })).map_err(|error| error.to_string())
 }
 
-/// Поиск книг каталога по названию или автору.
 pub(crate) fn search(request: &Request) -> Result<String, String> {
     let catalog = current_catalog();
     let query = request
@@ -97,13 +86,10 @@ pub(crate) fn search(request: &Request) -> Result<String, String> {
         .get("query")
         .and_then(|value| value.as_str())
         .unwrap_or_default();
-    // Правило поиска одно на все источники: название, авторы, ISBN, издатель и
-    // теги.
     let books = source_protocol::search::filter_books(&catalog.books, query);
     serde_json::to_string(&json!({ "books": books })).map_err(|error| error.to_string())
 }
 
-/// Текст книги: извлечение EPUB или чтение как текста.
 pub(crate) fn read(request: &Request) -> Result<String, String> {
     let fs = HostFs;
     let path = book_path(&request.payload, false)?;
@@ -117,14 +103,6 @@ pub(crate) fn read(request: &Request) -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Обложка книги из индекса, из файла книги или из соседнего файла `cover.*`.
-///
-/// С индексом (`book_id`) обложка берётся из каталога библиотеки. С путём
-/// (`path`) книга адресуется файлом, и библиотека может быть не открыта — тогда
-/// обложка ищется в самой папке книги: у Calibre это отдельный файл `cover.jpg`
-/// рядом с файлом книги (встроенной обложки у PDF/DjVu нет). Если соседнего
-/// файла нет, обложки нет: возвращается `null`, а не сам файл книги.
-/// Обложки книг пакетом: идентификатор → обложка либо `null`.
 pub(crate) fn covers(request: &Request) -> Result<String, String> {
     let fs = HostFs;
     let ids: Vec<String> = request
@@ -180,7 +158,6 @@ pub(crate) fn cover(request: &Request) -> Result<String, String> {
     }
 }
 
-/// Открытие файла книги системным приложением.
 pub(crate) fn open_external(request: &Request) -> Result<String, String> {
     let fs = HostFs;
     let path = book_path(&request.payload, false)?;
@@ -188,19 +165,16 @@ pub(crate) fn open_external(request: &Request) -> Result<String, String> {
     serde_json::to_string(&json!({ "opened": true })).map_err(|error| error.to_string())
 }
 
-/// Синхронизация каталога Calibre.
 pub(crate) fn sync(_request: &Request) -> Result<String, String> {
     let fs = HostFs;
     serde_json::to_string(&json!({ "catalog": &*lifecycle::sync(&fs)? }))
         .map_err(|error| error.to_string())
 }
 
-/// Сканирование и открытие каталога Calibre.
 fn open_catalog(fs: &impl Fs) -> Result<Rc<SourceCatalog>, String> {
     lifecycle::open(fs)
 }
 
-/// Последний согласованный каталог или пустой snapshot.
 fn current_catalog() -> Rc<SourceCatalog> {
     lifecycle::catalog().unwrap_or_else(|| {
         Rc::new(SourceCatalog {
@@ -211,7 +185,6 @@ fn current_catalog() -> Rc<SourceCatalog> {
     })
 }
 
-/// Получение пути файла книги из opaque идентификатора или явного пути.
 fn book_path(payload: &serde_json::Value, cover: bool) -> Result<String, String> {
     if let Some(path) = payload.get("path").and_then(|value| value.as_str()) {
         return Ok(path.to_string());

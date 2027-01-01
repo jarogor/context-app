@@ -2,33 +2,23 @@
   import { t } from '@context/i18n';
   import { Dialog, Icon, SearchCreate } from '@context/ui';
 
-  /** Проект в диалоге выбора. */
   interface ProjectItem {
-    /** Идентификатор проекта. */
     id: string;
-    /** Имя проекта. */
     name: string;
   }
 
   interface Props {
-    /** Открытость диалога. */
     open?: boolean;
-    /** Проекты для выбора. */
     projects: ProjectItem[];
-    /** Выбор проекта. */
     onSelect: (id: string) => void;
-    /** Создание проекта с указанным именем. */
     onCreate: (name: string) => void;
-    /** Обработчик изменения открытости (закрытие по Esc или клику вне). */
     onOpenChange?: (open: boolean) => void;
   }
 
   let { open = $bindable(false), projects, onSelect, onCreate, onOpenChange }: Props = $props();
 
-  /** Строка поиска по имени проекта. */
   let query = $state('');
 
-  /** Проекты, отфильтрованные поиском по имени. */
   const filtered = $derived.by(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) {

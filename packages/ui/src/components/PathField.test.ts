@@ -27,12 +27,10 @@ describe('PathField', () => {
     render(PathField, { props: { value: '/библиотека/книга.fb2', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('input');
+    expect(row.className).toContain('bg-base-200');
   });
 
   it('держит кнопку копирования у начала строки, а не по центру блока', () => {
-    // Дефект: контейнер центрировал кнопку по высоте, и на длинном адресе,
-    // который переносится на две строки, кнопка оказывалась посреди пути.
     render(PathField, { props: { value: '/длинный/путь', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;

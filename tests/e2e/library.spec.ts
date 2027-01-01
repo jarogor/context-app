@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 import { bottomReachable } from './scroll';
 import { showLibraryBookList } from './project-area';
 
-/** Ответ активной библиотеки для сценариев библиотечного UI. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -15,8 +14,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('в узком окне список книг прокручивается до нижнего края', async ({ page }) => {
-  // Малая высота окна: карточки книг выше области. Нижний край списка должен
-  // быть достижим прокруткой, а не обрезан.
   await page.setViewportSize({ width: 700, height: 260 });
   await page.goto('/');
   await showLibraryBookList(page);
@@ -39,7 +36,6 @@ test('библиотека показывает книги, поиск и обл
   await expect(library.getByText('Вторая книга')).toBeVisible();
   await expect(library.getByText('Тестовый автор')).toBeVisible();
 
-  // Обложка одной книги извлечена, у другой — заглушка.
   await expect(library.locator('img')).toHaveCount(1);
   await expect(library.locator('svg')).not.toHaveCount(0);
 });
@@ -62,15 +58,12 @@ test('шапка называет активную библиотеку на е�
   await page.goto('/');
   await showLibraryBookList(page);
 
-  // Страница книг называется именем библиотеки: раздел там уже показан.
   await expect(page.getByTestId('app-context')).toHaveText('demo-library');
 });
 
 test('шапка раздела: название библиотеки открывает свойства и возврат с книги', async ({
   page,
 }) => {
-  // Название библиотеки открывает список, кнопка рядом — её свойства. Списка
-  // постоянной колонкой больше нет: он живёт в окне.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -81,11 +74,8 @@ test('шапка раздела: название библиотеки откр�
     await expect(name).toContainText('demo-library');
     await expect(name).toHaveAttribute('title', 'demo-library');
     await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
-    // Отдельной кнопки свойств нет ни в шапке, ни в полосе постраничности.
     await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
-    // Страница книги: возврат ведёт к книгам библиотеки, название в шапке
-    // называет и библиотеку, и книгу.
     await page
       .locator('main')
       .getByRole('button', { name: /Демо-книга/ })
@@ -109,9 +99,6 @@ test('шапка раздела: название библиотеки откр�
 });
 
 test('название библиотеки — клавиша шапки в покое и при открытом окне', async ({ page }) => {
-  // Дефект раньше: открытая панель превращала клавишу в обычную кнопку с
-  // акцентной заливкой. Теперь открытость показывает окно, а название в шапке
-  // остаётся тем же участком шапки в любом состоянии.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await showLibraryBookList(page);
@@ -132,19 +119,14 @@ test('название библиотеки — клавиша шапки в п�
 });
 
 test('кнопок открытия панелей в шапке больше нет', async ({ page }) => {
-  // Панели заменены окнами: постоянной кнопки-переключателя в шапке нет, а
-  // название библиотеки стоит первым её участком.
   for (const width of [900, 1400]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await showLibraryBookList(page);
 
-    // Кнопок открытия панелей в шапке нет: список открывает название, а
-    // свойства живут внутри окна.
     await expect(page.getByTestId('library-switcher-open')).toHaveCount(0);
     await expect(page.getByTestId('library-properties')).toHaveCount(0);
 
-    // Название — первый участок контекста: перед ним нет кнопки-меню.
     const first = await page
       .getByTestId('app-context')
       .evaluate((el) => el.firstElementChild?.getAttribute('data-testid'));
@@ -153,9 +135,6 @@ test('кнопок открытия панелей в шапке больше н
 });
 
 test('название библиотеки показывает её оформление, а рядом кнопка свойств', async ({ page }) => {
-  // Дефект: в шапке стояло имя каталога и отдельная кнопка свойств. Название
-  // библиотеки — клавиша шапки: пользовательское имя, значок и цвет записи
-  // истории, а нажатие открывает свойства активной библиотеки.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -186,8 +165,6 @@ test('название библиотеки показывает её оформ
   await expect(name).toBeVisible();
   await expect(name).toContainText('Домашняя');
   await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
-  // Значок окрашен цветом библиотеки, без плашки под ним: цвет — на самой
-  // иконке, как у значка свойств в списке окна.
   const icon = name.locator('svg').first();
   await expect(icon).toBeVisible();
   const color = await icon.evaluate((el) => getComputedStyle(el).color);
@@ -197,7 +174,6 @@ test('название библиотеки показывает её оформ
   );
   expect(box).toBe('rgba(0, 0, 0, 0)');
 
-  // Название открывает список, свойства — значок строки списка.
   await page.getByTestId('app-context-name').click();
   await page.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-switcher').getByTestId('library-card')).toBeVisible();

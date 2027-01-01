@@ -5,14 +5,12 @@ use crate::test_util::cleanup;
 use std::fs;
 use std::path::PathBuf;
 
-/// WAT-модуль, экспортирующий функцию `invoke`.
 const WAT_WITH_INVOKE: &str = r#"
     (module
       (func (export "invoke") (result i32)
         i32.const 0))
   "#;
 
-/// Создание директории плагинов с одним плагином.
 fn setup_plugin(name: &str, manifest: &str) -> PathBuf {
     let dir = test_util::test_root(&format!("app-host-{name}"));
     let plugin_dir = dir.join(name);
@@ -126,7 +124,6 @@ fn refresh_registry_without_provider_is_safe() {
     let mut host =
         AppPluginHost::load(std::slice::from_ref(&dir), dir.join("storage")).expect("загрузка");
     host.refresh_settings_registry(&[]).expect("без провайдера");
-    // Без провайдера настроек приложение работает с умолчаниями.
     assert_eq!(host.theme_preference(), "system", "тема по умолчанию");
     cleanup(&dir);
 }
@@ -201,10 +198,6 @@ fn refresh_registry_includes_session_sources() {
     cleanup(&storage);
 }
 
-/// Проверка, что поле языка интерфейса зарегистрировано в секции приложения.
-///
-/// Язык выбирается настройкой и по умолчанию русский; без поля переключить
-/// язык интерфейса было бы нечем.
 #[test]
 fn refresh_registry_includes_language_field() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -246,7 +239,6 @@ fn refresh_registry_includes_language_field() {
     cleanup(&storage);
 }
 
-/// Язык интерфейса по умолчанию — русский, а сохранённый `en` читается.
 #[test]
 fn interface_locale_defaults_to_russian_and_reads_saved_value() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -286,10 +278,6 @@ fn interface_locale_defaults_to_russian_and_reads_saved_value() {
     cleanup(&storage);
 }
 
-/// Проверка, что поле темы оформления зарегистрировано в секции приложения.
-///
-/// Кнопка в шапке переключает только между светлой и тёмной, поэтому режим
-/// «как в системе» доступен лишь настройкой — без поля вернуть его нельзя.
 #[test]
 fn refresh_registry_includes_theme_field() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -323,7 +311,6 @@ fn refresh_registry_includes_theme_field() {
         .iter()
         .filter_map(|option| option["value"].as_str())
         .collect();
-    // Все три режима: явные стороны и следование теме системы.
     assert_eq!(options, vec!["light", "dark", "system"]);
     assert_eq!(
         app_section["values"]["appearance.theme"], "system",
@@ -332,8 +319,6 @@ fn refresh_registry_includes_theme_field() {
     cleanup(&storage);
 }
 
-/// Проверка, что поле лимита открытых вкладок зарегистрировано в секции
-/// приложения с числовым типом и значением по умолчанию.
 #[test]
 fn refresh_registry_includes_open_tabs_limit_field() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -385,7 +370,6 @@ fn refresh_registry_includes_open_tabs_limit_field() {
     cleanup(&storage);
 }
 
-/// Проверка чтения настройки «открывать последний проект» и её нормализации.
 #[test]
 fn open_last_project_reads_and_normalizes_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -395,7 +379,6 @@ fn open_last_project_reads_and_normalizes_setting() {
     let mut host = AppPluginHost::load(std::slice::from_ref(&bundled), storage.join("storage"))
         .expect("загрузка базовых плагинов");
     host.refresh_settings_registry(&[]).expect("регистрация");
-    // По умолчанию последний проект не открывается: проект выбирает пользователь.
     assert!(!host.open_last_project(), "значение по умолчанию");
 
     host.invoke_capability(
@@ -412,8 +395,6 @@ fn open_last_project_reads_and_normalizes_setting() {
     cleanup(&storage);
 }
 
-/// Проверка, что поле «открывать последний проект» зарегистрировано флажком,
-/// выключенным по умолчанию.
 #[test]
 fn refresh_registry_includes_open_last_project_field() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -448,7 +429,6 @@ fn refresh_registry_includes_open_last_project_field() {
     cleanup(&storage);
 }
 
-/// Проверка чтения предела областей раскладки и его нормализации.
 #[test]
 fn pane_limit_reads_and_normalizes_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -471,8 +451,6 @@ fn pane_limit_reads_and_normalizes_setting() {
     .expect("сохранение предела");
     assert_eq!(host.pane_limit(), 5, "предел прочитан из настроек");
 
-    // Вне диапазона значение прижимается к границам: меньше двух областей
-    // раскладки не бывает, больше десяти не помещается.
     host.invoke_capability(
         CAPABILITY_SETTINGS,
         "set",
@@ -497,7 +475,6 @@ fn pane_limit_reads_and_normalizes_setting() {
     cleanup(&storage);
 }
 
-/// Проверка чтения лимита открытых вкладок и его нормализации.
 #[test]
 fn open_tabs_limit_reads_and_normalizes_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -537,8 +514,6 @@ fn open_tabs_limit_reads_and_normalizes_setting() {
     cleanup(&storage);
 }
 
-/// Проверка сквозного сценария настроек: реестр приложения и сохранение
-/// значения между перезапусками runtime.
 #[test]
 fn settings_registry_survives_restart() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -567,9 +542,6 @@ fn settings_registry_survives_restart() {
         "секция интерфейса"
     );
     assert!(ids.contains(&"app.general".to_string()), "общая секция");
-    // Секции уведомлений больше нет: журнал пользовательский, а техническая
-    // диагностика пишется в файл. Значения секции приложения переживают
-    // перезапуск — на этом же механизме держатся все настройки.
     host.invoke_capability(
         CAPABILITY_SETTINGS,
         "set",
@@ -623,7 +595,6 @@ fn notify_technical_writes_diagnostics() {
     cleanup(&dir);
 }
 
-/// Проверка чтения предпочтения темы из настроек приложения.
 #[test]
 fn theme_preference_reads_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -667,7 +638,6 @@ fn theme_preference_reads_setting() {
     cleanup(&storage);
 }
 
-/// Проверка чтения темы области чтения из настроек приложения.
 #[test]
 fn reader_theme_reads_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -711,11 +681,6 @@ fn reader_theme_reads_setting() {
     cleanup(&storage);
 }
 
-/// Полей, которые переключаются кнопками в панели чтения, в настройках нет.
-///
-/// Гарнитура книги и тема области чтения переключаются кнопками панели чтения:
-/// значение всё равно сохраняется в настройках, но дублировать его полем на
-/// странице настроек — лишний путь к тому же значению.
 #[test]
 fn registry_skips_fields_switched_by_reader_buttons() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -751,15 +716,10 @@ fn registry_skips_fields_switched_by_reader_buttons() {
         !keys.contains(&"reader.theme"),
         "тема области чтения переключается кнопкой в панели чтения"
     );
-    // Тема интерфейса переключается кнопкой в шапке, но остаётся и настройкой:
-    // кнопка ведёт только между светлой и тёмной, а вернуть «как в системе»
-    // можно лишь в настройках.
     assert!(
         keys.contains(&"appearance.theme"),
         "режим «как в системе» выбирается в настройках"
     );
-    // Диагностика не настраивается: журнал пишется всегда и целиком, а
-    // пользователю не нужно решать, что в него писать.
     assert!(
         !keys.contains(&"diagnostics.log_level"),
         "журнал не имеет настроек"
@@ -767,7 +727,6 @@ fn registry_skips_fields_switched_by_reader_buttons() {
     cleanup(&storage);
 }
 
-/// Проверка чтения гарнитуры книги из настроек приложения.
 #[test]
 fn reader_font_reads_setting() {
     let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -811,8 +770,6 @@ fn reader_font_reads_setting() {
     cleanup(&storage);
 }
 
-/// Проверка сквозного сценария заметок: создание набора и заметки и сохранение
-/// их между перезапусками runtime, а также безвредный отказ без плагина.
 #[test]
 fn notes_registry_survives_restart() {
     let resources = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
@@ -861,7 +818,6 @@ fn notes_registry_survives_restart() {
     cleanup(&storage);
 }
 
-/// Отсутствие плагина заметок даёт безвредный отказ маршрутизации.
 #[test]
 fn notes_capability_missing_provider_is_safe() {
     let dir = setup_plugin(
@@ -891,8 +847,6 @@ fn notes_capability_missing_provider_is_safe() {
     cleanup(&dir);
 }
 
-/// Проверка, что встроенный источник обновлений плагинов регистрируется сам и
-/// не дублируется при повторной сборке runtime.
 #[test]
 fn ensures_plugin_source_once() {
     let resources = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");

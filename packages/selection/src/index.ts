@@ -1,50 +1,20 @@
-/** Слой выделения текста, общий для всех модулей рисования.
- *
- * Выделение рисуется одним прямоугольником на строку. Заливка и обводка краёв
- * лежат на **одном** элементе, поэтому разойтись по высоте им нечем: раньше
- * заливку давало нативное `::selection` (или растр страницы), а метку —
- * отдельный элемент, и два источника координат давали разную высоту на каждой
- * правке.
- *
- * Обводка ставится только крайним полосам выделения: левая в его начале, правая
- * в конце. У промежуточных строк обводки нет, иначе они читаются как отдельные
- * выделения (особенно при строках разной длины).
- */
-
-/** Класс слоя выделения. */
 export const SELECTION_LAYER_CLASS = 'context-selection-layer';
-/** Класс полосы выделения. */
 export const SELECTION_BAND_CLASS = 'context-selection-band';
 
-/** Прямоугольник полосы в координатах документа. */
 export interface SelectionBand {
-  /** Отступ слева. */
   x: number;
-  /** Отступ сверху. */
   y: number;
-  /** Ширина. */
   width: number;
-  /** Высота. */
   height: number;
-  /** Блок, которому принадлежит строка: строки разных блоков не сшиваются. */
   block?: number;
 }
 
-/** Оформление слоя: значения подставляет модуль рисования своими токенами. */
 export interface SelectionStyle {
-  /** Заливка выделения: `transparent`, если её рисует растр страницы. */
   fill: string;
-  /** Цвет обводки краёв. */
   edge: string;
-  /** Толщина обводки в пикселях. */
   edgeWidth: number;
 }
 
-/** Слияние прямоугольников строк в полосы.
- *
- * Прямоугольники сортируются по вертикали; куски одной строки объединяются, а
- * строка не заходит под предыдущую — на стыке не появляется двойная плотность.
- */
 export function mergeLineBands(rects: SelectionBand[]): SelectionBand[] {
   const items = (rects ?? [])
     .filter((rect) => rect.width > 0 && rect.height > 0)
@@ -81,15 +51,7 @@ export function mergeLineBands(rects: SelectionBand[]): SelectionBand[] {
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
     const previous = result[result.length - 1];
-    // Стык идёт по низу предыдущей полосы: на наложении строк двойной плотности
-    // нет, а промежуток между строками остаётся закрытым.
     const top = previous ? Math.max(line.top, previous.y + previous.height) : line.top;
-    /* Низ полосы — верх следующей строки того же блока: `::selection`
-       закрашивает межстрочный промежуток, и строка выделения выше рамки букв.
-       Замер в живом окне на реальной книге: первая строка полосы занимала
-       333.6…350.6 (рамка букв), а заливка той же строки — 333.6…358.6, до верха
-       следующей строки. Между блоками заливки нет: у абзаца отступ остаётся
-       чистым, поэтому низ последней строки блока — рамка её букв. */
     const next = lines[index + 1];
     const sameBlock = next !== undefined && line.block !== undefined && next.block === line.block;
     const bottom = sameBlock ? Math.max(line.bottom, next.top) : line.bottom;
@@ -106,14 +68,6 @@ export function mergeLineBands(rects: SelectionBand[]): SelectionBand[] {
   return result;
 }
 
-/** Прямоугольники строк диапазона по его текстовым узлам.
- *
- * `Range.getClientRects()` для целиком попавшего в выделение блочного элемента
- * отдаёт его рамку во всю ширину области, а не строки текста. Поэтому
- * прямоугольники берутся по текстовым узлам: они строчные, и их полосы совпадают
- * со строками текста. `block` отличает строки соседних блоков: между абзацами
- * заливки нет, и сшивать их полосы нельзя.
- */
 export function collectRangeRects(
   doc: Document,
   range: Range,
@@ -122,7 +76,6 @@ export function collectRangeRects(
 ): SelectionBand[] {
   const rects: SelectionBand[] = [];
   const container = range.commonAncestorContainer;
-  // 3 — текстовый узел: обход начинается с его родителя.
   const root = container.nodeType === 3 ? container.parentNode : container;
   if (!root) {
     return rects;
@@ -164,11 +117,6 @@ export function collectRangeRects(
   return rects;
 }
 
-/** Блок строки: ближайший предок, который занимает свою полосу в наборе.
- *
- * Строки одного блока сшиваются, строки разных — нет: заливка закрывает
- * межстрочный промежуток внутри абзаца, но не отступ между абзацами.
- */
 export function blockOf(node: Node): Element {
   let element = node.parentElement;
   const view = node.ownerDocument?.defaultView;
@@ -182,7 +130,6 @@ export function blockOf(node: Node): Element {
   return element ?? node.parentElement ?? (node.ownerDocument?.documentElement as Element);
 }
 
-/** Оформление полосы: заливка и обводка одним элементом. */
 export function bandStyle(style: SelectionStyle, edge: string): string {
   const width = `${style.edgeWidth}px`;
   const line = `${width} 0 0 0 ${style.edge}`;
@@ -198,18 +145,12 @@ export function bandStyle(style: SelectionStyle, edge: string): string {
   return `background:${style.fill};`;
 }
 
-/** Снятие слоя выделения без изменения текста книги. */
 export function clearSelectionLayer(doc: Document | null): void {
   for (const layer of Array.from(doc?.querySelectorAll(`.${SELECTION_LAYER_CLASS}`) ?? [])) {
     layer.remove();
   }
 }
 
-/** Отрисовка полос выделения и обводки их краёв.
- *
- * Полосы строятся по текстовым узлам диапазона (см. `collectRangeRects`).
- * Пустой или схлопнутый диапазон снимает слой.
- */
 export function renderSelectionLayer(
   doc: Document | null,
   range: Range | null,
@@ -241,25 +182,14 @@ export function renderSelectionLayer(
   doc.documentElement.append(layer);
 }
 
-/** Раскладка полос в готовом слое.
- *
- * Заливка и обводка ставятся на один элемент, поэтому их высота и положение
- * берутся из одного прямоугольника и разойтись не могут. `toCss` переводит
- * полосу в позицию элемента: у страничных форматов это доли страницы, у
- * текстовых — координаты документа.
- */
 export function fillBands(
   layer: HTMLElement,
   bands: SelectionBand[],
   style: SelectionStyle,
   toCss: (band: SelectionBand) => {
-    /** Смещение слева. */
     left: string;
-    /** Смещение сверху. */
     top: string;
-    /** Ширина. */
     width: string;
-    /** Высота. */
     height: string;
   },
 ): void {

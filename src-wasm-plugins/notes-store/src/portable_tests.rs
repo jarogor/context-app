@@ -2,7 +2,6 @@ use super::*;
 
 use crate::models::{Note, NoteSet, PortableSet};
 
-/// Заметка для проверки переноса полей.
 fn note(id: &str, text: &str) -> Note {
     Note {
         id: id.to_string(),
@@ -23,7 +22,6 @@ fn note(id: &str, text: &str) -> Note {
     }
 }
 
-/// Набор для проверки выгрузки; ключ книги — путь хранилища отправителя.
 fn set() -> NoteSet {
     NoteSet {
         id: "ns-1".to_string(),
@@ -46,7 +44,6 @@ fn document_keeps_book_description_and_not_its_path() {
     assert_eq!(parsed.set.notes.len(), 1);
     assert_eq!(parsed.set.notes[0].text, "первая");
 
-    // Места хранения книги в файле нет: путь у каждого свой.
     assert!(
         !text.contains("/home/отправитель"),
         "путь книги не попадает в файл"

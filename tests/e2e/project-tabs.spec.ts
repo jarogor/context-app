@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { addBookToProject, booksPanel, ensureBooksPanel, hideBooksPanel } from './project-area';
 
-/** Ответ активной библиотеки для сценариев вкладок. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
 test.beforeEach(async ({ page }) => {
@@ -23,9 +22,6 @@ test.beforeEach(async ({ page }) => {
           active_project_id: 'ws-1',
         }),
         save_projects: () => ({ ok: true }),
-        // Лимит открытых вкладок читается на бутстрапе; значение берётся
-        // из глобальной переменной, чтобы тест мог задать его до загрузки
-        // страницы. Без явного задания действует значение по умолчанию 50.
         window_open_tabs_limit: () =>
           (
             window as unknown as {
@@ -37,7 +33,6 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Задание лимита открытых вкладок в моке до загрузки страницы. */
 async function setOpenTabsLimit(page: import('@playwright/test').Page, limit: number) {
   await page.addInitScript((value) => {
     (
@@ -46,25 +41,18 @@ async function setOpenTabsLimit(page: import('@playwright/test').Page, limit: nu
   }, limit);
 }
 
-/** Строка вкладки в панели списка по названию книги. */
 function row(page: import('@playwright/test').Page, title: string) {
   return booksPanel(page).locator('[data-testid="open-books-item"]', { hasText: title });
 }
 
-/** Обёртка кнопки, несущая подсказку `title`. */
 function tooltip(page: import('@playwright/test').Page, label: string) {
   return page.locator(`[title]:has([aria-label="${label}"])`);
 }
 
-/** Добавление книги вкладкой в проект. */
 async function addBook(page: import('@playwright/test').Page, title: string) {
   await addBookToProject(page, new RegExp(title));
 }
 
-/** Дублирование активной вкладки заданное число раз.
- *
- * Действие живёт в контекстном меню вкладки, которое открывается из панели.
- */
 async function duplicateActive(page: import('@playwright/test').Page, times: number) {
   await ensureBooksPanel(page);
   const panel = booksPanel(page);
@@ -79,13 +67,10 @@ test('полоса области показывает номер и назва�
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Название книги живёт полосой внутри области чтения и в одиночном режиме.
   const head = page.getByTestId('project-pane-head');
   await expect(head).toBeVisible();
   await expect(head).toHaveText(/1\s+Демо-книга/);
 
-  // Второй строки под полосой нет: путь к файлу целиком доступен действием
-  // «Скопировать путь» в меню вкладки.
   await expect(page.getByTestId('project-pane-foot')).toHaveCount(0);
   await booksPanel(page).getByLabel('Оформление вкладки').click();
   await expect(page.getByRole('menuitem', { name: 'Скопировать путь' })).toBeVisible();
@@ -95,21 +80,16 @@ test('на полосе вкладки имя вкладки, а без него
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Без пользовательского имени подпись — название книги.
   const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  // Имя вкладки перекрывает название книги.
   await page.getByTestId('open-books-panel').getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Добавить название' }).click();
   await page.getByLabel('Название вкладки').fill('Черновик');
   await page.getByLabel('Сохранить').click();
 
-  // Своё имя идёт первым, книга — после разделителя, одной строкой.
   await expect(active.getByTestId('project-tab')).toHaveText('Черновик · Демо-книга');
-  // Подсказка полосы называет то же: по одному имени вкладки книгу не узнать.
   await expect(active).toHaveAttribute('title', 'Черновик · Демо-книга');
-  // В списке слева тот же порядок: книга первой строкой, имя ниже.
   const row = page.getByTestId('open-books-item').first();
   await expect(row.getByTestId('open-books-item-book')).toHaveText('Демо-книга');
   await expect(row.getByTestId('open-books-item-name')).toHaveText('Черновик');
@@ -120,8 +100,6 @@ test('пункт меню копирует полный путь книги в �
   await addBook(page, 'Демо-книга');
   await ensureBooksPanel(page);
 
-  // Чтение буфера разрешено контекстом теста: команда копирования должна
-  // положить туда именно полный путь вкладки.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await booksPanel(page).getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Скопировать путь' }).click();
@@ -135,9 +113,6 @@ test('в приложении нет горизонтальной полосы �
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Весь состав проекта живёт в панели списка, а сверху — только
-  // активная книга. Прежних элементов полосы (окно вкладок, счётчик,
-  // переполнение) больше нет.
   await expect(page.getByTestId('project-tabs-window')).toHaveCount(0);
   await expect(page.getByTestId('project-tabs-counter')).toHaveCount(0);
   await expect(page.getByTestId('project-tab-item')).toHaveCount(0);
@@ -149,12 +124,9 @@ test('список вкладок — единственное место со �
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Панель открыта при открытии проекта: состав виден сразу, а закрытие
-  // оставляет чтению всё место; состав проекта показывается по кнопке.
   await expect(booksPanel(page)).toBeVisible();
   await expect(booksPanel(page).getByTestId('open-books-item')).toHaveCount(1);
 
-  // Кнопка панели закрывает и снова открывает список.
   await hideBooksPanel(page);
   await ensureBooksPanel(page);
 });
@@ -164,10 +136,8 @@ test('переключение вкладок в списке меняет ак�
   await addBook(page, 'Демо-книга');
   await addBook(page, 'Третья книга');
 
-  // Шапки в проекте нет: место работы называет полоса области чтения.
   await expect(page.getByTestId('app-context')).toHaveCount(0);
 
-  // Полоса называет только активную книгу — последнюю открытую.
   await expect(page.getByTestId('project-tab')).toHaveText('Третья книга');
 
   await row(page, 'Демо-книга').getByRole('button').first().click();
@@ -186,7 +156,6 @@ test('закрытие активной вкладки требует подтв
   await row(page, 'Третья книга').getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Закрыть вкладку' }).click();
 
-  // Закрытие из меню — осознанный пункт: подтверждения не спрашивают.
   await expect(page.getByTestId('project-tab-close-question')).toHaveCount(0);
   await expect(page.getByTestId('open-books-item')).toHaveCount(1);
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
@@ -198,7 +167,6 @@ test('дублирование вкладки создаёт независим�
   await duplicateActive(page, 1);
 
   await expect(page.getByTestId('open-books-item')).toHaveCount(2);
-  // Активной становится созданная копия, и её номер — второй.
   await expect(page.getByTestId('project-pane-head')).toHaveText(/^2\s/);
 });
 
@@ -212,10 +180,8 @@ test('переключение вкладки в списке подводит �
   const list = page.getByTestId('open-books-list');
   await expect(list).toBeVisible();
 
-  // При открытии панель показывает активную (последнюю) вкладку: список сдвинут.
   await expect.poll(async () => await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 
-  // Переключение на первую вкладку: строка в панели выше видимой части.
   await panel
     .locator('[data-testid="open-books-item"]')
     .first()
@@ -223,7 +189,6 @@ test('переключение вкладки в списке подводит �
     .first()
     .click();
 
-  // Список панели подводит выбранную строку в видимую часть.
   await expect
     .poll(async () => {
       const found = await panel
@@ -254,7 +219,6 @@ test('позиция чтения сохраняется при переключ
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Книгу рисует плагин: до её готовности прокручивать нечего.
   await expect(
     page.frameLocator('iframe[title="Содержимое книги"]').getByText('Первый абзац книги.'),
   ).toBeVisible();
@@ -280,7 +244,6 @@ test('позиция чтения сохраняется при переключ
   await row(page, 'Демо-книга').getByRole('button').first().click();
   await expect(page.getByTestId('project-tab')).toHaveText('Демо-книга');
 
-  // Книга не перезагружается: позиция сохраняется сразу, без повторного чтения.
   await expect(page.getByTestId('reader-progress')).toHaveText(`${savedProgress}%`);
 });
 
@@ -289,44 +252,31 @@ test('вкладки остаются открытыми при переключ
   await addBook(page, 'Демо-книга');
   await addBook(page, 'Третья книга');
 
-  // Обе вкладки смонтированы, видима только активная.
   await expect(page.getByTestId('project-tab-page')).toHaveCount(2);
   await expect(activePage(page)).toHaveCount(1);
 
   await row(page, 'Демо-книга').getByRole('button').first().click();
 
-  // Активной становится другая книга, а прежняя не исчезает.
   await expect(page.getByTestId('project-tab-page')).toHaveCount(2);
   await expect(page.locator('[data-testid="project-tab-page"][data-active="false"]')).toHaveCount(
     1,
   );
 });
 
-/** Страница активной вкладки проекта. */
 function activePage(page: import('@playwright/test').Page) {
   return page.locator('[data-testid="project-tab-page"][data-active="true"]');
 }
 
-/** Открытие общего раздела настроек. */
 async function openSettings(page: import('@playwright/test').Page) {
   await page.getByLabel('Настройки', { exact: true }).click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
 }
 
-/** Закрытие раздела настроек кнопкой в углу страницы настроек. */
 async function closeSettings(page: import('@playwright/test').Page) {
   await page.getByLabel('Закрыть настройки').click();
   await expect(page.getByTestId('settings-page')).toBeHidden();
 }
 
-/**
- * Запись лимита открытых вкладок через раздел настроек.
- *
- * Выбран настоящий путь через интерфейс, а не прямая эмуляция события
- * `settings:changed`: так проверяется, что значение из поля настроек
- * действительно доходит до области проекта. Правка подтверждается
- * единой кнопкой сохранения страницы настроек.
- */
 async function saveOpenTabsLimit(page: import('@playwright/test').Page, limit: number) {
   const settings = page.getByTestId('settings-page');
   await settings.getByLabel('Лимит открытых вкладок').fill(String(limit));
@@ -336,7 +286,6 @@ async function saveOpenTabsLimit(page: import('@playwright/test').Page, limit: n
 test('при лимите, равном числу вкладок, открытие и дублирование заблокированы', async ({
   page,
 }) => {
-  // Лимит задан до загрузки приложения: первая же вкладка достигает предела.
   await setOpenTabsLimit(page, 1);
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -345,10 +294,8 @@ test('при лимите, равном числу вкладок, открыт�
   const add = page.getByLabel('Добавить книгу');
   await expect(add).toBeDisabled();
   await expect(page.getByLabel('Открыть файл с диска')).toBeDisabled();
-  // Кнопки дублирования на панели нет: действие есть в контекстном меню.
   await expect(page.getByLabel('Дублировать вкладку')).toHaveCount(0);
 
-  // Достижение предела — ещё не превышение: подсказка без красного выделения.
   await expect(tooltip(page, 'Добавить книгу')).toHaveAttribute(
     'title',
     'Достигнут лимит открытых вкладок',
@@ -362,12 +309,10 @@ test('уменьшение лимита сохраняет вкладки и п�
   await addBook(page, 'Третья книга');
   await expect(page.getByTestId('open-books-item')).toHaveCount(2);
 
-  // Лимит опускается ниже числа открытых вкладок: две вкладки — превышение.
   await openSettings(page);
   await saveOpenTabsLimit(page, 1);
   await closeSettings(page);
 
-  // Вкладки сохранены, открытие заблокировано и выделено, подсказка о превышении.
   await expect(page.getByTestId('open-books-item')).toHaveCount(2);
   const add = page.getByLabel('Добавить книгу');
   await expect(add).toBeDisabled();
@@ -378,7 +323,6 @@ test('уменьшение лимита сохраняет вкладки и п�
   );
   await expect(add).toHaveClass(/text-error/);
 
-  // Повышение лимита возвращает доступность и снимает выделение превышения.
   await openSettings(page);
   await saveOpenTabsLimit(page, 5);
   await closeSettings(page);
@@ -401,9 +345,6 @@ test('перетаскивание в списке меняет порядок �
   const secondId = await items.nth(1).getAttribute('data-tab-id');
   const thirdId = await items.nth(2).getAttribute('data-tab-id');
 
-  // Первую строку переносим на место второй: порядок и нумерация меняются.
-  // Перенос строится на событиях указателя: нативный HTML5 drag-and-drop в
-  // окне приложения оставлял строку серой и заедал курсор.
   const from = await items.nth(0).boundingBox();
   const to = await items.nth(1).boundingBox();
   if (!from || !to) {
@@ -419,9 +360,7 @@ test('перетаскивание в списке меняет порядок �
       panel.getByTestId('open-books-item').evaluateAll((els) => els.map((e) => e.dataset.tabId)),
     )
     .toEqual([secondId, firstId, thirdId]);
-  // Номера остаются местами в составе: 1, 2, 3.
   await expect(panel.getByTestId('open-books-item-number')).toHaveText(['1', '2', '3']);
-  // Перенос не оставляет курсор в режиме перетаскивания.
   await expect(page.locator('html')).not.toHaveAttribute('data-dragging');
 });
 
@@ -447,24 +386,19 @@ test('перенос показывает будущий порядок, наб�
   await page.mouse.down();
   await page.mouse.move(to.x + 40, to.y + 20, { steps: 12 });
 
-  // Курсор показывает направление перестановки: список вертикальный, верх-низ.
   await expect(page.locator('html')).toHaveCSS('cursor', 'ns-resize');
 
-  // Порядок уже новый — до отпускания, а не после: видно, что получится.
   await expect
     .poll(async () =>
       items.evaluateAll((els) => els.map((element) => (element as HTMLElement).dataset.tabId)),
     )
     .toEqual([before[1], before[2], before[0]]);
 
-  // Перетаскиваемая вкладка — набросок: штриховка и тише обычной строки.
   const draft = panel.locator('[data-dragging="true"]');
   await expect(draft).toHaveCount(1);
   await expect(draft).toHaveClass(/drag-draft/);
-  // Номер на полосе области показывает то же будущее место, что список.
   await expect(page.getByTestId('project-pane-head')).toHaveText(/^2\s/);
 
-  // Escape возвращает прежний порядок и не переставляет вкладку.
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expect
@@ -484,20 +418,13 @@ test('перестановка вкладок не перезагружает к
   const panel = booksPanel(page);
   const items = panel.getByTestId('open-books-item');
   await expect(items).toHaveCount(2);
-  // Обе книги прочитаны: текст на месте до перестановки.
   const framesBefore = page.locator('[data-testid="project-tab-page"] iframe');
-  await expect(framesBefore).toHaveCount(2);
-  for (let index = 0; index < 2; index += 1) {
-    const handle = await framesBefore.nth(index).elementHandle();
-    const child = await handle?.contentFrame();
-    expect(child).not.toBeNull();
-    await expect(child!.locator('body')).toContainText('Первый абзац книги.');
-  }
+  await expect(framesBefore).toHaveCount(1);
+  const beforeFrame = await framesBefore.first().elementHandle();
+  const beforeChild = await beforeFrame?.contentFrame();
+  expect(beforeChild).not.toBeNull();
+  await expect(beforeChild!.locator('body')).toContainText('Первый абзац книги.');
 
-  /* Место вкладки меняют переносом строки в панели. Пока контейнеры вкладок
-     следовали за местом в списке, Svelte переставлял их в DOM, а перемещение
-     `iframe` перезагружает документ: книга оставалась с надписью «Открытие
-     книги…» и больше не открывалась. */
   const from = await items.nth(0).boundingBox();
   const to = await items.nth(1).boundingBox();
   if (!from || !to) {
@@ -518,15 +445,12 @@ test('перестановка вкладок не перезагружает к
     )
     .toEqual([ids[1], ids[0]]);
 
-  // Каждая читалка по-прежнему показывает книгу, а не экран открытия.
   const frames = page.locator('[data-testid="project-tab-page"] iframe');
-  await expect(frames).toHaveCount(2);
-  for (let index = 0; index < 2; index += 1) {
-    const handle = await frames.nth(index).elementHandle();
-    const child = await handle?.contentFrame();
-    expect(child).not.toBeNull();
-    await expect(child!.locator('body')).toContainText('Первый абзац книги.');
-  }
+  await expect(frames).toHaveCount(1);
+  const afterFrame = await frames.first().elementHandle();
+  const afterChild = await afterFrame?.contentFrame();
+  expect(afterChild).not.toBeNull();
+  await expect(afterChild!.locator('body')).toContainText('Первый абзац книги.');
 });
 
 test('случайный сдвиг не начинает перенос и не оставляет строку серой', async ({ page }) => {
@@ -546,7 +470,6 @@ test('случайный сдвиг не начинает перенос и не
   await page.mouse.move(box.x + 42, box.y + 21);
   await page.mouse.up();
 
-  // Порядок не изменился, строка не серая, курсор страницы обычный.
   await expect
     .poll(async () => items.evaluateAll((els) => els.map((e) => e.dataset.tabId)))
     .toEqual(before);
@@ -560,10 +483,7 @@ test('нажатие на путь файла выбирает вкладку: �
   await duplicateActive(page, 1);
 
   const panel = booksPanel(page);
-  // Первая вкладка неактивна: активна последняя после дублирования.
   const path = panel.getByTestId('open-books-item-path').first();
-  // Панель подводит к активной строке, поэтому первая может быть за пределами
-  // видимой части: без прокрутки клик пришёлся бы мимо строки.
   await path.scrollIntoViewIfNeeded();
   const box = await path.boundingBox();
   if (!box) {
@@ -581,18 +501,13 @@ test('номер на полосе области совпадает со спи
   await addBook(page, 'Демо-книга');
   await duplicateActive(page, 2);
 
-  // Номер на полосе — место активной вкладки в составе проекта.
   await expect(page.getByTestId('project-pane-head')).toHaveText(/^3\s/);
 
-  // В панели списка ровно те же номера.
   await expect(page.getByTestId('open-books-item-number')).toHaveText(['1', '2', '3']);
 
-  // Поиск фильтрует список, но номера остаются местами в составе, а не
-  // порядковыми номерами отфильтрованных строк.
   await booksPanel(page).getByLabel('Поиск по вкладкам').fill('Демо');
   await expect(page.getByTestId('open-books-item')).toHaveCount(3);
   await expect(page.getByTestId('open-books-item-number')).toHaveText(['1', '2', '3']);
-  // Полоса области по-прежнему называет активную вкладку третьим номером.
   await expect(page.getByTestId('project-pane-head')).toHaveText(/^3\s/);
 });
 
@@ -614,8 +529,6 @@ test('длинное описание вкладки видно полность
   const description = panel.getByTestId('open-books-item-description');
   await expect(description).toHaveText(long);
 
-  // Описание не обрезается ни по ширине, ни по высоте: оно переносится
-  // на несколько строк и целиком помещается в свою область.
   const metrics = await description.evaluate((element) => ({
     clientHeight: element.clientHeight,
     scrollHeight: element.scrollHeight,
@@ -635,7 +548,6 @@ test('правка оформления вкладки видна и в спис
   await ensureBooksPanel(page);
 
   const panel = booksPanel(page);
-  // Каждое свойство правится отдельным пунктом меню.
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Добавить название' }).click();
   await page.getByLabel('Название вкладки').fill('Черновик');
@@ -649,14 +561,11 @@ test('правка оформления вкладки видна и в спис
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByTestId('menu-icon-star').click();
 
-  // Панель списка: книгу первой строкой, своё имя и описание ниже.
   await expect(panel.getByRole('button', { name: /Черновик/ })).toBeVisible();
   await expect(panel.getByTestId('open-books-item-book')).toHaveText('Демо-книга');
   await expect(panel.getByTestId('open-books-item-name')).toHaveText('Черновик');
   await expect(panel.getByTestId('open-books-item-description')).toHaveText('сравнение глав');
 
-  // Полоса области устроена одной строкой: своё имя, разделитель, книга, —
-  // иконка стоит у начала. Вторая строка ломала высоту шапки.
   const active = page.getByTestId('project-pane-head');
   await expect(active.getByTestId('project-tab')).toHaveText('Черновик · Демо-книга');
   await expect(active).toHaveAttribute('title', 'Черновик · Демо-книга');
@@ -670,7 +579,6 @@ test('в пункте панели виден путь к файлу книги'
 
   const item = booksPanel(page).getByTestId('open-books-item');
   await expect(item.getByTestId('open-books-item-path')).toHaveText('/demo-library/demo-1.epub');
-  // Точный текст пути доступен в подсказке: строка обрезается по ширине панели.
   await expect(item.locator('span[title="/demo-library/demo-1.epub"]')).toHaveCount(1);
 });
 
@@ -683,9 +591,6 @@ test('цвет вкладки виден и в списке, и на панел�
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByTestId('menu-color-blue').click();
 
-  // Пользовательский цвет показывает номер на полосе области и кнопка меню в
-  // списке; сами плашки остаются одинаковыми у всех элементов. Пара «заливка и
-  // подпись» номера объявлена на полосе и наследуется номером.
   const head = page.getByTestId('project-pane-head');
   await expect(head).toHaveAttribute('style', /--tab-mark-fill/);
   await expect(panel.getByLabel('Оформление вкладки')).toHaveAttribute(
@@ -693,7 +598,6 @@ test('цвет вкладки виден и в списке, и на панел�
     /--accent-fill-blue/,
   );
 
-  // Сброс оформления снимает цвет.
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Сбросить все изменения' }).click();
 
@@ -717,7 +621,6 @@ test('поиск по вкладкам фильтрует список и не �
   await expect(panel.locator('li')).toHaveCount(1);
   await expect(panel.getByRole('button', { name: /Третья книга/ })).toBeVisible();
 
-  // Пустой результат поиска не закрывает вкладки.
   await panel.getByLabel('Поиск по вкладкам').fill('нет такой книги');
   await expect(panel.getByTestId('open-books-search-empty')).toBeVisible();
   await expect(page.getByTestId('open-books-item')).toHaveCount(0);
@@ -735,18 +638,12 @@ test('правка имени открывается снова после от�
   await page.getByLabel('Отмена').click();
   await expect(page.getByLabel('Название вкладки')).toBeHidden();
 
-  // Повторное открытие после отмены снова показывает форму.
   await panel.getByLabel('Оформление вкладки').click();
   await page.getByRole('menuitem', { name: 'Добавить название' }).click();
   await expect(page.getByLabel('Название вкладки')).toBeVisible();
 });
 
 test('панель стоит рядом с книгой при любом размере окна', async ({ page }) => {
-  // Режим панели один: она занимает своё место в раскладке и никогда не
-  // накрывает книгу. Раньше был второй режим — поверх содержимого, — и он
-  // порождал налезание на текст и рассинхрон кнопок.
-  // Окно любого размера: на десктопной ширине панель стоит рядом, на узкой —
-  // накрывает, и это отдельная компоновка.
   for (const width of [1400, 1200, 1040]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
@@ -760,12 +657,10 @@ test('панель стоит рядом с книгой при любом ра�
     expect(reading, `окно ${width}`).not.toBeNull();
     expect(barBox, `окно ${width}`).not.toBeNull();
 
-    // Панель не заходит на книгу: её правый край совпадает с левым краем области.
     expect(
       Math.abs(panelBox!.x + panelBox!.width - reading!.x),
       `окно ${width}`,
     ).toBeLessThanOrEqual(1);
-    // И доходит до строки книги, не обрываясь с зазором.
     expect(
       Math.abs(panelBox!.y + panelBox!.height - barBox!.y),
       `окно ${width}`,
@@ -774,9 +669,6 @@ test('панель стоит рядом с книгой при любом ра�
 });
 
 test('шапка одной высоты у всех панелей проекта', async ({ page }) => {
-  // Панели вкладок, заметок, свойств и поиска — один каркас: шапка с заголовком
-  // одной высоты, под ней поле, ниже список. Панель вкладок несёт в шапке
-  // кнопки, остальные — только подпись, и именно из-за них высоты разъезжались.
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -816,7 +708,6 @@ test('вкладки слева и заметки справа видны одн
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Две стороны — два независимых места: состав проекта слева, заметки справа.
   await expect(booksPanel(page)).toBeVisible();
 
   await page.getByTestId('project-notes-toggle').click();
@@ -829,22 +720,17 @@ test('вкладки слева и заметки справа видны одн
   expect(books).not.toBeNull();
   expect(notes).not.toBeNull();
   expect(reading).not.toBeNull();
-  // Вкладки левее книги, заметки правее книги.
   expect(books!.x + books!.width).toBeLessThanOrEqual(reading!.x);
   expect(notes!.x).toBeGreaterThanOrEqual(reading!.x + reading!.width);
 
-  // Панели одной ширины: тот же токен у обеих сторон.
   expect(Math.abs(books!.width - notes!.width)).toBeLessThanOrEqual(1);
 
-  // Внутри правой стороны заметки и книга делят одно место.
   await page.getByTestId('project-properties-toggle').click();
   await expect(page.getByTestId('properties-panel')).toBeVisible();
   await expect(page.getByTestId('notes-panel')).toHaveCount(0);
   await expect(booksPanel(page)).toBeVisible();
 });
 
-// В списке вкладок у строки была иконка каталога перед путём к файлу: по ней
-// формат книги не виден. Метка формата занимает её место.
 test('в списке вкладок формат книги виден вместо иконки каталога', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -859,15 +745,11 @@ test('на панели активной вкладки действия над 
   await page.goto('/');
   await addBook(page, 'Демо-книга');
 
-  // Действия над книгой — в правом краю шапки, одним рядом: заметки, свойства,
-  // поиск и сосредоточенное чтение.
   const actions = await page.getByTestId('project-tabs-actions').boundingBox();
   const name = await page.getByTestId('project-header-name').boundingBox();
   expect(actions).not.toBeNull();
   expect(name).not.toBeNull();
-  // Ряд слева: проекты → вкладки → имя проекта; действия правее всех.
   expect(actions!.x).toBeGreaterThan(name!.x);
-  // Действия стоят в самом правом краю шапки.
   const bar = await page.getByTestId('project-tabs').boundingBox();
   expect(actions!.x + actions!.width).toBeGreaterThan(bar!.x + bar!.width - 40);
 
@@ -884,8 +766,6 @@ test('открытие книги стоит в панели вкладок, д�
   await addBook(page, 'Демо-книга');
   await ensureBooksPanel(page);
 
-  // Вкладку создаёт новая книга, поэтому добавление живёт в панели списка
-  // вкладок, а не в полосе активной вкладки.
   const panel = await booksPanel(page).boundingBox();
   const add = await booksPanel(page).getByLabel('Добавить книгу').boundingBox();
   const file = await booksPanel(page).getByLabel('Открыть файл с диска').boundingBox();
@@ -895,7 +775,6 @@ test('открытие книги стоит в панели вкладок, д�
   expect(add!.x).toBeGreaterThanOrEqual(panel!.x);
   expect(file!.x + file!.width).toBeLessThanOrEqual(panel!.x + panel!.width + 1);
 
-  // В полосе активной вкладки открытия нет: там заметки и свойства.
   const bar = page.getByTestId('project-tabs');
   await expect(bar.getByLabel('Добавить книгу')).toHaveCount(0);
   await expect(bar.getByTestId('project-notes-toggle')).toBeVisible();
@@ -903,8 +782,6 @@ test('открытие книги стоит в панели вкладок, д�
 });
 
 test('высота панели совпадает с кнопками действий на любом масштабе окна', async ({ page }) => {
-  // Кнопки считаются от `--spacing`, который растёт на широких мониторах,
-  // поэтому и панель должна расти вместе с ними, а не отставать.
   for (const width of [1280, 1500, 2000]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');

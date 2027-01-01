@@ -1,5 +1,3 @@
-//! Host-функции стора плагинов.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -10,21 +8,16 @@ use crate::update::{package as update_package, source, UpdateSource};
 
 use super::super::host_state::HostState;
 
-/// Максимальный размер индекса стора.
 const MAX_INDEX_BYTES: usize = 2 * 1024 * 1024;
 
-/// Максимальный размер скачиваемого пакета плагина.
 const MAX_PACKAGE_BYTES: u64 = 512 * 1024 * 1024;
 
-/// Имя служебного каталога загрузок внутри каталога стора.
 const DOWNLOADS_DIR_NAME: &str = ".downloads";
 
-/// Получение корня пользовательского каталога плагинов для host-функций стора.
 pub(crate) fn store_root(state: &HostState) -> Result<PathBuf, extism::Error> {
     state.store_root()
 }
 
-/// Host-функция `store_inspect`: чтение манифеста из пакета без установки.
 pub(super) fn host_store_inspect(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -41,7 +34,6 @@ pub(super) fn host_store_inspect(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_install`: установка пакета в пользовательский каталог.
 pub(super) fn host_store_install(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -63,8 +55,6 @@ pub(super) fn host_store_install(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_uninstall`: удаление установленного плагина по
-/// идентификатору.
 pub(super) fn host_store_uninstall(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -84,7 +74,6 @@ pub(super) fn host_store_uninstall(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_installed`: список установленных плагинов.
 pub(super) fn host_store_installed(
     plugin: &mut CurrentPlugin,
     _args: &[Val],
@@ -105,7 +94,6 @@ pub(super) fn host_store_installed(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_plugins`: перечень отключаемых плагинов.
 pub(super) fn host_store_plugins(
     plugin: &mut CurrentPlugin,
     _args: &[Val],
@@ -146,8 +134,6 @@ pub(super) fn host_store_plugins(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_set_enabled`: переключение активности плагина по
-/// идентификатору.
 pub(super) fn host_store_set_enabled(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -183,16 +169,6 @@ pub(super) fn host_store_set_enabled(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_read`: чтение текстового файла стора.
-///
-/// Файловый вид читает файл из каталога стора, сетевой — запрашивает адрес.
-/// Источник описывается теми же полями, что и подключённый стор.
-///
-/// Ошибка чтения **возвращается плагину текстом**, а не обрывает вызов: у
-/// Extism ошибка host-функции завершает весь вызов плагина, и одна недоступная
-/// запись (например, стор без индекса) роняла всё действие `updates` с
-/// backtrace wasm вместо понятного сообщения. Пустая строка означает «файла
-/// нет» — плагин превращает это в свой отказ и продолжает остальные сторы.
 pub(super) fn host_store_read(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -206,7 +182,6 @@ pub(super) fn host_store_read(
     let text = match source::read_text(&source, &relative, MAX_INDEX_BYTES) {
         Ok(text) => text,
         Err(error) => {
-            // Отказ публикуется в журнал: без него непонятно, почему стор пуст.
             get_bus().publish(
                 Severity::Debug,
                 format!("Стор не читается ({relative}): {error}"),
@@ -221,11 +196,6 @@ pub(super) fn host_store_read(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Host-функция `store_fetch`: загрузка пакета плагина из стора.
-///
-/// Файл попадает в служебный каталог загрузок и проверяется по контрольной
-/// сумме. Для сетевого стора сумма обязательна. Возвращается абсолютный путь,
-/// который затем передаётся в `store_install`.
 pub(super) fn host_store_fetch(
     plugin: &mut CurrentPlugin,
     args: &[Val],
@@ -266,7 +236,6 @@ pub(super) fn host_store_fetch(
         .map_err(|err| extism::Error::msg(err.to_string()))
 }
 
-/// Безопасное имя файла загрузки из относительного пути пакета.
 fn sanitize_file_name(relative: &str) -> String {
     relative
         .chars()

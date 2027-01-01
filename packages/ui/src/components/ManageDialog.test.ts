@@ -4,22 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import ManageDialog from './ManageDialog.svelte';
 import { ACCENT_COLOR_SWATCHES } from '../accent';
 
-/** Элемент окна в тестах. */
 interface Item {
-  /** Идентификатор. */
   id: string;
-  /** Название. */
   name: string;
-  /** Описание. */
   description?: string;
 }
 
-/** Содержимое свойств в тестах: подпись для проверки места блока. */
 const detailText = createRawSnippet(() => ({
   render: () => '<span>данные</span>',
 }));
 
-/** Общие свойства окна: две сущности и заглушки обработчиков. */
 function dialogProps(detailsId: string | null = null) {
   return {
     open: true,
@@ -89,9 +83,6 @@ describe('окно управления списком', () => {
   });
 
   it('делит пункт списка на две клавиши: выбор и свойства', async () => {
-    // Дефект: свойства открывались кнопкой внутри общей кликабельной строки —
-    // нажатие уводило в выбор сущности вплотную к значку сведений. Пункт —
-    // две соседние клавиши, каждая нажимается отдельно.
     const props = dialogProps();
     render(ManageDialog, { props });
 
@@ -99,7 +90,6 @@ describe('окно управления списком', () => {
     const open = within(item).getByTestId('open');
     const properties = within(item).getByTestId('properties');
     expect(open).not.toBe(properties);
-    // Клавиши стоят рядом внутри одной плашки.
     expect(item.contains(open)).toBe(true);
     expect(item.contains(properties)).toBe(true);
 
@@ -109,8 +99,6 @@ describe('окно управления списком', () => {
   });
 
   it('не открывает недоступную сущность, но её свойства доступны', async () => {
-    // Дефект: недоступную библиотеку нельзя было ни открыть, ни посмотреть её
-    // сведения — блок целиком вёл в ошибку. Выбор блокируется, свойства нет.
     const props = {
       ...dialogProps(),
       disabled: (item: Item) => item.id === 'b',
@@ -127,8 +115,6 @@ describe('окно управления списком', () => {
   });
 
   it('показывает недоступность пункта курсором', () => {
-    // Дефект: у недоступного пункта стояли сразу `cursor-pointer` и
-    // `cursor-not-allowed`, и побеждал указатель — нажатие выглядело возможным.
     const props = {
       ...dialogProps(),
       disabled: (item: Item) => item.id === 'b',
@@ -143,8 +129,6 @@ describe('окно управления списком', () => {
   });
 
   it('показывает прогресс заливкой самого пункта его цветом', () => {
-    // Дефект: прогресс индексации рисовался отдельной полосой над списком и
-    // был оторван от элемента. Теперь элемент сам заполняется своим цветом.
     const props = {
       ...dialogProps(),
       color: (item: Item) => (item.id === 'a' ? ('blue' as const) : undefined),
@@ -162,9 +146,6 @@ describe('окно управления списком', () => {
   });
 
   it('показывает пользовательскую иконку перед названием пункта', () => {
-    // Дефект: оформление сущности жило только в свойствах, и в списке её не
-    // отличить. Иконка стоит в строке перед названием, цвет остаётся на
-    // кнопке свойств.
     const props = {
       ...dialogProps(),
       icon: (item: Item) => (item.id === 'a' ? ('star' as const) : undefined),
@@ -175,7 +156,6 @@ describe('окно управления списком', () => {
     const name = within(items[0]).getByTestId('name');
     const icon = name.parentElement?.querySelector('svg');
     expect(icon).not.toBeNull();
-    // Иконка стоит именно перед названием, а не вместо него.
     expect(name.textContent).toContain('Первое');
     expect(within(items[1]).getByTestId('name').parentElement?.querySelector('svg')).toBeNull();
   });
@@ -195,10 +175,8 @@ describe('окно управления списком', () => {
     expect(icon.style.color).toBe('rgb(86, 191, 0)');
     expect(ACCENT_COLOR_SWATCHES.green).toBe('#56bf00');
 
-    // Значок кнопки свойств остаётся цветом темы: цвет живёт на иконке строки.
     const properties = within(item).getByTestId('properties');
     expect(properties.querySelector('[style*="color"]')).toBeNull();
-    // Активный пункт уже отличается заливкой: галочки у него нет.
     expect(item.querySelector('svg[class*="text-\\[var(--primary)\\]"]')).toBeNull();
   });
 
@@ -209,16 +187,12 @@ describe('окно управления списком', () => {
     };
     render(ManageDialog, { props });
 
-    // Блок названия — клавиша, и у недоступной сущности она выключена:
-    // нажатие на неё не открывает сущность.
     const card = screen.getByTestId('card');
     expect(card.hasAttribute('disabled')).toBe(true);
     expect(card.className).toContain('cursor-not-allowed');
   });
 
   it('открывает сущность нажатием на весь блок названия с описанием', async () => {
-    // Дефект: заголовок свойств был подписью, и открыть сущность из свойств
-    // можно было только отдельной кнопкой. Блок названия — клавиша открытия.
     const props = dialogProps('a');
     render(ManageDialog, { props });
 
@@ -232,9 +206,6 @@ describe('окно управления списком', () => {
   });
 
   it('перекрашивает подпись при наведении, чтобы не сливалась с заливкой', () => {
-    // Дефект: карточка при наведении меняла фон, но подпись оставалась от
-    // выбранной заливки и сливалась с ней — на светлой стороне тёмная, на
-    // тёмной светлая, а заливка наведения другая.
     render(ManageDialog, {
       props: {
         ...dialogProps('a'),
@@ -243,9 +214,7 @@ describe('окно управления списком', () => {
     });
 
     const card = screen.getByTestId('card');
-    // Наведение задаёт подпись для заливки наведения, а не для выбранной.
     expect(card.className).toContain('hover:text-[var(--row-ink-hover');
-    // И без оформления сущности подпись наведения — пара к заливке наведения.
     expect(card.className).toContain('var(--color-base-content)');
   });
 
@@ -260,11 +229,8 @@ describe('окно управления списком', () => {
     render(ManageDialog, { props });
 
     const row = screen.getByTestId('card-status-row');
-    // Метка — подпись состояния словами, а не точка.
     expect(within(row).getByTestId('card-status-label').textContent?.trim()).toBe('активно');
-    // Меню стоит в той же полосе, справа от метки.
     expect(within(row).getByLabelText('Действия')).toBeTruthy();
-    // Название и описание в полосе не повторяются: они выше.
     expect(row.textContent).not.toContain('Первое');
   });
 
@@ -284,8 +250,6 @@ describe('окно управления списком', () => {
   });
 
   it('прижимает сведения свойств к нижнему краю окна', () => {
-    // Дефект: сведения шли сразу под названием, и под ними оставалась пустая
-    // полоса до низа панели. Блок сведений занимает остаток высоты снизу.
     const props = {
       ...dialogProps('a'),
       detailsTestId: 'card-details',
@@ -322,20 +286,14 @@ describe('окно вместо панели', () => {
   });
 
   it('без текущей сущности не показывает кнопку закрытия: выбор обязателен', () => {
-    // Дефект: пустой раздел ничего не показывает, и закрытое окно оставило бы
-    // человека ни с чем. Пока сущность не выбрана, окно обязательное.
     render(ManageDialog, { props: { ...dialogProps(), required: true } });
 
     expect(screen.queryByTestId('manage-dialog-close')).toBeNull();
   });
 
   it('закрывает окно нажатием мимо него', async () => {
-    // Дефект: клик мимо окна не закрывал его, а срабатывал в приложении под
-    // окном. Нажатие мимо окна только закрывает окно.
     render(ManageDialog, { props: dialogProps() });
 
-    // Подложка окна — затемнённый фон: нажатие по нему закрывает окно и никуда
-    // больше не уходит.
     const overlay = document.querySelector('[data-dialog-overlay]') as HTMLElement;
     expect(overlay).toBeTruthy();
     const content = screen.getByTestId('manage-dialog');
@@ -373,19 +331,13 @@ describe('окно вместо панели', () => {
   });
 
   it('возврат к списку — своя клавиша, а не вся шапка свойств', async () => {
-    // Дефект: возврат занимал всю верхнюю полосу, и промах по ней или по
-    // крестику рядом уводил назад. Шапка не нажимается: возвращает только
-    // клавиша.
     const props = dialogProps('a');
     render(ManageDialog, { props });
 
     const back = screen.getByTestId('back');
     expect(back.className).not.toContain('w-full');
-    // Возврат оформлен обычной кнопкой, как остальные действия
-    // свойств: на полосе окна тихая клавиша сливалась с фоном.
     expect(back.className).toContain('btn');
     expect(back.className).not.toContain('btn-primary');
-    // Рядом с возвратом живёт закрытие — оно вне клавиши возврата.
     expect(screen.getByTestId('manage-dialog-close')).toBeTruthy();
 
     await fireEvent.click(back);
@@ -393,9 +345,6 @@ describe('окно вместо панели', () => {
   });
 
   it('активная строка не меняет фон при наведении', async () => {
-    // Дефект: активная строка подсвечивалась наведением, как обычная, а её
-    // подпись сливалась с новым фоном. Активный пункт уже выбран — наведение
-    // на нём ничего не значит.
     render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
 
     const [active, other] = screen.getAllByTestId('item');
@@ -405,16 +354,13 @@ describe('окно вместо панели', () => {
     expect(activeOpen.className).not.toContain('hover:bg-base-content/10');
 
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeProperties.className).toContain('bg-base-content/20');
+    expect(activeProperties.className).toContain('bg-primary/15');
 
     const otherOpen = within(other).getByTestId('open');
     expect(otherOpen.className).toContain('hover:bg-base-content/10');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {
-    // Дефект: наведение строки смешивало две зоны, и строка вела себя одной
-    // кнопкой. Выбор и свойства — две соседние клавиши, каждая нажимается
-    // отдельно и подсвечивается только под курсором.
     const props = dialogProps();
     render(ManageDialog, { props });
 
@@ -436,8 +382,6 @@ describe('окно вместо панели', () => {
   });
 
   it('значок свойств на активной строке красится подписью выбора', () => {
-    // Дефект: значок свойств на выбранной строке оставался цветом меты и
-    // сливался с акцентной заливкой. Цвет берётся из подписи строки.
     render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
 
     const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
@@ -445,8 +389,6 @@ describe('окно вместо панели', () => {
   });
 
   it('Escape в поле поиска снимает фокус, а не закрывает окно', async () => {
-    // Дефект: Escape при курсоре в поиске закрывал окно, и человек терял
-    // список. Первый Escape выходит из поиска, второй — закрывает окно.
     const onClose = vi.fn();
     render(ManageDialog, { props: { ...dialogProps(), onClose } });
 
@@ -460,16 +402,12 @@ describe('окно вместо панели', () => {
   });
 
   it('список не прижат к нижнему краю окна', () => {
-    // Дефект: у списка не было нижнего отступа, и последний пункт упирался в
-    // край окна. Отступ у окна одинаковый со всех сторон.
     render(ManageDialog, { props: dialogProps() });
 
     expect(screen.getByTestId('manage-dialog-list').className).toContain('pb-4');
   });
 
   it('при следующем открытии начинает снова со списка', async () => {
-    // Дефект: свойства, открытые в прошлый раз, оставались при повторном
-    // вызове окна. Каждый вызов — новый: список и пустой поиск.
     const props = { ...dialogProps('a') };
     const { rerender } = render(ManageDialog, { props: { ...props, open: false } });
     await rerender({ ...props, open: true, detailsId: null });

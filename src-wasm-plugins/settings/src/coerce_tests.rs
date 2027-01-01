@@ -4,7 +4,6 @@ use serde_json::json;
 
 use crate::models::FieldSchema;
 
-/// Поле секции заданного типа.
 fn field(key: &str, field_type: &str) -> FieldSchema {
     FieldSchema {
         key: key.to_string(),

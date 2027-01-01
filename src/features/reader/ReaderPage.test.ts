@@ -28,8 +28,6 @@ describe('ReaderPage как содержимое вкладки', () => {
     component.component.toggleFooterSearch();
     await tick();
 
-    // Поиск показывает панель книги, поэтому сама читалка его поля не рисует:
-    // она сообщает лишь то, что нужно панели.
     expect(screen.queryByTestId('reader-search')).toBeNull();
     expect(onFooter).toHaveBeenLastCalledWith(expect.objectContaining({ searchOpen: true }));
 
@@ -104,7 +102,6 @@ describe('ReaderPage как содержимое вкладки', () => {
 
     await screen.findByTestId('reader-loading');
     expect(onFooter).toHaveBeenCalled();
-    // Книгу открывает плагин формата: встроенного чтения больше нет.
     expect(onFooter).toHaveBeenLastCalledWith(
       expect.objectContaining({ project: true, zoom: 130, progress: 40 }),
     );

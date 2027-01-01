@@ -10,7 +10,6 @@ import {
   type FileAnnotation,
 } from './file-properties';
 
-/** Встроенная пометка для проверки слияния. */
 function annotation(id: string): FileAnnotation {
   return {
     id,
@@ -120,14 +119,11 @@ describe('встроенные пометки файла', () => {
 
 describe('подсказка встроенной пометки', () => {
   it('обрезает длинную цитату и ставит многоточие', () => {
-    // Дефект: в подсказку шла вся цитата. У пометки на целую главу подсказка
-    // превращалась в простыню во весь экран.
     const quote = Array.from({ length: 400 }, (_, index) => `слово${index}`).join(' ');
     const hint = annotationHint(quote);
     expect(hint.length).toBeLessThanOrEqual(181);
     expect(hint.endsWith('…')).toBe(true);
     expect(hint.startsWith('слово0 слово1')).toBe(true);
-    // Обрезка идёт по границе слова, а не посреди слова.
     expect(hint.slice(0, -1).trim().split(' ').at(-1)).toMatch(/^слово\d+$/);
   });
 
@@ -154,8 +150,6 @@ describe('вкладки панели свойств', () => {
       chapters: [{ index: 0, title: 'Глава' }],
     };
     expect(propertyTabs(flowing)).toEqual(['contents']);
-    // Поиск — своя панель, а не вкладка панели книги: среди разделов файла
-    // его нет ни в одном состоянии.
     expect(propertyTabs(flowing)).not.toContain('search');
   });
 

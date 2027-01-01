@@ -57,7 +57,6 @@ fn config_directory_is_created_when_absent() {
     test_util::cleanup(&root);
 }
 
-/// Создание каталога компилятора с модулями заданных имён.
 fn write_compiler_dir(modules: &Path, name: &str, module_names: &[&str]) {
     let dir = modules.join(name);
     fs::create_dir_all(&dir).expect("каталог компилятора");
@@ -67,11 +66,6 @@ fn write_compiler_dir(modules: &Path, name: &str, module_names: &[&str]) {
     }
 }
 
-/// Копии модулей из прежних сборок удаляются: остаётся самый свежий каталог.
-///
-/// В отладочной сборке имя каталога компилятора включает время изменения
-/// исполняемого файла, поэтому каждая пересборка даёт новый каталог с тем же
-/// набором модулей. Копии не нужны: wasmtime читает свежий каталог.
 #[test]
 fn prune_keeps_one_copy_per_module() {
     let root = test_util::test_root("wasm-cache-prune");
@@ -81,7 +75,6 @@ fn prune_keeps_one_copy_per_module() {
     write_compiler_dir(&modules, "wasmtime--1", &["aaa", "bbb"]);
     write_compiler_dir(&modules, "wasmtime--2", &["aaa", "bbb"]);
     write_compiler_dir(&modules, "wasmtime--3", &["aaa", "bbb"]);
-    // Свежий каталог — с самым поздним временем изменения.
     let newest = modules.join("wasmtime--3");
     let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
     fs::File::options()
@@ -111,7 +104,6 @@ fn prune_keeps_one_copy_per_module() {
     test_util::cleanup(&root);
 }
 
-/// Единственный каталог компилятора не трогается: это и есть рабочая копия.
 #[test]
 fn prune_keeps_single_compiler_dir() {
     let root = test_util::test_root("wasm-cache-single");
@@ -128,7 +120,6 @@ fn prune_keeps_single_compiler_dir() {
     test_util::cleanup(&root);
 }
 
-/// Плоские копии в `modules` (старая раскладка) тоже убираются.
 #[test]
 fn prune_removes_flat_copies() {
     let root = test_util::test_root("wasm-cache-flat");
@@ -140,8 +131,6 @@ fn prune_removes_flat_copies() {
 
     prune(&root.join(WASM_CACHE_DIR_NAME));
 
-    // wasmtime читает модули только из каталога компилятора: плоские файлы
-    // бесполезны, поэтому удаляются все.
     assert!(
         !modules.join("aaa").is_file(),
         "копия модуля из плоской раскладки удалена"
@@ -153,7 +142,6 @@ fn prune_removes_flat_copies() {
     test_util::cleanup(&root);
 }
 
-/// Отсутствие каталога модулей не прерывает очистку.
 #[test]
 fn prune_missing_modules_is_safe() {
     let root = test_util::test_root("wasm-cache-missing");

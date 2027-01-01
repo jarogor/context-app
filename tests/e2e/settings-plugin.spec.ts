@@ -4,8 +4,6 @@ import { bottomReachable } from './scroll';
 import { openCurrentProject } from './project-area';
 
 test('в узком окне раздел настроек прокручивается до нижнего края', async ({ page }) => {
-  // Малая высота окна: содержимое настроек выше области, нижний край должен
-  // быть достижим прокруткой, а не обрезан.
   await page.setViewportSize({ width: 900, height: 260 });
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
@@ -40,7 +38,6 @@ test('страница настроек рендерит секции и пол�
   await expect(settings.getByTestId('settings-group-heading').first()).toBeVisible();
   await expect(settings.getByText('Язык интерфейса')).toBeVisible();
   await expect(settings.getByText('Тема оформления')).toBeVisible();
-  // Технический порог вынесен в раздел «Система»: в общих настройках его нет.
   await expect(settings.getByText('Подробность журнала для разбора проблем')).toHaveCount(0);
 });
 
@@ -48,8 +45,6 @@ test('порядок полей: сперва язык, затем тема, з�
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
 
-  // Язык меняет подписи всех остальных полей, поэтому он идёт первым; тема —
-  // второе оформление.
   const labels = await page.locator('main label:visible').allTextContents();
   const order = labels.map((text) => text.trim());
   expect(order[0]).toBe('Язык интерфейса');
@@ -63,8 +58,6 @@ test('диагностика не имеет настроек в разделе 
   const menu = page.getByRole('navigation', { name: 'Разделы настроек' });
   await menu.getByRole('button', { name: 'Система' }).click();
 
-  // Раздел — про обновления и сведения о приложении. Журнал пишется всегда,
-  // поэтому настраивать в нём нечего: решение «что записывать» не для человека.
   await expect(page.getByText('Приложение', { exact: true })).toBeVisible();
   await expect(page.getByText('Плагины', { exact: true })).toBeVisible();
   await expect(page.getByTestId('app-info-page')).toBeVisible();
@@ -79,8 +72,6 @@ test('журнал для разбора находится в сведения�
     .getByRole('button', { name: 'Система' })
     .click();
 
-  // Пользователю нужно не настраивать журнал, а найти файл, чтобы приложить его
-  // к обращению: путь и кнопка открытия папки стоят в сведениях о приложении.
   const log = page.getByTestId('app-path-diagnostics');
   await expect(log).toContainText('diagnostics.log');
   await expect(log.getByRole('button', { name: 'Открыть' })).toBeVisible();
@@ -92,14 +83,12 @@ test('секция рисуется группой: поля выровнены 
 
   const heading = page.getByTestId('settings-group-heading').first();
   await expect(heading).toBeVisible();
-  // Обводок нет: группу отделяет заголовок и отступ, а не линия.
   const borders = await heading.evaluate((el) =>
     [getComputedStyle(el).borderTopWidth, getComputedStyle(el).borderBottomWidth].map((v) =>
       Number.parseFloat(v),
     ),
   );
   expect(borders.every((width) => width === 0)).toBe(true);
-  // Поля стоят в тех же границах, что и заголовок: без двойного отступа.
   const body = page.getByTestId('settings-group-body').first();
   const padding = await body.evaluate((el) => getComputedStyle(el).paddingLeft);
   expect(Number.parseFloat(padding)).toBe(0);
@@ -111,7 +100,6 @@ test('оформление собрано в блоке «Интерфейс», 
   const settings = page.getByTestId('settings-page');
   await expect(settings.getByTestId('settings-section')).toHaveCount(2);
 
-  // Блок интерфейса: заголовок и все поля оформления и режима.
   const interfaceBlock = settings
     .getByTestId('settings-section')
     .filter({ has: page.getByRole('heading', { name: 'Интерфейс' }) });
@@ -121,7 +109,6 @@ test('оформление собрано в блоке «Интерфейс», 
   }
   await expect(interfaceBlock.getByText('Лимит открытых вкладок', { exact: true })).toHaveCount(0);
 
-  // Параметры запуска и вкладок — в отдельном блоке «Общие».
   const generalBlock = settings
     .getByTestId('settings-section')
     .filter({ has: page.getByRole('heading', { name: 'Общие' }) });
@@ -153,7 +140,6 @@ test('заголовки блоков «Общие» и «Система» од�
     (el) => getComputedStyle(el.closest('[data-block-heading]')!).marginBottom,
   );
 
-  // Одна роль — один вид: кегль и отступ не расходятся между разделами.
   expect(systemFont).toBe(generalFont);
   expect(systemMargin).toBe(generalMargin);
 });
@@ -165,7 +151,6 @@ test('поле раскладывается двумя колонками: на�
 
   const label = page.locator('main label', { hasText: 'Тема оформления' });
   const labelBox = await label.boundingBox();
-  // Контрол поля «Тема оформления» — выпадающий список дизайн-системы.
   const checkbox = page
     .locator('main [data-testid="settings-group-body"]')
     .locator('button')
@@ -173,7 +158,6 @@ test('поле раскладывается двумя колонками: на�
   const checkboxBox = await checkbox.boundingBox();
   expect(labelBox).not.toBeNull();
   expect(checkboxBox).not.toBeNull();
-  // Контрол правее названия, а не под ним.
   expect(checkboxBox!.x).toBeGreaterThan(labelBox!.x + labelBox!.width - 1);
 });
 
@@ -185,20 +169,15 @@ test('кнопка сохранения стоит в шапке раздела 
   const save = settings.getByTestId('settings-save');
   await expect(save).toBeVisible();
 
-  // Нижней панели сохранения больше нет: кнопка — действие шапки, рядом с
-  // закрытием раздела, и того же размера, что соседние кнопки.
   await expect(page.getByTestId('settings-footer')).toHaveCount(0);
   const headerBox = (await settings.getByTestId('page-header').boundingBox())!;
   const saveBox = (await save.boundingBox())!;
   expect(saveBox.y).toBeGreaterThanOrEqual(headerBox.y);
   expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(headerBox.y + headerBox.height);
 
-  // Без правок кнопка недоступна.
   await expect(save).toBeDisabled();
 
-  // Правка включает кнопку и подсвечивает изменённое поле, возврат — снимает.
   const theme = settings.locator('[data-testid="settings-group-body"] button').nth(1);
-  // Подсветка — у той метки, чьё поле меняется, а не у первой в секции.
   const label = settings.locator('label[data-changed]', { hasText: 'Тема оформления' });
   const current = (await theme.textContent())?.trim() ?? '';
   expect(label).toHaveAttribute('data-changed', 'false');
@@ -219,11 +198,9 @@ test('дискретное поле сохраняется по кнопке, а
   await page.getByTestId('nav-settings').click();
 
   const settings = page.getByTestId('settings-page');
-  // Поле-список меняется через выбор варианта: только он и сохраняется кнопкой.
   await settings.locator('[data-testid="settings-group-body"] button').first().click();
   await page.getByRole('option', { name: 'English' }).click();
 
-  // До нажатия сохранения значение ко входу в поле не применяется (кнопка активна).
   const save = page.getByTestId('settings-page').getByTestId('settings-save');
   await expect(save).toBeEnabled();
 
@@ -243,7 +220,6 @@ test('раздел «Система» показывает версию и ра�
   const info = page.getByTestId('app-info-page');
   await expect(info.getByText('Служебные данные приложения')).toBeVisible();
   await expect(info.getByText('/home/user/.context', { exact: true })).toBeVisible();
-  // Одно расположение данных; деления плагинов и жаргона нет.
   await expect(info.getByText('Настройки, плагины, кеш и обновления')).toBeVisible();
   await expect(info.getByText(/в поставке/)).toHaveCount(0);
   await expect(info.getByText('Каркас')).toHaveCount(0);
@@ -256,12 +232,9 @@ test('настройки открываются справа от меню, ка
 
   await page.getByTestId('nav-settings').click();
 
-  // Меню разделов остаётся на месте: настройки — такая же страница.
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('settings-page')).toBeVisible();
-  // Кнопка закрытия — в шапке настроек.
   await expect(page.getByLabel('Закрыть настройки')).toBeVisible();
-  // Внутреннее меню разделов настроек осталось.
   await expect(page.getByRole('navigation', { name: 'Разделы настроек' })).toBeVisible();
 });
 
@@ -270,7 +243,6 @@ test('кнопка закрытия доступна с любой страни�
   await page.getByTestId('nav-settings').click();
 
   const menu = page.getByRole('navigation', { name: 'Разделы настроек' });
-  // Закрытие есть на любой странице настроек, а не только на «Общих».
   await menu.getByRole('button', { name: 'Система' }).click();
   await expect(page.getByLabel('Закрыть настройки')).toBeVisible();
 
@@ -292,7 +264,6 @@ test('кнопка закрытия и Escape возвращают прежню�
   await expect(page.getByTestId('section-nav')).toBeVisible();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
-  // Escape закрывает раздел тем же действием.
   await page.getByTestId('nav-settings').click();
   await expect(page.getByTestId('settings-page')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -306,8 +277,6 @@ test('поле настроек имеет акцентное название �
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
 
-  // Пояснение проверяется на поле, у которого оно есть: у темы и языка его нет —
-  // там всё понятно из названия.
   const nameLabel = page.locator('main label', { hasText: 'Режим интерфейса' });
   const nameFont = await nameLabel.evaluate((el) => getComputedStyle(el).fontSize);
   const nameColor = await nameLabel.evaluate((el) => getComputedStyle(el).color);
@@ -317,7 +286,6 @@ test('поле настроек имеет акцентное название �
   const descFont = await description.evaluate((el) => getComputedStyle(el).fontSize);
   const descColor = await description.evaluate((el) => getComputedStyle(el).color);
 
-  // Название крупнее пояснения, и цвет у них разный (акцент против приглушённого).
   expect(Number.parseFloat(nameFont)).toBeGreaterThan(Number.parseFloat(descFont));
   expect(nameColor).not.toBe(descColor);
 });
@@ -326,7 +294,6 @@ test('у переключения темы нет описания: назван
   await page.goto('/');
   await page.getByTestId('nav-settings').click();
 
-  // Описание на абзац дублировало поведение и мешало найти сам переключатель.
   await expect(page.locator('main p').filter({ hasText: 'Светлая или тёмная тема' })).toHaveCount(
     0,
   );

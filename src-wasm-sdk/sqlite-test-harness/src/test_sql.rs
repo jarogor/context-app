@@ -1,11 +1,3 @@
-//! Нативный SQL-движок для тестов source-плагинов.
-//!
-//! В WASM-окружении SQL предоставляет ядро через host-функции. В нативных
-//! тестах используется настоящее SQLite (dev-dependency `rusqlite`), чтобы
-//! проверять именно те запросы, которые формирует плагин.
-//!
-//! Модуль собирается только с feature `test-sql`.
-
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -15,7 +7,6 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
-/// Исполнение SQL в соединении, привязанном к корню библиотеки.
 pub fn execute(root: &Path, sql: &str, params: &str) -> Result<(), String> {
     let parsed = parse_params(params)?;
     with_connection(root, |connection| {
@@ -32,7 +23,6 @@ pub fn execute(root: &Path, sql: &str, params: &str) -> Result<(), String> {
     })
 }
 
-/// Чтение строк запроса как JSON-массива объектов «столбец → значение».
 pub fn query(root: &Path, sql: &str, params: &str) -> Result<String, String> {
     let parsed = parse_params(params)?;
     with_connection(root, |connection| {
@@ -58,7 +48,6 @@ pub fn query(root: &Path, sql: &str, params: &str) -> Result<String, String> {
     })
 }
 
-/// Получение или создание соединения для корня библиотеки.
 fn with_connection<T>(
     root: &Path,
     action: impl FnOnce(&rusqlite::Connection) -> Result<T, String>,
@@ -77,7 +66,6 @@ fn with_connection<T>(
     })
 }
 
-/// Разбор JSON-массива параметров в значения SQLite.
 fn parse_params(raw: &str) -> Result<Vec<rusqlite::types::Value>, String> {
     let value: serde_json::Value = serde_json::from_str(raw).map_err(|error| error.to_string())?;
     let array = value
@@ -105,7 +93,6 @@ fn parse_params(raw: &str) -> Result<Vec<rusqlite::types::Value>, String> {
     Ok(params)
 }
 
-/// Преобразование значения SQLite в JSON.
 fn value_to_json(value: rusqlite::types::ValueRef<'_>) -> serde_json::Value {
     use rusqlite::types::ValueRef;
     match value {

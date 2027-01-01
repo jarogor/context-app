@@ -72,7 +72,6 @@ describe('desiredWindow', () => {
       viewport,
       2,
     );
-    // y0 = 1000 - 192 = 808, высота = 600 + 384 = 984.
     expect(window.y0).toBe(808);
     expect(window.height).toBe(984);
     expect(window.width).toBeGreaterThanOrEqual(128);

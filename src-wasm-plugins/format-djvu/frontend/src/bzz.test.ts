@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { bzzDecode } from './bzz';
 
-/** Байты из шестнадцатеричной строки. */
 function fromHex(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i += 1) {

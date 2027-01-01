@@ -2,25 +2,15 @@
  import { cn } from '../utils';
 
  interface Props {
- /** Текущее значение. */
  value?: string;
- /** Плейсхолдер. */
  placeholder?: string;
- /** Идентификатор для label. */
  id?: string;
- /** Недоступность. */
  disabled?: boolean;
- /** Доступное имя поля для программ чтения с экрана. */
  ariaLabel?: string;
- /** Число видимых строк. */
  rows?: number;
- /** Дополнительные классы. */
  class?: string;
- /** Обработчик ввода. */
  oninput?: (event: Event & { currentTarget: HTMLTextAreaElement }) => void;
- /** Обработчик нажатия клавиши. */
  onkeydown?: (event: KeyboardEvent) => void;
- /** Ссылка на поле: нужна для установки фокуса после открытия. */
  element?: HTMLTextAreaElement;
  }
 
@@ -50,7 +40,7 @@
  {onkeydown}
  spellcheck="false"
  class={cn(
- 'textarea box-border w-full px-3 py-2 text-sm',
+ 'textarea w-full bg-base-200',
  className,
  )}
 ></textarea>

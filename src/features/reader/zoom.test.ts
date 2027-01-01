@@ -33,11 +33,8 @@ describe('createZoomCoalescer', () => {
   });
 
   it('склеивает короткую серию в одно применение — последнее значение', () => {
-    // Ровно тот дефект, ради которого склейка: нажатия подряд
-    // перерисовывали каждый промежуточный масштаб.
     const applied: number[] = [];
     const zoom = createZoomCoalescer((value) => applied.push(value));
-    // Три клика по 180 мс: серия короче предела ожидания.
     for (const value of [290, 280, 270]) {
       zoom.request(value);
       vi.advanceTimersByTime(180);
@@ -48,8 +45,6 @@ describe('createZoomCoalescer', () => {
   });
 
   it('долгую серию применяет по пределу, не дожидаясь конца', () => {
-    // Десять кликов — это дольше предела: масштаб обязан применяться по
-    // ходу, иначе интерфейс выглядел бы зависшим.
     const applied: number[] = [];
     const zoom = createZoomCoalescer((value) => applied.push(value));
     for (const value of [290, 280, 270, 260, 250, 240, 230, 220, 210, 200]) {
@@ -57,7 +52,6 @@ describe('createZoomCoalescer', () => {
       vi.advanceTimersByTime(180);
     }
     vi.advanceTimersByTime(ZOOM_IDLE_DELAY);
-    // Применений меньше, чем кликов: промежуточные пропущены.
     expect(applied.length).toBeGreaterThan(0);
     expect(applied.length).toBeLessThan(10);
     expect(applied[applied.length - 1]).toBe(200);
@@ -78,8 +72,6 @@ describe('createZoomCoalescer', () => {
   it('применяет накопленное по пределу ожидания', () => {
     const applied: number[] = [];
     const zoom = createZoomCoalescer((value) => applied.push(value));
-    // Нажатия идут непрерывно дольше предела (зажатая кнопка): масштаб всё
-    // равно применяется, иначе он откладывался бы бесконечно.
     const clicks = Math.ceil(ZOOM_MAX_DELAY / 60) + 10;
     for (let index = 0; index < clicks; index += 1) {
       zoom.request(200 - (index % 100));
@@ -89,16 +81,12 @@ describe('createZoomCoalescer', () => {
   });
 
   it('новая серия после паузы дольше предела считается отдельной', () => {
-    // Дефект: `startedAt` оставался от прошлой серии, и первый клик новой
-    // применялся мгновенно — серия распадалась на шаги.
     const applied: number[] = [];
     const zoom = createZoomCoalescer((value) => applied.push(value));
     zoom.request(200);
     vi.advanceTimersByTime(ZOOM_IDLE_DELAY);
     expect(applied).toEqual([200]);
 
-    // Пауза заметно больше предела: следующая серия начинается заново и
-    // тоже ждёт затишья, а не применяется мгновенно.
     vi.advanceTimersByTime(1000);
     zoom.request(180);
     vi.advanceTimersByTime(ZOOM_IDLE_DELAY - 10);

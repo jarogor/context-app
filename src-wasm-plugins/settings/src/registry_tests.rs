@@ -2,7 +2,6 @@ use super::*;
 use crate::models::{FieldSchema, Schema, SectionSchema, Source};
 use serde_json::json;
 
-/// Секция без полей.
 fn section(id: &str) -> SectionSchema {
     SectionSchema {
         id: id.to_string(),
@@ -12,7 +11,6 @@ fn section(id: &str) -> SectionSchema {
     }
 }
 
-/// Поле-флажок с названием.
 fn boolean_field(key: &str, title: &str) -> FieldSchema {
     FieldSchema {
         key: key.to_string(),
@@ -24,7 +22,6 @@ fn boolean_field(key: &str, title: &str) -> FieldSchema {
     }
 }
 
-/// Декларация владельца с указанными секциями.
 fn source(owner: &str, sections: Vec<SectionSchema>) -> Source {
     Source {
         owner: owner.to_string(),

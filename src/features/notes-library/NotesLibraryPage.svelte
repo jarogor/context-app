@@ -35,29 +35,18 @@
   import SetBookDialog, { type SetBookTarget } from './SetBookDialog.svelte';
   import { bookFileName, librarySets, noteCountLabel } from './notes-library';
 
-  /** Проект для выбора проекта открытия набора. */
   interface ProjectOption {
-    /** Идентификатор проекта. */
     id: string;
-    /** Человекочитаемое имя. */
     name: string;
   }
 
-  /** Реестр наборов заметок всех книг. */
   interface Props {
-    /** Наборы всех книг (агрегат `list_all_sets`). */
     sets: NoteSet[];
-    /** Проекты реестра. */
     projects?: ProjectOption[];
-    /** Где открывали наборы: набор → проекты, свежие первыми. */
     projectHistory?: Record<string, string[]>;
-    /** Загружается ли реестр. */
     loading?: boolean;
-    /** Ошибка загрузки реестра, иначе пустая строка. */
     error?: string;
-    /** Открыть набор в выбранном проекте. */
     onOpenSet?: (set: NoteSet, projectId: string) => void;
-    /** Создать проект и открыть в нём набор. */
     onCreateProject?: (set: NoteSet, name: string) => void;
   }
 
@@ -71,87 +60,64 @@
     onCreateProject,
   }: Props = $props();
 
-  /** Состояние импорта, экспорта и привязки книги. */
   const fileState = createAsyncState();
 
-  /** Набор, которому пользователь указывает книгу (диалог открыт). */
   let bindTarget = $state<SetBookTarget | null>(null);
 
-  /** Книги библиотеки для диалога выбора. */
   let bindBooks = $state<BookChoice[]>([]);
 
-  /** Загружаются ли книги библиотеки. */
   let booksLoading = $state(false);
 
-  /** Ошибка загрузки книг библиотеки, иначе пустая строка. */
   let booksError = $state('');
 
-  /** Запрос поиска по реестру. */
   let query = $state('');
 
-  /** Идентификаторы раскрытых наборов. */
   let expandedIds = $state<string[]>([]);
 
-  /** Набор, для которого открыта панель выбора проекта. */
   let selectedSetId = $state<string | null>(null);
 
-  /** Узкая компоновка: панель набора накладная. */
   let narrowWindow = $state(false);
 
-  /** Показана ли панель на узком окне; на широком панель видна всегда. */
   let panelOpen = $state(true);
 
-  /** Запрос поиска проекта в панели. */
   let projectQuery = $state('');
 
-  /** Раскрыт ли список остальных проектов: он за дополнительным шагом. */
   let otherProjectsOpen = $state(false);
 
-  /** Показана ли форма создания проекта. */
   let creating = $state(false);
 
-  /** Черновик имени нового проекта. */
   let newProjectName = $state('');
 
-  /** Наборы реестра с учётом поиска. */
   const view = $derived(librarySets(sets, query));
 
-  /** Поле порядка наборов: по дате изменения или по имени. */
   let sortField = $state<'changed' | 'name'>('changed');
 
-  /** Направление порядка. */
   let sortDirection = $state<SortDirection>('desc');
 
-  /** Варианты порядка наборов. */
   const sortOptions = $derived([
     { value: 'changed', label: t('app.notes.library.sort.changed') },
     { value: 'name', label: t('app.notes.library.sort.name') },
   ]);
 
-  /** Смена поля порядка: направление берётся удобное для поля. */
   function chooseSort(value: string) {
     sortField = value === 'name' ? 'name' : 'changed';
     sortDirection = sortField === 'name' ? 'asc' : 'desc';
     rememberSort();
   }
 
-  /** Переключение направления порядка. */
   function chooseSortDirection(next: SortDirection) {
     sortDirection = next;
     rememberSort();
   }
 
-  /** Запоминание порядка в браузере: он переживает перезапуск. */
   function rememberSort() {
     try {
       localStorage.setItem('notes-library-sort', sortField);
       localStorage.setItem('notes-library-sort-direction', sortDirection);
     } catch {
-      /* Хранилище недоступно — порядок остаётся в состоянии страницы. */
     }
   }
 
-  /** Наборы после поиска, в выбранном порядке. */
   const visibleSets = $derived.by(() => {    const factor = sortDirection === 'asc' ? 1 : -1;
     return [...view].sort((left, right) => {
       if (sortField === 'name') {
@@ -166,19 +132,12 @@
     });
   });
 
-  /** При непустом поиске наборы раскрываются, чтобы были видны найденные заметки. */
   const searching = $derived(query.trim().length > 0);
 
-  /** Общее число заметок в реестре. */
   const totalNotes = $derived(
     view.reduce((sum, set) => sum + set.noteItems.length, 0),
   );
 
-  /** Сводка реестра: заметки и книги.
-   *
-   * Число наборов уже показывает поле поиска («2 из 2»), поэтому в сводке его
-   * нет: повтор того же значения удлинял строку без нового сведения.
-   */
   const summary = $derived(
     [
       t('app.notes.library.summaryNotes', { count: totalNotes }),
@@ -188,16 +147,12 @@
     ].join(' · '),
   );
 
-  /** Текущие имена проектов реестра. */
   const projectNames = $derived(new Map(projects.map((item) => [item.id, item.name])));
 
-  /** Набор, для которого открыта панель. */
   const selectedSet = $derived(sets.find((set) => set.id === selectedSetId) ?? null);
 
-  /** Тот же набор в виде строки реестра: имя файла, заметки и наличие книги. */
   const selectedView = $derived(view.find((set) => set.id === selectedSetId) ?? null);
 
-  /** Показывать ли панель: на широком окне всегда, на узком — по выбору. */
   const showPanel = $derived(panelOpen || !narrowWindow);
 
   onMount(() => {
@@ -216,20 +171,17 @@
     };
   });
 
-  /** Места, где набор уже открывали (только существующие, свежие первыми). */
   const history = $derived.by(() => {
     const ids = selectedSetId ? projectHistory[selectedSetId] ?? [] : [];
     const byId = new Map(projects.map((item) => [item.id, item]));
     return ids.map((id) => byId.get(id)).filter((item): item is ProjectOption => !!item);
   });
 
-  /** Остальные проекты, где набор ещё не открывали. */
   const otherProjects = $derived.by(() => {
     const known = new Set(history.map((item) => item.id));
     return projects.filter((item) => !known.has(item.id));
   });
 
-  /** Совпадение проекта с запросом панели. */
   function matchesProject(item: ProjectOption): boolean {
     const needle = projectQuery.trim().toLowerCase();
     return !needle || item.name.toLowerCase().includes(needle);
@@ -238,14 +190,12 @@
   const filteredHistory = $derived(history.filter(matchesProject));
   const filteredOthers = $derived(otherProjects.filter(matchesProject));
 
-  /** Поиск проекта не дал результатов при непустом запросе. */
   const projectNotFound = $derived(
     projectQuery.trim().length > 0 &&
       filteredHistory.length === 0 &&
       filteredOthers.length === 0,
   );
 
-  /** Последний проект набора, если он ещё существует. */
   function lastProjectName(set: (typeof view)[number]): string {
     for (const id of projectHistory[set.id] ?? []) {
       const name = projectNames.get(id);
@@ -256,21 +206,10 @@
     return '';
   }
 
-  /** Раскрыт ли набор: раскрытые пользователем или поиск по содержимому. */
   function isExpanded(id: string): boolean {
     return searching || expandedIds.includes(id);
   }
 
-  /** Выбор набора: раскрытие заметок и панель проекта — одно действие строки.
-   *
-   * Раскрытие больше не отдельный пункт меню: строка показывает свои заметки
-   * сразу, как только её выбрали. Повторное нажатие по уже выбранной строке
-   * сворачивает её — так заметки можно убрать, не выбирая другой набор.
-   *
-   * Набор без книги раскрывается так же: заметки принадлежат набору и читаются
-   * без книги. Панель выбора проекта для него не открывается — открывать нечего,
-   * а книгу указывают кнопкой рядом с названием.
-   */
   function selectSet(id: string) {
     const alreadyOpen = selectedSetId === id && expandedIds.includes(id);
     if (alreadyOpen) {
@@ -282,18 +221,10 @@
     otherProjectsOpen = false;
     creating = false;
     newProjectName = '';
-    // Раскрыт один набор: раскрытые заметки занимают место, и несколько
-    // раскрытых наборов отодвигали бы друг друга без пользы.
     expandedIds = [id];
     panelOpen = true;
   }
 
-  /** Закрытие панели; пользователь остаётся в реестре.
-   *
-   * Закрывается и сама панель: на узком окне она накладная и закрывает список.
-   * Прежнее закрытие сбрасывало только набор, панель оставалась «открытой»,
-   * список под ней — скрытым, и страница оказывалась пустой.
-   */
   function closePanel() {
     selectedSetId = null;
     panelOpen = false;
@@ -302,19 +233,11 @@
     newProjectName = '';
   }
 
-  /** Пункты порядка и действий больше не зависят от строки: меню набора нет.
-   *
-   * «Указать другую книгу» и «Экспорт» стоят в панели набора: это действия над
-   * выбранным набором, а не над любой строкой списка, и в контекстном меню
-   * каждой строки они были на виду у набора, который ещё не выбран.
-   */
 
-  /** Экспорт набора в файл: содержимое готовит плагин, сохраняет ядро. */
   async function runExport(set: (typeof view)[number]) {
     await fileState.run(() => exportNoteSet(set.id, set.bookName));
   }
 
-  /** Импорт набора: набор принимается всегда, книга указывается позже. */
   async function runImport() {
     const prepared = await fileState.run(() => prepareNoteSetImport());
     if (!prepared) {
@@ -323,7 +246,6 @@
     await fileState.run(() => completeNoteSetImport(prepared));
   }
 
-  /** Открытие диалога указания книги для набора. */
   async function openBind(set: (typeof view)[number]) {
     bindTarget = {
       id: set.id,
@@ -334,7 +256,6 @@
     await loadBooks();
   }
 
-  /** Загрузка книг библиотеки для диалога выбора. */
   async function loadBooks() {
     booksLoading = true;
     booksError = '';
@@ -347,7 +268,6 @@
     }
   }
 
-  /** Привязка набора к выбранной книге этого хранилища. */
   async function acceptBind(book: { key: string; title: string }) {
     const target = bindTarget;
     if (!target) {
@@ -359,7 +279,6 @@
     }
   }
 
-  /** Указание файла книги, которой нет в библиотеке. */
   async function pickBindBookFile() {
     const book = await fileState.run(() => pickBookFile());
     if (book) {
@@ -367,14 +286,12 @@
     }
   }
 
-  /** Закрытие диалога указания книги. */
   function closeBind() {
     bindTarget = null;
     bindBooks = [];
     booksError = '';
   }
 
-  /** Открытие набора в указанном месте. */
   function chooseProject(projectId: string) {
     const set = selectedSet;
     if (!set) {
@@ -383,7 +300,6 @@
     onOpenSet?.(set, projectId);
   }
 
-  /** Создание проекта для выбранного набора. */
   function createProject() {
     const set = selectedSet;
     const name = newProjectName.trim();
@@ -393,24 +309,16 @@
     onCreateProject?.(set, name);
   }
 
-  /** Показ формы создания проекта. */
   function startCreating() {
     creating = true;
     newProjectName = '';
   }
 
-  /** Скрытие формы создания. */
   function cancelCreating() {
     creating = false;
     newProjectName = '';
   }
 
-  /** Метаинформация набора: дата и проект одной строкой, книга — отдельной.
-   *
-   * Дата и проект отвечают на вопрос «когда и где» и читаются вместе. Книга —
-   * отдельная сущность: её имя не должно теряться после проекта, поэтому оно
-   * всегда начинает новую строку.
-   */
   function metaItems(set: (typeof view)[number]): MetaItem[] {
     const changed = formatDateTime(set.updatedAtMillis);
     const created = formatDateTime(set.createdAtMillis);
@@ -441,7 +349,6 @@
       icon: 'book',
       value: set.hasBook ? set.bookName : t('app.notes.library.noBook'),
       title: set.hasBook ? set.bookName : t('app.notes.library.noBookHint'),
-      // Без книги набор не открыть: надпись выделена, чтобы это было видно сразу.
       strong: !set.hasBook,
       mono: set.hasBook,
       breakBefore: true,
@@ -487,11 +394,7 @@
     {/snippet}
 
     {#snippet controls()}
-      <!--
-        Полоса управления как в списках библиотек: импорт — слева от поиска,
-        справа — порядок наборов. Счётчик найденного живёт внутри поля поиска,
-        общее число заметок — рядом с ним.
-      -->
+      
       <div class="flex w-full min-w-0 flex-wrap items-center gap-2">
         <Button
           variant="secondary"
@@ -517,11 +420,7 @@
           class="min-w-0 flex-1 tablet:max-w-[22rem]"
         />
         {#if sets.length > 0}
-          <!--
-            Сводка стоит после поиска: она про весь реестр, а не про найденное.
-            Число наборов сюда не входит — его показывает поле поиска, и повтор
-            только удлинял строку.
-          -->
+          
           <p
             class="m-0 flex-none role-caption text-base-content/70"
             data-testid="notes-summary"
@@ -529,10 +428,7 @@
             {summary}
           </p>
         {/if}
-        <!--
-          Порядок всегда справа. На узком окне группа занимает всю ширину, но
-          прижата к правому краю.
-        -->
+        
         <div class="flex w-full min-w-0 items-center justify-end gap-2 tablet:ml-auto tablet:w-auto">
           <div class="min-w-0 tablet:flex-none">
             <SortControl
@@ -551,19 +447,14 @@
       </div>
     {/snippet}
 
-    <!--
-      Наборы — отдельные карточки, а не строки одной таблицы: связи между ними
-      нет, и каждая живёт своей книгой, проектом и заметками. Карточка несёт
-      название, метаинформацию о книге и проекте, число заметок; нажатие
-      выбирает набор, раскрывает его заметки и открывает панель действий.
-    -->
+    
     <ul class="m-0 flex list-none flex-col gap-3 p-0" data-testid="notes-library-sets">
       {#each visibleSets as set (set.id)}
         {@const expanded = isExpanded(set.id)}
         {@const selected = selectedSetId === set.id}
         <li
-          class="card card-border border-base-300 overflow-hidden text-base-content transition-colors {selected
-            ? 'bg-base-content/20 text-base-content'
+          class="card overflow-hidden text-base-content transition-colors {selected
+            ? 'bg-primary/15 text-base-content'
             : 'bg-base-100'}"
           data-testid="notes-library-set"
           data-selected={selected ? 'true' : 'false'}
@@ -617,12 +508,7 @@
             {/if}
           </div>
           {#if expanded}
-            <!--
-              Раскрытые заметки — продолжение той же карточки набора, а не
-              отдельная врезка: один фон с шапкой набора, внутри — карточки
-              заметок (`bg-base-200`). Так рамка и список читаются одним блоком в обеих
-              сторонах темы.
-            -->
+            
             <div
               class="bg-base-200 p-3 text-base-content"
               data-testid="notes-library-notes"
@@ -651,11 +537,7 @@
 
     {#snippet side()}
     {#if selectedSet && showPanel}
-        <!--
-          Панель выбранного набора — отдельная колонка справа на всю высоту
-          раздела: слева остаются поиск и карточки наборов. Внутри — где
-          открывали набор, остальные проекты и действия над набором.
-        -->
+        
         <SidePanel
           title={selectedSet.name}
           flush
@@ -664,12 +546,7 @@
           class="w-[var(--section-panel-width)] max-large-tablet:w-auto"
         >
           {#snippet banner()}
-            <!--
-              Книга набора стоит выше поиска: поиск ищет проекты для этой книги,
-              и без неё непонятно, что именно открывается. Файл показан целиком,
-              потому что книг с одинаковым именем в разных папках бывает больше
-              одной.
-            -->
+            
             <code
               class="block break-all rounded-field bg-base-100 px-3 py-2 font-mono role-caption text-base-content"
               data-testid="notes-set-book"
@@ -690,11 +567,7 @@
 
           <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
             {#if !selectedView?.hasBook}
-              <!--
-                У набора нет книги: открывать в проекте нечего, поэтому вместо
-                списка мест здесь сказано, что сделать. Книгу указывают кнопкой
-                внизу панели.
-              -->
+              
               <p class="m-0 role-body text-base-content/70" data-testid="notes-set-no-book">
                 {t('app.notes.library.noBookHint')}
               </p>
@@ -708,12 +581,7 @@
                   {#each filteredHistory as item, index (item.id)}
                     <li>
                       {#if index === 0}
-                        <!--
-                          Главное действие панели: набор в основном открывают там,
-                          где его открывали в последний раз. Кнопка основного веса
-                          отличается от остальных мест, которые остаются тихими
-                          строками.
-                        -->
+                        
                         <Button
                           variant="primary"
                           class="w-full justify-start text-left"
@@ -742,11 +610,7 @@
 
             {#if filteredOthers.length > 0}
               <section class="flex flex-col gap-2">
-                <!--
-                  Остальные проекты — редкий путь, поэтому они за дополнительным
-                  шагом: раздел свёрнут, пока пользователь его не раскрыл. Место
-                  из истории остаётся основным и не прячется.
-                -->
+                
                 <button
                   type="button"
                   class="flex cursor-pointer items-center gap-1.5 rounded-field px-1 py-1 text-left role-subtitle text-base-content/70 transition-colors [font-family:inherit] hover:text-base-content focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
@@ -788,12 +652,7 @@
             {/if}
 
             <div class="mt-auto flex flex-col gap-2 pt-3">
-              <!--
-                Действия над набором стоят в панели, а не в контекстном меню
-                строки: книга и файл — свойства выбранного набора, и менять их
-                логично там, где набор выбран. Обе кнопки одной ширины, порядок
-                постоянен: «указать книгу» — над «экспортом».
-              -->
+              
               <Button
                 variant="secondary"
                 class="w-full justify-start text-left"

@@ -1,20 +1,11 @@
-/** Эфемерное состояние контролов декларативного интерфейса.
- *
- * Хост хранит введённые пользователем значения до отправки действия плагину, а
- * источником истины остаётся плагин: после интента приходит свежая декларация,
- * и значения пересобираются из неё. Модуль чист от Svelte и пригоден для тестов.
- */
-
 import type { UiElement, UiNode } from '@context/ui-schema';
 import { isUiText } from '@context/ui-schema';
 
-/** Ключ контрола в карте значений: имя, объявленное свойством `name`. */
 function controlName(node: UiElement): string | null {
   const name = node.props?.name;
   return typeof name === 'string' && name.length > 0 ? name : null;
 }
 
-/** Начальное значение контрола из его свойств. */
 function initialValue(node: UiElement): unknown {
   if (node.type === 'Checkbox') {
     return node.props?.checked === true;
@@ -23,7 +14,6 @@ function initialValue(node: UiElement): unknown {
   return value === undefined || value === null ? '' : value;
 }
 
-/** Пересборка карты значений из узлов декларации. */
 export function collectValues(
   nodes: UiNode[],
   into: Record<string, unknown> = {},
@@ -43,7 +33,6 @@ export function collectValues(
   return into;
 }
 
-/** Снимок текущих значений для передачи плагину в интенте. */
 export function snapshot(values: Record<string, unknown>): Record<string, unknown> {
   return { ...values };
 }

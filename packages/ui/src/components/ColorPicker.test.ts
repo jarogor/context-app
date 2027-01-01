@@ -1,18 +1,15 @@
-// @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import ColorPicker from './ColorPicker.svelte';
 import type { ColorSwatch } from './ColorPicker.svelte';
 
-/** Набор образцов палитры для проверок. */
 const COLORS: ColorSwatch[] = [
   { id: 'yellow', label: 'жёлтый', value: '#eab308', selected: true },
   { id: 'green', label: 'зелёный', value: '#16a34a' },
   { id: 'blue', label: 'синий', value: '#2563eb' },
 ];
 
-/** Фигура цвета внутри образца. */
 function figure(id: string): HTMLElement {
   return screen.getByTestId(`color-${id}`).firstElementChild as HTMLElement;
 }
@@ -31,8 +28,6 @@ describe('ColorPicker', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Ширина фиксирована числом в долях шкалы: блок не растёт при наведении на
-    // образец, но растёт вместе со шкалой интерфейса на широких мониторах.
     expect(picker.style.width).toContain('calc(var(--spacing)');
   });
 
@@ -41,14 +36,12 @@ describe('ColorPicker', () => {
 
     const picker = screen.getByTestId('color-picker');
     const width = Number.parseFloat(picker.style.width.match(/\*\s*([\d.]+)/)?.[1] ?? '0');
-    // Три слота по 5 долей шкалы, два зазора по 1 и боковые отступы 4.
     expect(width).toBe(3 * 5 + 2 * 1 + 4);
   });
 
   it('даёт каждому образцу слот фиксированного размера', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
-    // Слот не зависит от наведения и выбора: иначе соседи переставлялись бы.
     for (const color of COLORS) {
       const slot = screen.getByTestId(`color-${color.id}`);
       expect(slot.className).toContain('size-5');
@@ -60,8 +53,6 @@ describe('ColorPicker', () => {
   it('ловит наведение по всей ячейке, а не по видимому кругу', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
-    // Круглая ячейка обрезала бы углы: наведение в углу не срабатывало, хотя
-    // ячейка логически вся принадлежит образцу.
     for (const color of COLORS) {
       const slot = screen.getByTestId(`color-${color.id}`);
       expect(slot.className).not.toContain('rounded-full');
@@ -75,7 +66,6 @@ describe('ColorPicker', () => {
     const shape = figure('green');
     expect(shape.className).toContain('rounded-full');
     expect(shape.className).toContain('size-[60%]');
-    // Наведение даёт самый крупный размер — тот же, что у выбранного.
     expect(shape.className).toContain('group-hover:size-full');
     expect(shape.className).not.toContain('group-hover:size-[80%]');
   });
@@ -84,7 +74,6 @@ describe('ColorPicker', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Своя ступень подложки отделяет палитру от фона меню.
     expect(picker.className).toContain('bg-base-200');
   });
 
@@ -101,15 +90,13 @@ describe('ColorPicker', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Та же высота, что у кнопок, полей и списков базового размера (`h-9`).
-    expect(picker.className).toContain('h-9');
+    expect(picker.className).toContain('h-10');
   });
 
   it('не рисует собственную обводку: палитра стоит внутри меню и слоя', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    // Контур спорил бы с обводкой всплывающего меню, внутри которого палитра живёт.
     expect(picker.className).not.toContain('border');
   });
 });

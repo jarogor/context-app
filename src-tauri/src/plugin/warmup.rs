@@ -1,20 +1,8 @@
-//! Фоновая компиляция runtime чтения на старте приложения.
-//!
-//! source- и рабочие плагины компилируются в фоне параллельно с загрузкой окна
-//! и заполняют постоянный кэш, поэтому первое открытие библиотеки не ждёт
-//! первичной JIT-компиляции. Тот же runtime переиспользуется чтением книг: одна
-//! компиляция на набор, без конкурирующих загрузок за CPU.
-
 use std::sync::Arc;
 
 use super::app_state::ReaderConfig;
 use super::{get_bus, PluginRuntime, PluginScope, Severity, SharedRuntime};
 
-/// Запуск фоновой сборки runtime чтения и возврат её дескриптора.
-///
-/// Компиляция выполняется в отдельном потоке; её результат — готовый runtime,
-/// разделяемый с командами чтения. Ошибки публикуются как техническая
-/// диагностика и не прерывают старт приложения.
 pub(crate) fn spawn_reader_warmup(config: ReaderConfig) -> Arc<SharedRuntime<PluginRuntime>> {
     SharedRuntime::spawn(move || {
         let scopes = [PluginScope::Session, PluginScope::Book];

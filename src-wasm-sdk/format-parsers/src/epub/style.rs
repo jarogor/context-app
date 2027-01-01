@@ -1,30 +1,8 @@
-//! Оформление главы EPUB: стили книги и их безопасная очистка.
-//!
-//! Издательский CSS — часть оформления книги: в нём живут размеры заголовков,
-//! отступы абзацев, курсив, сноски и таблицы. Без него конвертированные книги
-//! (у которых вся вёрстка в классах и отдельном `style.css`) выглядят ровным
-//! текстом. Здесь собраны все стили, на которые ссылаются главы, и отброшено
-//! то, что ломает чтение: позиционирование, фиксированные размеры страницы,
-//! внешние ресурсы и правила, задающие цвет текста и фона (их владелец — тема
-//! области чтения).
-//!
-//! Очистка идёт по правилам, а не регуляркой по всему файлу: комментарии,
-//! вложенные блоки `@media`, `@font-face` и неизвестные `@`-правила
-//! разбираются отдельно, поэтому правило не «съедает» соседнее.
-
-/// Оформление книги, собранное из всех её CSS-источников.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BookStyle {
-    /// Правила CSS, уже очищенные от опасных свойств.
     pub css: String,
 }
 
-/// Свойства, которые отбрасываются: они ломают раскладку читалки.
-///
-/// Позиционирование и плавающие блоки вырывают текст из потока прокрутки,
-/// фиксированные размеры страницы не дают документу подстраиваться под ширину
-/// области, а транзишены и анимации мешают выделению и заметкам. Цвет текста и
-/// фона отбрасывается: его задаёт тема области чтения, а не издатель.
 const BLOCKED_PROPERTIES: &[&str] = &[
     "position",
     "float",
@@ -78,12 +56,8 @@ const BLOCKED_PROPERTIES: &[&str] = &[
     "break-inside",
     "orphans",
     "widows",
-    // Шрифт выбирает читалка: переключатель «с засечками / без засечек» не
-    // должен перебиваться издательским `font-family`.
     "font-family",
     "font",
-    // Ширина и высота страницы не подчиняются области чтения, а фиксированные
-    // размеры блока обрезают текст и ломают прокрутку.
     "width",
     "min-width",
     "max-width",
@@ -95,12 +69,6 @@ const BLOCKED_PROPERTIES: &[&str] = &[
     "aspect-ratio",
 ];
 
-/// Свойства, которые отбрасываются у самого документа книги (`html`, `body`).
-///
-/// Поля, отступы и ширина документа принадлежат читалке: по ним текст
-/// отступает от краёв области и центрируется. Издательский CSS часто снимает их
-/// (`body{margin-left:0;margin-right:0}`), и текст прижимался к левому краю.
-/// У элементов содержимого те же свойства — типографика, и они сохраняются.
 const BLOCKED_FRAME_PROPERTIES: &[&str] = &[
     "margin",
     "margin-left",
@@ -114,19 +82,8 @@ const BLOCKED_FRAME_PROPERTIES: &[&str] = &[
     "padding-bottom",
 ];
 
-/// `@`-правила, которые разрешено сохранять.
-///
-/// Остальные (`@import`, `@font-face`, `@page`, `@supports`, `@namespace`)
-/// отбрасываются: первые тянут внешние ресурсы, шрифты не нужны (шрифт
-/// выбирает читалка), а постраничные правила относятся к печати, а не к
-/// прокрутке.
 const KEPT_AT_RULES: &[&str] = &["media"];
 
-/// Извлечение оформления книги из CSS-файлов и встроенных `<style>`.
-///
-/// `sources` — пары «имя источника, содержимое»; каждое содержимое очищается
-/// тем же разбором. Пустые и нечитаемые источники пропускаются: отсутствие
-/// оформления не мешает читать книгу.
 pub fn book_style(sources: &[(String, String)]) -> BookStyle {
     let mut css = String::new();
     for (_, source) in sources {
@@ -142,7 +99,6 @@ pub fn book_style(sources: &[(String, String)]) -> BookStyle {
     BookStyle { css }
 }
 
-/// Содержимое всех `<style>` документа книги.
 pub fn inline_styles(html: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut styles = Vec::new();
@@ -163,13 +119,6 @@ pub fn inline_styles(html: &str) -> Vec<String> {
     styles
 }
 
-/// Очистка CSS: остаются только безвредные правила оформления текста.
-///
-/// Комментарии удаляются, `@import`, `@font-face` и прочие непечатаемые
-/// `@`-правила отбрасываются целиком, у обычных правил вычищаются свойства из
-/// [`BLOCKED_PROPERTIES`]. Правило без оставшихся свойств отбрасывается.
-/// Абсолютные единицы длины приводятся к `rem`, чтобы оформление следовало за
-/// масштабом чтения.
 pub fn sanitize_css(css: &str) -> String {
     let without_comments = strip_comments(css);
     let mut result = String::new();
@@ -196,7 +145,6 @@ pub fn sanitize_css(css: &str) -> String {
     result.trim().to_string()
 }
 
-/// Добавление части CSS с переводом строки между частями.
 fn push_part(result: &mut String, part: &str) {
     let part = part.trim();
     if part.is_empty() {
@@ -208,7 +156,6 @@ fn push_part(result: &mut String, part: &str) {
     result.push_str(part);
 }
 
-/// Начало `@`-правила с разрешённым именем.
 fn is_kept_at_rule(rule: &str) -> bool {
     let Some(name_end) = rule
         .find(|character: char| character.is_whitespace() || character == '{' || character == ';')
@@ -219,7 +166,6 @@ fn is_kept_at_rule(rule: &str) -> bool {
     KEPT_AT_RULES.contains(&name.as_str())
 }
 
-/// Длина `@`-правила от начала `@` до конца правила.
 fn at_rule_span(source: &str) -> usize {
     let Some(block_start) = source.find('{') else {
         return source
@@ -227,7 +173,6 @@ fn at_rule_span(source: &str) -> usize {
             .map(|index| index + 1)
             .unwrap_or(source.len());
     };
-    // `@`-правило без блока (`@import ...;`) заканчивается раньше `{`.
     if let Some(semicolon) = source.find(';') {
         if semicolon < block_start {
             return semicolon + 1;
@@ -250,7 +195,6 @@ fn at_rule_span(source: &str) -> usize {
     source.len()
 }
 
-/// Содержимое блока `@`-правила без внешних скобок.
 fn block_body(source: &str) -> Option<&str> {
     let start = source.find('{')?;
     let bytes = source.as_bytes();
@@ -270,7 +214,6 @@ fn block_body(source: &str) -> Option<&str> {
     None
 }
 
-/// Условие `@media` из заголовка правила (текст между именем и `{`).
 fn media_condition(source: &str) -> String {
     let Some(start) = source.find('{') else {
         return String::new();
@@ -287,7 +230,6 @@ fn media_condition(source: &str) -> String {
     }
 }
 
-/// Очистка набора обычных правил (без `@`-правил на верхнем уровне).
 fn sanitize_rules(source: &str) -> String {
     let mut result = String::new();
     let mut cursor = 0;
@@ -327,10 +269,6 @@ fn sanitize_rules(source: &str) -> String {
     result
 }
 
-/// Признак селектора самого документа книги (`html`, `body`, `:root`).
-///
-/// Такой селектор задаёт каркас страницы чтения, а не оформление текста:
-/// его поля и отступы принадлежат читалке.
 fn is_frame_selector(selector: &str) -> bool {
     let name = selector
         .split(|character: char| character.is_whitespace() || character == '>' || character == '+')
@@ -345,7 +283,6 @@ fn is_frame_selector(selector: &str) -> bool {
     matches!(name, "html" | "body")
 }
 
-/// Очистка списка объявлений: блокированные свойства отбрасываются.
 fn sanitize_declarations(source: &str, frame: bool) -> String {
     let mut kept: Vec<String> = Vec::new();
     for raw in source.split(';') {
@@ -364,7 +301,6 @@ fn sanitize_declarations(source: &str, frame: bool) -> String {
         if frame && BLOCKED_FRAME_PROPERTIES.contains(&name.as_str()) {
             continue;
         }
-        // Внешние ресурсы и исполняемые выражения не попадают в документ.
         if value.contains("url(") || value.contains("expression") || value.contains('\\') {
             continue;
         }
@@ -373,12 +309,6 @@ fn sanitize_declarations(source: &str, frame: bool) -> String {
     kept.join(";")
 }
 
-/// Приведение абсолютных единиц длины к `rem`.
-///
-/// Кегль читалки задаётся на корне документа, поэтому `rem` следует за
-/// масштабом чтения, а `px`, `pt` и прочие абсолютные единицы — нет: заголовок
-/// в `24px` остался бы прежним при любом кегле. Переводятся только размерные
-/// свойства; для прочих значений строка остаётся как есть.
 fn scaled_value(property: &str, value: &str) -> String {
     if !is_length_property(property) {
         return value.to_string();
@@ -405,7 +335,6 @@ fn scaled_value(property: &str, value: &str) -> String {
         let factor = match unit.as_str() {
             "px" => Some(1.0 / 16.0),
             "pt" => Some(4.0 / 3.0 / 16.0),
-            // 1 пика = 1/6 дюйма = 16 CSS-пикселей, то есть ровно 1rem.
             "pc" => Some(1.0),
             "in" => Some(96.0 / 16.0),
             "cm" => Some(96.0 / 2.54 / 16.0),
@@ -429,7 +358,6 @@ fn scaled_value(property: &str, value: &str) -> String {
     result
 }
 
-/// Свойство, значение которого — длина: его единицы приводятся к `rem`.
 fn is_length_property(property: &str) -> bool {
     property.starts_with("margin")
         || property.starts_with("padding")
@@ -441,7 +369,6 @@ fn is_length_property(property: &str) -> bool {
         || property.starts_with("column-gap")
 }
 
-/// Удаление комментариев CSS.
 fn strip_comments(css: &str) -> String {
     let mut result = String::with_capacity(css.len());
     let mut cursor = 0;

@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createHotkeyDispatcher } from './dispatcher';
 import { parseCombo } from './key-combo';
 
-/** Событие нажатия с заданными полями. */
 function keydown(overrides: Record<string, unknown> = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', {
     key: 'f',
@@ -32,7 +31,6 @@ describe('диспетчер клавиатуры', () => {
   it('не выполняет действие, для которого не зарегистрирован обработчик', () => {
     const dispatcher = createHotkeyDispatcher();
     const handler = vi.fn();
-    // Область доступна (в ней есть обработчик), но само действие — нет.
     dispatcher.register('project', { 'project.books': vi.fn() });
 
     const event = keydown({ code: 'KeyJ', ctrlKey: true });
@@ -192,7 +190,6 @@ describe('диспетчер клавиатуры', () => {
     expect(ids).toContain('app.section.project');
     expect(ids).toContain('project.notes');
     expect(ids).toContain('reader.search');
-    // Описание — физический код, а не символ: раскладка на совпадение не влияет.
     const project = dispatcher.viewerBindings().find((item) => item.id === 'app.section.project');
     expect(project).toEqual({
       id: 'app.section.project',
@@ -248,7 +245,6 @@ describe('диспетчер клавиатуры', () => {
     });
     dispatcher.register('reader', { 'reader.screen.next': next });
 
-    // Прежняя вкладка размонтируется уже после того, как новая заняла действие.
     unregisterPrevious();
     expect(dispatcher.handle(keydown({ code: 'PageDown', key: 'PageDown' }))).toBe(true);
     expect(next).toHaveBeenCalledTimes(1);

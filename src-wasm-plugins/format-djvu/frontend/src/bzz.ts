@@ -1,39 +1,19 @@
-/** Декодер BZZ — сжатия служебных чанков DjVu (`DIRM`, `NAVM`, `ANTz`).
- *
- * BZZ сочетает адаптивный арифметический кодек ZP, преобразование
- * «переместить-в-начало» (MTF) и обратное преобразование Бёрроуза — Уилера
- * (BWT). Декодер нужен, чтобы прочитать идентификаторы компонентов `DIRM`:
- * движок чтения принимает имена включений (`INCL`) только в UTF-8, а во
- * встречающихся на практике файлах они записаны в однобайтовой кодировке.
- * Разбор каталога позволяет сопоставить страницы с их общими словарями.
- *
- * Порт с `djvu-bzz` (MIT, https://github.com/matyushkin/djvu-rs).
- */
 import { LPS_NEXT, MPS_NEXT, PROB, THRESHOLD } from './bzz-tables';
 
-/** Число контекстов ZP на блок. */
 const CTX_COUNT = 300;
 
-/** Число «частотных» слотов в порядке MTF. */
 const FREQ_SLOTS = 4;
 
-/** Число контекстов первых двух уровней MTF. */
 const LEVEL_CTXIDS = 3;
 
-/** Предельный размер блока (4 МиБ), как `MAXBLOCK` в DjVuLibre. */
 const MAX_BLOCK_SIZE = 4 * 1024 * 1024;
 
-/** Предельный размер результата (256 МиБ). */
 const MAX_OUTPUT_SIZE = 256 * 1024 * 1024;
 
-/** Число подряд прочитанных «синтетических» байт, после которого поток
- * считается исчерпанным: защита от «бомбы» декодирования. */
 const EOF_SLACK = 16;
 
-/** Проверка исчерпания потока выполняется раз в столько символов. */
 const SPIN_CHECK_INTERVAL = 4096;
 
-/** Число ведущих единичных бит в младших 16 битах значения. */
 function leadingOnes16(value: number): number {
   const v = value & 0xffff;
   let count = 0;
@@ -46,24 +26,17 @@ function leadingOnes16(value: number): number {
   return count;
 }
 
-/** Адаптивный арифметический декодер ZP. */
 class ZpDecoder {
-  /** Регистр ширины интервала. */
   private a = 0;
 
-  /** Регистр кода. */
   private c = 0;
 
-  /** Верхняя граница быстрого пути. */
   private fence = 0;
 
-  /** Буфер бит. */
   private bitBuf = 0;
 
-  /** Число годных бит в буфере. */
   private bitCount = 0;
 
-  /** Позиция чтения; растёт и за концом данных (синтетические `0xff`). */
   pos = 0;
 
   constructor(private readonly data: Uint8Array) {
@@ -77,14 +50,12 @@ class ZpDecoder {
     this.fence = Math.min(this.c, 0x7fff);
   }
 
-  /** Чтение очередного байта; за концом данных возвращается `0xff`. */
   private readByte(): number {
     const byte = this.pos < this.data.length ? this.data[this.pos] : 0xff;
     this.pos += 1;
     return byte;
   }
 
-  /** Пополнение буфера бит до 24 значащих бит. */
   private refill(): void {
     while (this.bitCount <= 24) {
       this.bitBuf = ((this.bitBuf << 8) | this.readByte()) >>> 0;
@@ -92,7 +63,6 @@ class ZpDecoder {
     }
   }
 
-  /** Декодирование одного бита в контексте `ctx[index]`. */
   decodeBit(ctx: Uint8Array, index: number): boolean {
     const state = ctx[index];
     const mps = state & 1;
@@ -124,7 +94,6 @@ class ZpDecoder {
     return mps !== 0;
   }
 
-  /** Декодирование одного бита без контекста (порог `0x8000 + a/2`). */
   decodePassthrough(): boolean {
     const z = 0x8000 + (this.a >> 1);
     if (z > this.c) {
@@ -144,7 +113,6 @@ class ZpDecoder {
     return false;
   }
 
-  /** Нормализация интервала после события LPS. */
   private renormalize(): void {
     const shift = leadingOnes16(this.a);
     this.bitCount -= shift;
@@ -157,13 +125,11 @@ class ZpDecoder {
     this.fence = Math.min(this.c, 0x7fff);
   }
 
-  /** Число синтетических байт, прочитанных за концом данных. */
   get syntheticBytes(): number {
     return Math.max(0, this.pos - this.data.length);
   }
 }
 
-/** Декодирование `bitCount` «сырых» бит (без контекста). */
 function decodeRawBits(zp: ZpDecoder, bitCount: number): number {
   const limit = 1 << bitCount;
   let value = 1;
@@ -173,7 +139,6 @@ function decodeRawBits(zp: ZpDecoder, bitCount: number): number {
   return value - limit;
 }
 
-/** Декодирование значения из поддерева контекстов. */
 function decodeCtxBits(zp: ZpDecoder, ctx: Uint8Array, base: number, bitCount: number): number {
   const subtree = base - 1;
   const limit = 1 << bitCount;
@@ -185,7 +150,6 @@ function decodeCtxBits(zp: ZpDecoder, ctx: Uint8Array, base: number, bitCount: n
   return value - limit;
 }
 
-/** Декодирование позиции MTF иерархией контекстов. */
 function decodeMtfPosition(zp: ZpDecoder, ctx: Uint8Array, ctxId: number): number {
   let offset = 0;
   if (zp.decodeBit(ctx, offset + ctxId)) {
@@ -226,7 +190,6 @@ function decodeMtfPosition(zp: ZpDecoder, ctx: Uint8Array, ctxId: number): numbe
   return 256;
 }
 
-/** Обратное преобразование Бёрроуза — Уилера с маркером конца блока. */
 function inverseBwt(bwtData: Uint8Array, markerPos: number): Uint8Array {
   const total = bwtData.length;
   if (total === 0) {
@@ -263,7 +226,6 @@ function inverseBwt(bwtData: Uint8Array, markerPos: number): Uint8Array {
   return output;
 }
 
-/** Декодирование одного блока BZZ. */
 function decodeBlock(zp: ZpDecoder, ctx: Uint8Array, blockSize: number): Uint8Array {
   let freqShift = 0;
   if (zp.decodePassthrough()) {
@@ -330,7 +292,6 @@ function decodeBlock(zp: ZpDecoder, ctx: Uint8Array, blockSize: number): Uint8Ar
   return inverseBwt(bwtData, markerPos);
 }
 
-/** Декодирование потока BZZ. */
 export function bzzDecode(data: Uint8Array): Uint8Array {
   const zp = new ZpDecoder(data);
   const ctx = new Uint8Array(CTX_COUNT);

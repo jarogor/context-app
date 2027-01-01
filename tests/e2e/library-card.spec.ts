@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ensureLibraryRail } from './project-area';
 
-/** Оформленная библиотека в истории: название, описание, иконка и цвет. */
 const DECORATED_LIBRARY = {
   path: '/demo-library',
   provider: 'books-source',
@@ -25,7 +24,6 @@ test.beforeEach(async ({ page }) => {
   }, DECORATED_LIBRARY);
 });
 
-/** Открытие свойств библиотеки в панели слева. */
 async function showLibraryCard(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/');
@@ -44,17 +42,14 @@ test('свойства библиотеки открываются в окне �
 }) => {
   await showLibraryCard(page);
 
-  // Свойства стоят внутри того же окна: список заменён, каталог остаётся.
   const rail = page.getByTestId('library-switcher');
   await expect(rail.getByTestId('library-card')).toBeVisible();
   await expect(rail.getByTestId('library-switcher-list')).toHaveCount(0);
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Название и описание видны в свойствах.
   await expect(rail.getByTestId('library-card')).toContainText('Домашняя');
   await expect(rail.getByTestId('library-card-description')).toContainText('вечером');
 
-  // Возврат к списку — кнопкой вверху окна.
   await rail.getByTestId('library-details-back').click();
   await expect(rail.getByTestId('library-switcher-list')).toBeVisible();
   await expect(rail.getByTestId('library-card')).toHaveCount(0);
@@ -73,8 +68,6 @@ test('название библиотеки в шапке открывает с�
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  // Название библиотеки открывает список, а свойства активной библиотеки —
-  // значок в строке списка внутри того же окна.
   const name = page.getByTestId('app-bar').getByTestId('app-context-name');
   await expect(name).toBeVisible();
   await expect(name).toHaveAttribute('aria-label', 'Открыть список библиотек');
@@ -102,7 +95,6 @@ test('меню свойств стоит в полосе под название
     const badgeBox = badge.getBoundingClientRect();
     const menuBox = menu.getBoundingClientRect();
     return {
-      // Полоса состояния идёт под названием, а не на нём.
       statusBelowCard: Math.round(statusBox.top - cardBox.bottom) >= 0,
       menuAtRight: Math.round(statusBox.right - menuBox.right),
       menuVerticallyInside:
@@ -113,19 +105,14 @@ test('меню свойств стоит в полосе под название
   });
 
   expect(layout).not.toBeNull();
-  // Меню — справа в полосе состояния, метка — слева.
   expect(layout!.statusBelowCard).toBe(true);
   expect(layout!.menuAtRight).toBeLessThanOrEqual(16);
   expect(layout!.menuVerticallyInside).toBe(true);
   expect(layout!.labelAtLeft).toBeLessThanOrEqual(16);
-  // Название с описанием — клавиша открытия сущности.
   expect(layout!.cardIsButton).toBe('BUTTON');
 });
 
 test('метка состояния библиотек: подпись с тремя состояниями', async ({ page }) => {
-  // Дефект: у каждой доступной библиотеки стояла подпись «загружена», и
-  // активную нельзя было отличить от остальных. Метка называет состояние
-  // словом: активно, доступно, недоступно — как у проектов.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -166,7 +153,6 @@ test('метка состояния библиотек: подпись с тре
   await page.getByTestId('nav-library').click();
   await ensureLibraryRail(page);
 
-  /** Текст метки состояния в свойствах библиотеки с заданным названием. */
   const statusOf = async (name: string) => {
     const item = page.getByTestId('library-switcher-item').filter({ hasText: name });
     await item.getByTestId('library-properties-open').click();
@@ -181,14 +167,10 @@ test('метка состояния библиотек: подпись с тре
   expect(await statusOf('Запасная')).toBe('доступно');
   expect(await statusOf('Пропавшая')).toBe('недоступно');
 
-  // Старой подписи нет ни у одной записи.
   await expect(page.getByText('загружена')).toHaveCount(0);
 });
 
 test('пункт библиотеки: отдельно выбор, отдельно свойства', async ({ page }) => {
-  // Дефект: у недоступной библиотеки не было пути ни открыть её, ни посмотреть
-  // сведения. Пункт — две клавиши: выбор слева не нажимается у недоступной,
-  // свойства справа открываются всегда.
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
       handlers: {
@@ -225,19 +207,14 @@ test('пункт библиотеки: отдельно выбор, отдель
   await expect(item.getByTestId('library-open')).toBeDisabled();
   await expect(item.getByTestId('library-properties-open')).toBeEnabled();
 
-  // Свойства недоступной библиотеки читаются.
   await item.getByTestId('library-properties-open').click();
   await expect(page.getByTestId('library-card')).toContainText('Пропавшая');
   await expect(page.getByTestId('library-card-details')).toContainText('отсутствует');
 
-  // Клавиши нажимаются каждая сама: сила нажатия на свойства не выбирает
-  // библиотеку и не закрывает панель.
   await expect(page.getByTestId('library-switcher')).toBeVisible();
 });
 
 test('сбой открытия библиотеки не показывает подробностей ядра', async ({ page }) => {
-  // Дефект: страница печатала текст ошибки вызова плагина и путь каталога.
-  // Пользователю — короткое сообщение в панели, подробности — в журнале.
   const INTERNAL = 'вызов плагина runtime завершился ошибкой: путь не является директорией';
   await page.addInitScript((internal) => {
     (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
@@ -268,14 +245,11 @@ test('сбой открытия библиотеки не показывает �
 
   await page.getByTestId('library-switcher-item').first().getByTestId('library-open').click();
 
-  // Сообщение стоит в окне, рядом со списком, и называет причину по-человечески.
   const message = page.getByTestId('library-rail-error');
   await expect(message).toBeVisible();
   await expect(message).toContainText('Не удалось открыть библиотеку');
-  // Технического текста на странице нет нигде: ни слова о плагинах и путях.
   await expect(
     page.getByText(/вызов плагина|runtime завершился|не является директорией/),
   ).toHaveCount(0);
-  // Окно не закрылось: выбор остался перед глазами.
   await expect(page.getByTestId('library-switcher')).toBeVisible();
 });

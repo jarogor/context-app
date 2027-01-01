@@ -11,72 +11,48 @@
   import Self from './UiNodeView.svelte';
 
   interface Props {
-    /** Узел дерева интерфейса. */
     node: UiElement;
-    /** Текущие значения контролов пространства. */
     values: Record<string, unknown>;
-    /** Сохранённые значения контролов: база для подсветки изменённых полей. */
     baseline?: Record<string, unknown>;
-    /** Событие контрола: имя поля и новое значение. */
     onvalue: (name: string, value: unknown) => void;
-    /** Действие узла: идентификатор действия. */
     onaction: (action: string) => void;
   }
 
   let { node, values, baseline, onvalue, onaction }: Props = $props();
 
-  /** Имя контрола в карте значений. */
   const name = $derived(typeof node.props?.name === 'string' ? (node.props.name as string) : '');
-  /** Действие, связанное с событием, или `undefined`. */
   function action(event: string): string | undefined {
     return node.on?.[event];
   }
-  /** Строковое значение контрола. */
   function text(): string {
     const value = values[name];
     return value === undefined || value === null ? '' : String(value);
   }
-  /** Варианты выбора поля `select`. */
   const options = $derived(
     Array.isArray(node.props?.options)
       ? (node.props.options as Array<{ value: unknown; title: unknown }>)
       : [],
   );
-  /** Варианты выбора в форме выпадающего списка. */
   const selectOptions = $derived(
     options.map((option) => ({ value: String(option.value), label: localize(String(option.title)) })),
   );
-  /** Уровень заголовка. */
   const level = $derived(typeof node.props?.level === 'number' ? (node.props.level as number) : 2);
-  /** Идентификатор контрола для связи с подписью. */
   const controlId = $derived(name ? `ui-${name}` : undefined);
-  /** Название поля. */
   const label = $derived(
     typeof node.props?.label === 'string' ? localize(node.props.label) : '',
   );
-  /** Пояснение поля, если оно задано контролом. */
   const description = $derived(
     typeof node.props?.description === 'string' ? localize(node.props.description) : '',
   );
-  /** Признак того, что значение поля отличается от сохранённого состояния. */
   const changed = $derived(name !== '' && !sameValue(values[name], baseline?.[name]));
-  /** Классы названия поля: изменённое поле выделяется акцентным цветом. */
   const labelClass = $derived(
     cn('text-sm font-medium', changed ? 'text-primary' : 'text-base-content'),
   );
 
-  /** Сравнение значений по сериализации с приведением отсутствия к `null`. */
   function sameValue(a: unknown, b: unknown): boolean {
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   }
 
-  /**
-   * Классы раскладки поля: две колонки (название слева, контрол и пояснение
-   * справа) на широком контейнере; на узком — столбиком. Переключение по ширине
-   * контейнера, а не окна: поле живёт внутри области настроек. Колонка названия
-   * ограничена сверху, а не задана жёстко: на узком контейнере она сжимается и
-   * не выдавливает контрол за край.
-   */
   const fieldGridClass =
     'grid grid-cols-1 gap-2 @min-columns:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] @min-columns:items-start @min-columns:gap-x-6';
 </script>

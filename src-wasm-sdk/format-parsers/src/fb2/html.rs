@@ -1,10 +1,3 @@
-//! Преобразование разметки FB2 в безопасный HTML глав.
-//!
-//! Теги строит сам преобразователь, а текст книги экранируется, поэтому
-//! исполняемая разметка из файла в документ чтения не попадает. Изображения
-//! из `<binary>` встраиваются как `data:`-URI, а внутренние ссылки сохраняются
-//! для переходов к сноскам.
-
 use std::collections::HashMap;
 
 use base64::Engine;
@@ -12,10 +5,8 @@ use roxmltree::Node;
 
 use super::attribute;
 
-/// Изображения книги: идентификатор `<binary>` → `data:`-URI.
 pub(crate) type Binaries = HashMap<String, String>;
 
-/// Сбор изображений из всех `<binary>` документа.
 pub(crate) fn binaries(root: Node<'_, '_>) -> Binaries {
     let mut result = Binaries::new();
     for node in root.descendants() {
@@ -50,7 +41,6 @@ pub(crate) fn binaries(root: Node<'_, '_>) -> Binaries {
     result
 }
 
-/// Заголовок раздела или тела книги без разметки.
 pub(crate) fn title_of(node: Node<'_, '_>) -> Option<String> {
     let title = node
         .children()
@@ -69,7 +59,6 @@ pub(crate) fn title_of(node: Node<'_, '_>) -> Option<String> {
     }
 }
 
-/// HTML секции вместе с обёрткой.
 pub(crate) fn render_section(section: Node<'_, '_>, binaries: &Binaries) -> String {
     let id = attribute(section, "id")
         .map(|id| format!(r#" id="{}""#, escape(id)))
@@ -80,7 +69,6 @@ pub(crate) fn render_section(section: Node<'_, '_>, binaries: &Binaries) -> Stri
     )
 }
 
-/// HTML дочерних узлов (текст и элементы).
 pub(crate) fn render_children(node: Node<'_, '_>, binaries: &Binaries) -> String {
     let mut result = String::new();
     for child in node.children() {
@@ -93,7 +81,6 @@ pub(crate) fn render_children(node: Node<'_, '_>, binaries: &Binaries) -> String
     result
 }
 
-/// HTML одного элемента FB2.
 fn render_element(node: Node<'_, '_>, binaries: &Binaries) -> String {
     let tag = node.tag_name().name();
     match tag {
@@ -123,13 +110,11 @@ fn render_element(node: Node<'_, '_>, binaries: &Binaries) -> String {
         "empty-line" => "<br />".to_string(),
         "a" => render_link(node, binaries),
         "image" => render_image(node, binaries),
-        // Служебные элементы описания и кодирования не попадают в текст.
         "binary" | "description" | "stylesheet" => String::new(),
         _ => render_children(node, binaries),
     }
 }
 
-/// Обёртка элемента с необязательным классом.
 fn wrap(tag: &str, class: &str, node: Node<'_, '_>, binaries: &Binaries) -> String {
     let class = if class.is_empty() {
         String::new()
@@ -139,7 +124,6 @@ fn wrap(tag: &str, class: &str, node: Node<'_, '_>, binaries: &Binaries) -> Stri
     format!("<{tag}{class}>{}</{tag}>", render_children(node, binaries))
 }
 
-/// Ссылка: внутренняя — с сохранением якоря, внешняя — только безопасных схем.
 fn render_link(node: Node<'_, '_>, binaries: &Binaries) -> String {
     let href = attribute(node, "href").unwrap_or_default();
     if let Some(anchor) = href.strip_prefix('#') {
@@ -168,7 +152,6 @@ fn render_link(node: Node<'_, '_>, binaries: &Binaries) -> String {
     render_children(node, binaries)
 }
 
-/// Изображение из `<binary>`.
 fn render_image(node: Node<'_, '_>, binaries: &Binaries) -> String {
     let Some(href) = attribute(node, "href") else {
         return String::new();
@@ -180,7 +163,6 @@ fn render_image(node: Node<'_, '_>, binaries: &Binaries) -> String {
     format!(r#"<img class="fb2-image" src="{}" alt="" />"#, escape(uri))
 }
 
-/// Экранирование текста и значений атрибутов HTML.
 fn escape(value: &str) -> String {
     let mut result = String::with_capacity(value.len());
     for character in value.chars() {

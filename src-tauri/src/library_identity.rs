@@ -1,29 +1,12 @@
-//! Устойчивый идентификатор библиотеки.
-//!
-//! Индекс библиотеки хранится в служебном каталоге и должен переживать
-//! переподключение носителя. Раньше ключом служил путь, поэтому одна и та же
-//! библиотека на съёмном диске давала два индекса: диск монтировался то в
-//! `/media/<пользователь>/<том>`, то в `/run/media/<пользователь>/<том>`.
-//!
-//! Здесь ключ строится по **идентичности носителя**, а путь остаётся запасным
-//! вариантом: если том определить нельзя (сетевой ресурс, каталог на корневой
-//! файловой системе), ключом становится канонический путь.
-
 use std::path::{Path, PathBuf};
 
-/// Идентификатор библиотеки: устойчивый признак тома или запасной путь.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LibraryIdentity {
-    /// Носитель опознан по UUID файловой системы.
     Volume(String),
-    /// Носитель не опознан: ключом служит канонический путь.
     Path(String),
 }
 
 impl LibraryIdentity {
-    /// Строковый ключ для каталога служебного хранилища.
-    ///
-    /// Значение не содержит разделителей пути и годится как имя каталога.
     pub fn key(&self) -> String {
         match self {
             Self::Volume(uuid) => format!("volume-{}", sanitize(uuid)),
@@ -31,7 +14,6 @@ impl LibraryIdentity {
         }
     }
 
-    /// Путь библиотеки для сведений о индексе.
     pub fn describe(&self) -> String {
         match self {
             Self::Volume(uuid) => format!("volume:{uuid}"),
@@ -40,11 +22,6 @@ impl LibraryIdentity {
     }
 }
 
-/// Определение идентификатора библиотеки по её каталогу.
-///
-/// Путь канонизируется: символическая ссылка и `..` не должны давать новый
-/// ключ. Если каталог на съёмном томе с UUID, ключ не зависит от точки
-/// монтирования.
 pub fn identify(root: &Path) -> LibraryIdentity {
     let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     if let Some(uuid) = volume_uuid(&canonical) {
@@ -53,12 +30,6 @@ pub fn identify(root: &Path) -> LibraryIdentity {
     LibraryIdentity::Path(canonical.to_string_lossy().into_owned())
 }
 
-/// UUID файловой системы, на которой лежит каталог.
-///
-/// Опознание идёт через точку монтирования: в `/proc/self/mountinfo` берётся
-/// самая длинная точка, содержащая каталог, затем её устройство ищется среди
-/// ссылок `/dev/disk/by-uuid`. На других платформах и для неразмеченных
-/// источников возвращается `None` — тогда работает запасной ключ по пути.
 #[cfg(target_os = "linux")]
 fn volume_uuid(canonical: &Path) -> Option<String> {
     let source = mount_source(canonical)?;
@@ -69,7 +40,6 @@ fn volume_uuid(canonical: &Path) -> Option<String> {
     for entry in entries.flatten() {
         let link = entry.path();
         let target = std::fs::read_link(&link).ok()?;
-        // Ссылка относительна каталогу by-uuid: `../../sdb1`.
         let resolved = link.parent()?.join(&target);
         let resolved = resolved.canonicalize().unwrap_or(resolved);
         let expected = Path::new(&source)
@@ -82,13 +52,11 @@ fn volume_uuid(canonical: &Path) -> Option<String> {
     None
 }
 
-/// Носитель, на котором смонтирован каталог, по `/proc/self/mountinfo`.
 #[cfg(target_os = "linux")]
 fn mount_source(canonical: &Path) -> Option<String> {
     let contents = std::fs::read_to_string("/proc/self/mountinfo").ok()?;
     let mut best: Option<(usize, String)> = None;
     for line in contents.lines() {
-        // Формат: id parent major:minor root mountpoint options … - fstype source …
         let Some((before, after)) = line.split_once(" - ") else {
             continue;
         };
@@ -117,10 +85,6 @@ fn mount_source(canonical: &Path) -> Option<String> {
     best.map(|(_, source)| source)
 }
 
-/// Раскрытие escape-последовательностей octal в `/proc/self/mountinfo`.
-///
-/// Ядро кодирует пробелы и служебные символы как `\040` и подобные: без
-/// обратного преобразования путь с пробелом не совпадёт.
 #[cfg(target_os = "linux")]
 fn unescape_mountinfo(value: &str) -> PathBuf {
     let bytes = value.as_bytes();
@@ -141,13 +105,11 @@ fn unescape_mountinfo(value: &str) -> PathBuf {
     PathBuf::from(result)
 }
 
-/// Не-Linux платформы: опознание тома не выполняется.
 #[cfg(not(target_os = "linux"))]
 fn volume_uuid(_canonical: &Path) -> Option<String> {
     None
 }
 
-/// Очистка UUID до допустимых в имени каталога символов.
 fn sanitize(value: &str) -> String {
     value
         .chars()
@@ -161,7 +123,6 @@ fn sanitize(value: &str) -> String {
         .collect()
 }
 
-/// Короткий хеш пути для запасного ключа.
 fn short_hash(value: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();

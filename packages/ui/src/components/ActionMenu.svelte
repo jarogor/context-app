@@ -1,54 +1,29 @@
 <script lang="ts" module>
-  /** Пункт меню действий. */
   export interface MenuAction {
-    /** Идентификатор действия. */
     id: string;
-    /** Отображаемая подпись. */
     label: string;
-    /** Значок слева от подписи; подпись остаётся главным носителем смысла. */
     icon?: IconName;
-    /** Отделить пункт от предыдущих: делит меню на смысловые группы. */
     separatorBefore?: boolean;
-    /**
-     * Значок опасного действия: красный цвет темы.
-     *
-     * Подпись остаётся обычной, предупреждает именно значок — так пункт не
-     * читается как недоступный и при этом привлекает внимание к последствиям.
-     */
     dangerIcon?: boolean;
-    /** Опасное действие (удаление). */
     destructive?: boolean;
-    /** Недоступность пункта. */
     disabled?: boolean;
   }
 
-  /** Образец выбора цвета в меню. */
   export interface MenuColor {
-    /** Идентификатор цвета, передаваемый в обработчик выбора. */
     id: string;
-    /** Подпись цвета для доступности и подсказки. */
     label: string;
-    /** CSS-значение цвета образца. */
     color: string;
-    /** Выбран ли цвет в данный момент. */
     selected?: boolean;
   }
 
-  /** Образец выбора иконки в меню. */
   export interface MenuIcon {
-    /** Идентификатор иконки, передаваемый в обработчик выбора. */
     id: string;
-    /** Подпись иконки для доступности и подсказки. */
     label: string;
-    /** Выбрана ли иконка в данный момент. */
     selected?: boolean;
   }
 
-  /** Пара «заливка и подпись» метки пользовательского цвета. */
   export interface MenuMark {
-    /** Фон плашки. */
     fill: string;
-    /** Цвет подписи на плашке. */
     ink: string;
   }
 </script>
@@ -64,55 +39,24 @@
   import { menuActionIcon } from '../menu-icons';
 
   interface Props {
-    /** Пункты меню. */
     items: MenuAction[];
-    /** Обработчик выбора пункта. */
     onselect?: (id: string) => void;
-    /** Строка выбора цвета над пунктами меню. */
     colors?: MenuColor[];
-    /** Обработчик выбора цвета. */
     oncolorselect?: (id: string) => void;
-    /** Метка доступности строки цветов. */
     colorsLabel?: string;
-    /** Сброс выбранного цвета; без обработчика кнопки сброса нет. */
     oncolorreset?: () => void;
-    /** Подпись кнопки сброса цвета. */
     colorResetLabel?: string;
-    /** Сетка выбора иконки над пунктами меню. */
     icons?: MenuIcon[];
-    /** Обработчик выбора иконки. */
     oniconselect?: (id: string) => void;
-    /** Сброс выбранной иконки; без обработчика кнопки сброса нет. */
     oniconreset?: () => void;
-    /** Подпись кнопки сброса иконки. */
     iconResetLabel?: string;
-    /** Метка доступности сетки иконок. */
     iconsLabel?: string;
-    /** Метка доступности кнопки-триггера. */
     ariaLabel: string;
-    /** Подпись-подсказка триггера. */
     title?: string;
-    /** Недоступность триггера. */
     disabled?: boolean;
-    /** Дополнительные классы триггера. */
     class?: string;
-    /** Идентификатор триггера для тестов. */
     testId?: string;
-    /**
-     * Триггер без собственной плашки: видна только иконка и подсветка при
-     * наведении и нажатии.
-     *
-     * Нужно там, где меню стоит внутри элемента со своим фоном (например, на
-     * цветной вкладке): рамка и заливка кнопки спорили бы с ним.
-     */
     plain?: boolean;
-    /**
-     * Цвет метки пользовательского элемента.
-     *
-     * Меню списка показывает цвет записи своей кнопкой: строки списков
-     * остаются одинаковыми, а цвет читается на небольшой кнопке. Без значения
-     * кнопка берёт обычные цвета темы.
-     */
     mark?: MenuMark;
   }
 
@@ -138,10 +82,8 @@
     mark,
   }: Props = $props();
 
-  /** Состояние раскрытия меню: закрываем после выбора цвета. */
   let open = $state(false);
 
-  /** Образцы палитры в форме общего компонента выбора цвета. */
   const swatches = $derived(
     colors.map((color) => ({
       id: color.id,
@@ -151,7 +93,6 @@
     })),
   );
 
-  /** Образцы иконок в форме общего компонента выбора иконки. */
   const iconSwatches = $derived(
     icons.map((icon) => ({
       id: icon.id,
@@ -160,46 +101,33 @@
     })),
   );
 
-  /** Выбор цвета и закрытие меню. */
   function pickColor(id: string): void {
     oncolorselect?.(id);
     open = false;
   }
 
-  /** Выбор иконки и закрытие меню. */
   function pickIcon(id: string): void {
     oniconselect?.(id);
     open = false;
   }
 
-  /** Сброс цвета: значение снимается, меню остаётся открытым. */
   function resetColor(): void {
     oncolorreset?.();
   }
 
-  /** Сброс иконки: значение снимается, меню остаётся открытым. */
   function resetIcon(): void {
     oniconreset?.();
   }
 
-  /** Стили кнопки меню: тонкая рамка, как у прочих иконочных действий. */
   const triggerClass = $derived(
     cn(
       buttonVariants({ variant: 'secondary', size: 'icon' }),
-      // Без плашки кнопка наследует и фон, и цвет владельца: на цветной вкладке
-      // значок остаётся контрастным ей, а не спорит с ней собственной заливкой.
       plain
-        ? ' border-transparent bg-transparent text-current shadow-none hover:border-transparent hover:bg-base-content/10 data-[state=open]:bg-base-content/10'
+        ? ' bg-transparent text-current shadow-none hover:bg-base-content/10 data-[state=open]:bg-base-content/10'
         : 'text-base-content/70',
       className,
     ),
   );
-  /** Стиль кнопки меню, когда элемент несёт пользовательский цвет.
-   *
-   * Кнопка окрашивается тихой ступенью цвета элемента с собственной подписью:
-   * цвет виден сразу, но не спорит с выделением строки и не выглядит тяжелее
-   * самого элемента. Строки списков при этом остаются одинаковыми.
-   */
   const triggerStyle = $derived(
     mark ? `background-color: ${mark.fill}; color: ${mark.ink};` : undefined,
   );
@@ -216,8 +144,7 @@
   >
     <Icon name="more" />
   </DropdownMenu.Trigger>
-  <!-- Всплывающий слой приподнимается мягкой тенью: меню читается отрывом от
-       подложки на любом фоне, без контурной обводки. -->
+  
   <DropdownMenu.Portal>
     <DropdownMenu.Content
       sideOffset={4}
@@ -225,18 +152,7 @@
       class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 shadow-lg"
     >
       {#if colors.length > 0 || icons.length > 0}
-        <!--
-          Цвет и иконка — единый блок оформления. Плашку задаёт строка, а не сама
-          палитра: тогда кнопка сброса стоит на том же фоне и в тех же границах,
-          что и выбор, который она снимает, — видно, к чему она относится. У цвета
-          кнопка во всю высоту ряда образцов; у иконок она стоит у первого ряда, а
-          не посреди двух — по центру двух рядов она не читалась ни к чему.
-
-          Палитры внутри строк прозрачны: фон и скругление принадлежат строке,
-          поэтому стык двух строк не виден, а внешние углы блока скруглены.
-
-          Крестик, а не круговое обновление: обновление читается как загрузка.
-        -->
+        
         <div class="flex w-fit flex-col">
           {#if colors.length > 0}
             <div
@@ -255,7 +171,7 @@
               {#if oncolorreset}
                 <button
                   type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:border-transparent hover:bg-base-content/10"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-base-content/10"
                   title={colorResetLabel}
                   aria-label={colorResetLabel}
                   data-testid="menu-color-reset"
@@ -283,7 +199,7 @@
               {#if oniconreset}
                 <button
                   type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:border-transparent hover:bg-base-content/10"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-base-content/10"
                   title={iconResetLabel}
                   aria-label={iconResetLabel}
                   data-testid="menu-icon-reset"
@@ -313,10 +229,7 @@
           )}
         >
           {#if menuActionIcon(item.id, item.icon)}
-            <!-- Значок стоит слева в своей колонке: подписи пунктов выровнены
-                 друг по другу независимо от того, есть ли у пункта значок.
-                 Значок берётся из общего каталога по смыслу действия, поэтому
-                 одинаковые пункты в разных меню выглядят одинаково. -->
+            
             <Icon
               name={menuActionIcon(item.id, item.icon)!}
               class={cn(

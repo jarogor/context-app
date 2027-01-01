@@ -27,7 +27,6 @@ use crate::constants::{
 
 use crate::plugin::{AppHostConfig, AppInfo, AppState, PluginSession, ReaderConfig};
 
-/// Точка входа Tauri-приложения и generic plugin host.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     crate::startup::mark_start();
@@ -41,8 +40,6 @@ pub fn run() {
             let app_data_dir = app.path().app_data_dir().ok();
             let user_plugins_dir = resolve_user_plugins_root(app_data_dir.as_deref());
             let app_state_root = resolve_app_state_root(app_data_dir.as_deref());
-            // Журнал диагностики пишется в файл рядом с состоянием: по нему
-            // поддержка разбирает сбой, а пользователь отдаёт отчёт одним файлом.
             crate::plugin::diagnostics::init(&app_state_root);
             let app_data_root = resolve_app_data_root(app_data_dir.as_deref());
 
@@ -50,25 +47,10 @@ pub fn run() {
             let bundled_base = resource_dir.join(BASE_PLUGINS_DIR_NAME);
             let wasm_cache = crate::plugin::wasm_cache::prepare(&app_state_root);
 
-            // Данные движка webview (кеш, локальное хранилище, cookies) живут
-            // в подкаталоге каталога состояния: движок задаёт свои имена сам,
-            // и без явного каталога он разбросал бы их в корне каталога данных
-            // рядом с нашими служебными именами. Каталог создаётся заранее, до
-            // создания окна.
             let webview_root = resolve_webview_root(&app_state_root);
             std::fs::create_dir_all(&webview_root).ok();
-            // Кэш движка растёт без предела; старые записи не нужны никому.
             crate::plugin::webview_cache::prune(&webview_root);
 
-            // Тяжёлая загрузка и компиляция WASM базовых плагинов намеренно НЕ
-            // выполняется синхронно здесь: иначе окно остаётся белым, пока
-            // компилятор плагинов работает. Сборка runtime запускается в фоне
-            // сразу после конструирования состояния, параллельно загрузке окна.
-            //
-            // В app-level runtime грузятся плагины области приложения: каркасные
-            // (настройки, стор) и прикладные, нужные до открытия
-            // библиотеки (заметки). Поэтому директории включают и каталог
-            // плагинов приложения.
             let app_host_config = AppHostConfig {
                 directories: application_scope_directories(
                     &bundled_base,
@@ -82,8 +64,6 @@ pub fn run() {
                 cache: wasm_cache.clone(),
             };
 
-            // Прогрев плагинов чтения идёт в фоне: первое открытие библиотеки
-            // не должно ждать компиляции WASM.
             let root = PathBuf::from(".");
             let mut host = PluginSession::idle(root, bundled_plugins_dir.clone());
             host.set_user_plugins_dir(user_plugins_dir.clone());
@@ -92,9 +72,6 @@ pub fn run() {
             host.set_disabled_plugins(disabled.clone());
             host.mark_activation_applied();
 
-            // Runtime чтения книг проектом собирается отдельно от сессии
-            // библиотеки: книга открывается по вложению (пути) и не зависит от
-            // того, открыта ли библиотека и откуда взята книга.
             let reader_config = ReaderConfig {
                 directories: session_plugin_directories(&bundled_plugins_dir, &user_plugins_dir),
                 disabled,
@@ -116,9 +93,6 @@ pub fn run() {
                 app_host_config,
             )));
 
-            // Runtime чтения и базовые плагины компилируются в фоне, параллельно
-            // с загрузкой окна: первый кадр не ждёт компилятор плагинов. Один
-            // прогрев на набор — команды чтения разделяют тот же runtime.
             let state = app.state::<Mutex<AppState>>();
             {
                 let mut state = crate::commands::lock_state(state.inner())?;
@@ -128,11 +102,6 @@ pub fn run() {
             }
             crate::startup::mark("setup:готово (фоновые сборки запущены)");
 
-            // Главное окно создаётся кодом, а не конфигом: только так можно
-            // задать абсолютный каталог данных webview, не привязываясь к
-            // относительному пути в конфиге. Окно создаётся скрытым: его
-            // показывает интерфейс после первой отрисовки. Страховка на случай,
-            // если интерфейс не загрузился.
             let window = tauri::WebviewWindowBuilder::new(
                 app,
                 "main",
@@ -210,10 +179,6 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
-/// Директории базовых плагинов в порядке приоритета.
-///
-/// Ресурсы рабочей копии идут раньше копии в каталоге сборки: свежая сборка
-/// плагина не должна перекрываться устаревшей копией в `target`.
 fn base_plugin_directories(bundled: &Path) -> Vec<PathBuf> {
     let mut directories = Vec::new();
     let development = crate::paths::resources_dir().join(BASE_PLUGINS_DIR_NAME);
@@ -224,13 +189,6 @@ fn base_plugin_directories(bundled: &Path) -> Vec<PathBuf> {
     directories
 }
 
-/// Директории плагинов области приложения в порядке приоритета.
-///
-/// Область приложения включает плагины каркаса (настройки, стор) и
-/// прикладные плагины, нужные до открытия библиотеки (заметки). Директории
-/// собираются так же, как для прочих плагинов: ресурсы рабочей копии раньше
-/// копии в каталоге сборки, пользовательский каталог — впереди поставляемых.
-/// Фильтрация по области выполняется при загрузке runtime.
 fn application_scope_directories(
     bundled_base: &Path,
     bundled_plugins: &Path,
@@ -241,22 +199,10 @@ fn application_scope_directories(
     directories
 }
 
-/// Корень служебного хранилища базовых плагинов внутри каталога состояния.
-///
-/// Состояние базовых плагинов (настройки, заметки, журнал) принадлежит
-/// приложению и живёт в каталоге состояния (`app-state/base-plugins`), а не в
-/// каталоге разработки: так оно следует развилке сборки dev/release вместе с
-/// прочим служебным состоянием и не читается release-сборкой из рабочей копии.
 fn base_storage_root(app_state_root: &Path) -> PathBuf {
     app_state_root.join(BASE_PLUGINS_DIR_NAME)
 }
 
-/// Директории session-плагинов для перечня стора: пользовательская и ресурсные
-/// каталоги.
-///
-/// Ресурсы рабочей копии идут раньше копии в каталоге сборки, чтобы перечень
-/// совпадал с приоритетом загрузки плагинов (свежая сборка не перекрывается
-/// устаревшей копией в `target`).
 fn session_plugin_directories(bundled: &Path, user: &Path) -> Vec<PathBuf> {
     let mut directories = vec![user.to_path_buf()];
     let development = crate::paths::resources_dir().join(PLUGINS_DIR_NAME);

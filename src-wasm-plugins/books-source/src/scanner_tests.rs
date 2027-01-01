@@ -1,9 +1,3 @@
-//! Тесты сканирования директории книг generic-источника.
-//!
-//! Сканер в WASM-окружении работает через host-функции, поэтому в нативных
-//! тестах вместо них используется `TestFs` — локальное чтение временной папки
-//! через ту же абстракцию `Fs`.
-
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -11,16 +5,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use super::{list_files, probe, PROBE_PRIORITY};
 use crate::test_fs::TestFs;
 
-/// Счётчик для уникальных имён временных папок каждого теста.
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Создание уникальной временной папки для теста.
 fn test_root() -> PathBuf {
     let seed = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!("library-test-{seed}"))
 }
 
-/// Каждый файл книги становится отдельной записью, включая вложенные папки.
 #[test]
 fn lists_nested_book_files_as_separate_entries() {
     let root = test_root();
@@ -41,7 +32,6 @@ fn lists_nested_book_files_as_separate_entries() {
     assert!(paths.contains(&"Второй.pdf".to_string()));
 }
 
-/// Метаданные файла отдаются без чтения содержимого.
 #[test]
 fn list_reports_file_size_and_mtime() {
     let root = test_root();
@@ -57,7 +47,6 @@ fn list_reports_file_size_and_mtime() {
     assert_eq!(files[0].format, "pdf");
 }
 
-/// Название берётся из имени файла, автора и обложки нет.
 #[test]
 fn book_has_no_author_and_no_cover() {
     let root = test_root();
@@ -73,7 +62,6 @@ fn book_has_no_author_and_no_cover() {
     assert_eq!(book.files[0].format, "fb2");
 }
 
-/// Скрытые папки и элементы пропускаются.
 #[test]
 fn skips_hidden_entries() {
     let root = test_root();
@@ -87,7 +75,6 @@ fn skips_hidden_entries() {
     assert!(files.is_empty());
 }
 
-/// Probe находит книгу во вложенной папке.
 #[test]
 fn probe_detects_book_in_nested_folder() {
     let root = test_root();
@@ -101,7 +88,6 @@ fn probe_detects_book_in_nested_folder() {
     );
 }
 
-/// Generic-источник подтверждает любую директорию, включая пустую.
 #[test]
 fn probe_confirms_any_directory() {
     let root = test_root();
@@ -117,11 +103,6 @@ fn probe_confirms_any_directory() {
     );
 }
 
-/// Книгой считается и формат, который чтение пока не открывает.
-///
-/// Библиотека — общая коллекция: книгу чужого формата видно, можно сортировать,
-/// фильтровать и править сведения. Поддержку чтения определяет плагин формата,
-/// а не источник.
 #[test]
 fn accepts_formats_reading_does_not_open_yet() {
     let root = test_root();
@@ -151,16 +132,11 @@ fn accepts_formats_reading_does_not_open_yet() {
     );
 }
 
-/// Крупный PDF разбирается по хвосту файла, а не целиком.
-///
-/// Чтение книги в сотни мегабайт в память WASM исчерпывало её и роняло открытие
-/// всей библиотеки. Метаданные берутся из хвоста: файл целиком не читается.
 #[test]
 fn reads_tail_of_large_pdf_only() {
     let root = test_root();
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).expect("создание корня");
-    // Большой файл: словарь `/Info` в конце, как в настоящем PDF.
     let mut bytes = vec![b'0'; 2 * 1024 * 1024];
     bytes.extend_from_slice("<< /Title (Большая книга) >>".as_bytes());
     fs::write(root.join("Большая книга.pdf"), &bytes).expect("книга");
@@ -170,6 +146,5 @@ fn reads_tail_of_large_pdf_only() {
 
     assert_eq!(book.title, "Большая книга", "название из словаря в хвосте");
     assert!(cover.is_none());
-    // Одно обращение — диапазон, а не весь файл.
     assert_eq!(fs.reads(), 1, "файл читается один раз");
 }

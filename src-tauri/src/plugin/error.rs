@@ -1,41 +1,24 @@
-//! Типы ошибок плагинной подсистемы.
-
 use std::io;
 use std::path::PathBuf;
 
-/// Ошибка, возникающая при обнаружении или загрузке плагина.
 #[derive(Debug)]
 pub enum PluginError {
-    /// Ошибка ввода-вывода при сканировании папки плагинов.
     Io(io::Error),
-    /// Манифест отсутствует или не соответствует контракту.
     InvalidManifest { dir: PathBuf, reason: String },
-    /// Версия контракта манифеста не поддерживается приложением.
     UnsupportedContract { dir: PathBuf, version: u32 },
-    /// Модуль, указанный в манифесте, отсутствует.
     ModuleNotFound { dir: PathBuf, module: String },
-    /// Модуль не удалось загрузить в Extism runtime.
     Build { dir: PathBuf, message: String },
-    /// Плагин не экспортирует ожидаемую контрактом функцию.
     MissingExport { dir: PathBuf, function: String },
-    /// Вызов функции плагина завершился ошибкой.
     Call { plugin: String, message: String },
-    /// Плагин с указанным именем не загружен.
     UnknownPlugin(String),
-    /// Ошибка работы с пакетом плагина.
     Package { reason: String },
-    /// Ошибка доступа к файлу модуля рисования плагина проекта.
     ViewerResource { plugin: String, message: String },
-    /// Ни один загруженный плагин не предоставляет требуемую capability.
     MissingCapability(String),
-    /// Зависимость плагина не может быть разрешена.
     Dependency { plugin: String, capability: String },
-    /// В графе зависимостей обнаружен цикл.
     DependencyCycle(String),
 }
 
 impl PluginError {
-    /// Ошибка вызова runtime плагинной подсистемы.
     pub fn runtime(message: impl Into<String>) -> Self {
         Self::Call {
             plugin: "runtime".to_string(),
@@ -43,7 +26,6 @@ impl PluginError {
         }
     }
 
-    /// Ошибка вызова конкретного плагина.
     pub fn call(plugin: impl Into<String>, message: impl Into<String>) -> Self {
         Self::Call {
             plugin: plugin.into(),
@@ -53,14 +35,12 @@ impl PluginError {
 }
 
 impl From<io::Error> for PluginError {
-    /// Преобразование ошибки ввода-вывода в ошибку плагинной подсистемы.
     fn from(value: io::Error) -> Self {
         Self::Io(value)
     }
 }
 
 impl std::fmt::Display for PluginError {
-    /// Форматирование ошибки для пользователя.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Io(err) => write!(f, "ошибка ввода-вывода: {err}"),
@@ -118,7 +98,6 @@ impl std::fmt::Display for PluginError {
 }
 
 impl std::error::Error for PluginError {
-    /// Возврат исходной ошибки ввода-вывода.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io(err) => Some(err),

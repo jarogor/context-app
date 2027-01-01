@@ -43,19 +43,12 @@
   } from '../update/update';
 
   interface Props {
-    /** Передача оболочке признака неприменённых изменений активности. */
     onPendingChange?: (pending: boolean) => void;
-    /** Перечень отключённых плагинов, загруженный на бутстрапе. */
     initialPlugins?: PluginEntry[];
-    /** Источники обновлений плагинов, загруженные на бутстрапе. */
     initialStores?: Store[];
-    /** Признак неприменённых изменений активности, загруженный на бутстрапе. */
     initialPending?: boolean;
-    /** Ошибка загрузки каталога на бутстрапе. */
     initialError?: string;
-    /** Состояние обновлений приложения, загруженное на бутстрапе. */
     initialUpdate?: UpdateStatus | null;
-    /** Доступные обновления плагинов, найденные оболочкой при проверке. */
     initialPluginUpdates?: PluginUpdate[];
   }
 
@@ -69,62 +62,40 @@
     initialPluginUpdates = [],
   }: Props = $props();
 
-  /** Установленные плагины. */
   let plugins: PluginEntry[] = $state(untrack(() => initialPlugins ?? []));
 
-  /** Источники обновлений плагинов. */
   let stores: Store[] = $state(untrack(() => initialStores ?? []));
 
-  /** Состояние обновлений приложения. */
   let updateStatus: UpdateStatus | null = $state(untrack(() => initialUpdate));
 
-  /** Проверять обновления при запуске. */
   let checkOnStartup = $state(untrack(() => initialUpdate?.config.check_on_startup ?? true));
 
-  /** Доступное обновление приложения. */
   let availableCore: AvailableCore | null = $state(null);
 
-  /** Откуда пришло обновление приложения. */
   let coreSource = $state('');
 
-  /** Обновление приложения установлено и ждёт перезапуска. */
   let coreReady = $state(false);
 
-  /** Доступные обновления плагинов. */
   let pluginUpdates: PluginUpdate[] = $state(untrack(() => initialPluginUpdates));
 
-  /** Сообщение о проверке обновлений приложения. */
   let appMessage = $state('');
 
-  /** Сообщение о проверке обновлений плагинов. */
   let pluginsMessage = $state('');
 
-  /** Причины, по которым источник обновлений приложения не прочитан. */
   let appErrors: string[] = $state([]);
 
-  /** Причины, по которым источники плагинов не прочитаны. */
   let pluginErrors: string[] = $state([]);
 
-  /** Идёт ли установка плагина из файла. */
   let installing = $state(false);
 
-  /** Ошибка операции. */
   const asyncState = createAsyncState();
 
-  // Ошибка, переданная с бутстрапа, показывается сразу при монтировании.
   asyncState.error = untrack(() => initialError ?? '');
 
-  /** Обновление признака неприменённых изменений.
-   *
-   * Сообщение живёт здесь, на странице настроек: плагины включают и выключают
-   * в этом разделе, и требование перезапуска относится к тому же месту. В шапке
-   * индикатора замечаний нет — она не место для настроек плагинов.
-   */
   function setPending(pending: boolean) {
     onPendingChange?.(pending);
   }
 
-  /** Подпись источника по его расположению. */
   function titleOf(location: string): string {
     if (/^https?:\/\//i.test(location)) {
       try {
@@ -137,24 +108,17 @@
     return parts[parts.length - 1] || t('app.store.updatesFor');
   }
 
-  // ---- Обновления приложения ----
 
-  /** Источник обновлений приложения. */
   const appSource = $derived(coreSource || updateStatus?.config.source?.location || '');
 
-  /** Сохранение источника обновлений приложения. */
   async function saveAppSource(location: string, kind: 'file' | 'network') {
     const value = location.trim();
     if (!value) {
       return;
     }
     await asyncState.run(async () => {
-      // Вид источника приходит из формы: правка существующего адреса не меняет
-      // его вид, иначе файловый путь превращался бы в сетевой.
       await saveUpdateSource({ kind, location: value });
       updateStatus = await loadUpdateStatus();
-      // Прежний результат относился к старому источнику: его надо проверить
-      // заново, иначе останется версия, которой в новом месте нет.
       availableCore = null;
       coreSource = '';
       appMessage = '';
@@ -162,7 +126,6 @@
     });
   }
 
-  /** Выбор папки как источника приложения. */
   async function chooseAppSourceFolder() {
     const selected = await openDialog({ multiple: false, directory: true });
     const path = Array.isArray(selected) ? selected[0] : selected;
@@ -171,12 +134,10 @@
     }
   }
 
-  /** Возврат встроенного источника обновлений приложения. */
   async function resetAppSource() {
     await asyncState.run(async () => {
       await clearUpdateSource();
       updateStatus = await loadUpdateStatus();
-      // Прежний результат относился к старому адресу: его надо проверить заново.
       availableCore = null;
       coreSource = '';
       appMessage = '';
@@ -184,7 +145,6 @@
     });
   }
 
-  /** Проверка обновлений приложения. */
   async function checkAppUpdates() {
     await asyncState.run(async () => {
       const result = await checkCoreUpdate();
@@ -199,7 +159,6 @@
     });
   }
 
-  /** Установка обновления приложения. */
   async function applyCore() {
     await asyncState.run(async () => {
       const outcome = await applyCoreUpdate();
@@ -208,43 +167,30 @@
     });
   }
 
-  /** Перезапуск после установки обновления приложения. */
   async function restartCore() {
     await quitForCoreUpdate();
   }
 
-  // ---- Обновления плагинов ----
 
-  /**
-   * Источник обновлений плагинов по умолчанию.
-   *
-   * Он один, как и у приложения: именно он подставляется, пока пользователь не
-   * добавил свои места. Адрес приложения сюда не попадает — у плагинов своё
-   * место, и одинаковый путь в двух разделах читался как две разные ссылки.
-   */
   const defaultPluginSource = $derived(
     stores.find((store) => store.location !== appSource) ?? null,
   );
 
-  /** Дополнительные места плагинов, добавленные пользователем. */
   const extraPluginSources = $derived(
     stores.filter((store) => store.location !== appSource && store !== defaultPluginSource),
   );
 
-  /** Уникальный ключ нового места плагинов. */
   function pluginSourceId(location: string): string {
     const suffix = Math.random().toString(36).slice(2, 8);
     return `plugins-${Date.now().toString(36)}-${suffix}-${location.length}`;
   }
 
-  /** Сохранение источника плагинов по умолчанию. */
   async function saveDefaultPluginSource(location: string, kind: 'file' | 'network') {
     const value = location.trim();
     if (!value) {
       return;
     }
     await asyncState.run(async () => {
-      // Вид источника не пересчитывается: правка адреса не должна менять его.
       if (defaultPluginSource) {
         await removeStoreEntry(defaultPluginSource.id);
       }
@@ -261,7 +207,6 @@
     });
   }
 
-  /** Выбор папки как источника плагинов по умолчанию. */
   async function chooseDefaultPluginFolder() {
     const selected = await openDialog({ multiple: false, directory: true });
     const path = Array.isArray(selected) ? selected[0] : selected;
@@ -270,7 +215,6 @@
     }
   }
 
-  /** Добавление дополнительного места плагинов. */
   async function addPluginSource(location: string, kind: 'file' | 'network') {
     const value = location.trim();
     if (!value) {
@@ -288,7 +232,6 @@
     });
   }
 
-  /** Возврат встроенного источника обновлений плагинов. */
   async function resetDefaultPluginSource() {
     await asyncState.run(async () => {
       await resetPluginSource();
@@ -299,7 +242,6 @@
     });
   }
 
-  /** Удаление дополнительного места плагинов. */
   async function removePluginSource(id: string) {
     await asyncState.run(async () => {
       await removeStoreEntry(id);
@@ -307,7 +249,6 @@
     });
   }
 
-  /** Проверка обновлений плагинов. */
   async function checkPluginUpdates() {
     await asyncState.run(async () => {
       const result = await listPluginUpdates();
@@ -322,7 +263,6 @@
     });
   }
 
-  /** Установка одного обновления плагина. */
   async function updatePlugin(item: PluginUpdate) {
     await asyncState.run(async () => {
       await updatePluginFromStore(item.store, item.package.name || item.name);
@@ -330,7 +270,6 @@
     });
   }
 
-  /** Установка всех доступных обновлений плагинов. */
   async function updateAllPlugins() {
     await asyncState.run(async () => {
       for (const item of pluginUpdates) {
@@ -340,9 +279,7 @@
     });
   }
 
-  // ---- Установленные плагины ----
 
-  /** Обновление, доступное для установленного плагина. */
   function updateFor(plugin: PluginEntry): PluginUpdate | undefined {
     return pluginUpdates.find(
       (item) =>
@@ -352,7 +289,6 @@
     );
   }
 
-  /** Переключение активности плагина. */
   async function setEnabled(id: string, enabled: boolean) {
     await asyncState.run(async () => {
       await setPluginEnabled(id, enabled);
@@ -360,7 +296,6 @@
     });
   }
 
-  /** Установка плагина из выбранного файла. */
   async function installFromFile() {
     installing = true;
     try {
@@ -382,7 +317,6 @@
     }
   }
 
-  /** Удаление установленного плагина. */
   async function uninstall(id: string) {
     await asyncState.run(async () => {
       await uninstallPlugin(id);
@@ -390,9 +324,7 @@
     });
   }
 
-  // ---- Общее ----
 
-  /** Сохранение признака проверки обновлений при запуске. */
   async function toggleCheckOnStartup(enabled: boolean) {
     checkOnStartup = enabled;
     await asyncState.run(async () => {
@@ -400,7 +332,6 @@
     });
   }
 
-  /** Перечитывание каталога плагинов и источников. */
   async function load() {
     const catalog = await asyncState.run(loadStoreCatalog);
     if (catalog) {
@@ -410,7 +341,6 @@
     try {
       setPending(await loadActivationPending());
     } catch {
-      // Отсутствие признака не мешает работе страницы.
     }
     try {
       updateStatus = await loadUpdateStatus();
@@ -421,7 +351,6 @@
         coreSource = last.source?.location ?? '';
       }
     } catch {
-      // Недоступность настроек обновлений не мешает управлению плагинами.
     }
     try {
       const result = await listPluginUpdates();
@@ -441,7 +370,6 @@
       unlisten = await listenEvent('plugin-store:changed', () => {
         void load();
       });
-      // Данные уже загружены на бутстрапе; без них (в изоляции) грузим сами.
       if (initialPlugins === undefined || initialStores === undefined) {
         await load();
       }
@@ -452,24 +380,13 @@
   });
 </script>
 
-<!--
-  Содержимое раздела без собственной прокрутки: её даёт страница-хозяин, иначе
-  внутри страницы появилась бы вторая полоса.
--->
+
 <div class="flex w-full flex-col gap-5" data-testid="store-page">
-    <!--
-      Приложение и плагины — два самостоятельных раздела. У каждого свои
-      обновления, свои источники и своя проверка: приложение обновляется
-      целиком из одного места, плагины — по одному из своих мест.
-    -->
+    
     <Card class="p-5">
       <SectionHeading title={t('app.update.application')}>
         {#snippet aside()}
-          <!--
-            Все уведомления раздела стоят рядом с заголовком: отдельными
-            строками они сдвигали содержимое вниз, и кнопки уезжали из-под
-            пальца. Полный текст причин — в подсказке.
-          -->
+          
           <span
             class="role-caption truncate text-base-content/70"
             title={[...(appMessage ? [appMessage] : []), ...appErrors].join('\n')}
@@ -479,10 +396,7 @@
           </span>
         {/snippet}
         {#snippet actions()}
-          <!--
-            Проверка — иконочная кнопка: на телефоне подпись не помещается и
-            выталкивала соседние элементы за край окна.
-          -->
+          
           <IconButton
             action="refresh"
             title={t('app.store.check')}
@@ -496,8 +410,7 @@
         {#if updateStatus}
           <Badge variant="muted">{updateStatus.current_version}</Badge>
         {/if}
-        <!-- Проверка при запуске стоит при версии: это свойство обновлений,
-             а не отдельное действие в заголовке. -->
+        
         <label class="flex cursor-pointer items-center gap-2">
           <Checkbox
             checked={checkOnStartup}
@@ -522,8 +435,7 @@
       </div>
 
       {#if availableCore?.notes}
-        <!-- Заметки о выпуске — тоже уведомление: место у версии, а не отдельной
-             строкой, которая сдвигает источник и установленное ниже. -->
+        
         <p class="mt-1 role-caption text-base-content/70">{availableCore.notes}</p>
       {/if}
 
@@ -541,18 +453,11 @@
       </div>
     </Card>
 
-    <!--
-      Плагины — один раздел: сначала источники, из которых приходят обновления,
-      затем сами плагины. Обновление видно у своего плагина, общий итог проверки
-      стоит у заголовка.
-    -->
+    
     <Card class="p-5">
       <SectionHeading title={t('app.update.plugins')}>
         {#snippet aside()}
-          <!--
-            Общий итог проверки — у заголовка: отдельной строкой он сдвигал
-            содержимое вниз. Полный текст причин — в подсказке.
-          -->
+          
           <span
             class="role-caption truncate text-base-content/70"
             title={[...(pluginsMessage ? [pluginsMessage] : []), ...pluginErrors].join('\n')}
@@ -567,8 +472,7 @@
               {t('app.store.updateAll')}
             </Button>
           {/if}
-          <!-- Проверка — иконочная кнопка, как и у приложения: подпись на
-               телефоне не помещалась и вылезала за край. -->
+          
           <IconButton
             action="refresh"
             title={t('app.store.check')}
@@ -578,7 +482,7 @@
         {/snippet}
       </SectionHeading>
 
-      <!-- Источники стоят выше списка: из них приходят обновления плагинов. -->
+      
       <div class="flex flex-col gap-3 pb-3">
         <SourceEditor
           label={t('app.store.source')}
@@ -639,10 +543,7 @@
                 />
                 <span class="flex min-w-0 items-baseline gap-2">
                   <span class="role-title">{plugin.name}</span>
-                  <!--
-                    Уведомление о новой версии — у самого плагина: оно относится
-                    к нему, а не ко всему разделу.
-                  -->
+                  
                   {#if update}
                     <span class="role-caption text-base-content/70">
                       {t('app.store.updateAvailable', {

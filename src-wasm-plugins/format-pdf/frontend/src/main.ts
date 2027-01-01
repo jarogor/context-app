@@ -1,8 +1,3 @@
-/** Точка входа модуля рисования плагина формата чтения `format-pdf`.
- *
- * Связывает модули: разбирает сообщения приложения, открывает книгу, применяет
- * масштаб и тему, навешивает обработчики указателя, прокрутки и размера области.
- */
 import { status, viewer, pagesEl } from './dom';
 import { loadEngine } from './engine';
 import {
@@ -45,20 +40,16 @@ import {
   stopAnnotations,
 } from './annotations';
 
-/** Открытие книги: загрузка движка, документа и построение каркаса страниц. */
 async function openBook(data: string, position: number, zoomValue: number): Promise<void> {
   status.textContent = viewerText('opening');
   status.hidden = false;
   pagesEl.replaceChildren();
-  // Предыдущая книга: освобождаем её холсты, иначе карта держала бы их.
   state.rendered.clear();
   state.pending.clear();
   state.renderEpoch += 1;
   resetSearchTexts();
   resetThumbs();
   resetAnnotations();
-  // Прежний документ закрывается: pdf.js держит разобранные страницы и их
-  // операторы, и без закрытия каждая новая книга оставляла бы всю прежнюю.
   await state.docTask?.destroy();
   state.docTask = null;
   state.doc = null;
@@ -76,8 +67,6 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
       width: firstBase.width,
       height: firstBase.height,
     });
-    // Разобранная первая страница дальше не нужна: её дескриптор держит
-    // операторы и шрифты страницы.
     first.cleanup();
     layoutPages();
     startObserver();
@@ -85,8 +74,6 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
     scrollToFraction(position);
     state.currentPage = pageAtTop();
     reportState();
-    // Оглавление книги: дерево закладок файла. Ошибка чтения не мешает
-    // чтению — панель просто останется пустой.
     post({ type: 'bookmarks', value: await readBookmarks(state.doc) });
   } catch (error) {
     status.textContent = viewerText('openFailed') + error;
@@ -94,13 +81,6 @@ async function openBook(data: string, position: number, zoomValue: number): Prom
   }
 }
 
-/** Применение масштаба с удержанием центра области чтения на месте.
- *
- * Опорой служит не номер страницы, а доля той страницы, что стоит в центре
- * области: при смене масштаба высоты страниц меняются, и привязка к верхней
- * странице уводила содержимое вверх. Доля измеряется до пересчёта и
- * восстанавливается после, поэтому центр остаётся центром.
- */
 function applyZoom(value: number): void {
   if (!state.doc) {
     return;
@@ -109,7 +89,6 @@ function applyZoom(value: number): void {
   if (next === state.zoom) {
     return;
   }
-  // Центр области чтения в координатах списка и доля страницы под ним.
   const centerY = viewer.scrollTop + viewer.clientHeight / 2;
   const index = pageIndexAtOffset(centerY);
   const anchorEl = pagesEl.children[index] as HTMLElement | undefined;
@@ -117,8 +96,6 @@ function applyZoom(value: number): void {
   const anchorHeight = anchorEl ? Math.max(1, anchorEl.offsetHeight) : 1;
   const fraction = Math.max(0, Math.min(1, (centerY - anchorTop) / anchorHeight));
   state.zoom = next;
-  // Смена масштаба отменяет незавершённые отрисовки: иначе они завершатся в старом
-  // масштабе и оставят страницу белой.
   state.renderEpoch += 1;
   resizePages();
   for (const node of pagesEl.children) {
@@ -138,7 +115,6 @@ function applyZoom(value: number): void {
   reportState();
 }
 
-/** Перерисовка при смене плотности экрана (перемещение между мониторами). */
 function handleRatioChange(): void {
   const ratio = window.devicePixelRatio || 1;
   if (ratio === state.lastRatio) {
@@ -158,7 +134,6 @@ function handleRatioChange(): void {
   }
 }
 
-/** Пересчёт окон при изменении области просмотра (панели, размер окна). */
 function handleViewerResize(): void {
   if (
     viewer.clientWidth === state.lastViewerWidth &&
@@ -171,7 +146,6 @@ function handleViewerResize(): void {
   scheduleWindowRefresh();
 }
 
-/** Обработка сообщений приложения. */
 async function handleMessage(event: MessageEvent): Promise<void> {
   const message = parseIncoming(event.data);
   if (!message) {
@@ -185,7 +159,6 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       applyZoom(message.value);
       break;
     case 'goto': {
-      // Переход к заметке из списка закрывает меню и правку прежней заметки.
       closeNoteMenu();
       stopEditing();
       const value = message.value || {};
@@ -198,8 +171,6 @@ async function handleMessage(event: MessageEvent): Promise<void> {
         }
       }
       if (typeof value.noteId === 'string' && value.noteId) {
-        // Сперва страница заметки (нужно для неотрисованных страниц), затем
-        // прокрутка к самой заметке.
         if (anchor && anchor.page) {
           gotoPage(anchor.page);
         }
@@ -212,8 +183,6 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       break;
     }
     case 'note-menu-action': {
-      // Команда меню оболочки: перемещение заметки, правка границ цитаты или
-      // отмена правки по Escape.
       const value = message.value || {};
       if (value.action === 'cancel') {
         stopEditing();
@@ -237,7 +206,6 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       redrawAllNotes(state.notes);
       break;
     case 'tool':
-      // Смена инструмента закрывает меню и правку заметки.
       closeNoteMenu();
       stopEditing();
       state.tool = message.value;
@@ -248,16 +216,11 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       state.readerTheme = applied.theme;
       state.paintKey = applied.paintKey;
       state.pageColors = applied.pageColors;
-      /* Обе стороны страницы готовы заранее, поэтому смена темы — копирование
-         готовых кадров: страницы не декодируются заново и не идут очередью, и
-         переключение видно сразу, а серия нажатий не «догоняет» предыдущие. */
       repaintDirtyPages();
-      // Подсветки и заметки лежат в растре: кадр собран заново — рисунок тоже.
       redrawAllNotes(state.notes);
       break;
     }
     case 'show':
-      // Область чтения снова видима: довести отрисовку под текущую раскраску.
       wakeViewerScroll();
       repaintDirtyPages();
       break;
@@ -284,13 +247,9 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       status.textContent = viewerText('opening');
       break;
     case 'thumbs-reset':
-      // Перегенерация: прежние картинки забываются, следующие заказы рисуют
-      // страницы заново. Сброс идёт через очередь отрисовки.
       void resetThumbsQueued();
       break;
     case 'thumbs':
-      // Миниатюры рисуются после ответа на запрос: список в панели наполняется
-      // порциями, а чтение не ждёт их готовности.
       void sendThumbs(message.value.pages ?? [], message.value.width ?? 96);
       break;
     case 'annotate':
@@ -301,18 +260,12 @@ async function handleMessage(event: MessageEvent): Promise<void> {
       break;
     case 'show-annotations':
       showAnnotations(message.value.ids ?? [], message.value.annotations ?? []);
-      // Серая заливка пометок лежит в растре страницы: показ и снятие
-      // перерисовывают заметки вместе с ней.
       redrawAllNotes(state.notes);
       break;
   }
 }
-/** Навешивание обработчиков указателя, прокрутки, выделения и размера. */
 function bindEvents(): void {
   viewer.addEventListener('scroll', handleScroll, { passive: true });
-  /* Создание цитаты — на `pointerup`: нажатие отменяется (выделение ведёт
-     вьюер), и после отмены движок `mouseup` не присылает. `mouseup` остаётся для
-     событий без указателя; повтор одного жеста отсекается флагом. */
   pagesEl.addEventListener('pointerup', handleSelectionPointer);
   viewer.addEventListener('mouseup', handleSelectionOrGesture);
   viewer.addEventListener('pointerdown', handlePointerDown);
@@ -320,20 +273,13 @@ function bindEvents(): void {
   pagesEl.addEventListener('pointermove', handlePointerMove);
   pagesEl.addEventListener('pointerup', finishGesture);
   pagesEl.addEventListener('pointercancel', finishGesture);
-  // Протяжка выделения заканчивается вместе с нажатием: ограничение слоя
-  // снимается, иначе следующее нативное выделение (Ctrl+A, меню) обрезалось бы.
   pagesEl.addEventListener('pointerup', endTextSelection);
   pagesEl.addEventListener('pointercancel', endTextSelection);
   viewer.addEventListener('mouseup', endTextSelection);
-  /* Нативное выделение гасится в фазе перехвата: в WebKitGTK оно начинается на
-     `mousedown`, а не на `pointerdown`, и отмена указателя его не останавливала.
-     Движок достраивал своё выделение до края блока — для точки в промежутке
-     между абзацами это весь текст страницы. */
   viewer.addEventListener('mousedown', blockNativeSelection, true);
   viewer.addEventListener('dragstart', blockNativeSelection, true);
   document.addEventListener('selectionchange', clampTextSelection);
   document.addEventListener('selectionchange', handleSelectionChange);
-  /* Клик по заметке: приложение выбирает её, а вьюер показывает меню действий. */
   pagesEl.addEventListener('click', handlePagesClick);
   addEventListener('keydown', handleKeyDown);
   addEventListener('resize', handleRatioChange);
@@ -345,14 +291,6 @@ function bindEvents(): void {
   }).observe(viewer);
 }
 
-/**
- * Пересылка клавиш приложению.
- *
- * Собственной навигации по клавишам у формата нет: что означает нажатие, решает
- * единый реестр приложения, поэтому модуль лишь распознаёт привязку по присланным
- * описаниям и сообщает, какое действие нажато. Поля ввода не перехватываются,
- * чтобы правка номера страницы работала как обычно.
- */
 function handleKeyDown(event: KeyboardEvent): void {
   if (!state.doc || event.defaultPrevented || event.isComposing || isTextEntry(event.target)) {
     return;
@@ -365,13 +303,6 @@ function handleKeyDown(event: KeyboardEvent): void {
   postHotkey(binding.id);
 }
 
-/** Выполнение команды действия над содержимым книги.
- *
- * Приложение уже решило, что нажатие значит; прокрутка принадлежит модулю, потому
- * что только он знает высоту области чтения и положение страниц. Клавиши сами
- * управляют `scrollTop`, а не полагаются на прокрутку браузера: иначе после
- * ручного перехода к краю следующая клавиша игнорировалась бы.
- */
 function runCommand(id: string): void {
   if (!state.doc) {
     return;
@@ -394,7 +325,6 @@ function runCommand(id: string): void {
   }
 }
 
-/** Начальная загрузка модуля рисования. */
 function start(): void {
   state.lastRatio = window.devicePixelRatio || 1;
   state.lastViewerWidth = viewer.clientWidth;

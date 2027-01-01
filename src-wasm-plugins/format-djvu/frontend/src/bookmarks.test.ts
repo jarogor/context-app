@@ -4,18 +4,15 @@ import { pageFromUrl, parseNavm, readBookmarksFromBytes } from './bookmarks';
 import { resolveBookmarkNames } from './bookmark-names';
 import type { ViewerBookmark } from './types';
 
-/** Байты строки в UTF-8. */
 function bytes(text: string): number[] {
   return Array.from(new TextEncoder().encode(text));
 }
 
-/** Запись строки оглавления: длина `u24` и байты. */
 function navmString(text: string): number[] {
   const data = bytes(text);
   return [(data.length >> 16) & 0xff, (data.length >> 8) & 0xff, data.length & 0xff, ...data];
 }
 
-/** Запись узла оглавления без детей. */
 function navmNode(title: string, url: string): number[] {
   return [0, ...navmString(title), ...navmString(url)];
 }
@@ -31,7 +28,6 @@ describe('разбор оглавления DjVu', () => {
   });
 
   it('восстанавливает вложенность по числу детей', () => {
-    // Корень с двумя детьми: числа детей в прямом порядке узлов.
     const child = navmNode('Глава', '#3');
     const root = [2, ...navmString('Часть'), ...navmString('#1'), ...child, ...navmNode('Ещё', '#4')];
     const data = new Uint8Array([0, 3, ...root]);
@@ -55,7 +51,6 @@ describe('разбор оглавления DjVu', () => {
   });
 
   it('ограничивает разбор объявленным числом узлов', () => {
-    // Объявлен один узел, а в потоке их два: второй не разбирается.
     const data = new Uint8Array([0, 1, ...navmNode('Первый', '#1'), ...navmNode('Второй', '#2')]);
     expect(parseNavm(data).map((item) => item.title)).toEqual(['Первый']);
   });

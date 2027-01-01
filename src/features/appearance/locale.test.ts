@@ -40,8 +40,6 @@ describe('язык интерфейса', () => {
   });
 
   it('переводит имя приложения и заголовок окна', () => {
-    // Имя приложения — такой же текст интерфейса: русский «Контекст»,
-    // английский «Context». Буква на знаке не переводится.
     applyAppLocale('en');
     expect(document.title).toBe('Context');
     expect(invoke).toHaveBeenCalledWith('app_title_set', { title: 'Context' });
@@ -59,7 +57,6 @@ describe('язык интерфейса', () => {
   });
 
   it('читает язык из ядра', async () => {
-    // Клиент не толкует команду сам: значение нормализуется здесь.
     expect(await loadInterfaceLocale()).toBe('en');
   });
 

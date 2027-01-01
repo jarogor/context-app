@@ -1,9 +1,3 @@
-//! Тесты сканирования библиотеки Calibre.
-//!
-//! Сканер в WASM-окружении работает через host-функции, поэтому в нативных
-//! тестах используется `TestFs` — локальное чтение временной папки через ту же
-//! абстракцию `Fs`.
-
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -15,16 +9,13 @@ use crate::test_fs::TestFs;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 
-/// Счётчик для уникальных имён временных папок каждого теста.
 static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
-/// Создание уникальной временной папки для теста.
 fn test_root() -> PathBuf {
     let seed = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!("calibre-test-{seed}"))
 }
 
-/// Сборка минимального EPUB с метаданными.
 fn build_epub(title: &str, author: &str) -> Vec<u8> {
     let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default();
@@ -48,7 +39,6 @@ fn build_epub(title: &str, author: &str) -> Vec<u8> {
     writer.finish().expect("finish").into_inner()
 }
 
-/// Раскладка «автор/книга» распознаётся, название и автор берутся из папок.
 #[test]
 fn scans_author_book_structure() {
     let root = test_root();
@@ -72,7 +62,6 @@ fn scans_author_book_structure() {
         .any(|file| matches!(file.kind, ExternalFileKind::Cover)));
 }
 
-/// Метаданные книги уточняются из EPUB.
 #[test]
 fn enriches_metadata_from_epub() {
     let root = test_root();
@@ -93,7 +82,6 @@ fn enriches_metadata_from_epub() {
     assert_eq!(entry.authors, ["Реальный автор"]);
 }
 
-/// Структура «автор/книга» с `metadata.db` распознаётся, без него — нет.
 #[test]
 fn probe_detects_only_calibre_structure() {
     let root = test_root();
@@ -108,7 +96,6 @@ fn probe_detects_only_calibre_structure() {
         Some(PROBE_PRIORITY)
     );
 
-    // Похожая вложенность без metadata.db не должна перехватываться Calibre.
     let fake = test_root();
     let _ = fs::remove_dir_all(&fake);
     let nested = fake.join("author").join("book");
@@ -123,7 +110,6 @@ fn probe_detects_only_calibre_structure() {
     assert_eq!(probe(&TestFs::new(flat)).expect("проверка"), None);
 }
 
-/// Обложка берётся из соседнего файла `cover.*` в папке книги.
 #[test]
 fn sibling_cover_reads_cover_next_to_book() {
     let root = test_root();
@@ -141,7 +127,6 @@ fn sibling_cover_reads_cover_next_to_book() {
     assert_eq!(cover.1, "jpg");
 }
 
-/// Без файла `cover.*` обложки нет: сам файл книги не подменяет её.
 #[test]
 fn sibling_cover_is_none_without_cover_file() {
     let root = test_root();
@@ -156,7 +141,6 @@ fn sibling_cover_is_none_without_cover_file() {
         .is_none());
 }
 
-/// Файлы разных форматов одной книги остаются одной книгой со всеми форматами.
 #[test]
 fn groups_multiple_formats_of_one_book() {
     let root = test_root();
@@ -170,7 +154,6 @@ fn groups_multiple_formats_of_one_book() {
     let fs = TestFs::new(root);
 
     let listings = list_books(&fs).expect("обход");
-    // Раскладка «автор/книга» даёт одну книгу, а не по книге на формат.
     assert_eq!(listings.len(), 1);
     let entry = build_book(&fs, &listings[0]);
 

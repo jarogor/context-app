@@ -4,8 +4,6 @@ import { annotationsFromRaw, pageRectsFromQuadPoints } from './annotations';
 
 describe('геометрия встроенных пометок PDF', () => {
   it('переводит quadPoints в доли страницы с верхним левым углом', () => {
-    // Один прямоугольник 100×20 в нижней половине страницы 200×100:
-    // PDF считает Y снизу, доли — сверху.
     const rects = pageRectsFromQuadPoints(
       [0, 0, 100, 0, 0, 20, 100, 20],
       200,

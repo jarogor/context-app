@@ -1,26 +1,12 @@
-/** Невидимый текстовый слой страницы DjVu.
- *
- * DjVu хранит текст зонами (слово или строка) с координатами в пикселях
- * отрисованной страницы. Зона становится прозрачным `span` в тех же координатах:
- * браузерное выделение и восстановление концов цитаты работают по DOM, как в
- * PDF-плагине. У страницы без текстового слоя слой остаётся пустым.
- */
 
-/** Зона текста из `text_zones_json` движка. */
 export interface TextZone {
-  /** Текст зоны. */
   t: string;
-  /** Координата X в пикселях отрисованной страницы. */
   x: number;
-  /** Координата Y в пикселях отрисованной страницы. */
   y: number;
-  /** Ширина зоны в пикселях. */
   w: number;
-  /** Высота зоны в пикселях. */
   h: number;
 }
 
-/** Разбор JSON зон текста; некорректные записи отбрасываются. */
 export function parseTextZones(json: string): TextZone[] {
   let value: unknown;
   try {
@@ -50,17 +36,8 @@ export function parseTextZones(json: string): TextZone[] {
   return zones;
 }
 
-/** Отношение высоты инлайнового бокса шрифта к кеглю.
- *
- * `Range.getClientRects()` отдаёт инлайновый бокс строки: его высота — сумма
- * подъёма и спуска шрифта, а не заданная `line-height`. У системного шрифта она
- * больше кегля примерно на треть. Если кегль равен высоте зоны текста, бокс
- * выступает над ней, и рамка выделения уезжает вверх относительно видимого
- * слова. Множитель измеряется один раз для шрифта слоя.
- */
 let contentRatio: number | null = null;
 
-/** Замер отношения высоты инлайнового бокса шрифта к кеглю. */
 function fontContentRatio(): number {
   if (contentRatio !== null) {
     return contentRatio;
@@ -76,18 +53,10 @@ function fontContentRatio(): number {
   document.body.append(probe);
   const height = probe.getBoundingClientRect().height;
   probe.remove();
-  // Запасной множитель — типовая высота бокса системного шрифта.
   contentRatio = height > 0 ? height / 100 : 1.2;
   return contentRatio;
 }
 
-/** Построение слоя из зон в координатах CSS-пикселей страницы.
- *
- * `ratio` — плотность растра: координаты движка заданы в пикселях отрисовки,
- * поэтому делятся на неё. Пробел в конце зоны сохраняет границы слов при
- * выделении и копировании. Кегль подбирается так, чтобы инлайновый бокс строки
- * совпал с высотой зоны: тогда прямоугольник выделения ложится на видимое слово.
- */
 export function buildTextLayer(
   json: string,
   ratio: number,
@@ -114,19 +83,9 @@ export function buildTextLayer(
   return layer;
 }
 
-/**
- * Подгонка текста зон по ширине.
- *
- * DjVu хранит координаты зон (слов), но шрифт браузера набирает то же слово с
- * другими метриками. Слой растягивает текст каждой зоны по её ширине
- * (`scaleX`), поэтому невидимый текст и прямоугольники выделения совпадают с
- * видимым словом растра. Вызывается после вставки слоя в документ: до вставки
- * размеры текста не измеряются.
- */
 export function fitTextLayer(layer: HTMLElement): void {
   const spans = Array.from(layer.querySelectorAll<HTMLElement>('span'));
   const targets = spans.map((span) => Number.parseFloat(span.style.width));
-  // Первый проход: ширина по содержимому (одна перекомпоновка), затем замер.
   for (const span of spans) {
     span.style.width = 'auto';
   }
@@ -139,32 +98,11 @@ export function fitTextLayer(layer: HTMLElement): void {
       continue;
     }
     spans[index].style.width = natural + 'px';
-    // Масштаб — от ЛЕВОГО края: при центровом `transform-origin` (по умолчанию)
-    // слово сжимается симметрично, и рамка уезжает влево — конец слова
-    // оказывается недовыделенным на полбуквы, а начало заходит на предыдущее
-    // слово. Левый край слова остаётся на месте, правый ставится по ширине.
     spans[index].style.transformOrigin = '0 0';
     spans[index].style.transform = `scaleX(${target / natural})`;
   }
 }
 
-/**
- * Выравнивание прямоугольников выделения по растру страницы.
- *
- * Движок отдаёт координаты текстовых зон отдельно от растра, и при отрисовке
- * не в родном разрешении файла зона и её чернила расходятся: у наклонного текста
- * — до половины строки, а высота зоны бывает вдвое больше букв. Поэтому строки
- * берутся по полосам чернил самого растра, слово привязывается к строке по
- * наибольшему перекрытию своей зоны, а вертикаль и высота ставятся по найденной
- * строке. Горизонталь — по чернилам слова в пределах этой строки. Иначе рамка
- * выделения идёт не по видимому тексту, а по неточным зонам движка.
- *
- * `dark` переключает признак чернил: на перекрашенной под тему странице текст
- * светлый, а бумага тёмная.
- *
- * Возвращает число выровненных зон; `0` означает, что чернил не нашлось и
- * ничего не изменено.
- */
 export function alignTextLayerToRaster(
   layer: HTMLElement,
   canvas: HTMLCanvasElement,
@@ -194,7 +132,6 @@ export function alignTextLayerToRaster(
   try {
     pixels = context.getImageData(0, 0, width, height).data;
   } catch {
-    // Песочница запретила чтение пикселей — выравнивание невозможно.
     return 0;
   }
   const isInk = (x: number, y: number): boolean => {
@@ -212,13 +149,6 @@ export function alignTextLayerToRaster(
     return 0;
   }
   const boxRatio = fontContentRatio();
-  // Полосы строк растра: проекция чернил по столбцам слов. Полоса строки — то,
-  // что видно на странице, и она задаёт вертикаль рамки.
-  //
-  // Проход идёт по пикселям столбцов слов, а не по всей странице: раньше на
-  // каждую строку проверялась вся ширина, и выравнивание стоило около двух
-  // секунд на страницу. Набор столбцов тот же — за пределами слов чернила в
-  // проекцию не входят.
   const columns: number[] = [];
   const seenColumn = new Uint8Array(width);
   for (const item of spans) {
@@ -263,7 +193,6 @@ export function alignTextLayerToRaster(
       start = -1;
     }
   }
-  // Осколок (линия, обрезанная краем строка) — не строка текста.
   const rawHeights = rawRows.map((row) => row.bottom - row.top + 1).sort((a, b) => a - b);
   const medianHeight = rawHeights[Math.floor(rawHeights.length / 2)] || 1;
   const rows = rawRows.filter((row) => row.bottom - row.top + 1 >= medianHeight * 0.5);
@@ -277,10 +206,6 @@ export function alignTextLayerToRaster(
   }
   steps.sort((a, b) => a - b);
   const pitch = steps.length > 0 ? steps[Math.floor(steps.length / 2)] : medianHeight;
-  // Смещение зон от строк: зона движка при пересчёте dpi уезжает от букв на одну
-  // и ту же долю строки для всей страницы. Величина берётся как МЕДИАНА по
-  // словам — она устойчива к промахам отдельных слов, поэтому ни одно слово не
-  // уводит сдвиг на соседнюю строку.
   const centers: number[] = [];
   for (const item of spans) {
     const zoneCenter = (item.rect.top + item.rect.height / 2 - canvasRect.top) * ratio;
@@ -297,45 +222,23 @@ export function alignTextLayerToRaster(
   }
   centers.sort((a, b) => a - b);
   const shift = centers.length > 0 ? centers[Math.floor(centers.length / 2)] : 0;
-  // Сдвиг применяется целиком, но не больше половины шага: медиана уже устойчива
-  // к промахам отдельных слов, а ограничение страхует от вырожденного случая,
-  // когда строк почти нет и медиана случайна. Слово не может уехать на соседнюю
-  // строку: сдвиг один на всю страницу.
   const boundedShift = Math.max(-pitch * 0.5, Math.min(pitch * 0.5, shift));
-  // Слово привязывается к строке растра: центр зоны со сдвигом страницы — центр
-  // строки букв. Высота берётся у самой полосы, поэтому рамка совпадает с
-  // буквами по вертикали.
   interface PlacedWord {
-    /** Невидимый `span` слова. */
     span: HTMLElement;
-    /** Прямоугольник слова до выравнивания. */
     rect: DOMRect;
-    /** Номер полосы строки растра; -1 — строка не найдена. */
     row: number;
-    /** Верх рамки в CSS-пикселях страницы. */
     top: number;
-    /** Низ рамки в CSS-пикселях страницы. */
     bottom: number;
-    /** Левый край зоны в пикселях растра. */
     zoneLeft: number;
-    /** Правый край зоны в пикселях растра. */
     zoneRight: number;
   }
   const placed: PlacedWord[] = [];
   for (const item of spans) {
     const rect = item.rect;
     const zoneCenter = (rect.top + rect.height / 2 - canvasRect.top) * ratio + boundedShift;
-    // Строка ищется по ЧЕРНИЛАМ В СТОЛБЦАХ САМОГО СЛОВА, а не по всей странице.
-    // Полоса, найденная по всей ширине, расширяется выносными элементами
-    // соседних строк (курсив, «р», «у», «д»), и её центр уходит на полстроки —
-    // рамка съезжает на соседнюю строку. В столбцах своего слова буквы — только
-    // его строки.
     let row = -1;
     let nearestDistance = Number.POSITIVE_INFINITY;
     if (rows.length > 0) {
-      // Кандидаты — строки в окне вокруг центра зоны. Профиль считается только
-      // в этом окне: проход по всей высоте страницы для каждого слова стоил
-      // секунды на страницу.
       const candidates: number[] = [];
       let windowTop = Number.POSITIVE_INFINITY;
       let windowBottom = Number.NEGATIVE_INFINITY;
@@ -354,7 +257,6 @@ export function alignTextLayerToRaster(
         const x1 = Math.min(width - 1, Math.ceil((rect.right - canvasRect.left) * ratio));
         const from = Math.max(0, Math.floor(windowTop));
         const to = Math.min(height - 1, Math.ceil(windowBottom));
-        // Вертикальный профиль чернил в столбцах слова.
         const own = new Int32Array(Math.max(1, to - from + 1));
         for (let x = x0; x <= x1; x += 1) {
           for (let y = from; y <= to; y += 1) {
@@ -371,8 +273,6 @@ export function alignTextLayerToRaster(
         }
         for (const index of candidates) {
           const distance = Math.abs((rows[index].top + rows[index].bottom + 1) / 2 - zoneCenter);
-          // Строка-кандидат должна иметь чернила в столбцах слова: иначе это
-          // строка соседнего абзаца или колонтитул, и слово к ней не относится.
           let ink = 0;
           if (ownPeak > 0) {
             const lineFrom = Math.max(from, rows[index].top);
@@ -393,15 +293,7 @@ export function alignTextLayerToRaster(
     }
     let top = rect.top - canvasRect.top;
     let bottom = rect.bottom - canvasRect.top;
-    /* Слово не может уехать от своей зоны дальше доли шага. Выравнивание —
-       уточнение на несколько пикселей: зоны движка уже стоят по строкам. Если
-       ближайшая строка растра оказалась дальше, это чужая строка: на этой
-       странице вторая и третья строки получили одну полосу растра, и слова
-       третьей вставали на вертикаль второй — две строки физически ложились
-       одна на другую, поэтому любой клик по второй строке выделял слова
-       третьей. Тогда остаётся вертикаль своей зоны. */
     const zoneTop = rect.top - canvasRect.top;
-    // Шаг строки приводится к CSS-пикселям: он измерен в пикселях растра.
     const pitchCss = pitch > 0 ? pitch / ratio : 0;
     const limit = pitchCss > 0 ? pitchCss * 0.5 : (rect.height || 1) * 0.5;
     const rowTop = row >= 0 ? rows[row].top / ratio : Number.NaN;
@@ -421,12 +313,6 @@ export function alignTextLayerToRaster(
       zoneRight: (rect.right - canvasRect.left) * ratio,
     });
   }
-  // Слова строки упорядочиваются по левому краю зоны. Правый край слова берётся
-  // от ЛЕВОГО КРАЯ ЗОНЫ СЛЕДУЮЩЕГО СЛОВА, а не от порога просвета: у плотного
-  // шрифта просвет внутри слова (13 px) почти равен межсловному (16), и любой
-  // порог либо рвёт слово на буквах, либо склеивает соседние слова. Зоны задают
-  // порядок слов, поэтому граница между словами известна точно, и рамка равна
-  // видимому слову при любом масштабе.
   const rowWords = new Map<number, PlacedWord[]>();
   for (const word of placed) {
     if (word.row < 0) {
@@ -439,13 +325,6 @@ export function alignTextLayerToRaster(
   for (const bucket of rowWords.values()) {
     bucket.sort((first, second) => first.zoneLeft - second.zoneLeft);
   }
-  // Горизонталь — по разрывам чернил полосы, а не по краям зон. Зона OCR сдвинута
-  // от букв: её левый край заходит на предыдущее слово, правый не доходит до
-  // конца своего — поэтому рамка выходила короче слова на полбуквы и заезжала на
-  // соседа. Полоса строки режется на столько частей, сколько в ней слов по зонам,
-  // и границами служат самые широкие разрывы чернил. Внутри слова разрыв между
-  // буквами уже межсловного, а выбор по числу слов не зависит от порога: он
-  // одинаково верен для плотного и разреженного шрифта и при любом масштабе.
   const segments = new Map<PlacedWord, { left: number; right: number }>();
   for (const bucket of rowWords.values()) {
     const sample = bucket[0];
@@ -454,13 +333,7 @@ export function alignTextLayerToRaster(
     if (y1 <= y0) {
       continue;
     }
-    // Высота полосы строки: от неё считаются запас поиска и пороги.
     const lineHeightPx = y1 - y0 + 1;
-    // Чернильные столбцы полосы строки — от первого до последнего столбца её
-    // слов с запасом. Зона бывает уже букв (и на крупном масштабе расходятся
-    // сильнее), поэтому запас берётся с избытком; за его пределами — поля
-    // страницы. Проход идёт по непрерывному диапазону, а не по всей ширине: это
-    // вдвое-втрое меньше работы на строку.
     const slack = Math.round(lineHeightPx * 4);
     let bandFrom = width - 1;
     let bandTo = 0;
@@ -482,7 +355,6 @@ export function alignTextLayerToRaster(
         }
       }
     }
-    // Непрерывные участки чернил и разрывы между ними.
     const runs: Array<{ left: number; right: number }> = [];
     let runStart = -1;
     for (let index = 0; index <= columnInk.length; index += 1) {
@@ -499,10 +371,8 @@ export function alignTextLayerToRaster(
       continue;
     }
     if (bucket.length === 1) {
-      // Одна зона на полосе — слово, либо зона, растянутая на строку.
       const zone = bucket[0];
       const margin = Math.max(2, Math.round(lineHeightPx * 0.5));
-      // Участки чернил в пределах зоны.
       let firstInZone = -1;
       let lastInZone = -1;
       for (let index = 0; index < runs.length; index += 1) {
@@ -518,13 +388,6 @@ export function alignTextLayerToRaster(
         }
         lastInZone = index;
       }
-      /* Растянутость зоны видна по её чернилам: у слова, которому зона и
-         принадлежит, буквы занимают её почти целиком. Если чернила покрывают
-         лишь часть зоны, зона описывает строку, а не слово, и рамка обрезается
-         по слову. Число символов для этого не годится: длинное слово занимает
-         всю строку («обязательства.» в аннотации), и по старому порогу оно
-         считалось растянутым — рамка резалась по внутрибуквенному разрыву и
-         выходила 17 px вместо 239, а указатель попадал мимо слова. */
       const inkLeft = firstInZone >= 0 ? runs[firstInZone].left : zone.zoneLeft;
       const inkRight = lastInZone >= 0 ? runs[lastInZone].right : zone.zoneRight;
       const zoneWidth = zone.zoneRight - zone.zoneLeft;
@@ -533,10 +396,6 @@ export function alignTextLayerToRaster(
       const stretched = words.length > 1 || covers < 0.6;
       let last = -1;
       if (stretched) {
-        // Растянутая зона: берутся участки одного слова. Граница — разрыв, резко
-        // больший остальных (между словами), а не порог в пикселях: у плотного
-        // шрифта межбуквенный разрыв почти равен межсловному, и порог не
-        // разделяет. Если все разрывы соразмерны, слово занимает всю полосу.
         const gaps: Array<{ index: number; length: number }> = [];
         for (let index = 1; index < runs.length; index += 1) {
           gaps.push({ index, length: runs[index].left - runs[index - 1].right - 1 });
@@ -544,7 +403,6 @@ export function alignTextLayerToRaster(
         const lengths = gaps.map((gap) => gap.length).sort((a, b) => a - b);
         let split = -1;
         for (let index = 1; index < lengths.length; index += 1) {
-          // Скачок в 1.8 раза отличает межсловный разрыв от межбуквенного.
           if (lengths[index] >= lengths[index - 1] * 1.8) {
             const at = lengths[index];
             const gap = gaps.find((item) => item.length === at);
@@ -553,9 +411,6 @@ export function alignTextLayerToRaster(
         }
         last = split > 0 ? split - 1 : runs.length - 1;
       } else if (lastInZone >= 0) {
-        // Слово занимает зону целиком: берутся все участки в её пределах.
-        // Внутри слова встречаются разреженные буквы (курсив, разрядка), и брать
-        // одну группу значило бы обрезать слово.
         last = lastInZone;
       }
       let first = -1;
@@ -570,19 +425,6 @@ export function alignTextLayerToRaster(
       }
       continue;
     }
-    // Границы слов ищутся ЛОКАЛЬНО: у каждой пары соседних зон известен
-    // интервал между их серединами, и разрыв ищется только в нём. Глобальный
-    // выбор «N самых широких разрывов» не годится: у плотного шрифта межсловный
-    // разрыв бывает уже межбуквенного, и тогда границы уезжают на буквы внутри
-    // слов — полоса режется, и рамка съезжает на соседа. Привязка к стыку зон
-    // тоже не годится: стык смещён от букв, и это смещение растёт с масштабом
-    // неравномерно — на 140 % настоящий разрыв между словами оставался за окном.
-    /* Все зоны строки совпадают: OCR отдал одну зону на несколько слов (так на
-       титуле DjVu пять слов делят зону 119…656). Локальное окно между серединами
-       зон вырождается в точку, и слова получают рамку чужого места: указатель
-       попадал в чужое слово, а часть слов не выделялась вовсе. Здесь границы
-       берутся по САМЫМ ШИРОКИМ разрывам чернил: межсловных разрывов ровно на
-       один меньше числа слов. */
     const shared = bucket.length > 1 && bucket.every(
       (word) => word.zoneLeft === bucket[0].zoneLeft && word.zoneRight === bucket[0].zoneRight,
     );
@@ -606,23 +448,14 @@ export function alignTextLayerToRaster(
       }
       continue;
     }
-    /** Для слова `i`: участок чернил, с которого оно начинается. */
     const startsAt = new Array<number>(bucket.length).fill(-1);
     startsAt[0] = 0;
-    // Курсор держит границы монотонными: слово не может начаться раньше
-    // предыдущего. Без этого узкая зона получала пустой участок.
     let cursor = 0;
     for (let index = 1; index < bucket.length; index += 1) {
       const previous = bucket[index - 1];
       const current = bucket[index];
       const previousCenter = (previous.zoneLeft + previous.zoneRight) / 2;
       const currentCenter = (current.zoneLeft + current.zoneRight) / 2;
-      // Окно поиска — между ЦЕНТРАМИ соседних зон: граница двух слов не может
-      // лежать левее середины предыдущего или правее середины следующего. От
-      // стыка зон окно брать нельзя: стык смещён от букв, и его смещение растёт
-      // с масштабом неравномерно. На 140 % стык зон давал просвет 21 px, а
-      // фактический просвет между буквами был 88 px — настоящий разрыв оставался
-      // за окном, и рамка обрывалась на 44 px раньше конца слова.
       const low = previousCenter + 1;
       const high = currentCenter - 1;
       let best = -1;
@@ -632,7 +465,6 @@ export function alignTextLayerToRaster(
       for (let run = cursor + 1; run < runs.length; run += 1) {
         const gapLeft = runs[run - 1].right;
         const gapRight = runs[run].left;
-        // Участок уже за окном — дальше искать нечего.
         if (gapLeft > high) {
           break;
         }
@@ -643,8 +475,6 @@ export function alignTextLayerToRaster(
           continue;
         }
         if (middle > high) {
-          /* Правый край окна — последний шанс найти ближайший разрыв: дальше
-             участки только дальше, и кандидат берётся один раз. */
           if (nearest < 0) {
             nearest = run;
           }
@@ -660,8 +490,6 @@ export function alignTextLayerToRaster(
           nearestDistance = middle - low;
         }
       }
-      // Разрыв в окне не найден (буквы слиплись) — берётся ближайший к стыку:
-      // рамка тогда граничит с соседом, а не тянется до конца строки.
       const chosen = best > 0 ? best : nearest > 0 ? nearest : cursor + 1;
       startsAt[index] = Math.min(Math.max(chosen, cursor + 1), Math.max(0, runs.length - 1));
       cursor = startsAt[index];
@@ -675,9 +503,6 @@ export function alignTextLayerToRaster(
       if (index < bucket.length - 1) {
         to = startsAt[index + 1] - 1;
       } else {
-        // У последнего слова справа границы от соседа нет: конец берётся по его
-        // зоне с запасом в высоту строки. Иначе рамка тянулась бы до конца
-        // полосы — на колонцифру или номер страницы.
         const extra = Math.max(4, Math.round(lineHeightPx * 1.5));
         to = from;
         for (let run = from; run < runs.length; run += 1) {
@@ -696,12 +521,6 @@ export function alignTextLayerToRaster(
       });
     }
   }
-  /* Слова без найденной строки остаются при рамке своей зоны. Зоны движка у
-     соседних слов перекрываются, а иногда и совпадают (на титуле DjVu два слова
-     делят один прямоугольник): указатель попадал в общий прямоугольник,
-     выделялось чужое слово, а часть слов не выделялась вовсе. Граница двух слов
-     проходит посередине между серединами их зон; у совпавших зон середины тоже
-     совпадают, поэтому такая зона делится равными долями по порядку слов. */
   const fallbackRows: PlacedWord[][] = [];
   for (const word of placed) {
     if (segments.has(word)) {
@@ -709,7 +528,6 @@ export function alignTextLayerToRaster(
     }
     const center = (word.rect.top + word.rect.bottom) / 2;
     const row = fallbackRows.find((candidate) => {
-      // Своя строка — общая вертикаль, как и у слов с найденной строкой.
       const first = candidate[0];
       const firstCenter = (first.rect.top + first.rect.bottom) / 2;
       const height = Math.min(first.rect.height, word.rect.height);
@@ -724,8 +542,6 @@ export function alignTextLayerToRaster(
   const sharedRects = new Map<PlacedWord, { left: number; width: number }>();
   for (const row of fallbackRows) {
     row.sort((first, second) => first.zoneLeft - second.zoneLeft);
-    // Все зоны строки совпали: делить нечего по серединам — зона режется
-    // равными долями.
     const identical =
       row.length > 1 &&
       row.every(
@@ -742,8 +558,6 @@ export function alignTextLayerToRaster(
       const center = (word.zoneLeft + word.zoneRight) / 2;
       const previous = row[index - 1];
       const next = row[index + 1];
-      // Начало — середина с предыдущим словом, конец — с последующим. Крайние
-      // слова берут свой край зоны: растягивать их в пустое поле некуда.
       const previousCenter = previous
         ? (previous.zoneLeft + previous.zoneRight) / 2
         : null;
@@ -807,15 +621,10 @@ export function alignTextLayerToRaster(
     const natural = naturals[index];
     if (natural > 0 && item.width > 0) {
       item.span.style.width = natural + 'px';
-      // Масштаб от левого края — иначе рамка сжимается к середине слова и
-      // теряет конец (см. `fitTextLayer`).
       item.span.style.transformOrigin = '0 0';
       item.span.style.transform = `scaleX(${item.width / natural})`;
     }
   }
-  // Межстрочный шаг страницы в CSS-пикселях: по нему строится высота полосы
-  // выделения. Без него одиночное слово выделялось бы по высоте букв, а блок —
-  // по высоте строки, и выделение выглядело бы двумя разными.
   layer.dataset.linePitch = String(pitch / ratio);
   return measured.length;
 }

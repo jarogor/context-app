@@ -1,12 +1,9 @@
-//! Извлечение простого текста XHTML-глав EPUB.
-
 use std::io::Cursor;
 
 use zip::ZipArchive;
 
 use crate::xml::strip_markup;
 
-/// Извлечение текста XHTML-глав из EPUB.
 pub fn read_epub_text(bytes: &[u8]) -> Result<String, String> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|_| "не удалось открыть EPUB".to_string())?;

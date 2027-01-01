@@ -7,15 +7,12 @@ use serde_json::json;
 
 use crate::documents::{DocumentVersion, Owner};
 
-/// Простое состояние для проверки записи и чтения.
 #[derive(Debug, Default, PartialEq, serde::Serialize, Deserialize)]
 struct Sample {
-    /// Поле состояния.
     #[serde(default)]
     value: String,
 }
 
-/// Документ для тестов записи.
 static SAMPLE: DocumentKind = DocumentKind {
     format: "context.sample",
     schema_name: "sample",
@@ -35,7 +32,6 @@ static SAMPLE: DocumentKind = DocumentKind {
     )],
 };
 
-/// Временный каталог теста.
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("context-documents-{name}"));
     let _ = std::fs::remove_dir_all(&dir);
@@ -138,14 +134,12 @@ fn read_rejects_document_against_schema() {
 fn write_rejects_document_against_schema() {
     let dir = temp_dir("write-invalid");
     let path = dir.join("sample.json");
-    // Сериализуем значение, которое схема не принимает: лишнее поле.
     let error = write(&path, &SAMPLE, &json!({ "value": "да", "лишнее": 1 }))
         .expect_err("неизвестное поле");
     assert!(error.contains("неизвестное поле"), "{error}");
     assert!(!path.exists(), "битый документ не записан");
 }
 
-/// Приведение первой версии тестового документа ко второй: `title` → `name`.
 fn rename_title(value: &mut Value) -> Result<(), String> {
     let object = value
         .as_object_mut()
@@ -157,7 +151,6 @@ fn rename_title(value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
-/// Тестовый документ с двумя версиями формата.
 static VERSIONED: DocumentKind = DocumentKind {
     format: "context.versioned",
     schema_name: "versioned",
@@ -193,10 +186,8 @@ static VERSIONED: DocumentKind = DocumentKind {
     ],
 };
 
-/// Модель второй версии тестового документа.
 #[derive(Debug, Default, PartialEq, serde::Serialize, Deserialize)]
 struct Versioned {
-    /// Новое имя поля после приведения.
     #[serde(default)]
     name: String,
 }
@@ -225,7 +216,6 @@ fn write_uses_current_version() {
 fn old_version_is_upgraded_on_read() {
     let dir = temp_dir("versioned-upgrade");
     let path = dir.join("versioned.json");
-    // Документ первой версии: прежнее поле `title`, метка и версия на месте.
     std::fs::write(
         &path,
         r#"{ "format": "context.versioned", "version": 1, "title": "старое" }"#,
@@ -250,7 +240,6 @@ fn document_without_version_is_read_as_first_version() {
 fn old_version_is_validated_by_its_own_schema() {
     let dir = temp_dir("versioned-old-invalid");
     let path = dir.join("versioned.json");
-    // Поле новой версии в документе первой версии: своя схема его не принимает.
     std::fs::write(
         &path,
         r#"{ "format": "context.versioned", "version": 1, "name": "новое" }"#,
@@ -265,7 +254,6 @@ fn old_version_is_validated_by_its_own_schema() {
 fn failed_upgrade_is_reported() {
     let dir = temp_dir("versioned-broken");
     let path = dir.join("versioned.json");
-    // Схема первой версии проходит, а приведению нечего переименовывать.
     std::fs::write(&path, r#"{ "title": "" }"#).expect("файл");
 
     let error = read::<Versioned>(&path, &VERSIONED).expect_err("отказ приведения");

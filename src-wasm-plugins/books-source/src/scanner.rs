@@ -1,46 +1,19 @@
-//! Сканирование директории книг generic-источника.
-//!
-//! Директория обходится рекурсивно; книга — отдельный файл известного
-//! книжного формата (см. `BOOK_FORMATS`). Обход опирается на тип и метаданные записи из
-//! `list_dir`, пропускает скрытые элементы и символические ссылки. Содержимое
-//! файлов при обходе не читается: метаданные используются для инкрементального
-//! сопоставления с индексом, а извлечение названия и авторов выполняется позже
-//! только для новых и изменённых файлов.
-
 use std::path::Path;
 
 use super::fs::Fs;
 use super::metadata;
 use super::models::{EntryKind, ExternalBook, ExternalFile, ExternalFileKind, FileListing};
 
-/// Расширения файлов, считающихся книгой.
-///
-/// Список шире, чем набор форматов, которые умеет открывать чтение: библиотека
-/// — общая коллекция, и книга чужого формата участвует в ней на равных (её
-/// видно, можно сортировать, фильтровать и править сведения), просто открыть
-/// её здесь нельзя. Поддержку чтения определяет наличие плагина формата, а не
-/// источник.
 const BOOK_FORMATS: &[&str] = &[
     "pdf", "djvu", "djv", "epub", "fb2", "fbz", "mobi", "azw", "azw3", "kfx", "lit", "lrf", "pdb",
     "prc", "cbz", "cbr", "cb7", "cbt", "chm", "doc", "docx", "odt", "rtf", "txt", "md", "textile",
     "rst", "adoc", "org", "html", "htm", "xhtml",
 ];
 
-/// Страховочный предел глубины обхода (защита от аномальных структур).
 const MAX_DEPTH: usize = 64;
 
-/// Приоритет generic-источника при выборе source-плагина.
-///
-/// Ниже приоритета специализированных источников, чтобы не перехватывать их
-/// директории.
 pub(crate) const PROBE_PRIORITY: i32 = 1;
 
-/// Проверка поддержки корня.
-///
-/// Generic-источник — базовый: он подтверждает любую доступную директорию и
-/// используется последним, когда специализированные источники (например,
-/// Calibre) её не признали. Пустая директория открывается как собственная
-/// библиотека с пустым каталогом.
 pub(crate) fn probe(fs: &impl Fs) -> Result<Option<i32>, String> {
     match fs.list_dir("") {
         Ok(_) => Ok(Some(PROBE_PRIORITY)),
@@ -48,7 +21,6 @@ pub(crate) fn probe(fs: &impl Fs) -> Result<Option<i32>, String> {
     }
 }
 
-/// Рекурсивный обход директории с перечислением файлов книг без чтения.
 pub(crate) fn list_files(fs: &impl Fs) -> Result<Vec<FileListing>, String> {
     let mut files = Vec::new();
     collect(fs, "", 0, &mut files)?;
@@ -56,7 +28,6 @@ pub(crate) fn list_files(fs: &impl Fs) -> Result<Vec<FileListing>, String> {
     Ok(files)
 }
 
-/// Рекурсивный сбор файлов книг из директории.
 fn collect(
     fs: &impl Fs,
     path: &str,
@@ -90,10 +61,6 @@ fn collect(
     Ok(())
 }
 
-/// Чтение книги и её обложки из файла.
-///
-/// Возвращает запись книги нейтрального каталога и, при наличии, байты обложки
-/// с её форматом — для сохранения в индексе.
 pub(crate) fn read_book(
     fs: &impl Fs,
     relative: &str,
@@ -126,12 +93,10 @@ pub(crate) fn read_book(
     (book, metadata.cover)
 }
 
-/// Является ли файл книгой по его расширению.
 fn is_book_file(name: &str) -> bool {
     BOOK_FORMATS.contains(&extension(name).as_str())
 }
 
-/// Расширение файла в нижнем регистре.
 fn extension(name: &str) -> String {
     Path::new(name)
         .extension()
@@ -140,7 +105,6 @@ fn extension(name: &str) -> String {
         .to_ascii_lowercase()
 }
 
-/// Имя файла без расширения.
 fn file_stem(name: &str) -> String {
     Path::new(name)
         .file_stem()
@@ -149,7 +113,6 @@ fn file_stem(name: &str) -> String {
         .to_string()
 }
 
-/// Объединение сегментов относительного пути через `/`.
 fn join(parent: &str, name: &str) -> String {
     if parent.is_empty() {
         name.to_string()
@@ -158,7 +121,6 @@ fn join(parent: &str, name: &str) -> String {
     }
 }
 
-/// Проверка, что имя начинается с точки (скрытый элемент).
 fn is_hidden(name: &str) -> bool {
     name.starts_with('.')
 }

@@ -1,20 +1,11 @@
-/** Мост оболочки к приложению.
- *
- * В обычном режиме вызывает Tauri, а в браузерных тестах
- * (`VITE_MOCK_BRIDGE=1`) подставляет мок из `@context/testing`.
- */
-
 import { exposeBridgeTimings, recordTiming } from './bridge-timings';
 
 const useMock = import.meta.env.VITE_MOCK_BRIDGE === '1';
 
-// Диагностика отзывчивости: в консоли webview доступны `contextBridgeTimings()`
-// и `contextSlowestBridgeTimings()`.
 exposeBridgeTimings();
 
 let mockConfigured = false;
 
-/** Ленивая загрузка и настройка мока. */
 async function mock() {
   const testing = await import('@context/testing');
   if (!mockConfigured) {
@@ -44,11 +35,6 @@ async function mock() {
   return testing;
 }
 
-/** Вызов команды приложения.
- *
- * Время вызова записывается в диагностику (`bridgeTimings`): по ней видно, какая
- * команда задерживает отклик интерфейса.
- */
 export async function invokeCommand(command: string, payload: unknown): Promise<unknown> {
   const startedAt = performance.now();
   try {
@@ -63,7 +49,6 @@ export async function invokeCommand(command: string, payload: unknown): Promise<
   }
 }
 
-/** Открытие файлового диалога. */
 export async function openDialog(options: unknown): Promise<unknown> {
   if (useMock) {
     const testing = await mock();
@@ -73,7 +58,6 @@ export async function openDialog(options: unknown): Promise<unknown> {
   return open(options as never);
 }
 
-/** Подписка на прикладное событие. */
 export async function listenEvent(
   event: string,
   handler: (value: unknown) => void,

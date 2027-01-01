@@ -1,12 +1,8 @@
 <script lang="ts" module>
-  /** Направление порядка: по возрастанию или по убыванию. */
   export type SortDirection = 'asc' | 'desc';
 
-  /** Вариант поля порядка в выпадающем списке. */
   export interface SortOption {
-    /** Машинное значение поля. */
     value: string;
-    /** Подпись варианта. */
     label: string;
   }
 </script>
@@ -18,42 +14,15 @@
   import Icon from './Icon.svelte';
   import Select from './Select.svelte';
 
-  /**
-   * Порядок списка: поле и направление одним контролом.
-   *
-   * Выбор поля и переключение направления — одно действие пользователя над
-   * списком, поэтому оба элемента собраны в **общий блок** с одной рамкой и
-   * фоном: видно, что кнопка относится к сортировке, а не стоит сама по себе.
-   * Внутри блока выпадающий список не рисует собственной рамки — она принадлежит
-   * блоку.
-   *
-   * Иконка направления — `sort-asc`/`sort-desc` (стрелка и убывающие линии), а
-   * не `chevron`: треугольник уже означает «раскрыть список» и на кнопке рядом
-   * со списком читался бы как второй такой же раскрыватель.
-   */
   interface Props {
-    /** Варианты поля порядка. */
     items: SortOption[];
-    /** Выбранное поле. */
     value: string;
-    /** Текущее направление. */
     direction: SortDirection;
-    /** Доступное имя выпадающего списка. */
     ariaLabel: string;
-    /** Выбор поля порядка. */
     onchange: (value: string) => void;
-    /**
-     * Переключение направления.
-     *
-     * Передаётся новое направление, а не флаг: потребитель не вычисляет его
-     * сам и не может разойтись с показанной кнопкой.
-     */
     ondirection: (direction: SortDirection) => void;
-    /** Метка для тестов: блок получает её, кнопка — `<метка>-direction`. */
     testId?: string;
-    /** Дополнительные классы блока. */
     class?: string;
-    /** Ширина выпадающего списка внутри блока. */
     selectClass?: string;
   }
 
@@ -69,33 +38,18 @@
     selectClass = '',
   }: Props = $props();
 
-  /** Направление, которое поставит нажатие кнопки. */
   const nextDirection: SortDirection = $derived(direction === 'asc' ? 'desc' : 'asc');
 
-  /**
-   * Подпись кнопки направления: называет сторону, на которую она переключит.
-   *
-   * Показывается действие, а не текущее состояние: по иконке видна сторона
-   * порядка, а по подсказке — что произойдёт по нажатию.
-   */
   const directionLabel = $derived(
     nextDirection === 'asc' ? t('app.sort.asc') : t('app.sort.desc'),
   );
 
-  /** Иконка показывает текущее направление. */
   const directionIcon = $derived(direction === 'asc' ? 'sort-asc' : 'sort-desc');
 </script>
 
-<!--
-  Один блок на оба элемента: фон и высота — как у остальных контролов полосы
-  (`h-9`, на грубом указателе `h-11`). Список стоит слева без своей рамки,
-  кнопка направления — справа вплотную: это части одного управления порядком, а
-  не два соседних. Кнопка заполняет высоту блока за вычетом отступа, поэтому на
-  больших мониторах, где шкала растёт, она не отстаёт от блока и отступ сверху и
-  снизу остаётся одинаковым.
--->
+
 <div
-  class={cn('join h-9 min-w-0 shrink-0 pointer-coarse:h-11', className)}
+  class={cn('join min-w-0 shrink-0', className)}
   data-testid={testId}
 >
   <Select
@@ -103,7 +57,7 @@
     {items}
     {ariaLabel}
     class={cn(
-      'join-item h-full min-w-0',
+      'join-item min-w-0',
       selectClass,
     )}
     onchange={(next) => onchange(next)}
@@ -114,7 +68,7 @@
     title={directionLabel}
     ariaLabel={directionLabel}
     testId="{testId}-direction"
-    class="join-item aspect-square h-full w-auto min-w-0 shrink-0 [&_svg]:size-4 pointer-coarse:h-full"
+    class="join-item shrink-0 [&_svg]:size-4"
     onclick={() => ondirection(nextDirection)}
   >
     <Icon name={directionIcon} />

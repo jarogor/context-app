@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import ScrollArea from './ScrollArea.svelte';
 
-/** Сниппет с заданным текстом. */
 function text(value: string) {
   return createRawSnippet(() => ({ render: () => `<span>${value}</span>` }));
 }
@@ -31,7 +30,6 @@ describe('ScrollArea', () => {
   it('объявляет себя контейнером для container-queries', () => {
     render(ScrollArea, { props: { testId: 'area', children: text('содержимое') } });
 
-    // Раскладка вложенных областей должна считаться по ширине области, а не окна.
     expect(screen.getByTestId('area').className).toContain('@container');
   });
 

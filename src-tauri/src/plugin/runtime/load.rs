@@ -1,9 +1,3 @@
-//! Загрузка плагинов в runtime.
-//!
-//! Обнаружение директорий плагинов, загрузка модулей в Extism, регистрация
-//! host-функций через [`super::host::registration`] и топологическая сортировка
-//! зависимостей по capability.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -19,15 +13,6 @@ use super::host_state::RuntimeRoots;
 use super::PluginRuntime;
 
 impl PluginRuntime {
-    /// Загрузка всех плагинов из указанных директорий.
-    ///
-    /// Некорректные плагины отбраковываются с ошибкой: каждый плагин
-    /// загружается независимо, поэтому сбой одного не влияет на остальные.
-    /// Отсутствующие директории пропускаются, чтобы внешняя библиотека без
-    /// собственной папки `plugins/` могла использовать поставляемые плагины.
-    ///
-    /// `sandbox_root` — корень, за пределы которого source-плагинам запрещено
-    /// читать файловую систему.
     #[cfg(test)]
     pub fn load(
         directories: &[PathBuf],
@@ -36,12 +21,6 @@ impl PluginRuntime {
         Self::load_filtered(directories, sandbox_root, None, &[], None)
     }
 
-    /// Загрузка плагинов выбранных областей из указанных директорий.
-    ///
-    /// `scopes` ограничивает набор загружаемых областей; `None` загружает все.
-    /// `cache_config` — путь к конфигурации постоянного кэша компиляции; `None`
-    /// использует системный кэш wasmtime по умолчанию. Остальное поведение
-    /// совпадает с [`PluginRuntime::load`].
     pub fn load_scopes(
         directories: &[PathBuf],
         sandbox_root: impl Into<PathBuf>,
@@ -51,9 +30,6 @@ impl PluginRuntime {
         Self::load_filtered(directories, sandbox_root, scopes, &[], cache_config)
     }
 
-    /// Загрузка плагинов с учётом отключённых.
-    ///
-    /// Отключённые плагины (кроме каркасных) не загружаются.
     pub(crate) fn load_filtered(
         directories: &[PathBuf],
         sandbox_root: impl Into<PathBuf>,
@@ -86,8 +62,6 @@ impl PluginRuntime {
                                 continue;
                             }
                         }
-                        // При загрузке из двух мест (plugins/ и ресурсы) один и тот
-                        // же плагин не должен загружаться повторно.
                         if seen.insert(plugin.id.clone()) {
                             get_bus().publish(
                                 Severity::Info,
@@ -118,7 +92,6 @@ impl PluginRuntime {
         Ok(Self { plugins, roots })
     }
 
-    /// Загрузка одного плагина из его директории.
     fn load_plugin_dir(
         dir: &Path,
         roots: &RuntimeRoots,
@@ -208,7 +181,6 @@ impl PluginRuntime {
         })
     }
 
-    /// Проверка и топологическая сортировка зависимостей плагинов.
     fn resolve_dependencies(plugins: &mut Vec<LoadedPlugin>) -> Result<(), PluginError> {
         let mut provided_by = std::collections::HashMap::new();
         for plugin in plugins.iter() {

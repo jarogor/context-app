@@ -3,15 +3,12 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Доля выполнения в процентах (0–100). */
     value: number;
-    /** Дополнительные классы. */
     class?: string;
   }
 
   let { value, class: className = '' }: Props = $props();
 
-  /** Ограниченное значение в процентах. */
   const clamped = $derived(Math.max(0, Math.min(100, Math.round(value))));
 </script>
 

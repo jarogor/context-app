@@ -1,8 +1,5 @@
-//! Тесты оглавления EPUB.
-
 use super::*;
 
-/// Разбор навигационного документа EPUB 3.
 #[test]
 fn reads_nav_titles() {
     let nav = r#"<html xmlns="http://www.w3.org/1999/xhtml"><body>
@@ -20,7 +17,6 @@ fn reads_nav_titles() {
     );
 }
 
-/// Оглавление EPUB 2 из `toc.ncx`.
 #[test]
 fn reads_ncx_titles() {
     let ncx = r#"<ncx><navMap>
@@ -38,7 +34,6 @@ fn reads_ncx_titles() {
     assert_eq!(toc.title_for("OEBPS/text/ch02.xhtml"), Some("Вторая глава"));
 }
 
-/// Первая подпись файла побеждает: путь адресует файл, а не пункт.
 #[test]
 fn first_title_wins_for_file() {
     let nav = r#"<nav epub:type="toc"><ol>
@@ -49,7 +44,6 @@ fn first_title_wins_for_file() {
     assert_eq!(toc.title_for("a.xhtml"), Some("Целиком"));
 }
 
-/// Подпись нормализуется: переводы строк и лишние пробелы схлопываются.
 #[test]
 fn normalizes_title_whitespace() {
     let nav = "<nav epub:type=\"toc\"><ol><li><a href=\"a.xhtml\">  Длинное\n   название  </a></li></ol></nav>";
@@ -57,7 +51,6 @@ fn normalizes_title_whitespace() {
     assert_eq!(toc.title_for("a.xhtml"), Some("Длинное название"));
 }
 
-/// Внешние ссылки в оглавление не попадают.
 #[test]
 fn ignores_external_links() {
     let nav = r#"<nav epub:type="toc"><ol>
@@ -69,7 +62,6 @@ fn ignores_external_links() {
     assert_eq!(toc.entries.len(), 1, "внешняя ссылка пропущена");
 }
 
-/// Пустой или битый навигационный документ не ломает разбор.
 #[test]
 fn broken_nav_is_ignored() {
     assert!(parse_nav("", "content.opf").is_empty());
@@ -77,7 +69,6 @@ fn broken_nav_is_ignored() {
     assert!(parse_ncx("<ncx><navMap>", "content.opf").is_empty());
 }
 
-/// Ссылка только с якорем не адресует файл: подписи не будет.
 #[test]
 fn anchor_only_link_is_ignored() {
     let nav = "<nav epub:type=\"toc\"><ol><li><a href=\"#top\">В начало</a></li></ol></nav>";

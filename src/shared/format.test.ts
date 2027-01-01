@@ -4,8 +4,6 @@ import { formatBytes, formatDateTime, formatTime } from './format';
 
 describe('formatDateTime', () => {
   it('форматирует дату по-русски: ДД.ММ.ГГГГ чч:мм', () => {
-    // 2023-11-15 01:13 по Москве (тесты фиксируют TZ Europe/Moscow в e2e, здесь
-    // берём момент с явным местным представлением через компоненты).
     const millis = new Date(2023, 10, 15, 1, 13).getTime();
 
     expect(formatDateTime(millis, 'ru')).toBe('15.11.2023 01:13');
@@ -18,8 +16,6 @@ describe('formatDateTime', () => {
   });
 
   it('форматирует дату по-английски: ММ/ДД/ГГГГ чч:мм AM', () => {
-    // Язык интерфейса следует за настройкой, поэтому порядок частей и
-    // 12-часовой формат — часть одного и того же выбора.
     const afternoon = new Date(2024, 0, 5, 13, 7).getTime();
     expect(formatDateTime(afternoon, 'en')).toBe('01/05/2024 01:07 PM');
   });

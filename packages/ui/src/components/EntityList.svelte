@@ -12,69 +12,37 @@
   import { cn } from '../utils';
 
   interface Props {
-    /** Элементы списка в порядке показа. */
     items: T[];
-    /** Ключ элемента для сопоставления при обновлении. */
     key: (item: T) => string;
-    /** Название пункта (акцентная строка). */
     titleContent: Snippet<[T]>;
-    /** Метаинформация пункта из общего `MetaList`. */
     metaItems?: (item: T) => MetaItem[];
-    /** Раскладка метаинформации: строкой (по умолчанию) или столбиком. */
     metaDirection?: 'row' | 'column';
-    /** Метка для тестов у блока метаинформации. */
     metaTestId?: string;
-    /** Содержимое в конце строки названия, перед действиями. */
     trailing?: Snippet<[T]>;
-    /** Пункты контекстного меню действий пункта. */
     actions?: (item: T) => MenuAction[];
-    /** Подпись доступности меню действий. */
     actionsLabel?: string;
-    /** Обработчик выбора пункта меню действий. */
     onAction?: (item: T, action: string) => void;
-    /** Строка выбора цвета в меню действий пункта. */
     colors?: (item: T) => MenuColor[] | undefined;
-    /** Подпись доступности строки цветов. */
     colorsLabel?: string;
-    /** Обработчик выбора цвета пункта. */
     onColorSelect?: (item: T, color: string) => void;
-    /** Сетка выбора иконки в меню действий пункта. */
     icons?: (item: T) => MenuIcon[] | undefined;
-    /** Подпись доступности сетки иконок. */
     iconsLabel?: string;
-    /** Обработчик выбора иконки пункта. */
     onIconSelect?: (item: T, icon: string) => void;
-    /** Обработчик клика по пункту. */
     onSelect?: (item: T) => void;
-    /** Пункт отмечен как текущий/выбранный. */
     selected?: (item: T) => boolean;
-    /** Пункт недоступен. */
     disabled?: (item: T) => boolean;
-    /** Состояние раскрытия пункта. */
     expanded?: (item: T) => boolean;
-    /** Пункт находится в режиме встроенного редактирования. */
     isEditing?: (item: T) => boolean;
-    /** Содержимое вместо строки в режиме редактирования. */
     editContent?: Snippet<[T]>;
-    /** Дополнительное содержимое под строкой (например, раскрытый список). */
     body?: Snippet<[T]>;
-    /** Фрагмент inline-стиля строки (оформление пункта: цвет метки). */
     rowStyle?: (item: T) => string | undefined;
-    /** Пара «заливка и подпись» кнопки меню действий пункта (цвет элемента). */
     actionMark?: (item: T) => MenuMark | undefined;
-    /** Контейнер списка: `ul` (со `li`) или `div` (с `section`). */
     container?: 'ul' | 'div';
-    /** Метка для тестов у каждого пункта. */
     itemTestId?: string;
-    /** Метка для тестов у кликабельной области пункта. */
     buttonTestId?: string;
-    /** Поиск не дал результатов при непустом источнике. */
     notFound?: boolean;
-    /** Текст состояния «ничего не найдено». */
     notFoundText?: string;
-    /** Метка состояния «ничего не найдено» для тестов. */
     notFoundTestId?: string;
-    /** Дополнительные классы контейнера. */
     class?: string;
   }
 
@@ -172,7 +140,7 @@
 {:else if container === 'div'}
   <div
     class={cn(
-      'card card-border border-base-300 flex flex-col overflow-hidden bg-base-100',
+      'card flex flex-col overflow-hidden bg-base-100',
       className,
     )}
   >
@@ -188,7 +156,7 @@
 {:else}
   <ul
     class={cn(
-      'card card-border border-base-300 flex min-w-0 list-none flex-col overflow-hidden bg-base-100 p-0',
+      'card flex min-w-0 list-none flex-col overflow-hidden bg-base-100 p-0',
       className,
     )}
   >

@@ -1,11 +1,7 @@
 <script lang="ts" module>
-  /** Вариант выбора в выпадающем списке. */
   export interface SelectOption {
-    /** Машинное значение. */
     value: string;
-    /** Отображаемая подпись. */
     label: string;
-    /** Недоступность варианта. */
     disabled?: boolean;
   }
 </script>
@@ -16,23 +12,14 @@
   import Icon from './Icon.svelte';
 
   interface Props {
-    /** Текущее значение. */
     value?: string;
-    /** Варианты выбора. */
     items: SelectOption[];
-    /** Подпись, когда значение не выбрано. */
     placeholder?: string;
-    /** Идентификатор для label. */
     id?: string;
-    /** Недоступность. */
     disabled?: boolean;
-    /** Компактный размер триггера для панелей. */
     size?: 'md' | 'sm';
-    /** Дополнительные классы триггера. */
     class?: string;
-    /** Метка доступности триггера. */
     ariaLabel?: string;
-    /** Обработчик выбора значения. */
     onchange?: (value: string) => void;
   }
 
@@ -48,7 +35,6 @@
     onchange
   }: Props = $props();
 
-  /** Передача выбранного значения потребителю. */
   function handleValueChange(next: string) {
     onchange?.(next);
   }
@@ -65,10 +51,10 @@
     {id}
     aria-label={ariaLabel}
     class={cn(
- 'select box-border flex w-full cursor-pointer items-center justify-between gap-2 pointer-coarse:min-h-11',
- size === 'sm'? 'h-8 role-caption': 'h-9 text-sm',
- className,
- )}
+      'select w-full bg-base-200',
+      size === 'sm' && 'select-sm',
+      className,
+    )}
   >
     <SelectPrimitive.Value {placeholder} class="truncate text-left" />
   </SelectPrimitive.Trigger>

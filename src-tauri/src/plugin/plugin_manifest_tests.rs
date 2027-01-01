@@ -3,7 +3,6 @@ use crate::test_util;
 use std::fs;
 use std::path::PathBuf;
 
-/// Создание временной директории с манифестом.
 fn write_manifest(content: &str) -> PathBuf {
     let dir = test_util::test_root("plugin-contract");
     let path = dir.join(super::super::contract::MANIFEST_FILE_NAME);

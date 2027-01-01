@@ -11,7 +11,6 @@ vi.mock('../../shared/app-bridge', () => ({
   openDialog: vi.fn(async () => null),
 }));
 
-/** Обязательные обработчики области с заглушками. */
 function handlers() {
   return {
     openTabsLimit: 50,
@@ -48,7 +47,6 @@ function handlers() {
   };
 }
 
-/** Значения панелей, общие для тестов. */
 function panels() {
   return {
     notesOpen: false,
@@ -60,7 +58,6 @@ function panels() {
   };
 }
 
-/** Свойства области с текущим проектом и одной открытой вкладкой. */
 function projectProps(overrides: Record<string, unknown> = {}) {
   return {
     project: {
@@ -114,11 +111,8 @@ describe('область проекта: окно выбора и вкладки
       },
     });
 
-    // Окно выбора открыто сразу: без проекта список — единственное место, где
-    // проект выбирают.
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
     expect(screen.getByTestId('project-item')).toBeTruthy();
-    // Верхняя полоса одна и без проекта: название раздела — клавиша списка.
     expect(screen.getByTestId('project-tabs')).toBeTruthy();
     expect(screen.getByTestId('project-header-name').textContent).toBe('Проекты');
     expect(screen.queryByTestId('project-pane-head')).toBeNull();
@@ -126,8 +120,6 @@ describe('область проекта: окно выбора и вкладки
   });
 
   it('окно выбора без проекта закрыть нельзя', async () => {
-    // Дефект: закрытое окно оставляло пустой раздел, где нечего выбрать и
-    // нечего показать. Пока проект не выбран, окно обязательное.
     render(ProjectArea, {
       props: {
         project: null,
@@ -155,8 +147,6 @@ describe('область проекта: окно выбора и вкладки
   });
 
   it('название проекта открывает список, а не свойства', async () => {
-    // Название — клавиша списка проектов, как у библиотеки. Свойства живут
-    // внутри окна и открываются значком в строке. Выбор проекта закрывает окно.
     const onOpenProject = vi.fn();
     render(ProjectArea, {
       props: {
@@ -205,7 +195,6 @@ describe('область проекта: окно выбора и вкладки
     await fireEvent.click(within(other).getByTestId('project-open'));
     expect(onOpenProject).toHaveBeenCalledWith('ws-2');
 
-    // Выбор уже открытого проекта — ответ: окно закрывается сразу.
     const current = screen
       .getAllByTestId('project-item')
       .find((item) => item.textContent?.includes('Первое')) as HTMLElement;
@@ -214,8 +203,6 @@ describe('область проекта: окно выбора и вкладки
   });
 
   it('свойства текущего проекта открываются значком внутри окна', async () => {
-    // Отдельной кнопки свойств в шапке нет: свойства открывает значок строки
-    // списка, и окно переключается с списка на свойства.
     render(ProjectArea, {
       props: {
         project: {
@@ -247,12 +234,10 @@ describe('область проекта: окно выбора и вкладки
     await fireEvent.click(screen.getByTestId('project-switcher-open'));
     await fireEvent.click(screen.getByTestId('project-properties-open'));
     await waitFor(() => expect(screen.getByTestId('project-card').textContent).toContain('Первое'));
-    // Списка нет: окно открылось на свойствах.
     expect(screen.queryByTestId('project-switcher-list')).toBeNull();
   });
 
   it('в меню проекта есть только оформление и удаление, у пунктов есть иконки', async () => {
-    // Открытия проекта в меню нет: строку списка нажатие открывает само.
     render(ProjectArea, {
       props: {
         project: {
@@ -290,7 +275,6 @@ describe('область проекта: окно выбора и вкладки
     const items = await screen.findAllByRole('menuitem');
     const labels = items.map((item) => item.textContent?.trim());
     expect(labels).not.toContain('Открыть проект');
-    // Каждый пункт несёт свой значок: меню читается по значкам, а не только по тексту.
     for (const item of items) {
       expect(item.querySelector('svg')).not.toBeNull();
     }
@@ -320,11 +304,9 @@ describe('область проекта: окно выбора и вкладки
     });
 
     const header = screen.getByTestId('project-header');
-    // Пользовательская иконка проекта, а не значок раздела: путь `star`, а не `project`.
     const icon = header.querySelector('svg') as SVGElement;
     expect(icon).not.toBeNull();
     expect(icon.querySelector('path')?.getAttribute('d')).toContain('M12 3.6');
-    // Цвет проекта окрашивает значок; без цвета он берёт цвет темы.
     expect(icon.getAttribute('style')).toContain('color:');
   });
 
@@ -350,7 +332,6 @@ describe('область проекта: окно выбора и вкладки
 
     expect(screen.getByTestId('project-switcher')).toBeTruthy();
 
-    // Проект выбрали: окно закрылось само.
     await rerender({
       ...props,
       currentProjectId: 'ws-1',
@@ -365,7 +346,6 @@ describe('область проекта: окно выбора и вкладки
     });
     await waitFor(() => expect(screen.queryByTestId('project-switcher-list')).toBeNull());
 
-    // Смена проекта окно не открывает: его открывает пользователь названием.
     await rerender({
       ...props,
       currentProjectId: 'ws-1',
@@ -464,7 +444,6 @@ describe('область проекта: окно выбора и вкладки
 
     expect(screen.getByTestId('book-bar').contains(screen.getByTestId('reader-zoom'))).toBe(true);
     expect(screen.getByTestId('reader-zoom').textContent).toBe('100%');
-    // Прогресс есть у текучей книги; у постраничной он не показывается.
     expect(screen.getByTestId('reader-progress')).toBeTruthy();
     expect(screen.getByTestId('reader-progress').textContent).toBe('0%');
   });
@@ -499,24 +478,17 @@ describe('область проекта: окно выбора и вкладки
       },
     });
 
-    // Строка книги стоит под областью чтения, а не внутри неё: открытие панели
-    // не переставляет её кнопки.
     const reading = screen.getByTestId('project-reading');
     const bar = screen.getByTestId('book-bar');
     expect(reading.contains(bar)).toBe(false);
-    // Ближайший общий предок — тот, где строка книги соседствует с рядом
-    // «панель + книга».
     expect(reading.parentElement?.parentElement?.contains(bar)).toBe(true);
 
-    // Панель стоит слева от книги и вне её.
     const panel = screen.getByTestId('open-books-panel');
     expect(reading.contains(panel)).toBe(false);
     expect(panel.parentElement?.contains(reading)).toBe(true);
   });
 
   it('переход к заметке закрывает панель, когда она накрывает книгу', async () => {
-    // Ширина области в jsdom нулевая, поэтому накрытие задаётся явно: панель
-    // считается накладной, пока рядом с книгой нет места для колонки текста.
     const base = handlers();
     render(ProjectArea, {
       props: {
@@ -554,14 +526,10 @@ describe('область проекта: окно выбора и вкладки
 
     await fireEvent.click(screen.getByTestId('notes-item-link'));
 
-    // Панель накрывает книгу только при известной ширине области; в jsdom её
-    // нет, поэтому переход не закрывает панель — это проверяет браузерный тест.
     expect(base.onGoToNote).toHaveBeenCalled();
   });
 
   it('выбор вкладки в панели закрывает её, когда она накрывает книгу', async () => {
-    // Накрытие решает ширина области, а в jsdom она нулевая: автозакрытие
-    // проверяет браузерный тест. Здесь важно, что выбор вкладки срабатывает.
     const base = handlers();
     render(ProjectArea, {
       props: {
@@ -606,7 +574,6 @@ describe('область проекта: окно выбора и вкладки
       },
     });
 
-    // Вкладка — кнопка с названием внутри пункта панели.
     const items = screen.getAllByTestId('open-books-item');
     const target = items.find((item) => item.textContent?.includes('Вторая'));
     expect(target).toBeTruthy();
@@ -703,7 +670,6 @@ describe('область проекта: окно выбора и вкладки
       icon: undefined,
       color: undefined,
     });
-    // Состав вкладок и активная вкладка при правке оформления не меняются.
     expect(base.onSelectTab).not.toHaveBeenCalled();
     expect(base.onCloseTab).not.toHaveBeenCalled();
   });
@@ -759,8 +725,6 @@ describe('область проекта: свойства файла', () => {
       },
     });
 
-    // Снимок вкладки приходит от читалки; до него панель уже открыта и
-    // объясняет, что показывать нечего, а не исчезает без следа.
     expect(screen.getByTestId('properties-panel')).toBeTruthy();
     expect(await screen.findByTestId('properties-empty')).toBeTruthy();
   });

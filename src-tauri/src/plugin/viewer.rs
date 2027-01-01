@@ -1,10 +1,3 @@
-//! Файлы модуля рисования плагина проекта.
-//!
-//! Модуль рисования состоит из одного или нескольких статических файлов
-//! каталога плагина. Ядро безопасно перечисляет и читает их, не выходя за
-//! каталог, и не интерпретирует содержимое: приложение помещает файлы в
-//! песочницу как непрозрачные адреса.
-
 use std::path::Path;
 
 use serde::Serialize;
@@ -12,20 +5,12 @@ use serde::Serialize;
 use crate::plugin::plugin_manifest::is_safe_relative_path;
 use crate::plugin::PluginError;
 
-/// Описание файла модуля рисования для приложения.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ViewerFile {
-    /// Относительный путь файла внутри каталога модуля (разделитель `/`).
     pub path: String,
-    /// MIME-тип по расширению файла.
     pub mime: String,
 }
 
-/// Перечисление файлов модуля рисования в каталоге плагина.
-///
-/// Обход рекурсивный; пути возвращаются относительными и с разделителем `/`.
-/// Файлы, для которых не удаётся построить безопасный относительный путь,
-/// пропускаются.
 pub fn list_files(dir: &Path) -> Result<Vec<ViewerFile>, PluginError> {
     let mut files = Vec::new();
     collect(dir, dir, &mut files)?;
@@ -33,10 +18,6 @@ pub fn list_files(dir: &Path) -> Result<Vec<ViewerFile>, PluginError> {
     Ok(files)
 }
 
-/// Чтение файла модуля рисования по относительному пути.
-///
-/// Путь должен быть безопасным (относительным, без выхода за каталог); иначе
-/// возвращается ошибка, а ничего вне каталога не читается.
 pub fn read_file(dir: &Path, relative: &str) -> Result<Vec<u8>, PluginError> {
     if !is_safe_relative_path(relative) {
         return Err(PluginError::ViewerResource {
@@ -69,7 +50,6 @@ pub fn read_file(dir: &Path, relative: &str) -> Result<Vec<u8>, PluginError> {
     })
 }
 
-/// MIME-тип по расширению имени файла.
 pub fn mime_for(path: &str) -> String {
     let extension = Path::new(path)
         .extension()
@@ -97,7 +77,6 @@ pub fn mime_for(path: &str) -> String {
     value.to_string()
 }
 
-/// Рекурсивный обход каталога с накоплением файлов модуля.
 fn collect(root: &Path, dir: &Path, files: &mut Vec<ViewerFile>) -> Result<(), PluginError> {
     let entries = std::fs::read_dir(dir).map_err(|error| PluginError::ViewerResource {
         plugin: root.display().to_string(),
@@ -131,7 +110,6 @@ fn collect(root: &Path, dir: &Path, files: &mut Vec<ViewerFile>) -> Result<(), P
     Ok(())
 }
 
-/// Относительный путь с разделителем `/` либо `None`, если он небезопасен.
 fn relative_path_string(path: &Path) -> Option<String> {
     let mut parts: Vec<String> = Vec::new();
     for component in path.components() {

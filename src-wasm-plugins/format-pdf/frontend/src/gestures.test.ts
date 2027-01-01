@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { pointFraction } from './gestures';
 
-/** Страница с подменённой геометрией (jsdom не считает раскладку). */
 function pageWithRect(left: number, top: number, width: number, height: number): HTMLElement {
   const pageEl = document.createElement('div');
   pageEl.className = 'page';

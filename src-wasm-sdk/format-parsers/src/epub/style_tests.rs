@@ -127,8 +127,6 @@ fn extracts_inline_styles() {
 
 #[test]
 fn drops_book_margins_of_document_frame() {
-    // Издательский CSS часто снимает поля `body`: тогда текст прижимался к
-    // левому краю области чтения. Поля документа принадлежат читалке.
     let css = "body{margin-left:0;margin-right:0;padding-left:0;padding-right:0;text-indent:1em}";
 
     let result = sanitize_css(css);
@@ -138,7 +136,6 @@ fn drops_book_margins_of_document_frame() {
 
 #[test]
 fn keeps_margins_of_content_elements() {
-    // У элементов содержимого поля и отступы — это типографика книги.
     let css = "p{margin:0;text-indent:1.5em} blockquote{margin-left:1em;padding-left:1em}";
 
     let result = sanitize_css(css);
@@ -152,8 +149,6 @@ fn keeps_margins_of_content_elements() {
 
 #[test]
 fn splits_selector_list_to_protect_frame_only() {
-    // Одно правило на список селекторов: поля отбрасываются только у `body`,
-    // а у элемента главы остаются.
     let css = "body, .calibre1 { margin-left: 0; text-indent: 1em; }";
 
     let result = sanitize_css(css);

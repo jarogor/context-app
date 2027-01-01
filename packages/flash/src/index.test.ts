@@ -33,7 +33,6 @@ describe('двойное мигание заметки при переходе',
   });
 
   it('идёт коротко: два гашения заметны, но не задерживают взгляд', () => {
-    // Прежнее мигание занимало около 0,8 с — долго для подсказки, куда смотреть.
     expect(FLASH_MS).toBeLessThan(400);
     expect(FLASH_MS).toBeGreaterThan(200);
   });
@@ -52,12 +51,10 @@ describe('двойное мигание заметки при переходе',
         unframe: () => undefined,
       },
     );
-    // Первый же кадр — гашение: заметка гаснет, а не перекрашивается.
     expect(marks.has(element)).toBe(false);
     vi.advanceTimersByTime(PULSE_MS);
     expect(marks.has(element)).toBe(true);
     vi.advanceTimersByTime(FLASH_MS);
-    // К концу заметка снова видна.
     expect(marks.has(element)).toBe(true);
   });
 
@@ -77,7 +74,6 @@ describe('двойное мигание заметки при переходе',
     expect(isFlashHidden('n2')).toBe(true);
     expect(isFlashing('n2')).toBe(true);
     vi.advanceTimersByTime(PULSE_MS);
-    // В паузе заметка видна: гашение не переносится на перерисованный узел.
     expect(isFlashHidden('n2')).toBe(false);
     vi.advanceTimersByTime(FLASH_MS);
     expect(isFlashing('n2')).toBe(false);
@@ -100,7 +96,6 @@ describe('двойное мигание заметки при переходе',
 
     expect(events).toEqual(['рамка', 'погасла']);
     vi.advanceTimersByTime(FLASH_MS);
-    // Рамка снимается в самом конце, а не вместе с первым гашением.
     expect(events).toEqual(['рамка', 'погасла', 'видна', 'погасла', 'видна', 'без рамки']);
     expect(isFraming('n3')).toBe(false);
   });
@@ -125,8 +120,6 @@ describe('двойное мигание заметки при переходе',
   });
 
   it('перерисовывает заметку после каждой смены фазы', () => {
-    // Страничные форматы рисуют подсветку в растре: без перерисовки гашение
-    // осталось бы только в разметке и было бы невидимым.
     const element = createDocument().createElement('div');
     const redraws: number[] = [];
     flashElements(
@@ -143,12 +136,10 @@ describe('двойное мигание заметки при переходе',
     );
     expect(redraws).toHaveLength(1);
     vi.advanceTimersByTime(FLASH_MS);
-    // Четыре смены фазы: гашение, возврат, гашение, возврат.
     expect(redraws).toHaveLength(4);
   });
 });
 
-/** Пустой документ для элементов мигания. */
 function createDocument(): Document {
   return document.implementation.createHTMLDocument('книга');
 }

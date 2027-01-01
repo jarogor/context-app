@@ -1,5 +1,3 @@
-//! Извлечение глав EPUB для рабочей страницы чтения.
-
 use std::io::Cursor;
 
 use quick_xml::events::Event;
@@ -14,33 +12,20 @@ use super::style::{book_style, inline_styles};
 use super::toc::{read_toc, EpubToc};
 use crate::xml::strip_markup;
 
-/// Глава EPUB для рабочей страницы чтения.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct EpubChapter {
-    /// Заголовок главы, если найден.
     pub title: Option<String>,
-    /// Внутренний HTML главы с изображениями в data-URI.
     pub html: String,
 }
 
-/// Извлечение глав EPUB в порядке spine с изображениями в data-URI.
-///
-/// Порядок глав задаётся spine OPF, а не порядком записей архива. Изображения
-/// главы, доступные внутри EPUB, встраиваются в HTML как `data:`-URI, поэтому
-/// странице чтения не нужен доступ к архиву. Сценарии `<script>` удаляются, а
-/// издательский CSS книги очищается и встраивается в каждую главу: без него
-/// вёрстка книги (заголовки, отступы, курсив, таблицы) терялась.
 pub fn read_epub_chapters(bytes: &[u8]) -> Result<Vec<EpubChapter>, String> {
     let mut archive =
         ZipArchive::new(Cursor::new(bytes)).map_err(|_| "не удалось открыть EPUB".to_string())?;
     let rootfile = rootfile_path(&mut archive)?;
     let opf = read_zip_entry(&mut archive, &rootfile)?;
     let (_, items) = manifest_items(&opf);
-    // Оформление собирается один раз на книгу: главы ссылаются на общий CSS.
     let sources = style_sources(&mut archive, &rootfile, &items);
     let style = book_style(&sources).css;
-    // Оглавление книги: подписи пунктов уникальны, тогда как `<title>` файла
-    // главы у многих книг одинаков во всех главах.
     let toc = read_toc(&mut archive, &opf, &rootfile);
     let chapters = spine_ids(&opf)
         .into_iter()
@@ -71,11 +56,6 @@ pub fn read_epub_chapters(bytes: &[u8]) -> Result<Vec<EpubChapter>, String> {
     Ok(chapters)
 }
 
-/// Стили книги из манифеста: внешние CSS-файлы и `<style>` глав.
-///
-/// Ссылки на CSS берутся из манифеста, поэтому оформление собирается даже для
-/// файлов, на которые главы ссылаются через `<link>`, а не напрямую. Порядок
-/// источников — порядок манифеста: так сохраняется приоритет издателя.
 fn style_sources(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     rootfile: &str,
@@ -102,11 +82,6 @@ fn style_sources(
     sources
 }
 
-/// Встраивание очищенного оформления книги в главу.
-///
-/// Своё оформление главы (`<style>`) идёт после общего: правила самой главы
-/// уточняют книгу. Стили уже очищены, поэтому в документ попадают только
-/// безопасные свойства.
 fn with_style(html: &str, book: &str, inline: &[String]) -> String {
     let mut css = String::new();
     for source in inline {
@@ -136,7 +111,6 @@ fn with_style(html: &str, book: &str, inline: &[String]) -> String {
     format!("{style}{html}")
 }
 
-/// Порядок идентификаторов элементов spine OPF.
 fn spine_ids(opf: &[u8]) -> Vec<String> {
     let mut reader = Reader::from_reader(opf);
     let mut buffer = Vec::new();
@@ -164,7 +138,6 @@ fn spine_ids(opf: &[u8]) -> Vec<String> {
     ids
 }
 
-/// Встраивание изображений главы как `data:`-URI.
 fn embed_images(archive: &mut ZipArchive<Cursor<&[u8]>>, chapter_path: &str, html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut result = String::with_capacity(html.len());
@@ -187,7 +160,6 @@ fn embed_images(archive: &mut ZipArchive<Cursor<&[u8]>>, chapter_path: &str, htm
     result
 }
 
-/// Замена `src` тега изображения на `data:`-URI содержимого из EPUB.
 fn replace_image_source(
     archive: &mut ZipArchive<Cursor<&[u8]>>,
     chapter_path: &str,
@@ -211,7 +183,6 @@ fn replace_image_source(
     format!("{}{}{}", &tag[..start], uri, &tag[end..])
 }
 
-/// `data:`-URI для байтов изображения по расширению пути.
 fn image_data_uri(bytes: &[u8], path: &str) -> String {
     let mime = match cover_format(None, path).as_str() {
         "png" => "image/png",
@@ -223,9 +194,6 @@ fn image_data_uri(bytes: &[u8], path: &str) -> String {
     format!("data:{mime};base64,{encoded}")
 }
 
-/// Позиция значения атрибута `name` внутри тега.
-///
-/// Возвращает значение и границы его содержимого (без кавычек).
 fn attribute_value_span(tag: &str, name: &str) -> Option<(String, usize, usize)> {
     let lower = tag.to_ascii_lowercase();
     let bytes = tag.as_bytes();
@@ -267,7 +235,6 @@ fn attribute_value_span(tag: &str, name: &str) -> Option<(String, usize, usize)>
     None
 }
 
-/// Удаление блоков `<script>` из HTML.
 fn strip_scripts(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut result = String::with_capacity(html.len());
@@ -285,7 +252,6 @@ fn strip_scripts(html: &str) -> String {
     result
 }
 
-/// Внутреннее содержимое `<body>` главы без обёрток документа.
 fn body_content(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let Some(body_start) = lower.find("<body") else {
@@ -301,17 +267,10 @@ fn body_content(html: &str) -> String {
     html[content_start..content_start + close].to_string()
 }
 
-/// Подпись главы из оглавления книги.
 fn toc_title(toc: &EpubToc, path: &str) -> Option<String> {
     toc.title_for(path).map(str::to_string)
 }
 
-/// Заголовок главы документа: первый заголовок, затем `<title>`.
-///
-/// `<title>` стоит последним: у книг от конвертеров он одинаков во всех файлах
-/// (нередко это название книги), и как подпись главы он бесполезен. Заголовок
-/// внутри текста — настоящий, а оглавление книги (если оно есть) уже проверено
-/// вызывающей стороной раньше.
 fn chapter_title(html: &str) -> Option<String> {
     for tag in ["h1", "h2", "h3"] {
         if let Some(text) = element_text(html, tag).filter(|value| !value.is_empty()) {
@@ -321,7 +280,6 @@ fn chapter_title(html: &str) -> Option<String> {
     element_text(html, "title").filter(|value| !value.is_empty())
 }
 
-/// Текст первого элемента с указанным тегом, без разметки.
 fn element_text(html: &str, tag: &str) -> Option<String> {
     let lower = html.to_ascii_lowercase();
     let open = format!("<{tag}");

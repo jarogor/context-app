@@ -4,39 +4,28 @@
   import { t } from '@context/i18n';
 
   interface Props {
-    /** Идентификатор редактируемой заметки. */
     noteId: string;
-    /** Начальное название заметки. */
     initialTitle: string;
-    /** Начальный комментарий заметки. */
     initialComment: string;
-    /** Сохранение названия и комментария заметки. */
     onCommit: (noteId: string, details: { title: string; comment: string }) => void;
-    /** Завершение правки без сохранения. */
     onCancel: () => void;
   }
 
   let { noteId, initialTitle, initialComment, onCommit, onCancel }: Props = $props();
 
-  /** Черновик названия заметки. */
   let title = $state(untrack(() => initialTitle));
 
-  /** Черновик комментария заметки. */
   let comment = $state(untrack(() => initialComment));
 
-  /** Сохранение изменённого названия и комментария. */
   function commit() {
     onCommit(noteId, { title, comment });
   }
 
-  /** Удаление комментария: поле очищается, название остаётся. */
   function clearComment() {
     comment = '';
   }
 
   onMount(() => {
-    // Форма раскрывается у нижнего края списка: после появления её прокручивают в
-    // поле зрения, иначе при малой высоте окна кнопки оказывались ниже края панели.
     const editor = document.querySelector('[data-testid="notes-item-editor"]');
     if (editor && typeof editor.scrollIntoView === 'function') {
       editor.scrollIntoView({ block: 'end' });
@@ -60,7 +49,7 @@
     rows={3}
   />
   <div class="flex items-center justify-between gap-2">
-    <!-- Удаление комментария — отдельно слева, чтобы не задеть сохранение/отмену. -->
+    
     <IconButton
       action="delete"
       title={t('app.notes.editor.deleteComment')}

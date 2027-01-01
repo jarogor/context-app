@@ -2,10 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { ensureProjectRail, showLibraryBookList } from './project-area';
 
-/** Ответ активной библиотеки для сценариев адаптивности. */
 const ACTIVE_LIBRARY = { path: '/demo-library', provider_name: 'books-source' };
 
-/** Ширина большого планшета: единственный порог смены компоновки. */
 const LARGE_TABLET = 1024;
 
 test.beforeEach(async ({ page }) => {
@@ -16,17 +14,12 @@ test.beforeEach(async ({ page }) => {
   }, ACTIVE_LIBRARY);
 });
 
-/** Горизонтальная прокрутка документа: её быть не должно ни на одной ширине. */
 async function hasHorizontalScroll(page: import('@playwright/test').Page): Promise<boolean> {
   return page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
   );
 }
 
-/**
- * Контрольные ширины: каждая пара — соседние значения по обе стороны порога
- * режима. На границах компоновка переключается один раз и не «пляшет».
- */
 const WIDTHS = [360, 480, 767, 768, 1023, LARGE_TABLET, 1439, 1440, 1919, 1920, 2559, 2560];
 
 test('на узком окне разделы в нижней навигации, на десктопе — в левом меню', async ({ page }) => {
@@ -42,11 +35,8 @@ test('на узком окне разделы в нижней навигации
     const mobile = width < LARGE_TABLET;
     await expect(nav).toHaveAttribute('data-mobile', mobile ? 'true' : 'false');
     if (mobile) {
-      // Телефон — не уменьшенный десктоп: меню разделов переезжает в нижнюю
-      // полосу, прижатую к нижнему краю экрана.
       expect(navBox!.y + navBox!.height).toBeGreaterThanOrEqual(800 - 1);
     } else {
-      // Десктоп: разделы стоят колонкой в левом меню, левее шапки.
       const side = page.getByTestId('side-nav');
       await expect(side).toBeVisible();
       const sideBox = await side.boundingBox();
@@ -55,10 +45,6 @@ test('на узком окне разделы в нижней навигации
       expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(sideBox!.x + sideBox!.width + 1);
     }
 
-    // Разделы и служебные действия доступны на любой ширине — ровно один раз:
-    // на телефоне они в нижней полосе, в шапке их нет. Названия совпадают с
-    // кнопками страниц («Библиотеки» есть и в полосе библиотеки), поэтому
-    // проверяется именно каркас: меню разделов и служебные действия.
     const chrome = page.locator('[data-testid="side-nav"], [data-testid="section-nav"]');
     for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
       await expect(chrome.getByLabel(label, { exact: true })).toHaveCount(1);
@@ -72,7 +58,6 @@ test('на телефоне проект занимает всю ширину о
 
   const area = await page.getByTestId('project-area').boundingBox();
   expect(area).not.toBeNull();
-  // Верхняя панель не делит ширину с содержимым: оно на всю ширину окна.
   expect(Math.abs(area!.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(area!.width - 360)).toBeLessThanOrEqual(1);
 });
@@ -98,8 +83,6 @@ test('все основные экраны без горизонтальной �
 });
 
 test('разделы настроек стоят полосой под заголовком на любой ширине', async ({ page }) => {
-  // Настройки — такая же страница, как остальные разделы: разделы идут полосой
-  // в области управления, а не отдельной колонкой.
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
@@ -108,7 +91,6 @@ test('разделы настроек стоят полосой под заго�
     const menu = page.getByRole('navigation', { name: 'Разделы настроек' });
     const box = await menu.boundingBox();
     expect(box, `окно ${width}`).not.toBeNull();
-    // Полоса занимает ширину области: колонки слева нет.
     expect(box!.width, `окно ${width}`).toBeGreaterThan(width * 0.5);
 
     await page.getByLabel('Закрыть настройки').click();
@@ -128,12 +110,10 @@ test('панель заметок на телефоне закрывается �
   }
   await expect(page.getByTestId('project-tabs')).toBeVisible();
 
-  // Кнопки панелей стоят на панели активной вкладки и на телефоне.
   await page.getByTestId('project-notes-toggle').click();
   const panel = page.getByTestId('notes-panel');
   await expect(panel).toBeVisible();
 
-  // Панель перекрывает содержимое, поэтому закрывается явной кнопкой.
   await expect(panel.getByTestId('side-panel-close')).toBeVisible();
   await panel.getByTestId('side-panel-close').click();
   await expect(panel).toBeHidden();
@@ -147,14 +127,11 @@ test('поле создания в окне проектов оказывает�
     await page.goto('/');
     await expect(page.getByTestId('project-area')).toBeVisible();
 
-    // Окно проектов открывается названием в шапке.
     await ensureProjectRail(page);
 
     const search = await page.getByPlaceholder('Поиск проекта').boundingBox();
     expect(search, `поиск ${width}`).not.toBeNull();
 
-    // Поле создания встаёт под поиском, а окно растёт в обе стороны: выросшее
-    // окно остаётся по центру области, а не сползает вниз.
     await page.getByTestId('project-switcher-add').click();
     const field = await page.getByPlaceholder('Новый проект').boundingBox();
     expect(field, `поле ${width}`).not.toBeNull();
@@ -169,8 +146,6 @@ test('поле создания в окне проектов оказывает�
           bottom: Math.round(area.bottom - box.bottom),
         };
       });
-    // Рост окна заканчивается после пересчёта размера, поэтому центрирование
-    // проверяется повтором: первый кадр ещё несёт прежнюю высоту.
     await expect
       .poll(async () => {
         const gapsNow = await gaps();
@@ -181,7 +156,6 @@ test('поле создания в окне проектов оказывает�
 });
 
 test('горизонтальная ориентация телефона остаётся рабочей', async ({ page }) => {
-  // Низкая высота при узкой ширине: содержимое прокручивается, навигация видна.
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await expect(page.getByTestId('project-area')).toBeVisible();

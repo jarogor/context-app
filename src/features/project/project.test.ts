@@ -42,7 +42,6 @@ describe('проект', () => {
     const first = state.activeTabId;
     state = openBook(state, { path: '/lib/b.epub', title: 'B' });
 
-    // Лимит в одну вкладку превышен, но новая вкладка не нужна: книга открыта.
     state = openOrActivateBook(state, { path: '/lib/a.epub', title: 'A' }, 1);
     expect(state.tabs).toHaveLength(2);
     expect(state.activeTabId).toBe(first);
@@ -151,7 +150,6 @@ describe('проект', () => {
 });
 
 describe('порядок вкладок', () => {
-  /** Проект с тремя вкладками: A, B, C. */
   function three() {
     let state = openBook(emptyProject(), { path: '/lib/a.epub', title: 'A' });
     state = openBook(state, { path: '/lib/b.epub', title: 'B' });
@@ -159,14 +157,11 @@ describe('порядок вкладок', () => {
     return state;
   }
 
-  /** Названия вкладок в порядке показа. */
   function titles(state: ReturnType<typeof three>): string[] {
     return state.tabs.map((tab) => tab.title);
   }
 
   it('переносит вкладку вправо и меняет порядок', () => {
-    // Дефект: перестановки не было вовсе — вкладки жёстко держались порядка
-    // открытия, и нумерация не могла поменяться.
     const state = three();
     const first = state.tabs[0].id;
 
@@ -185,7 +180,6 @@ describe('порядок вкладок', () => {
   });
 
   it('оставляет активную вкладку активной после переноса', () => {
-    // Переносится место, а не выбор: активная вкладка остаётся той же.
     const state = three();
     const active = state.activeTabId;
 
@@ -199,13 +193,11 @@ describe('порядок вкладок', () => {
 
     expect(moveTab(state, 'nope', 1)).toBe(state);
     expect(titles(moveTab(state, state.tabs[0].id, 0))).toEqual(['A', 'B', 'C']);
-    // Позиция за пределами состава прижимается к последней.
     expect(titles(moveTab(state, state.tabs[0].id, 99))).toEqual(['B', 'C', 'A']);
   });
 });
 
 describe('оформление вкладки', () => {
-  /** Вкладка с заданным оформлением. */
   function decorated() {
     let state = openBook(emptyProject(), { path: '/lib/a.epub', title: 'A' });
     state = updateTab(state, state.activeTabId ?? '', {
@@ -291,7 +283,6 @@ describe('оформление вкладки', () => {
 });
 
 describe('лимит открытых вкладок', () => {
-  /** Проект с заданным числом открытых вкладок. */
   function withTabs(count: number) {
     let state = emptyProject();
     for (let index = 0; index < count; index += 1) {

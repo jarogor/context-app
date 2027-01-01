@@ -2,12 +2,9 @@ use super::*;
 use crate::plugin::SourceProvider;
 use crate::test_util;
 
-/// Идентификатор провайдера, не участвующий в переименованиях.
 const PROVIDER: &str = "a692624f-1fa0-49a2-9015-9cb7361f9d47";
-/// Человекочитаемое имя провайдера.
 const PROVIDER_NAME: &str = "books-source";
 
-/// Доступный провайдер тестового source-плагина.
 fn provider() -> SourceProvider {
     SourceProvider {
         id: PROVIDER.to_string(),
@@ -159,7 +156,6 @@ fn reopening_keeps_appearance() {
     )
     .expect("оформление");
 
-    // Повторное открытие обновляет время, но не сбрасывает оформление.
     remember(&root, library.to_str().unwrap(), PROVIDER).expect("повтор");
     let entries = list(&root, &[provider()], &[]).expect("список");
 
@@ -189,7 +185,6 @@ fn empty_appearance_fields_read_as_unset() {
     .expect("оформление");
 
     let entries = list(&root, &[provider()], &[]).expect("список");
-    // Пробелы и пустая строка — то же, что отсутствие значения.
     assert!(entries[0].appearance.is_empty());
     test_util::cleanup(&root);
 }
@@ -220,7 +215,6 @@ fn counts_books_from_index_without_opening_library() {
     let library = root.join("lib");
     std::fs::create_dir_all(&library).expect("библиотека");
 
-    // Индекс лежит там, где его ищет плагин: <корень>/<провайдер>/<ключ>/index.sqlite.
     let key = crate::library_identity::identify(&library).key();
     let database = storage.join(PROVIDER).join(&key);
     std::fs::create_dir_all(&database).expect("каталог индекса");
@@ -232,7 +226,6 @@ fn counts_books_from_index_without_opening_library() {
     let count = index_book_count(&storage, PROVIDER, library.to_str().unwrap());
     assert_eq!(count, Some(3), "число книг читается из индекса");
 
-    // Другой библиотеки в индексе нет — это «неизвестно», а не ошибка.
     let other = root.join("other");
     std::fs::create_dir_all(&other).expect("другая библиотека");
     assert_eq!(

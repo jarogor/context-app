@@ -1,36 +1,20 @@
-//! Разбор `metadata.opf` книги Calibre.
-//!
-//! Calibre кладёт в папку каждой книги `metadata.opf` с настоящими метаданными
-//! (`dc:title`, `dc:creator`, серия). Это основной источник названия и авторов;
-//! имена папок используются лишь как фолбэк.
-
 use quick_xml::events::Event;
 use quick_xml::Reader;
 
 use format_parsers::xml::strip_markup;
 
-/// Метаданные, извлечённые из `metadata.opf`.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct OpfMetadata {
-    /// Название книги.
     pub title: Option<String>,
-    /// Авторы книги.
     pub authors: Vec<String>,
-    /// Теги книги (`dc:subject`).
     pub tags: Vec<String>,
-    /// Язык книги.
     pub language: Option<String>,
-    /// Дата выхода.
     pub published: Option<String>,
-    /// Издатель.
     pub publisher: Option<String>,
-    /// Описание книги.
     pub description: Option<String>,
-    /// Идентификатор издания; предпочитается ISBN.
     pub identifier: Option<String>,
 }
 
-/// Извлечение метаданных из содержимого `metadata.opf`.
 pub(crate) fn extract(bytes: &[u8]) -> OpfMetadata {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(true);
@@ -98,7 +82,6 @@ pub(crate) fn extract(bytes: &[u8]) -> OpfMetadata {
     metadata
 }
 
-/// Запись идентификатора издания: ISBN предпочитается прочим значениям.
 fn set_identifier(target: &mut Option<String>, value: &str) {
     if target
         .as_deref()
@@ -111,7 +94,6 @@ fn set_identifier(target: &mut Option<String>, value: &str) {
     }
 }
 
-/// Локальное имя элемента без префикса.
 fn local_name(name: &[u8]) -> String {
     let value = String::from_utf8_lossy(name);
     value

@@ -6,9 +6,6 @@ import BookCoverPlaceholder from './components/BookCoverPlaceholder.svelte';
 
 describe('заглушка обложки', () => {
   it('отделяется от подложки заливкой', () => {
-    // Регресс: заглушка рисовалась тем же тоном, что и «полка» под ней,
-    // поэтому пустой квадрат сливался с фоном и был невидим. Теперь у неё
-    // собственная заливка (`--muted`), а контура нет: обводок в интерфейсе нет.
     render(BookCoverPlaceholder, { props: { testId: 'ph' } });
 
     const box = screen.getByTestId('ph');
@@ -21,7 +18,6 @@ describe('обложка книги', () => {
   it('без источника показывает заглушку, а не пустой блок', () => {
     render(BookCover, { props: { src: null, testId: 'cover' } });
 
-    // Обложки-картинки нет; вместо неё — заглушка с силуэтом книги.
     expect(screen.getByTestId('cover').querySelector('img')).toBeNull();
     expect(screen.getByTestId('cover').querySelector('svg')).not.toBeNull();
   });

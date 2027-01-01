@@ -2,7 +2,6 @@ use super::*;
 
 use serde_json::json;
 
-/// Схема с объектом, обязательным полем и вложенным списком.
 fn sample_schema() -> serde_json::Value {
     json!({
         "type": "object",

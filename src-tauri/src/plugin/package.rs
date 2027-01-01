@@ -1,9 +1,3 @@
-//! Пакеты плагинов: инспекция, установка и удаление.
-//!
-//! Пакет — zip-архив с `plugin-manifest.json` в корне и WASM-модулем, на
-//! который ссылается манифест. Распаковка выполняется ядром с проверкой путей
-//! (защита от zip slip), запретом символических ссылок и лимитами на размер.
-
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
@@ -15,33 +9,22 @@ use crate::plugin::contract::MANIFEST_FILE_NAME;
 use crate::plugin::plugin_manifest::{is_safe_relative_path, PluginManifest};
 use crate::plugin::{PluginError, PluginKind};
 
-/// Максимальное число записей в пакете.
 const MAX_ENTRIES: usize = 1024;
 
-/// Максимальный суммарный размер распакованных данных в байтах.
 const MAX_TOTAL_BYTES: u64 = 256 * 1024 * 1024;
 
-/// Краткое описание установленного плагина.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct InstalledPlugin {
-    /// Идентификатор плагина.
     pub id: String,
-    /// Человекочитаемое имя плагина.
     pub name: String,
-    /// Версия плагина в формате SemVer.
     pub version: String,
-    /// Уровень плагина: каркас или приложение.
     pub level: String,
-    /// Назначение плагина.
     pub kind: String,
-    /// Версия контракта плагина.
     pub contract_version: u32,
-    /// Описание плагина.
     pub description: String,
 }
 
 impl From<&PluginManifest> for InstalledPlugin {
-    /// Создание описания из манифеста.
     fn from(manifest: &PluginManifest) -> Self {
         Self {
             id: manifest.id.clone(),
@@ -55,7 +38,6 @@ impl From<&PluginManifest> for InstalledPlugin {
     }
 }
 
-/// Чтение манифеста из пакета без установки.
 pub fn inspect_package(archive: &Path) -> Result<PluginManifest, PluginError> {
     let file = File::open(archive).map_err(package_error)?;
     let mut zip = ZipArchive::new(file).map_err(package_error)?;
@@ -68,13 +50,6 @@ pub fn inspect_package(archive: &Path) -> Result<PluginManifest, PluginError> {
     Ok(manifest)
 }
 
-/// Установка пакета в пользовательский каталог плагинов.
-///
-/// Пакет распаковывается в промежуточный каталог рядом с целью, проверяется и
-/// только затем атомарно переносится под идентификатором плагина. Если плагин с
-/// таким идентификатором уже установлен, предыдущая версия заменяется новой:
-/// старая папка сначала отводится в резерв и восстанавливается при неудаче.
-/// Установка плагина каркаса отклоняется.
 pub fn install_package(archive: &Path, root: &Path) -> Result<InstalledPlugin, PluginError> {
     fs::create_dir_all(root).map_err(package_error)?;
     let staging = tempfile::Builder::new()
@@ -141,11 +116,6 @@ pub fn install_package(archive: &Path, root: &Path) -> Result<InstalledPlugin, P
     Ok(InstalledPlugin::from(&manifest))
 }
 
-/// Удаление установленного плагина из пользовательского каталога по
-/// идентификатору.
-///
-/// Удаляются только плагины пользовательского каталога; базовые и поставляемые
-/// плагины в нём не лежат, поэтому операция для них завершается ошибкой.
 pub fn uninstall_package(id: &str, root: &Path) -> Result<(), PluginError> {
     if uuid::Uuid::parse_str(id).is_err() {
         return Err(PluginError::Package {
@@ -162,7 +132,6 @@ pub fn uninstall_package(id: &str, root: &Path) -> Result<(), PluginError> {
     Ok(())
 }
 
-/// Список установленных в пользовательском каталоге плагинов.
 pub fn installed_plugins(root: &Path) -> Result<Vec<InstalledPlugin>, PluginError> {
     let mut result = Vec::new();
     let Ok(entries) = fs::read_dir(root) else {
@@ -194,7 +163,6 @@ pub fn installed_plugins(root: &Path) -> Result<Vec<InstalledPlugin>, PluginErro
     Ok(result)
 }
 
-/// Чтение байтов манифеста из архива.
 fn read_manifest_bytes(zip: &mut ZipArchive<File>) -> Result<Vec<u8>, PluginError> {
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).map_err(package_error)?;
@@ -209,7 +177,6 @@ fn read_manifest_bytes(zip: &mut ZipArchive<File>) -> Result<Vec<u8>, PluginErro
     })
 }
 
-/// Безопасная распаковка пакета во временный каталог.
 fn extract_package(archive: &Path, destination: &Path) -> Result<PluginManifest, PluginError> {
     let file = File::open(archive).map_err(package_error)?;
     let mut zip = ZipArchive::new(file).map_err(package_error)?;
@@ -268,12 +235,10 @@ fn extract_package(archive: &Path, destination: &Path) -> Result<PluginManifest,
     Ok(manifest)
 }
 
-/// Преобразование произвольной ошибки в ошибку пакета.
 fn package_error(error: impl std::fmt::Display) -> PluginError {
     plugin_error(error.to_string())
 }
 
-/// Ошибка пакета с текстовым описанием.
 fn plugin_error(reason: String) -> PluginError {
     PluginError::Package { reason }
 }

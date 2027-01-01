@@ -1,25 +1,14 @@
-/** Общий интерфейс чтения книги по вложению вкладки, не зависящий от формата.
- *
- * Вкладка адресует книгу путём к файлу; проект не знает, откуда книга.
- * Читатель выбирается по плагину формата: каждый формат обслуживает свой
- * плагин, а встроенного чтения отдельных форматов в оболочке нет.
- */
-
 import { invokeCommand } from '../../../shared/app-bridge';
 
-/** Доступ загрузчика к командам приложения. */
 export interface ReaderBackend {
-  /** Вызов команды приложения. */
   invoke: (command: string, payload: unknown) => Promise<unknown>;
 }
 
-/** Формат файла книги по расширению. */
 export function formatFromPath(path: string): string {
   const match = /\.([a-z0-9]+)$/i.exec(path.trim());
   return (match?.[1] ?? '').toLowerCase();
 }
 
-/** Открытие внешней ссылки книги системным приложением. */
 export async function openBookLink(
   href: string,
   backend: ReaderBackend = defaultBackend(),
@@ -27,7 +16,6 @@ export async function openBookLink(
   await backend.invoke('reader_open_link', { href });
 }
 
-/** Открытие файла книги. */
 export async function openBookFile(
   path: string,
   backend: ReaderBackend = defaultBackend(),
@@ -35,17 +23,12 @@ export async function openBookFile(
   await backend.invoke('reader_open_external', { path });
 }
 
-/** Выбранный плагин проекта для книги. */
 export interface ProjectSelection {
-  /** Идентификатор плагина проекта. */
   pluginId: string;
-  /** Формат книги, обслуживаемый плагином. */
   format: string;
-  /** Текучая ли книга: плагин объявляет это в манифесте. */
   flowing: boolean;
 }
 
-/** Выбор плагина проекта по формату файла, если он установлен. */
 export async function selectProjectPlugin(
   path: string,
   backend: ReaderBackend = defaultBackend(),
@@ -59,8 +42,6 @@ export async function selectProjectPlugin(
   if (!value) {
     return null;
   }
-  // Ответ ядра — плагин и признак текучести; строка поддерживается для
-  // совместимости с прежним ответом «только идентификатор».
   if (typeof value === 'string') {
     return { pluginId: value, format, flowing: false };
   }
@@ -71,7 +52,6 @@ export async function selectProjectPlugin(
   return { pluginId, format, flowing: value.flowing === true };
 }
 
-/** Загрузка модуля рисования плагина проекта. */
 export async function loadProjectViewer(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
@@ -79,21 +59,15 @@ export async function loadProjectViewer(
   return String(await backend.invoke('reader_viewer', { pluginId }));
 }
 
-/** Файл модуля рисования: относительный путь и MIME-тип. */
 export interface ViewerFile {
-  /** Относительный путь файла внутри каталога модуля. */
   path: string;
-  /** MIME-тип файла. */
   mime: string;
 }
 
-/** Содержимое файла модуля рисования. */
 export interface ViewerFileContent extends ViewerFile {
-  /** Содержимое файла в base64. */
   base64: string;
 }
 
-/** Список файлов модуля рисования плагина проекта. */
 export async function listProjectViewerFiles(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
@@ -108,7 +82,6 @@ export async function listProjectViewerFiles(
   });
 }
 
-/** Чтение содержимого файла модуля рисования. */
 export async function readProjectViewerFile(
   pluginId: string,
   path: string,
@@ -120,7 +93,6 @@ export async function readProjectViewerFile(
   return { path, mime: '', base64: String(value?.data ?? '') };
 }
 
-/** Загрузка точки входа и всех файлов модуля рисования. */
 export async function loadProjectBundle(
   pluginId: string,
   backend: ReaderBackend = defaultBackend(),
@@ -135,39 +107,15 @@ export async function loadProjectBundle(
   return { entry, files };
 }
 
-/** Порция содержимого книги, полученная от ядра. */
 interface BookChunk {
-  /** Кодированные байты порции. */
   chunk: string;
-  /** Смещение конца порции. */
   next: number;
-  /** Полный размер книги в байтах. */
   total: number;
-  /** Достигнут ли конец файла. */
   done: boolean;
 }
 
-/** Размер порции книги в байтах: 1 МиБ, выровненный по base64.
- *
- * Прежние 512 КиБ на книге в сотни мегабайт означали сотни вызовов моста:
- * открытие книги упиралось в обмен между ядром и интерфейсом, а не в чтение
- * файла. Порция крупнее даёт вдвое меньше вызовов и меньше работы на сборку.
- *
- * Кратность трём обязательна: base64 кодирует по три байта, и порция длиной не
- * кратной трём даёт в конце строки паддинг `=`. Такой паддинг нельзя склеивать
- * со следующей порцией — получится невалидная строка. При кратной длине
- * промежуточные порции выходят без паддинга, и содержимое собирается простой
- * склейкой строк: ни декодировать, ни кодировать в интерфейсе не нужно.
- */
 const BOOK_CHUNK_BYTES = 1_048_575;
 
-/** Чтение содержимого книги частями по пути.
- *
- * Порции уже закодированы в base64 и выровнены по его границе (см.
- * `BOOK_CHUNK_BYTES`), поэтому содержимое собирается склейкой строк. Работа
- * главного потока — только сам вызов моста и конкатенация: декодирование и
- * повторное кодирование книги здесь не выполняются.
- */
 export async function readProjectBook(
   path: string,
   backend: ReaderBackend = defaultBackend(),
@@ -175,8 +123,6 @@ export async function readProjectBook(
 ): Promise<string> {
   const parts: string[] = [];
   let offset = 0;
-  /* Полный размер книги приходит с каждой порцией; до первой он неизвестен,
-     и прогресс не показывается. */
   let total: number;
   for (;;) {
     const result = (await backend.invoke('reader_book_chunk', {
@@ -198,25 +144,17 @@ export async function readProjectBook(
   return parts.join('');
 }
 
-/** Глава книги: заголовок и внутренний HTML с изображениями в `data:`-URI. */
 export interface BookChapter {
-  /** Заголовок главы, если он найден при разборе. */
   title?: string | null;
-  /** Внутренний HTML главы. */
   html: string;
 }
 
-/** Содержимое книги, не зависящее от конкретного формата. */
 export interface BookContent {
-  /** Название книги. */
   title: string;
-  /** Авторы книги. */
   authors: string[];
-  /** Упорядоченные главы книги. */
   chapters: BookChapter[];
 }
 
-/** Разбор ответа плагина формата в модель содержимого. */
 function normalizeContent(value: unknown): BookContent {
   const record = (value ?? {}) as { title?: unknown; authors?: unknown; chapters?: unknown };
   const chapters: BookChapter[] = Array.isArray(record.chapters)
@@ -235,7 +173,6 @@ function normalizeContent(value: unknown): BookContent {
   };
 }
 
-/** Кодирование текста в base64 для передачи модулю рисования. */
 export function encodeText(value: string): string {
   const bytes = new TextEncoder().encode(value);
   let binary = '';
@@ -245,11 +182,6 @@ export function encodeText(value: string): string {
   return btoa(binary);
 }
 
-/** Загрузка содержимого книги: разбор выполняет плагин её формата.
- *
- * Ядро отдаёт главы плагина как opaque-модель, поэтому оболочка лишь приводит
- * ответ к общему виду содержимого.
- */
 export async function readBookContent(
   path: string,
   onProgress?: (value: number) => void,
@@ -261,7 +193,6 @@ export async function readBookContent(
   return normalizeContent(response);
 }
 
-/** Загрузчик по умолчанию поверх моста приложения. */
 function defaultBackend(): ReaderBackend {
   return { invoke: invokeCommand };
 }
