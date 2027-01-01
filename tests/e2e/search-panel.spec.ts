@@ -90,7 +90,7 @@ test('строки списка показывают вкладку так же,
     'Черновик · Демо-книга',
   );
   const radius = await matches.first().evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(radius).not.toBe('0px');
+  expect(radius).toBe('0px');
 });
 
 test('поиск по всем книгам собирает совпадения вкладок и переходит к вхождению', async ({

@@ -191,7 +191,7 @@ test('удаление области возвращает одиночный р
   await expect(page.getByTestId('project-panes')).toHaveAttribute('data-layout', 'single');
 });
 
-test('области примыкают к открытой панели и держат отступ у свободного края', async ({ page }) => {
+test('области занимают всю область чтения от панели до свободного края', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -224,7 +224,7 @@ test('области примыкают к открытой панели и де
   );
   expect(
     Math.round(withPanel.reading.right - Math.max(...withPanel.panes.map((pane) => pane.right))),
-  ).toBe(8);
+  ).toBe(0);
 
   await page.getByTestId('project-books-toggle').click();
   await expect(page.getByTestId('open-books-panel')).toHaveCount(0);
@@ -233,12 +233,12 @@ test('области примыкают к открытой панели и де
     Math.round(
       Math.min(...withoutPanel.panes.map((pane) => pane.left)) - withoutPanel.reading.left,
     ),
-  ).toBe(8);
+  ).toBe(0);
   expect(
     Math.round(
       withoutPanel.reading.right - Math.max(...withoutPanel.panes.map((pane) => pane.right)),
     ),
-  ).toBe(8);
+  ).toBe(0);
   const strips = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="project-pane-head"]')]
       .filter((element) => element.getBoundingClientRect().width > 0)
@@ -256,14 +256,27 @@ test('полоса вкладки стоит на фоне панелей и п�
   await addPane(page, 'Демо-книга', 'after');
 
   const colors = await page.evaluate(() => {
-    const bg = (element: Element | null) =>
-      element ? getComputedStyle(element).backgroundColor : '';
+    const bg = (element: Element | null) => {
+      let current = element;
+      while (current) {
+        const color = getComputedStyle(current).backgroundColor;
+        if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
+          return color;
+        }
+        current = current.parentElement;
+      }
+      return '';
+    };
     const reading = document.querySelector('[data-testid="project-reading"]');
     return {
       panel: bg(reading),
       panels: bg(document.querySelector('[data-testid="open-books-panel"]')),
       panes: [...document.querySelectorAll('[data-testid="project-pane"]')]
-        .filter((pane) => pane.getBoundingClientRect().width > 0)
+        .filter(
+          (pane) =>
+            pane.getBoundingClientRect().width > 0 &&
+            pane.querySelector('[data-testid="project-pane-head"]'),
+        )
         .map((pane) => ({
           active: pane.getAttribute('data-active'),
           head: bg(pane.querySelector('[data-testid="project-pane-head"]')?.parentElement ?? null),
@@ -274,13 +287,13 @@ test('полоса вкладки стоит на фоне панелей и п�
   const active = colors.panes.find((pane) => pane.active === 'true')!;
   const inactive = colors.panes.find((pane) => pane.active === 'false')!;
 
-  expect(inactive.head).toBe('rgba(0, 0, 0, 0)');
+  expect(inactive.head).toBe(colors.panel);
   expect(colors.panel).toBe(colors.panels);
   expect(active.head).not.toBe(inactive.head);
   expect(active.head).not.toBe(colors.panel);
 });
 
-test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {
+test('номер вкладки — квадратная метка с равными отступами в полосе', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -316,7 +329,7 @@ test('номер вкладки — круглая метка с равными 
   });
 
   expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
-  expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
+  expect(metrics.numberRadius).toBe(0);
   expect(metrics.numberFont).toBeGreaterThan(0);
   expect(metrics.numberFont).toBeLessThanOrEqual(metrics.labelFont);
   expect(metrics.padding.right).toBe(metrics.padding.left);
@@ -370,9 +383,7 @@ test('шапка области одной высоты в раскладке и
   await expect(page.getByTestId('project-pane-remove').first()).toBeVisible();
 });
 
-test('шапка и содержимое области — единый блок со скруглёнными внешними углами', async ({
-  page,
-}) => {
+test('шапка и содержимое области — единый блок без скруглений', async ({ page }) => {
   await projectWithTabs(page);
   await page.getByTestId('project-layout-single').click();
 
@@ -402,16 +413,9 @@ test('шапка и содержимое области — единый бло�
     };
   });
 
-  expect(metrics.stripRadius[0]).toBeGreaterThan(0);
-  expect(metrics.stripRadius[1]).toBeGreaterThan(0);
-  expect(metrics.stripRadius[2]).toBe(0);
-  expect(metrics.stripRadius[3]).toBe(0);
-  expect(metrics.pageRadius[0]).toBe(0);
-  expect(metrics.pageRadius[1]).toBe(0);
-  expect(metrics.pageRadius[2]).toBeGreaterThan(0);
-  expect(metrics.pageRadius[3]).toBeGreaterThan(0);
-  expect(metrics.gap).toBeGreaterThanOrEqual(1);
-  expect(metrics.gap).toBeLessThanOrEqual(4);
+  expect(metrics.stripRadius).toEqual([0, 0, 0, 0]);
+  expect(metrics.pageRadius).toEqual([0, 0, 0, 0]);
+  expect(metrics.gap).toBe(0);
   expect(metrics.widths[0]).toBe(metrics.widths[1]);
 });
 
@@ -477,7 +481,7 @@ test('выбор вкладки вне раскладки показывает �
   );
 });
 
-test('предел областей гасит кнопки добавления', async ({ page }) => {
+test('предел областей скрывает кнопки добавления', async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __TEXTURE_MOCK_PANE_LIMIT__?: number }).__TEXTURE_MOCK_PANE_LIMIT__ = 2;
   });
@@ -487,9 +491,9 @@ test('предел областей гасит кнопки добавления
   await addPane(page, 'Демо-книга', 'after');
   await expect(visiblePanes(page)).toHaveCount(2);
 
-  await expect(row(page, 'Вторая книга').getByTestId('open-books-pane-after')).toBeVisible();
+  await expect(page.getByTestId('open-books-pane-after')).toHaveCount(0);
   await ensureBooksPanel(page);
-  await expect(row(page, 'Вторая книга').getByTestId('open-books-pane-after')).toBeDisabled();
+  await expect(page.getByTestId('open-books-pane-after')).toHaveCount(0);
 });
 
 test('выбранная раскладка переживает перезагрузку', async ({ page }) => {

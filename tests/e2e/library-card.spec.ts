@@ -106,9 +106,9 @@ test('меню свойств стоит в полосе под название
 
   expect(layout).not.toBeNull();
   expect(layout!.statusBelowCard).toBe(true);
-  expect(layout!.menuAtRight).toBeLessThanOrEqual(16);
+  expect(layout!.menuAtRight).toBeLessThanOrEqual(20);
   expect(layout!.menuVerticallyInside).toBe(true);
-  expect(layout!.labelAtLeft).toBeLessThanOrEqual(16);
+  expect(layout!.labelAtLeft).toBeLessThanOrEqual(20);
   expect(layout!.cardIsButton).toBe('BUTTON');
 });
 

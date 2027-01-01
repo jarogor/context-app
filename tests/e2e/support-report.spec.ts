@@ -102,7 +102,7 @@ test('важное в настройках отмечается точкой н�
     };
   });
   expect(style.visuallyHidden).toBe(false);
-  expect(style.radius).toBeGreaterThan(style.height / 2);
+  expect(style.radius).toBe(0);
   expect(style.height).toBeGreaterThanOrEqual(18);
 
   expect(headerHeightBefore).toBe((await header.boundingBox())!.height);

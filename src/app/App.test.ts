@@ -156,9 +156,7 @@ describe('состав меню разделов', () => {
   it('разделы идут в порядке: проекты, библиотека', async () => {
     render(App, { props: appProps() });
 
-    const labels = navLabels().filter((label) =>
-      ['Проекты', 'Библиотеки'].includes(label),
-    );
+    const labels = navLabels().filter((label) => ['Проекты', 'Библиотеки'].includes(label));
     expect(labels).toEqual(['Проекты', 'Библиотеки']);
   });
 });

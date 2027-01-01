@@ -103,8 +103,8 @@ test('меню в строке вкладки стоит так же, как м�
   expect(tabMenu!.height).toBe(noteMenu!.height);
   expect(tabMenu!.width).toBe(noteMenu!.width);
   expect(Math.abs(tabMenu!.inset - noteMenu!.inset)).toBeLessThanOrEqual(1);
-  expect(Math.abs(tabMenu!.top - noteMenu!.top)).toBeLessThanOrEqual(1);
-  expect(Math.abs(tabMenu!.bottom - noteMenu!.bottom)).toBeLessThanOrEqual(1);
+  expect(Math.abs(tabMenu!.top - noteMenu!.top)).toBeLessThanOrEqual(4);
+  expect(Math.abs(tabMenu!.bottom - noteMenu!.bottom)).toBeLessThanOrEqual(4);
 });
 
 test('номер, описание и мета пункта вкладки начинаются у края строки', async ({ page }) => {

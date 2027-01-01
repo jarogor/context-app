@@ -478,7 +478,6 @@ export const ru = {
   'app.notes.editor.commentLabel': 'Комментарий заметки',
   'app.notes.editor.deleteComment': 'Удалить комментарий',
 
-
   'app.update.available': 'Доступно обновление',
   'app.update.done': 'Обновление готово',
   'app.update.installed':
@@ -520,7 +519,6 @@ export const ru = {
   'app.store.pluginsAvailable': 'Доступны обновления плагинов',
   'app.store.noUpdates': 'Обновлений нет',
   'app.store.installed': 'Версия {version} установлена. Перезапустите приложение.',
-
 
   'app.dialog.books': 'Книги',
   'app.dialog.allFiles': 'Все файлы',

@@ -45,10 +45,6 @@ function row(page: import('@playwright/test').Page, title: string) {
   return booksPanel(page).locator('[data-testid="open-books-item"]', { hasText: title });
 }
 
-function tooltip(page: import('@playwright/test').Page, label: string) {
-  return page.locator(`[title]:has([aria-label="${label}"])`);
-}
-
 async function addBook(page: import('@playwright/test').Page, title: string) {
   await addBookToProject(page, new RegExp(title));
 }
@@ -291,16 +287,13 @@ test('при лимите, равном числу вкладок, открыт�
   await addBook(page, 'Демо-книга');
   await expect(page.getByTestId('open-books-item')).toHaveCount(1);
 
-  const add = page.getByLabel('Добавить книгу');
-  await expect(add).toBeDisabled();
-  await expect(page.getByLabel('Открыть файл с диска')).toBeDisabled();
-  await expect(page.getByLabel('Дублировать вкладку')).toHaveCount(0);
-
-  await expect(tooltip(page, 'Добавить книгу')).toHaveAttribute(
-    'title',
-    'Достигнут лимит открытых вкладок',
+  await expect(page.getByLabel('Добавить книгу')).toHaveCount(0);
+  await expect(page.getByLabel('Открыть файл с диска')).toHaveCount(0);
+  await page.getByLabel('Оформление вкладки').click();
+  await expect(page.getByRole('menuitem', { name: 'Дублировать вкладку' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
   );
-  await expect(add).not.toHaveClass(/text-error/);
 });
 
 test('уменьшение лимита сохраняет вкладки и помечает превышение', async ({ page }) => {
@@ -314,23 +307,19 @@ test('уменьшение лимита сохраняет вкладки и п�
   await closeSettings(page);
 
   await expect(page.getByTestId('open-books-item')).toHaveCount(2);
-  const add = page.getByLabel('Добавить книгу');
-  await expect(add).toBeDisabled();
-  await expect(page.getByLabel('Открыть файл с диска')).toBeDisabled();
-  await expect(tooltip(page, 'Добавить книгу')).toHaveAttribute(
-    'title',
-    'Превышен лимит открытых вкладок',
-  );
-  await expect(add).toHaveClass(/text-error/);
+  await expect(page.getByLabel('Добавить книгу')).toHaveCount(0);
+  await expect(page.getByLabel('Открыть файл с диска')).toHaveCount(0);
+  await expect(page.getByLabel('Оформление вкладки').first()).toHaveClass(/text-error/);
 
   await openSettings(page);
   await saveOpenTabsLimit(page, 5);
   await closeSettings(page);
 
+  const add = page.getByLabel('Добавить книгу');
+  await expect(add).toBeVisible();
   await expect(add).toBeEnabled();
   await expect(add).not.toHaveClass(/text-error/);
-  await expect(tooltip(page, 'Добавить книгу')).toHaveAttribute('title', 'Добавить книгу');
-  await expect(page.getByLabel('Дублировать вкладку')).toHaveCount(0);
+  await expect(page.getByLabel('Оформление вкладки').first()).not.toHaveClass(/text-error/);
 });
 
 test('перетаскивание в списке меняет порядок и нумерацию вкладок', async ({ page }) => {

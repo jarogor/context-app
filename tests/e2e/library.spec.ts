@@ -107,7 +107,7 @@ test('название библиотеки — клавиша шапки в п�
   const closed = await name.evaluate((el) => ({
     radius: getComputedStyle(el).borderTopLeftRadius,
   }));
-  expect(closed.radius).toBe('8px');
+  expect(closed.radius).toBe('0px');
 
   await name.click();
   await expect(page.getByTestId('library-switcher')).toBeVisible();
@@ -115,7 +115,7 @@ test('название библиотеки — клавиша шапки в п�
   const open = await name.evaluate((el) => ({
     radius: getComputedStyle(el).borderTopLeftRadius,
   }));
-  expect(open.radius).toBe('8px');
+  expect(open.radius).toBe('0px');
 });
 
 test('кнопок открытия панелей в шапке больше нет', async ({ page }) => {

@@ -501,7 +501,6 @@ export const en: Dictionary = {
   'app.notes.editor.commentLabel': 'Note comment',
   'app.notes.editor.deleteComment': 'Delete comment',
 
-
   'app.update.available': 'Update available',
   'app.update.done': 'Update complete',
   'app.update.installed':
@@ -542,7 +541,6 @@ export const en: Dictionary = {
   'app.store.pluginsAvailable': 'Plugin updates are available',
   'app.store.noUpdates': 'No updates',
   'app.store.installed': 'Version {version} installed. Restart the application.',
-
 
   'app.dialog.books': 'Books',
   'app.dialog.allFiles': 'All files',

@@ -248,7 +248,7 @@
   function itemFillClass(tab: ProjectTab): string {
     return tab.id === activeTabId
       ? 'bg-selected text-base-content'
-      : 'bg-transparent text-base-content/70 hover:bg-base-300 hover:text-base-content';
+      : 'bg-transparent text-base-content/70 hover:bg-hover hover:text-base-content';
   }
 
   function startDrag(event: PointerEvent, tab: ProjectTab) {
@@ -423,7 +423,7 @@
 
   <ul
     bind:this={listEl}
-    class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-0"
+    class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0 divide-y divide-line overflow-y-auto p-0"
     data-testid="open-books-list"
   >
     {#each visible as tab (tab.id)}
@@ -484,7 +484,6 @@
               ariaLabel={t('app.project.area.tab.appearance')}
               title={overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.tab.appearance')}
               class="h-7 w-7 {overLimit ? 'text-error' : ''}"
-              plain
               mark={tabColorMark(tab.color, { active: tab.id === activeTabId })}
               items={appearanceActions(tab)}
               icons={iconOptions(tab.icon)}

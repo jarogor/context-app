@@ -7,6 +7,7 @@ export interface ReaderThemeInput {
   notes?: Record<string, string>;
   solid?: Record<string, string>;
   font?: string;
+  fontId?: string;
 }
 
 export interface ViewerNote {

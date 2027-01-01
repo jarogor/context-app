@@ -57,7 +57,9 @@ test.describe('общее оформление разделов', () => {
     expect(library).toEqual(project);
   });
 
-  test('пустые страницы проекта и библиотеки с одними отступами', async ({ page }) => {
+  test('пустые страницы: проект по центру области, библиотека с отступами содержимого', async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       (window as unknown as { __TEXTURE_MOCK_OVERRIDES__: unknown }).__TEXTURE_MOCK_OVERRIDES__ = {
         handlers: { active_library: () => null },
@@ -89,7 +91,9 @@ test.describe('общее оформление разделов', () => {
     await page.getByTestId('nav-library').click();
     await expect(page.getByTestId('library-not-selected')).toBeVisible();
     const library = await offsets('library-not-selected');
-    expect(library).toEqual(project);
+    expect(project.top).toBeGreaterThan(0);
+    expect(project.left).toBeGreaterThan(0);
+    expect(library).toEqual({ top: 16, left: 16 });
   });
 });
 

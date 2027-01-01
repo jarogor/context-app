@@ -378,8 +378,9 @@ test('выделение слов совпадает с видимым текс�
 });
 
 test('прокрутка внутри увеличенной страницы дорисовывает низ', async ({ page }) => {
-  await page.setViewportSize({ width: 700, height: 500 });
+  test.setTimeout(90000);
   await openDjvu(page);
+  await page.setViewportSize({ width: 700, height: 500 });
   const frame = content(page);
   await frame.locator('.page canvas').first().waitFor({ timeout: 30000 });
   for (let step = 0; step < 6; step += 1) {

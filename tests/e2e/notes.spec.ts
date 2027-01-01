@@ -70,7 +70,6 @@ async function openNotes(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('notes-panel')).toBeVisible();
 }
 
-
 function noteSetSelect(page: import('@playwright/test').Page) {
   return page.getByRole('combobox', { name: 'Набор заметок' });
 }
@@ -1060,7 +1059,6 @@ test('границы цитаты в EPUB применяются по отпус
   await expect(frame.locator('mark.context-note').first()).toBeVisible();
 });
 
-
 test('заметки разных книг остаются в своих областях при смене активной', async ({ page }) => {
   await page.goto('/');
   await addBook(page, 'Демо-книга');
@@ -1093,16 +1091,6 @@ test('заметки разных книг остаются в своих обл
   await page.getByTestId('project-pane-head').filter({ hasText: 'Демо-книга' }).click();
   await expect(firstPaneMarks.first()).toBeVisible();
 });
-
-
-
-
-
-
-
-
-
-
 
 test('заметки находят место по тексту цитаты, когда якорь устарел', async ({ page }) => {
   const quotes = [
