@@ -96,7 +96,7 @@
 </script>
 
 <div
-  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-0 border-t border-line bg-base-100 px-2 text-sm [font-variant-numeric:tabular-nums]"
+  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-2 border-t border-line bg-base-100 px-2 text-sm [font-variant-numeric:tabular-nums]"
   data-testid="book-bar"
   role="toolbar"
   aria-label={t('app.bookBar.label')}
@@ -121,7 +121,7 @@
   
   {#if pages && page !== null}
     <div
-      class="flex shrink-0 items-center gap-0 rounded-field bg-base-200 p-0.5"
+      class="flex h-10 shrink-0 items-center gap-0 rounded-field bg-base-200 p-1"
       data-testid="reader-pages"
     >
       <Button
@@ -183,7 +183,7 @@
 
   {#if showZoom}
     <div
-      class="flex shrink-0 items-center gap-0 rounded-field bg-base-200 p-0.5"
+      class="flex h-10 shrink-0 items-center gap-0 rounded-field bg-base-200 p-1"
       data-testid="reader-zoom-group"
     >
       

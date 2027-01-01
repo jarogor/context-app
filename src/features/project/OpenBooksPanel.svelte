@@ -248,7 +248,7 @@
   function itemFillClass(tab: ProjectTab): string {
     return tab.id === activeTabId
       ? 'bg-selected text-base-content'
-      : 'bg-transparent text-base-content/70 hover:bg-hover';
+      : 'bg-transparent text-base-content/70 hover:bg-base-300 hover:text-base-content';
   }
 
   function startDrag(event: PointerEvent, tab: ProjectTab) {

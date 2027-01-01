@@ -185,7 +185,7 @@ describe('панель открытых книг: оформление', () => {
     });
 
     const row = screen.getAllByTestId('open-books-item')[1];
-    expect(row.className).toContain('hover:bg-hover');
+    expect(row.className).toContain('hover:bg-base-300');
     expect(row.className).not.toContain('outline');
   });
 
