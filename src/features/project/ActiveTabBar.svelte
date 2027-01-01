@@ -40,7 +40,7 @@
 
 
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden border-b border-base-content/10 bg-base-100 px-3 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-base-200 px-3 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
     ? 'max-large-tablet:h-[var(--context-bar-height)] max-large-tablet:grid-rows-1'
     : ''}"
   data-testid="project-tabs"

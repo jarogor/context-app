@@ -160,7 +160,7 @@
     {#each visible as item, index (item.declaration?.id ?? index)}
       {#if item.declaration}
         <section
-          class="card rounded-box border border-base-content/10 bg-base-100 p-5"
+          class="card rounded-box bg-base-100 p-5 shadow-surface"
           data-testid="settings-section"
         >
           <UiRenderer

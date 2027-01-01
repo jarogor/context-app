@@ -14,16 +14,16 @@
   themecontroller: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f1f1ef;
-  --color-base-300: #e2e2df;
-  --color-base-content: #171717;
-  --color-primary: #171717;
+  --color-base-200: #eaeae8;
+  --color-base-300: #dcdcd9;
+  --color-base-content: #141414;
+  --color-primary: #141414;
   --color-primary-content: #fafafa;
-  --color-secondary: #e7e7e4;
-  --color-secondary-content: #171717;
+  --color-secondary: #e3e3e0;
+  --color-secondary-content: #141414;
   --color-accent: #3b3b3b;
   --color-accent-content: #fafafa;
-  --color-neutral: #171717;
+  --color-neutral: #141414;
   --color-neutral-content: #fafafa;
   --color-info: #3a3a3a;
   --color-info-content: #fafafa;
@@ -31,11 +31,11 @@
   --color-success-content: #fafafa;
   --color-warning: #4a4a4a;
   --color-warning-content: #fafafa;
-  --color-error: #262626;
+  --color-error: #242424;
   --color-error-content: #fafafa;
   --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.875rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 0px;
@@ -45,26 +45,26 @@
 
 :root[data-mode='dark'] {
   color-scheme: dark;
-  --color-base-100: #1d1d1f;
-  --color-base-200: #121214;
-  --color-base-300: #0a0a0b;
-  --color-base-content: #ededed;
-  --color-primary: #f0f0f0;
-  --color-primary-content: #141414;
-  --color-secondary: #2b2b2e;
-  --color-secondary-content: #ededed;
+  --color-base-100: #1b1b1d;
+  --color-base-200: #0f0f11;
+  --color-base-300: #08080a;
+  --color-base-content: #f1f1f1;
+  --color-primary: #f1f1f1;
+  --color-primary-content: #111113;
+  --color-secondary: #29292c;
+  --color-secondary-content: #f1f1f1;
   --color-accent: #cccccc;
-  --color-accent-content: #141414;
-  --color-neutral: #f0f0f0;
-  --color-neutral-content: #141414;
+  --color-accent-content: #111113;
+  --color-neutral: #f1f1f1;
+  --color-neutral-content: #111113;
   --color-info: #d4d4d4;
-  --color-info-content: #141414;
+  --color-info-content: #111113;
   --color-success: #d4d4d4;
-  --color-success-content: #141414;
+  --color-success-content: #111113;
   --color-warning: #bdbdbd;
-  --color-warning-content: #141414;
-  --color-error: #ededed;
-  --color-error-content: #141414;
+  --color-warning-content: #111113;
+  --color-error: #f1f1f1;
+  --color-error-content: #111113;
 }
 
 @source '../../packages/ui/src';
@@ -73,8 +73,8 @@
   --border: 0px;
   --depth: 0;
   --radius-selector: calc(0.5rem * var(--ui-scale));
-  --radius-field: calc(0.5rem * var(--ui-scale));
-  --radius-box: calc(0.875rem * var(--ui-scale));
+  --radius-field: calc(0.75rem * var(--ui-scale));
+  --radius-box: calc(1.25rem * var(--ui-scale));
   --size-selector: calc(0.25rem * var(--ui-scale));
   --size-field: calc(0.25rem * var(--ui-scale));
 }
@@ -135,7 +135,13 @@ html {
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--color-base-200);
+  background-color: var(--color-base-200);
+  background-image: radial-gradient(
+    120% 80% at 10% 0%,
+    color-mix(in oklab, var(--color-base-100) 75%, transparent) 0%,
+    transparent 60%
+  );
+  background-attachment: fixed;
   color: var(--color-base-content);
   font-family: var(--font-sans);
   line-height: 1.5;

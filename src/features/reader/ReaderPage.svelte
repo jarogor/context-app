@@ -1105,7 +1105,7 @@
             <NoteColorMenu
               labelPrefix={t('app.reader.note.createPrefix')}
               onpick={confirmProjectQuote}
-              class="surface-popup"
+              class="shadow-popup"
             />
           </div>
         {/if}

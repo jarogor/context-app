@@ -149,7 +149,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 surface-popup"
+      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 shadow-popup"
     >
       {#if colors.length > 0 || icons.length > 0}
         

@@ -749,7 +749,7 @@
           {:else if formats.length > 0}
             
             <div
-              class="card flex flex-col divide-y divide-base-content/10 overflow-hidden rounded-box border border-base-content/10 bg-base-100"
+              class="card flex flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-100 shadow-surface"
               role="list"
               data-testid="book-formats"
             >

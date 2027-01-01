@@ -51,10 +51,10 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 border-r border-base-content/10 bg-base-100 px-2 text-base-content {widthClass}"
+  class="m-3 mr-0 flex flex-none flex-col gap-1 rounded-box bg-base-100 px-2 text-base-content shadow-panel {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
-  style="padding-left: max(0.5rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
+  style="padding-left: max(0.75rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
 >
   
   <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-2'}">

@@ -51,7 +51,7 @@
     {id}
     aria-label={ariaLabel}
     class={cn(
-      'select w-full border-base-content/15 bg-base-100',
+      'select w-full bg-base-200',
       size === 'sm' && 'select-sm',
       className,
     )}
@@ -60,7 +60,7 @@
   </SelectPrimitive.Trigger>
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
-      class="dropdown-content surface-popup bg-base-100 text-base-content z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-box"
+      class="dropdown-content shadow-popup bg-base-100 text-base-content z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-box"
       sideOffset={4}
     >
       <SelectPrimitive.Viewport class="menu p-1">

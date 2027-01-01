@@ -115,7 +115,7 @@
 
   {#if open}
     <div
-      class="flex w-[13rem] flex-col gap-2 rounded-box surface-popup bg-base-100 p-2"
+      class="flex w-[13rem] flex-col gap-2 rounded-box bg-base-100 p-2 shadow-popup"
       data-testid="note-tool-menu"
       role="dialog"
       aria-label={t('app.bookBar.tool')}

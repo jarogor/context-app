@@ -773,11 +773,23 @@ describe('область проекта: вид вкладок и лимит д�
     for (const head of heads) {
       expect(head.parentElement?.className).toContain('bg-transparent');
       expect(head.parentElement?.className).not.toContain('bg-base-100');
+      expect(head.parentElement?.className).not.toContain('hover:bg');
     }
 
-    const pages = screen.getAllByTestId('project-tab-page');
-    expect(pages[0].className).toContain('outline');
-    expect(pages[1].className).not.toContain('outline');
+    const activePane = screen
+      .getAllByTestId('project-pane')
+      .find((pane) => pane.getAttribute('data-active') === 'true');
+    expect(activePane).toBeTruthy();
+    expect(activePane?.className).toContain('outline');
+    expect(activePane?.getAttribute('style')).toContain('outline-color');
+    for (const pane of screen.getAllByTestId('project-pane')) {
+      if (pane.getAttribute('data-active') !== 'true') {
+        expect(pane.className).not.toContain('outline');
+      }
+    }
+    for (const tabPage of screen.getAllByTestId('project-tab-page')) {
+      expect(tabPage.className).not.toContain('outline');
+    }
   });
 
   it('скрывает кнопку добавления на мобильной полосе при лимите вкладок', () => {

@@ -210,7 +210,7 @@
   {#snippet header()}
     {#if selected}
       
-      <div class="flex flex-none items-center gap-2 border-b border-base-content/10 px-4 pt-4 pb-3">
+      <div class="flex flex-none items-center gap-2 px-4 pt-4 pb-2">
         <Button
           variant="secondary"
           size="sm"
@@ -238,7 +238,7 @@
         {/if}
       </div>
     {:else}
-      <div class="flex flex-none items-center gap-2 border-b border-base-content/10 px-4 pt-4 pb-3">
+      <div class="flex flex-none items-center gap-2 px-4 pt-4 pb-2">
         <span class="role-title">{title}</span>
         <span class="role-caption text-base-content/70">{items.length}</span>
         <div class="grow"></div>

@@ -788,7 +788,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 border-b border-base-content/10 bg-base-100 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 bg-base-200 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -990,7 +990,7 @@
               
               <li class="flex flex-col">
                 <button
-                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box border border-base-content/10 bg-base-100 p-2 text-left transition-colors hover:bg-base-200"
+                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box bg-base-100 p-2 text-left shadow-surface transition-shadow hover:shadow-panel"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1026,7 +1026,7 @@
           </ul>
         {:else}
           <ul
-            class="card m-0 flex list-none flex-col divide-y divide-base-content/10 overflow-hidden rounded-box border border-base-content/10 bg-base-100 p-0"
+            class="card m-0 flex list-none flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-100 p-0 shadow-surface"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1073,7 +1073,7 @@
       
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-base-content/10 bg-base-100 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-200 px-4 tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

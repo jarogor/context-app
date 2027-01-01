@@ -357,7 +357,8 @@ describe('панель заметок-цитат', () => {
     });
 
     const row = screen.getByTestId('notes-item');
-    expect(row.className).toContain('hover:bg-base-200');
-    expect(row.className).not.toContain('outline');
+    expect(row.className).toContain('shadow-surface');
+    expect(row.className).toContain('hover:shadow-panel');
+    expect(row.className).not.toContain('border');
   });
 });

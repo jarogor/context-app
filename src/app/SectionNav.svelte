@@ -158,7 +158,7 @@
 {:else if layout === 'mobile'}
   
   <nav
-    class="flex w-full flex-none items-stretch gap-1 border-t border-base-content/10 bg-base-100 px-1 pt-1 {className}"
+    class="flex w-full flex-none items-stretch gap-1 rounded-t-box bg-base-100 px-1 pt-1 shadow-panel {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

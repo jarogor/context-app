@@ -66,6 +66,7 @@
   import {
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
+    readerThemeTokens,
     type ReaderFontId,
     type ReaderThemeId,
   } from '@context/ui';
@@ -283,6 +284,8 @@
   const tab = $derived(
     project ? activeTab({ tabs: project.tabs, activeTabId: project.activeTabId }) : null,
   );
+
+  const readerColors = $derived(readerThemeTokens(readerTheme));
 
   const activeTabId = $derived(project?.activeTabId ?? null);
 
@@ -968,13 +971,13 @@
   {#if project && !focusMode}
     
     <div
-      class="tabs flex-none overflow-x-auto border-b border-base-content/10 bg-base-100 px-2 py-1 large-tablet:hidden"
+      class="tabs flex-none overflow-x-auto bg-base-200 px-2 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
         <button
           type="button"
-          class="tab shrink-0 gap-1.5 bg-transparent px-2 text-base-content/70 hover:bg-base-content/10"
+          class="tab shrink-0 gap-1.5 bg-transparent px-2 text-base-content/70"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
@@ -1128,13 +1131,18 @@
               
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="min-h-0 min-w-0"
+                class="min-h-0 min-w-0 overflow-hidden rounded-box {item.id === project.activeTabId
+                  ? 'outline outline-1 -outline-offset-1'
+                  : ''}"
                 class:flex-1={shown}
                 class:flex={shown}
                 class:flex-col={shown}
                 class:gap-0.5={shown}
                 class:hidden={!shown}
-                style={paneIndex >= 0 ? `order: ${paneIndex}` : undefined}
+                style="{paneIndex >= 0 ? `order: ${paneIndex};` : ''} background: {readerColors.background}; {item.id ===
+                project.activeTabId
+                  ? `outline-color: color-mix(in oklab, ${readerColors.muted} 35%, transparent);`
+                  : ''}"
                 data-testid="project-pane"
                 data-tab-id={item.id}
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
@@ -1142,7 +1150,8 @@
                 {#if shown}
                   
                   <div
-                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-base-content/70 hover:bg-base-content/10">
+                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-current"
+                    style="color: {readerColors.muted};">
                     
                     <button
                       type="button"
@@ -1183,10 +1192,7 @@
                   </div>
                 {/if}
                 <div
-                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-field bg-base-100 {item.id ===
-                  project.activeTabId
-                    ? 'outline outline-1 -outline-offset-1 outline-base-content/25'
-                    : ''}"
+                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
                   data-active={item.id === project.activeTabId ? 'true' : 'false'}
