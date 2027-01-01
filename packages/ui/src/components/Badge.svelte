@@ -2,7 +2,7 @@
   import { type VariantProps, tv } from 'tailwind-variants';
 
   export const badgeVariants = tv({
-    base: 'badge text-xs',
+    base: 'badge rounded-full text-xs',
     variants: {
       variant: {
         default: 'badge-primary',

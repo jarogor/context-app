@@ -12,7 +12,7 @@
 
 <span
   class={cn(
-    'badge badge-ghost shrink-0 px-[0.4em]',
+    'badge badge-ghost rounded-full shrink-0 px-2',
     'text-[0.85em] leading-[1.5] tracking-wide',
     className,
   )}

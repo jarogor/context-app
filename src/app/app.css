@@ -122,6 +122,14 @@
   border-radius: 9999px !important;
 }
 
+.rounded-full {
+  border-radius: 9999px !important;
+}
+
+.rounded-soft {
+  border-radius: calc(var(--spacing) * 1) !important;
+}
+
 html,
 body,
 #app {

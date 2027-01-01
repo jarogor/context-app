@@ -10,7 +10,7 @@
   import type { FooterSnapshot } from '../reader/ReaderPage.svelte';
   import ProjectSwitcher from './ProjectSwitcher.svelte';
   import { PROJECT_COLOR_SWATCHES } from './project-appearance';
-  import { Button, EmptyState, Icon } from '@context/ui';
+  import { Button, EmptyState, Icon, ScrollArea } from '@context/ui';
   import type { IconName } from '@context/ui';
   import type { MessageKey } from '@context/i18n';
   import {
@@ -982,7 +982,7 @@
           onclick={() => onSelectTab(item.id)}
         >
           <span
-            class="badge badge-sm size-4 shrink-0 p-0 text-[10px] font-semibold {item.color
+            class="badge badge-sm size-4 shrink-0 rounded-full p-0 text-[10px] font-semibold {item.color
               ? 'border-0 bg-[var(--tab-mark-fill)] text-[var(--tab-mark-ink)]'
               : 'badge-ghost'}"
             >{index + 1}</span
@@ -1033,7 +1033,7 @@
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}
-    <div class="flex min-h-0 min-w-0 flex-1 items-center justify-center">
+    <ScrollArea class="p-4">
       {#if projects.length === 0}
         <EmptyState
           icon="project"
@@ -1049,7 +1049,7 @@
           testId="project-not-selected"
         />
       {/if}
-    </div>
+    </ScrollArea>
   {:else}
     <div
       class="flex min-h-0 min-w-0 flex-1 flex-col"
