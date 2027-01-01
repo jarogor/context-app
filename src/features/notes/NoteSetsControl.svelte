@@ -167,6 +167,7 @@
       <ActionMenu
         ariaLabel={t('app.notes.sets.actionsLabel')}
         title={t('app.action.actions')}
+        plain
         items={setActions}
         onselect={runSetAction}
       />

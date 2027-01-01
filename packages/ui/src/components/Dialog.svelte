@@ -5,6 +5,7 @@
   import { cn } from '../utils';
   import { centerDialog } from '../dialog-placement';
   import Icon from './Icon.svelte';
+  import Button from './Button.svelte';
 
   interface Props {
     open?: boolean;
@@ -97,7 +98,7 @@
         {#if showClose}
           <DialogPrimitive.Close
             aria-label={t('app.modal.close')}
-            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-hover"
+            class="btn btn-ghost btn-square absolute top-4 right-4 hover:bg-hover"
           >
             <Icon name="close" />
           </DialogPrimitive.Close>
@@ -131,17 +132,18 @@
         {/if}
         {@render children()}
         {#if showClose}
-          <button
-            type="button"
-            aria-label={t('app.modal.close')}
-            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-hover"
+          <Button
+            variant="ghost"
+            size="icon"
+            class="absolute top-4 right-4"
+            ariaLabel={t('app.modal.close')}
             onclick={() => {
               open = false;
               onOpenChange?.(false);
             }}
           >
             <Icon name="close" />
-          </button>
+          </Button>
         {/if}
       </div>
     </div>

@@ -49,7 +49,7 @@
 
 <div
  class={cn(
- 'input flex w-full min-w-0 items-center gap-2 bg-base-200 border border-transparent',
+ 'input flex w-full min-w-0 items-center gap-2 bg-base-200',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}
@@ -65,7 +65,7 @@
  bind:value
  {oninput}
  {onkeydown}
- class="min-w-0 flex-1 bg-transparent py-1 text-sm pointer-coarse:text-base"
+ class="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none pointer-coarse:text-base"
  />
  {#if showCounter && counterLabel}
  <span

@@ -165,6 +165,7 @@
                 ariaLabel={t('app.notes.panel.actionsLabel')}
                 title={t('app.action.actions')}
                 class="h-7 w-7"
+                plain
                 items={noteActions}
                 colors={noteColorOptions(item.note.color)}
                 colorsLabel={t('app.notes.panel.colorLabel')}

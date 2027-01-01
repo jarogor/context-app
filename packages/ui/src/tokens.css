@@ -48,6 +48,7 @@
   --overlay-backdrop: rgb(20 29 38 / 0.28);
   --surface-overlay: #ffffff;
   --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.14);
+  --focus-ring: color-mix(in oklab, var(--color-primary) 35%, transparent);
 
   --spacing: calc(0.25rem * var(--ui-scale));
   --text-xs: calc(0.75rem * var(--ui-scale));

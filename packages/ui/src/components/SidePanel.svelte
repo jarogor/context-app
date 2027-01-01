@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import { t } from '@context/i18n';
   import Icon, { type IconName } from './Icon.svelte';
+  import Button from './Button.svelte';
   import { cn } from '../utils';
 
   interface Props {
@@ -89,16 +90,17 @@
     >
       {#if onClose && showClose}
         <span class="flex shrink-0 pl-2 {overlay ? '' : 'large-tablet:hidden'}">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-hover"
+          <Button
+            variant="ghost"
+            size="icon"
+            class="pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
-            aria-label={t('app.sidePanel.close')}
-            data-testid="side-panel-close"
+            ariaLabel={t('app.sidePanel.close')}
+            testId="side-panel-close"
             onclick={onClose}
           >
             <Icon name="close" />
-          </button>
+          </Button>
         </span>
       {/if}
       <div class="flex min-w-0 flex-1 flex-col">{@render header()}</div>
@@ -113,16 +115,17 @@
     >
       {#if onClose && showClose}
         <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-hover"
+          <Button
+            variant="ghost"
+            size="icon"
+            class="pointer-coarse:h-11 pointer-coarse:w-11"
             title={t('app.sidePanel.close')}
-            aria-label={t('app.sidePanel.close')}
-            data-testid="side-panel-close"
+            ariaLabel={t('app.sidePanel.close')}
+            testId="side-panel-close"
             onclick={onClose}
           >
             <Icon name="close" />
-          </button>
+          </Button>
         </span>
       {/if}
       {#if icon}
@@ -134,7 +137,7 @@
         {@render badge()}
       {/if}
       {#if headerActions}
-        <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-2">
+        <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-0">
           {@render headerActions()}
         </div>
       {/if}

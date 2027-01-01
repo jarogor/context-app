@@ -39,7 +39,7 @@
   {#if !limitReached}
     {#each directions as item (item.direction)}
       <Button
-        variant="secondary"
+        variant="ghost"
         size="icon"
         class="join-item size-7 [&_svg]:size-3.5 pointer-coarse:size-11"
         title={item.label}

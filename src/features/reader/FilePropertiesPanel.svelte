@@ -426,14 +426,14 @@
       {:else if activeTab === 'pages'}
         
         <div class="flex items-center gap-2 px-3 py-2">
-          <button
-            type="button"
-            class="cursor-pointer rounded-field px-2 py-1 role-caption text-base-content/70 hover:bg-hover hover:text-base-content"
-            data-testid="properties-pages-regenerate"
+          <Button
+            variant="ghost"
+            size="sm"
+            testId="properties-pages-regenerate"
             onclick={() => onRegenerateThumbs?.()}
           >
             {t('app.properties.pages.regenerate')}
-          </button>
+          </Button>
         </div>
         <div
           class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 p-2"

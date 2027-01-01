@@ -97,7 +97,7 @@
   let newTag = $state('');
 
   const linkClass =
-    'cursor-pointer bg-transparent text-left underline decoration-dotted decoration-base-content/70 decoration-[1px] underline-offset-[0.3em] transition-colors [font-family:inherit] hover:text-primary hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none';
+    'cursor-pointer bg-transparent text-left underline decoration-dotted decoration-base-content/70 decoration-[1px] underline-offset-[0.3em] transition-colors [font-family:inherit] hover:text-primary hover:decoration-primary focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-none';
 
   const fieldButtonClass = 'h-7 shrink-0 px-1.5';
 
@@ -337,14 +337,10 @@
   </div>
 {/snippet}
 
-<div
-  class="@container relative flex min-h-0 min-w-0 flex-1 flex-col p-4"
-  data-testid="book-page"
->
-  
-  <div class="flex w-full flex-none items-center justify-end gap-2 pb-3">
+{#snippet bookEditActions()}
+  <div class="flex flex-none items-center gap-0">
     {#if editing && hasOverrides}
-      <Button variant="ghost" size="sm" testId="book-edit-reset" onclick={resetToFile}>
+      <Button variant="ghost" testId="book-edit-reset" onclick={resetToFile}>
         <Icon name="refresh" />
         {t('app.library.book.reset')}
       </Button>
@@ -373,7 +369,12 @@
       <Icon name={editing ? 'check' : 'pencil'} />
     </Button>
   </div>
+{/snippet}
 
+<div
+  class="@container relative flex min-h-0 min-w-0 flex-1 flex-col p-4"
+  data-testid="book-page"
+>
   <div class="min-h-0 flex-1 overflow-y-auto">
     
     <div
@@ -549,7 +550,8 @@
         class="contents @min-spread:flex @min-spread:min-w-0 @min-spread:flex-1 @min-spread:flex-col @min-spread:gap-4"
       >
         
-        <div class="flex min-w-0 flex-col gap-2 [grid-area:head] border-b border-line pb-4">
+        <div class="flex min-w-0 items-start gap-2 [grid-area:head] border-b border-line pb-4">
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
 
           {#if editing}
             <div class="flex flex-col gap-2" data-testid="book-authors-edit">
@@ -711,6 +713,8 @@
               {/each}
             </p>
           {/if}
+          </div>
+          {@render bookEditActions()}
         </div>
 
         
@@ -768,7 +772,7 @@
                   >
                     {entry.format.toUpperCase()}
                   </button>
-                  <span class="flex shrink-0 items-center gap-2">
+                  <span class="flex shrink-0 items-center gap-0">
                     {#if entry.readable && !addBlocked}
                       
                       <Button
@@ -852,7 +856,6 @@
                 {#if path}
                   <Button
                     variant="secondary"
-                    size="sm"
                     title={t('app.library.book.openFolder')}
                     testId="book-open-folder"
                     onclick={onOpenFolder}

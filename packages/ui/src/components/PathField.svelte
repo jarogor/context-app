@@ -54,20 +54,11 @@
   {/if}
   
   <div
-    class="flex min-w-0 items-center gap-2 whitespace-normal rounded-field bg-base-200 px-2 py-1.5 {tone ===
+    class="flex min-w-0 items-start gap-1 whitespace-normal rounded-field bg-base-200 px-2 py-1.5 {tone ===
     'danger'
       ? 'text-error'
       : ''}"
   >
-    <span
-      class="min-w-0 flex-1 text-xs font-mono leading-[1.5] {nowrap
-        ? 'truncate'
-        : 'break-all whitespace-pre-wrap'}"
-      title={value}
-      data-testid={testId}
-    >
-      {value}
-    </span>
     <Button
       variant="ghost"
       size="icon"
@@ -81,6 +72,15 @@
     >
       <Icon name={copied ? 'check' : 'copy'} class="size-[calc(var(--spacing)*3.5)]" />
     </Button>
+    <span
+      class="min-w-0 pr-1 text-xs font-mono leading-[1.5] {nowrap
+        ? 'truncate'
+        : 'break-all whitespace-pre-wrap'} {fit ? 'flex-1' : ''}"
+      title={value}
+      data-testid={testId}
+    >
+      {value}
+    </span>
   </div>
   {#if note}
     <span

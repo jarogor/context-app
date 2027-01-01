@@ -40,7 +40,7 @@
  {onkeydown}
  spellcheck="false"
  class={cn(
- 'textarea w-full bg-base-200 border border-transparent',
+ 'textarea w-full bg-base-200',
  className,
  )}
 ></textarea>

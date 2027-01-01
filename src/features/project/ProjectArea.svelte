@@ -991,16 +991,17 @@
         </button>
       {/each}
       {#if project.tabs.length < openTabsLimit}
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm btn-square shrink-0 hover:bg-hover"
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-7 shrink-0"
           title={t('app.project.area.mobileAdd')}
-          aria-label={t('app.project.area.mobileAdd')}
-          data-testid="mobile-tab-add"
+          ariaLabel={t('app.project.area.mobileAdd')}
+          testId="mobile-tab-add"
           onclick={onAddBook}
         >
           <Icon name="plus" />
-        </button>
+        </Button>
       {/if}
     </div>
     {/if}

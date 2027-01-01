@@ -67,7 +67,7 @@ describe('FilterList', () => {
     });
 
     const list = screen.getAllByRole('checkbox')[0].closest('div') as HTMLElement;
-    expect(list.style.maxHeight).toBe('calc(10.625rem)');
+    expect(list.style.maxHeight).toBe('calc(11.75rem)');
   });
 
   it('показывает поиск, когда значений больше видимой части', () => {

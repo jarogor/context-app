@@ -39,7 +39,7 @@
 
   const searchable = $derived(items.length > visibleRows);
 
-  const listHeight = $derived(`calc(${visibleRows} * 2.125rem)`);
+  const listHeight = $derived(`calc(${visibleRows} * 2.25rem + 0.5rem)`);
 </script>
 
 <div class="flex flex-col gap-1" data-testid={testId}>
@@ -52,7 +52,7 @@
       clearable
     />
   {/if}
-  <div class="flex flex-col overflow-y-auto" style="max-height: {listHeight}">
+  <div class="flex flex-col overflow-y-auto rounded-field bg-base-200 p-1" style="max-height: {listHeight}">
     {#each visible as item (item.value)}
       <label
         class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-hover"

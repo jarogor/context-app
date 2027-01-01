@@ -60,7 +60,7 @@
   {#each colors as color (color.id)}
     <button
       type="button"
-      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none {size ===
+      class="group flex shrink-0 cursor-pointer items-center justify-center focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-none {size ===
       'sm'
         ? 'size-4'
         : 'size-5'}"

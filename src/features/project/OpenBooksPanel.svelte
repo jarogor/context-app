@@ -388,26 +388,24 @@
   {#snippet headerActions()}
     <Badge variant={overLimit ? 'warning' : 'muted'}>{tabs.length} / {openTabsLimit}</Badge>
     {#if !openBlocked}
-      <span class="flex" title={t('app.project.area.addBook')}>
-        <Button
-          size="icon"
-          variant="ghost"
-          ariaLabel={t('app.project.area.addBook')}
-          onclick={onAddBook}
-        >
-          <Icon name="plus" />
-        </Button>
-      </span>
-      <span class="flex" title={hotkeyHint('project.add.book', t('app.project.area.addFile'))}>
-        <Button
-          size="icon"
-          variant="ghost"
-          ariaLabel={t('app.project.area.addFile')}
-          onclick={onAddFile}
-        >
-          <Icon name="folder" />
-        </Button>
-      </span>
+      <Button
+        size="icon"
+        variant="ghost"
+        title={t('app.project.area.addBook')}
+        ariaLabel={t('app.project.area.addBook')}
+        onclick={onAddBook}
+      >
+        <Icon name="plus" />
+      </Button>
+      <Button
+        size="icon"
+        variant="ghost"
+        title={hotkeyHint('project.add.book', t('app.project.area.addFile'))}
+        ariaLabel={t('app.project.area.addFile')}
+        onclick={onAddFile}
+      >
+        <Icon name="folder" />
+      </Button>
     {/if}
   {/snippet}
 
@@ -442,7 +440,7 @@
         
         <button
           type="button"
-          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
+          class="absolute inset-0 cursor-pointer [font-family:inherit] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-none focus-visible:ring-inset"
           aria-pressed={tab.id === activeTabId}
           aria-label={tabLabel(tab)}
           title={tabTooltip(tab)}
@@ -470,7 +468,7 @@
               >{tabBookTitle(tab)}</span
             >
           </span>
-          <RowActions class="pointer-events-auto gap-1">
+          <RowActions class="pointer-events-auto gap-0">
             
             {#if canAddPane(tab)}
               <PaneAddButtons
@@ -484,6 +482,7 @@
               ariaLabel={t('app.project.area.tab.appearance')}
               title={overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.tab.appearance')}
               class="h-7 w-7 {overLimit ? 'text-error' : ''}"
+              plain
               mark={tabColorMark(tab.color, { active: tab.id === activeTabId })}
               items={appearanceActions(tab)}
               icons={iconOptions(tab.icon)}

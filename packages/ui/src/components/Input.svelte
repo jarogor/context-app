@@ -49,7 +49,7 @@
  }
 
  const fieldClass =
- 'input w-full min-w-0 bg-base-200 border border-transparent pointer-coarse:text-base';
+ 'input w-full min-w-0 bg-base-200 pointer-coarse:text-base';
 </script>
 
 {#if icon}

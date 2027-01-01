@@ -35,6 +35,7 @@
   import { buttonVariants } from './Button.svelte';
   import ColorPicker from './ColorPicker.svelte';
   import Icon, { type IconName } from './Icon.svelte';
+  import Button from './Button.svelte';
   import IconPicker from './IconPicker.svelte';
   import { menuActionIcon } from '../menu-icons';
 
@@ -169,16 +170,17 @@
                 class="bg-transparent"
               />
               {#if oncolorreset}
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-hover"
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="m-1 size-7 shrink-0 self-start"
                   title={colorResetLabel}
-                  aria-label={colorResetLabel}
-                  data-testid="menu-color-reset"
+                  ariaLabel={colorResetLabel}
+                  testId="menu-color-reset"
                   onclick={resetColor}
                 >
                   <Icon name="close" class="h-4 w-4" />
-                </button>
+                </Button>
               {/if}
             </div>
           {/if}
@@ -197,16 +199,17 @@
                 class="bg-transparent"
               />
               {#if oniconreset}
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-hover"
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="m-1 size-7 shrink-0 self-start"
                   title={iconResetLabel}
-                  aria-label={iconResetLabel}
-                  data-testid="menu-icon-reset"
+                  ariaLabel={iconResetLabel}
+                  testId="menu-icon-reset"
                   onclick={resetIcon}
                 >
                   <Icon name="close" class="h-4 w-4" />
-                </button>
+                </Button>
               {/if}
             </div>
           {/if}

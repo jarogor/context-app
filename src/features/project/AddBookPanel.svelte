@@ -173,21 +173,23 @@
     {#if query.trim() === '' && recentQueries.length > 0}
       <div class="flex flex-wrap items-center gap-1 px-1" data-testid="add-book-suggestions">
         {#each recentQueries as suggestion (suggestion)}
-          <button
-            type="button"
-            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:bg-hover"
-            data-testid="add-book-suggestion"
+          <Button
+            variant="ghost"
+            size="sm"
+            testId="add-book-suggestion"
             onclick={() => {
               query = suggestion;
               schedule();
-            }}>{suggestion}</button
+            }}
           >
+            {suggestion}
+          </Button>
         {/each}
       </div>
     {/if}
   </div>
 
-  <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+  <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-0">
     {#if error}
       <p class="m-0 px-1 role-body text-error" data-testid="add-book-error">
         {t('app.project.area.addPanel.loadError')}
@@ -203,11 +205,14 @@
           : t('app.project.area.addPanel.empty')}
       </p>
     {:else}
-      <ul class="m-0 flex list-none flex-col gap-1 p-0" data-testid="add-book-list">
+      <ul
+        class="m-0 flex list-none flex-col divide-y divide-line p-0"
+        data-testid="add-book-list"
+      >
         {#each choices as choice (choice.key)}
           {@const openNumber = openPaths[choice.key]}
           <li
-            class="flex items-center gap-2 rounded-field bg-base-100 px-2.5 py-2"
+            class="flex items-center gap-2 px-2 py-2 transition-colors hover:bg-hover"
             data-testid="add-book-item"
             data-open={openNumber ? 'true' : undefined}
           >
@@ -234,7 +239,6 @@
             {#if !blocked}
               <Button
                 variant="primary"
-                size="sm"
                 title={t('app.project.area.addPanel.addAsTab')}
                 ariaLabel={t('app.project.area.addPanel.addAsTab')}
                 testId="add-book-add"
@@ -261,7 +265,7 @@
     <p class="m-0 px-1 role-caption text-base-content/70">
       {t('app.project.area.addPanel.openLibraryHint')}
     </p>
-    <Button variant="ghost" size="sm" class="justify-start" onclick={onAddFile}>
+    <Button variant="secondary" class="w-full justify-start" onclick={onAddFile}>
       <Icon name="folder" />
       {t('app.project.area.addFile')}
     </Button>

@@ -45,7 +45,7 @@
   {#each icons as item (item.id)}
     <button
       type="button"
-      class="flex size-5 cursor-pointer items-center justify-center rounded-field text-base-content/70 transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none {item.selected
+      class="flex size-5 cursor-pointer items-center justify-center rounded-field text-base-content/70 transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-none {item.selected
         ? 'bg-selected text-base-content'
         : 'hover:bg-hover'}"
       title={item.label}

@@ -281,9 +281,9 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="mx-5 mb-3 flex min-w-0 flex-none items-start gap-2 bg-base-200 px-4 py-4 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="mx-5 mb-3 flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-base-200))] px-4 py-4 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-hover hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
+          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-base-300))] hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -396,7 +396,7 @@
         {@const itemProgress = progress?.(item) ?? null}
         
         <li
-          class="relative flex items-stretch gap-1 {isActive
+          class="relative flex items-stretch gap-0 {isActive
             ? 'text-base-content [--meta-ink:var(--color-base-content)] [--meta-strong-ink:var(--color-base-content)]'
             : ''}"
           data-testid={itemTestId}
@@ -454,7 +454,7 @@
             title={propertiesTitle}
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
-            class="shrink-0"
+            class="h-auto shrink-0 self-stretch"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />

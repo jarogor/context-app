@@ -889,15 +889,15 @@
                   
                   <section
                     class="flex flex-col gap-1 rounded-field transition-colors {highlightedFacet ===
- id
- ? 'bg-base-100 '
- : ''}"
+                    id
+                      ? 'bg-selected'
+                      : ''}"
                     use:registerFacet={id}
                     data-testid="library-facet-section-{id}"
                   >
                     <button
                       type="button"
-                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-field px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-field px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-hover focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:outline-none"
                       aria-expanded={isFacetExpanded(id)}
                       aria-controls="library-facet-{id}"
                       data-testid="library-facet-toggle-{id}"
@@ -983,7 +983,7 @@
           />
         {:else if viewMode === 'grid'}
           <ul
-            class="grid list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))] tablet:gap-6 tablet:[grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))] desktop:[grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))] large-desktop:[grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]"
+            class="grid shrink-0 list-none gap-4 p-0 [grid-template-columns:repeat(auto-fill,minmax(8rem,1fr))] tablet:gap-6 tablet:[grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))] desktop:[grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))] large-desktop:[grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))]"
             data-testid="library-grid"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1012,7 +1012,6 @@
                 {#if addingToProject && !addBlocked}
                   <Button
                     variant="secondary"
-                    size="sm"
                     class="w-full"
                     testId="library-quick-add"
                     onclick={() => startReading(book)}
@@ -1026,11 +1025,11 @@
           </ul>
         {:else}
           <ul
-            class="card m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-box bg-base-200 p-0"
+            class="card m-0 flex shrink-0 list-none flex-col divide-y divide-line rounded-box border border-line bg-base-100 p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
-              <li>
+              <li class="even:bg-base-200">
                 <button
                   class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-hover"
                   type="button"
@@ -1049,10 +1048,10 @@
                   <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-base-content/70" />
                 </button>
                 {#if addingToProject && !addBlocked}
-                  <div class="px-2 pb-2">
+                  <div class="pb-2">
                     <Button
                       variant="secondary"
-                      size="sm"
+                      class="w-full"
                       testId="library-quick-add"
                       onclick={() => startReading(book)}
                     >

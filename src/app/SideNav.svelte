@@ -51,13 +51,13 @@
 </script>
 
 <aside
-  class="flex h-full flex-none flex-col gap-1 border-r border-line bg-base-100 text-base-content {widthClass}"
+  class="flex h-full flex-none flex-col gap-0 border-r border-line bg-base-100 text-base-content {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: var(--safe-left); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
 >
   
-  <div class="flex h-[var(--app-bar-height-wide)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-3'}">
+  <div class="flex h-[var(--context-bar-height)] flex-none items-center gap-2 {collapsed ? 'justify-center' : 'px-3'}">
     <span
       class="text-primary flex size-8 shrink-0 items-center justify-center [&>svg]:size-full"
       role="img"
