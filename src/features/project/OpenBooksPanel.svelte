@@ -388,24 +388,26 @@
   {#snippet headerActions()}
     <Badge variant={overLimit ? 'warning' : 'muted'}>{tabs.length} / {openTabsLimit}</Badge>
     {#if !openBlocked}
-      <Button
-        size="icon"
-        variant="ghost"
-        title={t('app.project.area.addBook')}
-        ariaLabel={t('app.project.area.addBook')}
-        onclick={onAddBook}
-      >
-        <Icon name="plus" />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        title={hotkeyHint('project.add.book', t('app.project.area.addFile'))}
-        ariaLabel={t('app.project.area.addFile')}
-        onclick={onAddFile}
-      >
-        <Icon name="folder" />
-      </Button>
+      <span class="flex items-center gap-0">
+        <Button
+          size="icon"
+          variant="ghost"
+          title={t('app.project.area.addBook')}
+          ariaLabel={t('app.project.area.addBook')}
+          onclick={onAddBook}
+        >
+          <Icon name="plus" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          title={hotkeyHint('project.add.book', t('app.project.area.addFile'))}
+          ariaLabel={t('app.project.area.addFile')}
+          onclick={onAddFile}
+        >
+          <Icon name="folder" />
+        </Button>
+      </span>
     {/if}
   {/snippet}
 

@@ -121,8 +121,8 @@
 
 :root[data-mode='dark'] {
   --app-background: #181b1e;
-  --surface-hover: #37414b;
-  --surface-selected: #43566a;
+  --surface-hover: #333e48;
+  --surface-selected: #4a6a8a;
   --border-subtle: #3a424a;
   --border-strong: #55626f;
   --overlay-backdrop: rgb(4 7 10 / 0.68);

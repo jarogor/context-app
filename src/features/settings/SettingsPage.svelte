@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { ErrorToast, UiRenderer, collectValues, createAsyncState } from '@context/ui';
+  import { Card, ErrorToast, UiRenderer, collectValues, createAsyncState } from '@context/ui';
   import { t } from '@context/i18n';
   import type { UiIntent, UiNode, UiSpaceDeclaration } from '@context/ui-schema';
   import { listenEvent } from '../../shared/app-bridge';
@@ -159,27 +159,26 @@
   {:else}
     {#each visible as item, index (item.declaration?.id ?? index)}
       {#if item.declaration}
-        <section
-          class="border-b border-line pb-5"
-          data-testid="settings-section"
-        >
-          <UiRenderer
-            declaration={item.declaration}
-            diagnostics={item.diagnostics}
-            showGroup
-            baseline={saved[(item.declaration as UiSpaceDeclaration).id] ?? {}}
-            onintent={dispatch}
-            onvalues={(values: Record<string, unknown>) =>
-              updateDraft((item.declaration as UiSpaceDeclaration).id, values)}
-          />
-        </section>
+        <Card class="p-5">
+          <section data-testid="settings-section">
+            <UiRenderer
+              declaration={item.declaration}
+              diagnostics={item.diagnostics}
+              showGroup
+              baseline={saved[(item.declaration as UiSpaceDeclaration).id] ?? {}}
+              onintent={dispatch}
+              onvalues={(values: Record<string, unknown>) =>
+                updateDraft((item.declaration as UiSpaceDeclaration).id, values)}
+            />
+          </section>
+        </Card>
       {/if}
     {/each}
   {/if}
 {/snippet}
 
 
-<div class="flex w-full flex-col gap-6" data-testid="settings-embedded">
+<div class="flex w-full flex-col gap-5" data-testid="settings-embedded">
   {@render sectionsContent()}
 </div>
 

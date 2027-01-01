@@ -313,7 +313,7 @@
   {#snippet tabsSnippet()}
     
     <div
-      class="flex flex-wrap gap-1"
+      class="flex flex-wrap gap-0"
       role="tablist"
       aria-label={t('app.properties.tabs')}
       data-testid="properties-tabs"
@@ -492,7 +492,7 @@
       {:else if activeTab === 'annotations'}
         
         <div
-          class="flex h-10 flex-none items-center gap-1 px-3"
+          class="flex h-10 flex-none items-center gap-0 px-3"
           data-testid="properties-annotations-bar"
         >
           {#if annotating}

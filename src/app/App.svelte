@@ -1306,7 +1306,7 @@
 
           {#snippet controls()}
             <div
-              class="flex w-full min-w-0 flex-wrap items-center gap-2"
+              class="flex w-full min-w-0 flex-wrap items-center gap-0"
               role="navigation"
               aria-label={t('app.settings.sections')}
             >

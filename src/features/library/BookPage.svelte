@@ -560,7 +560,7 @@
                   {@render editor(t('app.library.book.field.author'), () => commitActive())}
                 {:else}
                   <div class="flex min-w-0 items-center gap-1" data-testid="book-author-{index}">
-                    <span class="flex shrink-0 items-center gap-0.5">
+                    <span class="flex shrink-0 items-center gap-0">
                       {@render fieldActions(
                         t('app.library.book.field.author'),
                         () => editAuthor(index),
@@ -644,7 +644,7 @@
                   {@render editor(t('app.library.book.field.tag'), () => commitActive())}
                 {:else}
                   <div class="flex min-w-0 items-center gap-1" data-testid="book-tag-{index}">
-                    <span class="flex shrink-0 items-center gap-0.5">
+                    <span class="flex shrink-0 items-center gap-0">
                       {@render fieldActions(
                         t('app.library.book.field.tag'),
                         () => editTag(index),

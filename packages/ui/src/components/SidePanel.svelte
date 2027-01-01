@@ -137,7 +137,7 @@
         {@render badge()}
       {/if}
       {#if headerActions}
-        <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-0">
+        <div class="ml-auto flex min-w-0 flex-nowrap items-center justify-end gap-2">
           {@render headerActions()}
         </div>
       {/if}
