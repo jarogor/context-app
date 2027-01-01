@@ -41,9 +41,9 @@
     cn(
       'transition-colors',
       selected
-        ? 'bg-[var(--row-fill-selected,var(--color-base-300))] text-[var(--row-ink-selected,var(--color-base-content))]'
+        ? 'bg-[var(--row-fill-selected,var(--surface-selected))] text-[var(--row-ink-selected,var(--color-base-content))]'
         : onclick && !disabled
-          ? 'bg-[var(--row-fill,transparent)] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--color-base-200))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--color-base-content))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--color-base-content))]'
+          ? 'bg-[var(--row-fill,transparent)] text-[var(--row-ink,inherit)] hover:bg-[var(--row-fill-hover,var(--surface-hover))] hover:text-[var(--row-ink-hover,var(--row-ink,inherit))] hover:[--meta-ink:var(--row-ink-hover,var(--color-base-content))] hover:[--meta-strong-ink:var(--row-ink-hover,var(--color-base-content))]'
           : 'bg-[var(--row-fill,transparent)] text-[var(--row-ink,inherit)]',
     ),
   );

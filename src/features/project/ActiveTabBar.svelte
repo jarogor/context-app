@@ -40,7 +40,7 @@
 
 
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden bg-base-200 px-3 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden border-b border-line px-4 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
     ? 'max-large-tablet:h-[var(--context-bar-height)] max-large-tablet:grid-rows-1'
     : ''}"
   data-testid="project-tabs"
@@ -77,7 +77,7 @@
     data-testid="project-open-actions"
   >
     <Button
-      variant={booksOpen ? 'primary' : 'ghost'}
+      variant={booksOpen ? 'selected' : 'ghost'}
       size="icon"
       title={hotkeyHint('project.books', t('app.project.area.tabs'))}
       ariaLabel={t('app.project.area.tabs')}
@@ -129,7 +129,7 @@
   >
     {#if !focusMode}
       <Button
-        variant={notesOpen ? 'primary' : 'ghost'}
+        variant={notesOpen ? 'selected' : 'ghost'}
         size="icon"
         title={hotkeyHint('project.notes', t('app.project.area.notes'))}
         ariaLabel={t('app.project.area.notes')}
@@ -140,7 +140,7 @@
         <Icon name="note" />
       </Button>
       <Button
-        variant={propertiesOpen ? 'primary' : 'ghost'}
+        variant={propertiesOpen ? 'selected' : 'ghost'}
         size="icon"
         title={hotkeyHint('project.properties', t('app.project.area.properties'))}
         ariaLabel={t('app.project.area.properties')}
@@ -153,7 +153,7 @@
       {#if onToggleSearch}
         <Button
           size="icon"
-          variant={searchOpen ? 'primary' : 'ghost'}
+          variant={searchOpen ? 'selected' : 'ghost'}
           title={hotkeyHint('reader.search', t('app.reader.searchShort'))}
           ariaLabel={t('app.reader.searchShort')}
           ariaPressed={searchOpen}
@@ -167,7 +167,7 @@
     {#if onToggleFocus}
       
       <Button
-        variant={focusMode ? 'primary' : 'ghost'}
+        variant={focusMode ? 'selected' : 'ghost'}
         size="icon"
         title={hotkeyHint(
           'project.focus',

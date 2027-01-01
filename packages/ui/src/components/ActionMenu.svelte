@@ -123,7 +123,7 @@
     cn(
       buttonVariants({ variant: 'secondary', size: 'icon' }),
       plain
-        ? ' bg-transparent text-current shadow-none hover:bg-base-content/10 data-[state=open]:bg-base-content/10'
+        ? ' bg-transparent text-current shadow-none hover:bg-hover data-[state=open]:bg-hover'
         : 'text-base-content/70',
       className,
     ),
@@ -149,7 +149,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 shadow-popup"
+      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 border border-line"
     >
       {#if colors.length > 0 || icons.length > 0}
         
@@ -171,7 +171,7 @@
               {#if oncolorreset}
                 <button
                   type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-base-content/10"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-hover"
                   title={colorResetLabel}
                   aria-label={colorResetLabel}
                   data-testid="menu-color-reset"
@@ -199,7 +199,7 @@
               {#if oniconreset}
                 <button
                   type="button"
-                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-base-content/10"
+                  class="btn btn-ghost btn-xs btn-square m-1 self-start hover:bg-hover"
                   title={iconResetLabel}
                   aria-label={iconResetLabel}
                   data-testid="menu-icon-reset"
@@ -213,17 +213,17 @@
         </div>
       {/if}
       {#if (colors.length > 0 || icons.length > 0) && items.length > 0}
-        <div class="my-1 h-px bg-base-200"></div>
+        <div class="my-1 h-px bg-line"></div>
       {/if}
       {#each items as item (item.id)}
         {#if item.separatorBefore && item.id !== items[0]?.id}
-          <div class="my-1 h-px bg-base-200" aria-hidden="true"></div>
+          <div class="my-1 h-px bg-line" aria-hidden="true"></div>
         {/if}
         <DropdownMenu.Item
           disabled={item.disabled}
           onSelect={() => onselect?.(item.id)}
           class={cn(
-            'data-[highlighted]:bg-base-content/10 flex cursor-pointer items-center rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            'data-[highlighted]:bg-hover flex cursor-pointer items-center rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
             item.destructive &&
               'text-error data-[highlighted]:bg-error/10 data-[highlighted]:text-error',
           )}

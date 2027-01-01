@@ -780,15 +780,12 @@ describe('область проекта: вид вкладок и лимит д�
       .getAllByTestId('project-pane')
       .find((pane) => pane.getAttribute('data-active') === 'true');
     expect(activePane).toBeTruthy();
-    expect(activePane?.className).toContain('outline');
-    expect(activePane?.getAttribute('style')).toContain('outline-color');
+    expect(activePane?.className).toContain('ring-2');
+    expect(activePane?.className).toContain('ring-primary');
     for (const pane of screen.getAllByTestId('project-pane')) {
       if (pane.getAttribute('data-active') !== 'true') {
-        expect(pane.className).not.toContain('outline');
+        expect(pane.className).not.toContain('ring-2');
       }
-    }
-    for (const tabPage of screen.getAllByTestId('project-tab-page')) {
-      expect(tabPage.className).not.toContain('outline');
     }
   });
 

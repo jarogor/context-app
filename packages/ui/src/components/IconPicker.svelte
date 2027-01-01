@@ -46,8 +46,8 @@
     <button
       type="button"
       class="flex size-5 cursor-pointer items-center justify-center rounded-field text-base-content/70 transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none {item.selected
-        ? 'bg-base-100 text-base-content'
-        : 'hover:bg-base-content/10'}"
+        ? 'bg-selected text-base-content'
+        : 'hover:bg-hover'}"
       title={item.label}
       aria-label={item.label}
       aria-pressed={item.selected ? 'true' : 'false'}

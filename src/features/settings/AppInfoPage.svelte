@@ -74,7 +74,7 @@
 {:else}
   <Card class="p-5">
     
-    <ul class="flex list-none flex-col divide-y divide-base-content/10 p-0">
+    <ul class="flex list-none flex-col divide-y divide-line p-0">
       {#each info.paths as path (path.key)}
         <li
           class="flex flex-col gap-[0.125rem] py-3"

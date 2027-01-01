@@ -175,7 +175,7 @@
         {#each recentQueries as suggestion (suggestion)}
           <button
             type="button"
-            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:bg-base-content/10"
+            class="btn btn-ghost btn-xs rounded-full px-2 role-caption hover:bg-hover"
             data-testid="add-book-suggestion"
             onclick={() => {
               query = suggestion;

@@ -78,7 +78,7 @@
   {#if hasHeader}
     
     <header
-      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-base-200 px-4 py-1.5 tablet:gap-x-4"
+      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-1.5 tablet:gap-x-4"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -105,7 +105,7 @@
   {#if controls}
     
     <div
-      class="flex flex-none flex-wrap items-center gap-3 bg-base-200 px-4 py-2 tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 border-b border-line px-4 py-2"
       data-testid="page-controls"
     >
       {@render controls()}
@@ -176,7 +176,7 @@
     >
       <ScrollArea class={className}>
         <div
-          class="flex w-full shrink-0 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,var(--safe-bottom))] tablet:px-6 tablet:pt-5 tablet:pb-[max(2rem,var(--safe-bottom))] {width ===
+          class="flex w-full shrink-0 flex-col gap-4 px-4 pt-4 pb-[max(1.5rem,var(--safe-bottom))] {width ===
           'full'
             ? 'min-h-full'
             : 'max-w-[var(--content-max-width)]'}"

@@ -42,7 +42,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-base-200 px-4 tablet:gap-4"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 border-b border-line px-4 tablet:gap-4"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >
@@ -76,7 +76,7 @@
   {/snippet}
 
   <span
-    class="flex min-w-0 items-center gap-1 role-caption text-base-content/70"
+    class="flex min-w-0 flex-1 items-center gap-1 role-caption text-base-content/70"
     data-testid="app-context"
     title={contextTitle}
   >
@@ -84,7 +84,7 @@
       
       <Button
         variant="ghost"
-        class="h-auto min-h-0 max-w-full gap-1.5 px-2 py-1"
+        class="-ml-2 h-auto min-h-0 max-w-full gap-1.5 px-2 py-1"
         title={section}
         ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"
@@ -100,7 +100,7 @@
     {:else}
       
       <span
-        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-field px-2 py-1"
+        class="-ml-2 flex max-w-full min-w-0 items-center gap-1.5 rounded-field px-2 py-1"
         data-testid="app-context-name"
         title={section}
       >

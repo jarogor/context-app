@@ -206,7 +206,7 @@ async function handleMessage(event: MessageEvent): Promise<void> {
     }
     case 'show':
       wakeViewerScroll();
-      repaintDirtyPages();
+      scheduleWindowRefresh();
       break;
     case 'search':
       await searchBook(message.value.query ?? '', {

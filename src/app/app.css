@@ -14,28 +14,28 @@
   themecontroller: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #eaeae8;
-  --color-base-300: #dcdcd9;
-  --color-base-content: #141414;
-  --color-primary: #141414;
-  --color-primary-content: #fafafa;
-  --color-secondary: #e3e3e0;
-  --color-secondary-content: #141414;
-  --color-accent: #3b3b3b;
-  --color-accent-content: #fafafa;
-  --color-neutral: #141414;
-  --color-neutral-content: #fafafa;
-  --color-info: #3a3a3a;
-  --color-info-content: #fafafa;
-  --color-success: #2f2f2f;
-  --color-success-content: #fafafa;
-  --color-warning: #4a4a4a;
-  --color-warning-content: #fafafa;
-  --color-error: #242424;
-  --color-error-content: #fafafa;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --color-base-200: #eef1f4;
+  --color-base-300: #e1e6ec;
+  --color-base-content: #1b1e21;
+  --color-primary: #46627b;
+  --color-primary-content: #f7fafc;
+  --color-secondary: #e8edf2;
+  --color-secondary-content: #1b1e21;
+  --color-accent: #5d7890;
+  --color-accent-content: #f7fafc;
+  --color-neutral: #3d4750;
+  --color-neutral-content: #f7fafc;
+  --color-info: #46627b;
+  --color-info-content: #f7fafc;
+  --color-success: #2f7d4f;
+  --color-success-content: #f7fafc;
+  --color-warning: #976a15;
+  --color-warning-content: #f7fafc;
+  --color-error: #b3261e;
+  --color-error-content: #f7fafc;
+  --radius-selector: 0px;
+  --radius-field: 0px;
+  --radius-box: 0px;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 0px;
@@ -45,26 +45,26 @@
 
 :root[data-mode='dark'] {
   color-scheme: dark;
-  --color-base-100: #1b1b1d;
-  --color-base-200: #0f0f11;
-  --color-base-300: #08080a;
-  --color-base-content: #f1f1f1;
-  --color-primary: #f1f1f1;
-  --color-primary-content: #111113;
-  --color-secondary: #29292c;
-  --color-secondary-content: #f1f1f1;
-  --color-accent: #cccccc;
-  --color-accent-content: #111113;
-  --color-neutral: #f1f1f1;
-  --color-neutral-content: #111113;
-  --color-info: #d4d4d4;
-  --color-info-content: #111113;
-  --color-success: #d4d4d4;
-  --color-success-content: #111113;
-  --color-warning: #bdbdbd;
-  --color-warning-content: #111113;
-  --color-error: #f1f1f1;
-  --color-error-content: #111113;
+  --color-base-100: #1f2224;
+  --color-base-200: #272b2f;
+  --color-base-300: #30363c;
+  --color-base-content: #eceef0;
+  --color-primary: #a7bdd1;
+  --color-primary-content: #14191d;
+  --color-secondary: #2c3237;
+  --color-secondary-content: #eceef0;
+  --color-accent: #8ea7bd;
+  --color-accent-content: #14191d;
+  --color-neutral: #b4bbc3;
+  --color-neutral-content: #14161a;
+  --color-info: #8fb0c9;
+  --color-info-content: #14161a;
+  --color-success: #7ab98c;
+  --color-success-content: #14161a;
+  --color-warning: #d9ad63;
+  --color-warning-content: #14161a;
+  --color-error: #e0685c;
+  --color-error-content: #14161a;
 }
 
 @source '../../packages/ui/src';
@@ -72,9 +72,9 @@
 :root[data-theme] {
   --border: 0px;
   --depth: 0;
-  --radius-selector: calc(0.5rem * var(--ui-scale));
-  --radius-field: calc(0.75rem * var(--ui-scale));
-  --radius-box: calc(1.25rem * var(--ui-scale));
+  --radius-selector: calc(0rem * var(--ui-scale));
+  --radius-field: calc(0rem * var(--ui-scale));
+  --radius-box: calc(0rem * var(--ui-scale));
   --size-selector: calc(0.25rem * var(--ui-scale));
   --size-field: calc(0.25rem * var(--ui-scale));
 }
@@ -101,8 +101,11 @@
   }
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+  border-radius: 0 !important;
 }
 
 html,
@@ -122,12 +125,24 @@ body,
 .notes-scroll::-webkit-scrollbar-thumb {
   background: color-mix(in oklab, var(--color-base-content) 25%, transparent);
   border: 2px solid transparent;
-  border-radius: 999px;
   background-clip: padding-box;
 }
 
+.checkbox {
+  --border: 2px;
+  --input-color: var(--border-strong);
+}
+
+.modal-box,
+.card,
+.menu,
+.dropdown-content,
+.popover {
+  box-shadow: none;
+}
+
 html {
-  background: var(--color-base-200);
+  background: var(--app-background);
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
@@ -135,20 +150,14 @@ html {
 body {
   margin: 0;
   overflow: hidden;
-  background-color: var(--color-base-200);
-  background-image: radial-gradient(
-    120% 80% at 10% 0%,
-    color-mix(in oklab, var(--color-base-100) 75%, transparent) 0%,
-    transparent 60%
-  );
-  background-attachment: fixed;
+  background: var(--app-background);
   color: var(--color-base-content);
   font-family: var(--font-sans);
   line-height: 1.5;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-base-content) 18%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 24%, transparent);
 }
 
 :root[data-dragging] {

@@ -338,11 +338,11 @@
 {/snippet}
 
 <div
-  class="@container relative flex min-h-0 min-w-0 flex-1 flex-col pt-3 tablet:pt-4"
+  class="@container relative flex min-h-0 min-w-0 flex-1 flex-col p-4"
   data-testid="book-page"
 >
   
-  <div class="absolute top-3 right-4 z-[1] flex flex-wrap items-center justify-end gap-2 tablet:right-6">
+  <div class="flex w-full flex-none items-center justify-end gap-2 pb-3">
     {#if editing && hasOverrides}
       <Button variant="ghost" size="sm" testId="book-edit-reset" onclick={resetToFile}>
         <Icon name="refresh" />
@@ -362,7 +362,7 @@
       </Button>
     {/if}
     <Button
-      variant={editing ? 'primary' : 'secondary'}
+      variant={editing ? 'selected' : 'secondary'}
       size="icon"
       ariaPressed={editing}
       title={editing ? t('app.library.book.editDone') : t('app.library.book.edit')}
@@ -377,18 +377,18 @@
   <div class="min-h-0 flex-1 overflow-y-auto">
     
     <div
-      class="mx-auto grid w-full max-w-[var(--book-page-max-width)] grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-6 px-4 pb-6 [grid-template-areas:'cover_head'_'actions_actions'_'body_body'_'meta_meta'] tablet:px-8 tablet:pb-8 @min-columns:grid-cols-[9rem_minmax(0,1fr)] @min-columns:gap-x-6 @min-columns:[grid-template-areas:'cover_head'_'cover_actions'_'body_body'_'meta_meta'] @min-spread:flex @min-spread:items-start @min-spread:gap-10 desktop:gap-12 large-desktop:gap-14"
+      class="grid w-full grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-4 pb-4 [grid-template-areas:'cover_head'_'actions_actions'_'body_body'_'meta_meta'] @min-columns:grid-cols-[9rem_minmax(0,1fr)] @min-columns:[grid-template-areas:'cover_head'_'cover_actions'_'body_body'_'meta_meta'] @min-spread:flex @min-spread:items-start @min-spread:gap-4"
     >
       <div
-        class="contents @min-spread:flex @min-spread:w-[14rem] @min-spread:shrink-0 @min-spread:flex-col @min-spread:gap-8 desktop:w-[16rem] large-desktop:w-[18rem]"
+        class="contents @min-spread:flex @min-spread:w-[14rem] @min-spread:shrink-0 @min-spread:flex-col @min-spread:gap-4 desktop:w-[16rem] large-desktop:w-[18rem]"
       >
         <div class="w-full [grid-area:cover] @min-spread:w-[14rem] desktop:w-[16rem] large-desktop:w-[18rem]">
-          <BookCover src={book.coverUri ?? null} class="rounded-field" />
+          <BookCover src={book.coverUri ?? null} class="rounded-field border border-line" />
         </div>
 
         
-        <div class="flex min-w-0 flex-col gap-6 [grid-area:meta]">
-          {#if published || book.language || book.publisher || book.identifier || editing}
+        {#if published || book.language || book.publisher || book.identifier || editing}
+          <div class="flex min-w-0 flex-col gap-4 [grid-area:meta]">
             <section class="flex min-w-0 flex-col gap-3" aria-label={t('app.library.book.details')}>
               <dl class="m-0 flex min-w-0 flex-col gap-3" data-testid="book-properties">
                 {#if published || editing}
@@ -541,16 +541,16 @@
                 {/if}
               </dl>
             </section>
-          {/if}
-
-        </div>
+          </div>
+        {/if}
       </div>
 
       <div
-        class="contents @min-spread:flex @min-spread:min-w-0 @min-spread:flex-1 @min-spread:flex-col @min-spread:gap-8"
+        class="contents @min-spread:flex @min-spread:min-w-0 @min-spread:flex-1 @min-spread:flex-col @min-spread:gap-4"
       >
         
-        <div class="flex min-w-0 flex-col gap-2 [grid-area:head]">
+        <div class="flex min-w-0 flex-col gap-2 [grid-area:head] border-b border-line pb-4">
+
           {#if editing}
             <div class="flex flex-col gap-2" data-testid="book-authors-edit">
               {#each authors as author, index (index)}
@@ -716,7 +716,7 @@
         
         {#if noteCount > 0}
           <p
-            class="m-0 flex flex-wrap items-center gap-2 role-caption text-base-content/70"
+            class="m-0 flex flex-wrap items-center gap-2 self-start role-caption text-base-content/70"
             data-testid="book-notes"
           >
             <Icon name="note" class="h-3.5 w-3.5 shrink-0" />
@@ -749,13 +749,13 @@
           {:else if formats.length > 0}
             
             <div
-              class="card flex flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-100 shadow-surface"
+              class="flex flex-col divide-y divide-line border border-line bg-base-200"
               role="list"
               data-testid="book-formats"
             >
               {#each formats as entry (entry.format)}
                 <div
-                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3"
+                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
                   role="listitem"
                   data-testid="book-format-{entry.format}"
                 >
@@ -813,7 +813,7 @@
         </div>
 
         
-        <div class="flex min-w-0 flex-col gap-6 [grid-area:body]">
+        <div class="flex min-w-0 flex-col gap-5 [grid-area:body] border-t border-line pt-4">
           {#if description || editing}
             <section class="flex min-w-0 flex-col gap-2" aria-labelledby="book-about-title">
               <div class="flex min-w-0 items-center gap-1">

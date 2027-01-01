@@ -35,7 +35,7 @@
   }: Props = $props();
 
   const windowClass =
-    'modal-box rounded-box bg-base-100 opacity-100 shadow-popup scale-100 flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] max-w-none flex-col gap-4 overflow-y-auto p-4 role-body outline-none tablet:p-5';
+    'modal-box rounded-box bg-base-100 opacity-100 border border-line scale-100 flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] max-w-none flex-col gap-4 overflow-y-auto p-4 role-body outline-none tablet:p-5';
 
   const fixedClass = 'fixed max-h-[85dvh]';
 
@@ -81,7 +81,7 @@
 {#if modal}
   <DialogPrimitive.Root bind:open onOpenChange={(value) => onOpenChange?.(value)}>
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay class="fixed inset-0 bg-black/40 {layerClass}" />
+      <DialogPrimitive.Overlay class="fixed inset-0 bg-backdrop {layerClass}" />
       <DialogPrimitive.Content
         bind:ref={content}
         data-testid={testId}
@@ -97,7 +97,7 @@
         {#if showClose}
           <DialogPrimitive.Close
             aria-label={t('app.modal.close')}
-            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-base-content/10"
+            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-hover"
           >
             <Icon name="close" />
           </DialogPrimitive.Close>
@@ -109,7 +109,7 @@
   
   {#if open}
     <div
-      class="z-[var(--layer-popup)] flex items-center justify-center bg-black/40 p-4 {contained
+      class="z-[var(--layer-popup)] flex items-center justify-center bg-backdrop p-4 {contained
         ? 'absolute inset-0'
         : 'fixed inset-0'}"
       role="presentation"
@@ -134,7 +134,7 @@
           <button
             type="button"
             aria-label={t('app.modal.close')}
-            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-base-content/10"
+            class="btn btn-circle btn-ghost btn-sm absolute top-4 right-4 hover:bg-hover"
             onclick={() => {
               open = false;
               onOpenChange?.(false);

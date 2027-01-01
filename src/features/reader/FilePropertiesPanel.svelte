@@ -325,8 +325,8 @@
           aria-selected={activeTab === item}
           class="cursor-pointer rounded-field px-2 py-1 role-caption transition-colors {activeTab ===
  item
- ? 'bg-primary/15 text-base-content'
- : 'text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
+ ? 'bg-selected text-base-content'
+ : 'text-base-content/70 hover:bg-hover hover:text-base-content'}"
           data-testid="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
         >
@@ -380,7 +380,7 @@
               
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-start gap-2 rounded-field px-2 py-1.5 text-left role-body transition-colors hover:bg-base-content/10"
+                class="flex w-full cursor-pointer items-start gap-2 rounded-field px-2 py-1.5 text-left role-body transition-colors hover:bg-hover"
                 data-testid="properties-content-row"
                 onclick={() => onGoToChapter?.(chapter)}
               >
@@ -403,7 +403,7 @@
             <li style="padding-left: {row.level * 0.75}rem">
               <button
                 type="button"
-                class="flex w-full cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 text-left role-body transition-colors hover:bg-base-content/10 disabled:cursor-default disabled:opacity-60"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 text-left role-body transition-colors hover:bg-hover disabled:cursor-default disabled:opacity-60"
                 data-testid="properties-bookmark-row"
                 disabled={row.bookmark.page === null}
                 title={row.bookmark.title}
@@ -431,7 +431,7 @@
         <div class="flex items-center gap-2 px-3 py-2">
           <button
             type="button"
-            class="cursor-pointer rounded-field px-2 py-1 role-caption text-base-content/70 hover:bg-base-content/10 hover:text-base-content"
+            class="cursor-pointer rounded-field px-2 py-1 role-caption text-base-content/70 hover:bg-hover hover:text-base-content"
             data-testid="properties-pages-regenerate"
             onclick={() => onRegenerateThumbs?.()}
           >
@@ -457,8 +457,8 @@
               type="button"
               class="flex h-[calc(var(--spacing)*40)] cursor-pointer flex-col items-center gap-1 overflow-hidden rounded-field p-1 transition-colors {currentPage ===
  page
- ? 'bg-primary/15'
- : 'hover:bg-base-content/10'}"
+ ? 'bg-selected'
+ : 'hover:bg-hover'}"
               aria-label={t('app.note.page', { page })}
               aria-current={currentPage === page ? 'true' : undefined}
               data-testid="properties-page"
@@ -573,8 +573,8 @@
               class="rounded-field px-2.5 py-2 transition-colors {shownAnnotations.has(
                 annotation.id,
               )
-                ? 'bg-primary/15'
-                : 'hover:bg-base-content/10'}"
+                ? 'bg-selected'
+                : 'hover:bg-hover'}"
               data-testid="properties-annotation-item"
               data-annotation-id={annotation.id}
             >

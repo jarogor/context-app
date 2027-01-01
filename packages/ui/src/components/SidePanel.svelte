@@ -50,7 +50,7 @@
 
   const positionClass = $derived(
     overlay
-      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] shadow-popup'
+      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)]'
       : responsive
         ? 'max-large-tablet:absolute max-large-tablet:inset-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-auto'
         : '',
@@ -59,8 +59,8 @@
 
   const panelClass = $derived(
     cn(
-      'flex h-full min-w-0 flex-none flex-col rounded-box',
-      'bg-base-100 shadow-panel',
+      'flex h-full min-w-0 flex-none flex-col bg-base-100',
+      side === 'left' ? 'border-r border-line' : 'border-l border-line',
       flush ? 'text-base-content' : '',
       positionClass,
       className,
@@ -91,7 +91,7 @@
         <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-base-content/10"
+            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-hover"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"
@@ -115,7 +115,7 @@
         <span class="flex {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
-            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-base-content/10"
+            class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-hover"
             title={t('app.sidePanel.close')}
             aria-label={t('app.sidePanel.close')}
             data-testid="side-panel-close"

@@ -35,7 +35,7 @@
 >
   {#each items as item (item.value)}
     <Button
-      variant={value === item.value ? 'primary' : 'secondary'}
+      variant={value === item.value ? 'selected' : 'secondary'}
       size="icon"
       title={item.label}
       ariaLabel={item.label}

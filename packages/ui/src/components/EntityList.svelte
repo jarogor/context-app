@@ -140,7 +140,7 @@
 {:else if container === 'div'}
   <div
     class={cn(
-      'card flex flex-col overflow-hidden rounded-box bg-base-100 shadow-surface',
+      'card flex flex-col overflow-hidden rounded-box bg-base-100 border border-line',
       className,
     )}
   >
@@ -156,7 +156,7 @@
 {:else}
   <ul
     class={cn(
-      'card flex min-w-0 list-none flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-100 p-0 shadow-surface',
+      'card flex min-w-0 list-none flex-col divide-y divide-line overflow-hidden rounded-box bg-base-100 p-0 border border-line',
       className,
     )}
   >

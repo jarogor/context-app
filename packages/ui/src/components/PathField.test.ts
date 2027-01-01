@@ -27,7 +27,8 @@ describe('PathField', () => {
     render(PathField, { props: { value: '/библиотека/книга.fb2', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('bg-base-200');
+    expect(row.className).toContain('bg-base-100');
+    expect(row.className).toContain('border');
   });
 
   it('держит кнопку копирования у начала строки, а не по центру блока', () => {

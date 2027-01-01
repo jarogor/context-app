@@ -44,14 +44,14 @@
 
   const buttonClass = $derived(
     cn(
-      'btn min-w-0 shrink-0 items-center justify-start gap-2 px-2',
-      collapsed ? 'w-10 justify-center self-center px-0' : 'w-full',
+      'btn min-w-0 shrink-0 items-center gap-2',
+      collapsed ? 'w-10 justify-center self-center px-0' : 'w-full justify-start px-2',
     ),
   );
 </script>
 
 <aside
-  class="m-3 mr-0 flex flex-none flex-col gap-1 rounded-box bg-base-100 px-2 text-base-content shadow-panel {widthClass}"
+  class="flex h-full flex-none flex-col gap-1 border-r border-line bg-base-100 px-2 text-base-content {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.75rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
@@ -88,7 +88,7 @@
   <div class="flex flex-col gap-1.5" data-testid="side-nav-actions">
     <button
       type="button"
-      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content"
+      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-hover hover:text-base-content"
       title={themeTitle}
       aria-label={t('app.theme.switch')}
       data-testid="nav-theme"
@@ -101,7 +101,9 @@
     </button>
     <button
       type="button"
-      class="{buttonClass} relative {settingsOpen ? 'btn-primary' : 'btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
+      class="{buttonClass} relative {settingsOpen
+        ? 'bg-selected text-base-content hover:bg-selected'
+        : 'btn-ghost text-base-content/70 hover:bg-hover hover:text-base-content'}"
       title={settingsAlert ? t('app.settings.attention') : t('app.settings')}
       aria-label={t('app.settings')}
       aria-pressed={settingsOpen}
@@ -124,7 +126,7 @@
     </button>
     <button
       type="button"
-      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content"
+      class="{buttonClass} btn-ghost text-base-content/70 hover:bg-hover hover:text-base-content"
       title={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       aria-label={collapsed ? t('app.sideNav.expand') : t('app.sideNav.collapse')}
       aria-expanded={!collapsed}

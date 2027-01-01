@@ -96,7 +96,7 @@
 </script>
 
 <div
-  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 overflow-hidden bg-base-200 px-1.5 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5 large-tablet:px-2"
+  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 border-t border-line bg-base-100 px-4 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5"
   data-testid="book-bar"
   role="toolbar"
   aria-label={t('app.bookBar.label')}
@@ -121,7 +121,7 @@
   
   {#if pages && page !== null}
     <div
-      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-100 p-0.5"
+      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-200 p-0.5"
       data-testid="reader-pages"
     >
       <Button
@@ -138,7 +138,7 @@
       
       <Input
         bind:element={pageInput}
-        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-base-content transition-colors hover:bg-base-content/10 focus:cursor-text focus-visible:bg-base-300"
+        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-base-content transition-colors hover:bg-hover focus:cursor-text focus-visible:bg-selected"
         ariaLabel={t('app.reader.currentPage')}
         value={pageValue}
         style="width: {pageInputWidth}"
@@ -183,7 +183,7 @@
 
   {#if showZoom}
     <div
-      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-100 p-0.5"
+      class="flex shrink-0 items-center gap-0.5 rounded-field bg-base-200 p-0.5"
       data-testid="reader-zoom-group"
     >
       

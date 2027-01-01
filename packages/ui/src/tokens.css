@@ -3,7 +3,6 @@
     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
-  --font-display: Georgia, 'Times New Roman', 'PT Serif', serif;
 
   --breakpoint-phone: 30rem;
   --breakpoint-tablet: 48rem;
@@ -41,6 +40,13 @@
 
   --ui-scale: 1;
 
+  --app-background: #f2f4f6;
+  --surface-hover: #e8eef5;
+  --surface-selected: #d6e2ef;
+  --border-subtle: #d9e0e7;
+  --border-strong: #c2ccd6;
+  --overlay-backdrop: rgb(20 29 38 / 0.28);
+
   --spacing: calc(0.25rem * var(--ui-scale));
   --text-xs: calc(0.75rem * var(--ui-scale));
   --text-sm: calc(0.875rem * var(--ui-scale));
@@ -49,9 +55,9 @@
   --text-xl: calc(1.25rem * var(--ui-scale));
   --text-2xl: calc(1.5rem * var(--ui-scale));
 
-  --radius-selector: calc(0.5rem * var(--ui-scale));
-  --radius-field: calc(0.75rem * var(--ui-scale));
-  --radius-box: calc(1.25rem * var(--ui-scale));
+  --radius-selector: calc(0rem * var(--ui-scale));
+  --radius-field: calc(0rem * var(--ui-scale));
+  --radius-box: calc(0rem * var(--ui-scale));
   --size-selector: calc(0.25rem * var(--ui-scale));
   --size-field: calc(0.25rem * var(--ui-scale));
 
@@ -111,6 +117,13 @@
 }
 
 :root[data-mode='dark'] {
+  --app-background: #16181a;
+  --surface-hover: #2a323b;
+  --surface-selected: #354352;
+  --border-subtle: #30363d;
+  --border-strong: #46515d;
+  --overlay-backdrop: rgb(4 7 10 / 0.58);
+
   --accent-fill-yellow-tint: #c4a452;
   --accent-fill-yellow-soft: #e3b843;
   --accent-fill-yellow-active: #fdce50;
@@ -156,7 +169,6 @@
 @theme inline {
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-display: var(--font-display);
 
   --breakpoint-phone: 30rem;
   --breakpoint-tablet: 48rem;
@@ -168,10 +180,16 @@
   --container-field: 18rem;
   --container-columns: 34rem;
   --container-spread: 56rem;
+
+  --color-app: var(--app-background);
+  --color-hover: var(--surface-hover);
+  --color-selected: var(--surface-selected);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-backdrop: var(--overlay-backdrop);
 }
 
 @utility role-display {
-  font-family: var(--font-display);
   font-size: var(--role-display-size);
   line-height: 1.2;
   font-weight: 600;
@@ -228,22 +246,8 @@
 
 @utility drag-draft {
   background-image: repeating-linear-gradient(135deg, transparent 0 3px, transparent 3px 6px);
-  background-color: var(--color-base-300);
-  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
-  outline: 2px dashed color-mix(in oklab, var(--color-base-content) 50%, transparent);
+  background-color: var(--surface-selected);
+  color: var(--color-base-content);
+  outline: 2px dashed color-mix(in oklab, var(--color-primary) 55%, transparent);
   outline-offset: -1px;
-}
-
-@utility shadow-surface {
-  box-shadow:
-    0 1px 2px color-mix(in oklab, black 5%, transparent),
-    0 12px 32px -22px color-mix(in oklab, black 24%, transparent);
-}
-
-@utility shadow-panel {
-  box-shadow: 0 18px 48px -28px color-mix(in oklab, black 36%, transparent);
-}
-
-@utility shadow-popup {
-  box-shadow: 0 28px 72px -28px color-mix(in oklab, black 46%, transparent);
 }

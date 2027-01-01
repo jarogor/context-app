@@ -66,7 +66,7 @@
 
 
 <div
-  class="z-[var(--layer-popup)] w-[26.25rem] max-w-[90%] rounded-box bg-base-100 p-3 shadow-lg {placement.class}"
+  class="z-[var(--layer-popup)] w-[26.25rem] max-w-[90%] rounded-box bg-base-100 p-3 border border-line {placement.class}"
   style={placement.style}
   data-testid="text-card-editor"
 >

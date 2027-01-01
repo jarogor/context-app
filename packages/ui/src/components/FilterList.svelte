@@ -55,7 +55,7 @@
   <div class="flex flex-col overflow-y-auto" style="max-height: {listHeight}">
     {#each visible as item (item.value)}
       <label
-        class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-base-content/10"
+        class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-hover"
       >
         <Checkbox checked={selected.includes(item.value)} onchange={() => onToggle(item.value)} />
         <span class="min-w-0 flex-1 truncate role-body">{item.label}</span>

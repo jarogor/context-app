@@ -116,7 +116,7 @@
   
   <div class="flex flex-wrap items-center gap-1">
     <Button
-      variant={scope === 'book' ? 'primary' : 'ghost'}
+      variant={scope === 'book' ? 'selected' : 'ghost'}
       size="sm"
       ariaPressed={scope === 'book'}
       testId="reader-search-scope-book"
@@ -125,7 +125,7 @@
       {t('app.search.scope.book')}
     </Button>
     <Button
-      variant={scope === 'all' ? 'primary' : 'ghost'}
+      variant={scope === 'all' ? 'selected' : 'ghost'}
       size="sm"
       ariaPressed={scope === 'all'}
       testId="reader-search-scope-all"
@@ -135,7 +135,7 @@
     </Button>
     <span class="ml-auto flex items-center gap-1">
       <Button
-        variant={options.caseSensitive ? 'primary' : 'ghost'}
+        variant={options.caseSensitive ? 'selected' : 'ghost'}
         size="icon"
         class="size-8"
         title={t('app.search.caseSensitive')}
@@ -147,7 +147,7 @@
         <Icon name="case-sensitive" />
       </Button>
       <Button
-        variant={options.wholeWord ? 'primary' : 'ghost'}
+        variant={options.wholeWord ? 'selected' : 'ghost'}
         size="icon"
         class="size-8"
         title={t('app.search.wholeWord')}

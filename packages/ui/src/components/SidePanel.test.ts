@@ -47,14 +47,13 @@ describe('SidePanel', () => {
     expect(screen.getByText('поиск')).toBeTruthy();
   });
 
-  it('отделяет панель от содержимого фоном и мягкой тенью без рамки', () => {
+  it('отделяет панель от содержимого фоном и рамкой', () => {
     render(SidePanel, { props: { title: 'Панель', side: 'left', testId: 'panel' } });
 
     const panel = screen.getByTestId('panel');
     expect(panel.getAttribute('data-side')).toBe('left');
     expect(panel.className).toContain('bg-base-100');
-    expect(panel.className).toContain('shadow-panel');
-    expect(panel.className).not.toContain('border');
+    expect(panel.className).toContain('border');
   });
 
   it('показывает кнопку закрытия на узком окне, когда задан обработчик', () => {

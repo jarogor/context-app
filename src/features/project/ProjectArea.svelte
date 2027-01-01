@@ -66,7 +66,6 @@
   import {
     DEFAULT_READER_FONT,
     DEFAULT_READER_THEME,
-    readerThemeTokens,
     type ReaderFontId,
     type ReaderThemeId,
   } from '@context/ui';
@@ -284,8 +283,6 @@
   const tab = $derived(
     project ? activeTab({ tabs: project.tabs, activeTabId: project.activeTabId }) : null,
   );
-
-  const readerColors = $derived(readerThemeTokens(readerTheme));
 
   const activeTabId = $derived(project?.activeTabId ?? null);
 
@@ -971,7 +968,7 @@
   {#if project && !focusMode}
     
     <div
-      class="tabs flex-none overflow-x-auto bg-base-200 px-2 py-1 large-tablet:hidden"
+      class="tabs flex-none overflow-x-auto border-b border-line px-4 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
@@ -996,7 +993,7 @@
       {#if project.tabs.length < openTabsLimit}
         <button
           type="button"
-          class="btn btn-ghost btn-sm btn-square shrink-0 hover:bg-base-content/10"
+          class="btn btn-ghost btn-sm btn-square shrink-0 hover:bg-hover"
           title={t('app.project.area.mobileAdd')}
           aria-label={t('app.project.area.mobileAdd')}
           data-testid="mobile-tab-add"
@@ -1035,7 +1032,7 @@
   {/if}
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
   {#if project === null}
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 px-4 pt-4 tablet:px-6 tablet:pt-5">
+    <div class="flex min-h-0 min-w-0 flex-1 items-center justify-center">
       {#if projects.length === 0}
         <EmptyState
           icon="project"
@@ -1060,7 +1057,7 @@
     >
     <div class="relative flex min-h-0 flex-1 flex-col">
       
-      <div class="relative flex min-h-0 flex-1">
+      <div class="relative flex min-h-0 min-w-0 flex-1">
         
         {#if !focusMode}
         {#if booksOpen}
@@ -1085,7 +1082,7 @@
         {/if}
         {/if}
         <div
-          class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-base-200"
+          class="relative flex min-h-0 min-w-0 flex-1 flex-col"
           data-testid="project-reading"
         >
         {#if addBookOpen}
@@ -1116,43 +1113,30 @@
           
           
           <div
-            class="flex min-h-0 min-w-0 flex-1 gap-1.5 px-2 overflow-hidden bg-base-200 {!focusMode && booksOpen
-              ? 'large-tablet:pl-0'
-              : ''} {!focusMode && (notesOpen || propertiesOpen || searchOpen)
-              ? 'large-tablet:pr-0'
-              : ''}"
+            class="relative flex min-h-0 min-w-0 flex-1 gap-px overflow-hidden bg-line"
             class:flex-col={layout === 'rows'}
             data-testid="project-panes"
             data-layout={layout}
           >
             {#each pageTabs as item (item.id)}
               {@const shown = paneTabs.some((pane) => pane.id === item.id)}
-              {@const mounted = shown || (searchScope === 'all' && openedTabIds.includes(item.id))}
+              {@const mounted = shown || openedTabIds.includes(item.id)}
               
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="min-h-0 min-w-0 overflow-hidden rounded-box {item.id === project.activeTabId
-                  ? 'outline outline-1 -outline-offset-1'
-                  : ''}"
-                class:flex-1={shown}
-                class:flex={shown}
-                class:flex-col={shown}
-                class:gap-0.5={shown}
-                class:hidden={!shown}
-                style="{paneIndex >= 0 ? `order: ${paneIndex};` : ''} background: {readerColors.background}; {item.id ===
-                project.activeTabId
-                  ? `outline-color: color-mix(in oklab, ${readerColors.muted} 35%, transparent);`
-                  : ''}"
+                class="min-h-0 min-w-0 overflow-hidden bg-base-100 {item.id === project.activeTabId
+                  ? 'ring-2 ring-primary/70 ring-inset'
+                  : ''} {shown
+                  ? 'relative flex flex-1 flex-col gap-0.5'
+                  : 'invisible pointer-events-none absolute inset-0'}"
+                style={paneIndex >= 0 ? `order: ${paneIndex};` : undefined}
                 data-testid="project-pane"
                 data-tab-id={item.id}
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
-                {#if shown}
-                  
-                  <div
-                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-current"
-                    style="color: {readerColors.muted};">
-                    
+                <div
+                  class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-base-content/70">
+                  {#if shown}
                     <button
                       type="button"
                       class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-1 text-left [font-family:inherit]"
@@ -1189,11 +1173,10 @@
                         <Icon name="close" />
                       </Button>
                     {/if}
-                  </div>
-                {/if}
+                  {/if}
+                </div>
                 <div
                   class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-                  class:hidden={!shown}
                   data-testid="project-tab-page"
                   data-active={item.id === project.activeTabId ? 'true' : 'false'}
                   onfocusin={() => {
@@ -1358,7 +1341,7 @@
               >
                 {#each LAYOUT_BUTTONS as item (item.layout)}
                   <Button
-                    variant={layout === item.layout ? 'primary' : 'ghost'}
+                    variant={layout === item.layout ? 'selected' : 'ghost'}
                     size="icon"
                     title={t(item.label)}
                     ariaLabel={t(item.label)}

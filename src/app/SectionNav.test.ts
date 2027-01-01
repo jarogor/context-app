@@ -51,15 +51,16 @@ describe('SectionNav', () => {
     expect(screen.queryByTestId('nav-settings')).toBeNull();
   });
 
-  it('выделяет активный раздел той же заливкой, что активную вкладку', () => {
+  it('выделяет активный раздел рамкой и фоном', () => {
     render(SectionNav, { props: props({ projectActive: true }) });
 
     const project = screen.getByTestId('nav-project');
     const library = screen.getByTestId('nav-library');
 
-    expect(library.className).toContain('btn-ghost');
-    expect(project.className).toContain('btn-primary');
-    expect(library.className).not.toContain('btn-primary');
+    expect(library.className).toContain('border-transparent');
+    expect(project.className).toContain('border-primary');
+    expect(project.className).toContain('bg-base-200');
+    expect(library.className).not.toContain('border-primary');
   });
 
   it('на телефоне показывает нижнюю навигацию с разделами и служебными действиями', () => {

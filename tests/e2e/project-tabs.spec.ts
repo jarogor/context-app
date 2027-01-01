@@ -419,7 +419,7 @@ test('перестановка вкладок не перезагружает к
   const items = panel.getByTestId('open-books-item');
   await expect(items).toHaveCount(2);
   const framesBefore = page.locator('[data-testid="project-tab-page"] iframe');
-  await expect(framesBefore).toHaveCount(1);
+  await expect(framesBefore).toHaveCount(2);
   const beforeFrame = await framesBefore.first().elementHandle();
   const beforeChild = await beforeFrame?.contentFrame();
   expect(beforeChild).not.toBeNull();
@@ -446,7 +446,7 @@ test('перестановка вкладок не перезагружает к
     .toEqual([ids[1], ids[0]]);
 
   const frames = page.locator('[data-testid="project-tab-page"] iframe');
-  await expect(frames).toHaveCount(1);
+  await expect(frames).toHaveCount(2);
   const afterFrame = await frames.first().elementHandle();
   const afterChild = await afterFrame?.contentFrame();
   expect(afterChild).not.toBeNull();

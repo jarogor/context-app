@@ -49,7 +49,7 @@
  }
 
  const fieldClass =
- 'input w-full min-w-0 bg-base-200 pointer-coarse:text-base';
+ 'input w-full min-w-0 bg-base-100 border border-line-strong pointer-coarse:text-base';
 </script>
 
 {#if icon}
@@ -77,7 +77,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-base-content/70 hover:text-base-content absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-field hover:bg-base-content/10"
+ class="text-base-content/70 hover:text-base-content absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-field hover:bg-hover"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />
@@ -105,7 +105,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-base-content/70 hover:text-base-content absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-field hover:bg-base-content/10"
+ class="text-base-content/70 hover:text-base-content absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-field hover:bg-hover"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />

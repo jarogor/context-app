@@ -763,7 +763,7 @@
       {#if addingToProject}
         
         <div
-          class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-primary px-4 py-2 text-primary-content tablet:px-6"
+          class="mx-4 mt-4 flex flex-none flex-wrap items-center gap-x-3 gap-y-2 rounded-box border border-line bg-selected px-4 py-2 text-base-content"
           data-testid="library-add-target"
         >
           <Icon name="tabs" class="h-4 w-4 shrink-0" />
@@ -779,7 +779,7 @@
           <Button
             variant="ghost"
             size="sm"
-            class="text-primary-content hover:bg-primary-content/15"
+            class="hover:bg-hover"
             testId="library-add-return"
             onclick={() => onReturnToProject?.()}
           >
@@ -788,12 +788,12 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 bg-base-200 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 border-b border-line px-4 py-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
           <Button
-            variant={filtersOpen ? 'primary' : 'secondary'}
+            variant={filtersOpen ? 'selected' : 'secondary'}
             testId="library-filters-open"
             title={t('app.library.filters.open')}
             ariaLabel={t('app.library.filters.open')}
@@ -871,7 +871,7 @@
             >
               
               <label
-                class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-base-content/10"
+                class="flex cursor-pointer items-center gap-2 rounded-field px-2 py-1.5 hover:bg-hover"
               >
                 <Checkbox
                   checked={filters.withoutCover}
@@ -897,7 +897,7 @@
                   >
                     <button
                       type="button"
-                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-field px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-base-content/10 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                      class="flex w-full cursor-pointer items-center gap-1.5 rounded-field px-2 py-1 text-left transition-colors [font-family:inherit] hover:bg-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                       aria-expanded={isFacetExpanded(id)}
                       aria-controls="library-facet-{id}"
                       data-testid="library-facet-toggle-{id}"
@@ -952,7 +952,7 @@
         </SidePanel>
       {/if}
 
-      <ScrollArea testId="library-page" class="mt-4 px-4 tablet:mt-5 tablet:px-6">
+      <ScrollArea testId="library-page" class="min-h-0 p-4">
         <div bind:this={listTop} aria-hidden="true"></div>
         {#if railOpeningCatalog}
           <Skeleton rows={3} rowClass="h-[calc(var(--spacing)*64)]" testId="library-loading" />
@@ -990,7 +990,7 @@
               
               <li class="flex flex-col">
                 <button
-                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box bg-base-100 p-2 text-left shadow-surface transition-shadow hover:shadow-panel"
+                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box bg-base-100 p-2 text-left border border-line transition-colors hover:bg-hover"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1026,13 +1026,13 @@
           </ul>
         {:else}
           <ul
-            class="card m-0 flex list-none flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-100 p-0 shadow-surface"
+            class="card m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-box bg-base-100 p-0 border border-line"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
               <li>
                 <button
-                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-base-content/10"
+                  class="flex w-full cursor-pointer items-center gap-3 p-2 text-left transition-colors [font-family:inherit] hover:bg-hover"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1073,7 +1073,7 @@
       
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-200 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-line bg-base-100 px-4"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >
@@ -1113,7 +1113,7 @@
             </Button>
             {#each pageItems as item (item)}
               <Button
-                variant={item === currentPage ? 'primary' : 'ghost'}
+                variant={item === currentPage ? 'selected' : 'ghost'}
                 size="sm"
                 class="w-[2.25rem] px-0 {item === currentPage ? '' : 'hidden phone:inline-flex'}"
                 title={t('app.library.page.go', { page: item })}

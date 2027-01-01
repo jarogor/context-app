@@ -210,7 +210,7 @@
   {#snippet header()}
     {#if selected}
       
-      <div class="flex flex-none items-center gap-2 px-4 pt-4 pb-2">
+      <div class="flex flex-none items-center gap-2 px-5 pt-5 pb-2">
         <Button
           variant="secondary"
           size="sm"
@@ -238,7 +238,7 @@
         {/if}
       </div>
     {:else}
-      <div class="flex flex-none items-center gap-2 px-4 pt-4 pb-2">
+      <div class="flex flex-none items-center gap-2 px-5 pt-5 pb-2">
         <span class="role-title">{title}</span>
         <span class="role-caption text-base-content/70">{items.length}</span>
         <div class="grow"></div>
@@ -281,9 +281,9 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="flex min-w-0 flex-none items-start gap-2 bg-[var(--row-fill-selected,var(--color-base-200))] px-4 py-3 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="mx-5 mb-3 flex min-w-0 flex-none items-start gap-2 border border-line bg-base-200 px-4 py-4 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
-          : 'cursor-pointer hover:bg-[var(--row-fill-hover,var(--color-base-300))] hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
+          : 'cursor-pointer hover:bg-hover hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
         style={cardStyle?.(selected) ?? ''}
         title={label(selected)}
         aria-label={label(selected)}
@@ -317,7 +317,7 @@
       {#if status || actions}
         
         <div
-          class="flex flex-none items-center gap-2 px-4 py-2"
+          class="flex flex-none items-center gap-2 px-5 py-2"
           data-testid={statusTestId}
         >
           {#if status}
@@ -363,10 +363,10 @@
     </div>
   {:else}
     {#if beforeSearch}
-      <div class="flex-none px-4">{@render beforeSearch()}</div>
+      <div class="flex-none px-5">{@render beforeSearch()}</div>
     {/if}
 
-    <div class="flex-none px-4">
+    <div class="flex-none px-5">
       <SearchField
         bind:value={query}
         placeholder={searchPlaceholder}
@@ -381,11 +381,11 @@
     </div>
 
     {#if afterSearch}
-      <div class="flex-none px-4">{@render afterSearch()}</div>
+      <div class="flex-none px-5">{@render afterSearch()}</div>
     {/if}
 
     <ul
-      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-4 pb-4"
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto px-5 pb-5"
       data-testid={listTestId}
     >
       {#each visible as item (key(item))}
@@ -406,7 +406,7 @@
           {#if itemProgress !== null}
             
             <span
-              class="pointer-events-none absolute inset-y-0 left-0 rounded-field transition-[width] duration-200"
+              class="pointer-events-none absolute inset-y-0 left-0 rounded-box transition-[width] duration-200"
               style="width: {Math.max(0, Math.min(100, itemProgress))}%; background: {itemColor
                 ? accentFill(itemColor, { strength: 'soft' })
                 : 'var(--color-base-300)'}"
@@ -417,13 +417,13 @@
           
           <button
             type="button"
-            class="relative flex min-w-0 flex-1 items-center gap-2 rounded-field px-2 py-1.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'bg-primary/15'
-              : 'bg-transparent'} {isDisabled
+            class="relative flex min-w-0 flex-1 items-center gap-2 border border-line px-3 py-2.5 text-left transition-colors [font-family:inherit] {isActive
+              ? 'border-line-strong bg-selected'
+              : 'bg-base-100'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'
-                : 'cursor-pointer hover:bg-base-content/10'}"
+                : 'cursor-pointer hover:bg-hover'}"
             aria-pressed={isActive}
             title={label(item)}
             data-testid={openTestId}
@@ -449,14 +449,12 @@
           </button>
           
           <Button
-            variant="ghost"
+            variant="secondary"
             size="icon"
             title={propertiesTitle}
             ariaLabel={propertiesTitle}
             testId={propertiesTestId}
-            class="shrink-0 text-[var(--meta-strong-ink,var(--color-base-content))] {isActive
-              ? 'bg-primary/15'
-              : 'bg-transparent hover:bg-base-content/10'}"
+            class="shrink-0"
             onclick={() => onDetails(item)}
           >
             <Icon name="info" />
@@ -470,7 +468,7 @@
     </ul>
 
     {#if footer}
-      <div class="flex-none px-4 pb-4">{@render footer()}</div>
+      <div class="flex-none px-5 pb-5">{@render footer()}</div>
     {/if}
   {/if}
 </Dialog>

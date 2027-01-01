@@ -49,7 +49,7 @@
 
 <div
  class={cn(
- 'input flex w-full min-w-0 items-center gap-2 bg-base-200',
+ 'input flex w-full min-w-0 items-center gap-2 bg-base-100 border border-line-strong',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}
@@ -80,7 +80,7 @@
  type="button"
  aria-label={t('app.search.clear')}
  title={t('app.search.clearTitle')}
- class="text-base-content/70 hover:text-base-content flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-field hover:bg-base-content/10"
+ class="text-base-content/70 hover:text-base-content flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-field hover:bg-hover"
  onclick={clear}
  >
  <Icon name="close" class="h-3.5 w-3.5" />

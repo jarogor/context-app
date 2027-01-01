@@ -381,6 +381,9 @@
 
   $effect(() => {
     void notes;
+    if (!visible) {
+      return;
+    }
     sendNotes();
   });
 

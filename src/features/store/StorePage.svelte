@@ -508,7 +508,7 @@
             <span class="role-caption text-base-content/70"
               >{t('app.store.pluginSourcesExtra')}</span
             >
-            <ul class="flex list-none flex-col divide-y divide-base-content/10 p-0" data-testid="store-plugin-sources">
+            <ul class="flex list-none flex-col divide-y divide-line p-0" data-testid="store-plugin-sources">
               {#each extraPluginSources as store (store.id)}
                 <li
                   class="flex items-center justify-between gap-3 py-2"
@@ -530,7 +530,7 @@
       {#if plugins.length === 0}
         <div class="p-4 text-center role-body text-base-content/70">{t('app.store.noPlugins')}</div>
       {:else}
-        <ul class="flex list-none flex-col divide-y divide-base-content/10 p-0" data-testid="store-plugins">
+        <ul class="flex list-none flex-col divide-y divide-line p-0" data-testid="store-plugins">
           {#each plugins as plugin (plugin.id)}
             {@const update = updateFor(plugin)}
             <li

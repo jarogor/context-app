@@ -99,8 +99,8 @@
         <li
           class="relative flex shrink-0 flex-col overflow-hidden rounded-field {index ===
           matchIndex
-            ? 'bg-primary/15 text-base-content'
-            : 'bg-transparent text-base-content/70 hover:bg-base-content/10'}"
+            ? 'bg-selected text-base-content'
+            : 'bg-transparent text-base-content/70 hover:bg-hover'}"
           data-testid="search-match"
           data-active={index === matchIndex ? 'true' : 'false'}
         >

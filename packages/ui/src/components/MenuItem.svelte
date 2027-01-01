@@ -27,8 +27,8 @@
   class={cn(
     'w-full cursor-pointer rounded-field px-3 py-2 text-left text-sm transition-colors [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
     active
-      ? 'bg-primary/15 font-semibold text-base-content'
-      : 'text-base-content/70 hover:bg-base-content/10 hover:text-base-content',
+      ? 'bg-selected font-semibold text-base-content'
+      : 'text-base-content/70 hover:bg-hover hover:text-base-content',
     className,
   )}
 >

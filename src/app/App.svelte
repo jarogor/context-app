@@ -1311,7 +1311,7 @@
               aria-label={t('app.settings.sections')}
             >
               <Button
-                variant={settingsSection === 'general' ? 'primary' : 'ghost'}
+                variant={settingsSection === 'general' ? 'selected' : 'ghost'}
                 ariaPressed={settingsSection === 'general'}
                 testId="settings-section-general"
                 onclick={() => selectSettingsSection('general')}
@@ -1319,7 +1319,7 @@
                 {t('app.settings.general')}
               </Button>
               <Button
-                variant={settingsSection === 'system' ? 'primary' : 'ghost'}
+                variant={settingsSection === 'system' ? 'selected' : 'ghost'}
                 ariaPressed={settingsSection === 'system'}
                 testId="settings-section-system"
                 onclick={() => selectSettingsSection('system')}

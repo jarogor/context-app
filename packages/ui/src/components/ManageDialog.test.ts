@@ -351,13 +351,15 @@ describe('окно вместо панели', () => {
     expect(active.getAttribute('data-active')).toBe('true');
 
     const activeOpen = within(active).getByTestId('open');
-    expect(activeOpen.className).not.toContain('hover:bg-base-content/10');
+    expect(activeOpen.className).toContain('bg-base-200');
+    expect(activeOpen.className).toContain('border-primary');
+    expect(activeOpen.className).not.toContain('hover:bg-base-200');
 
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeProperties.className).toContain('bg-primary/15');
+    expect(activeProperties.className).toContain('btn-soft');
 
     const otherOpen = within(other).getByTestId('open');
-    expect(otherOpen.className).toContain('hover:bg-base-content/10');
+    expect(otherOpen.className).toContain('hover:bg-base-200');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {
@@ -381,11 +383,12 @@ describe('окно вместо панели', () => {
     expect(props.onDetails).toHaveBeenCalledTimes(1);
   });
 
-  it('значок свойств на активной строке красится подписью выбора', () => {
+  it('кнопка свойств остаётся отдельной видимой кнопкой на активной строке', () => {
     render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
 
     const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
-    expect(properties.className).toContain('text-[var(--meta-strong-ink');
+    expect(properties.className).toContain('btn-soft');
+    expect(properties.className).toContain('border');
   });
 
   it('Escape в поле поиска снимает фокус, а не закрывает окно', async () => {
@@ -404,7 +407,7 @@ describe('окно вместо панели', () => {
   it('список не прижат к нижнему краю окна', () => {
     render(ManageDialog, { props: dialogProps() });
 
-    expect(screen.getByTestId('manage-dialog-list').className).toContain('pb-4');
+    expect(screen.getByTestId('manage-dialog-list').className).toContain('pb-5');
   });
 
   it('при следующем открытии начинает снова со списка', async () => {

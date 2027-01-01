@@ -56,8 +56,8 @@
   <div
     class="flex min-w-0 items-start gap-1 whitespace-normal rounded-field px-1 py-1 {tone ===
     'danger'
-      ? 'bg-base-100 text-error'
-      : 'bg-base-200'}"
+      ? 'bg-base-100 text-error border border-line-strong'
+      : 'bg-base-100 border border-line-strong'}"
   >
     
     <Button

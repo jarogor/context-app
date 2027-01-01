@@ -6,10 +6,11 @@
     variants: {
       variant: {
         primary: 'btn-primary',
-        secondary: 'btn-soft',
-        ghost: 'btn-ghost',
+        selected: 'bg-selected text-base-content border border-line-strong hover:bg-selected',
+        secondary: 'btn-soft bg-base-100 text-base-content border border-line-strong hover:bg-hover',
+        ghost: 'btn-ghost hover:bg-hover',
         danger: 'btn-error',
-        'ghost-danger': 'btn-ghost text-error hover:bg-base-content/10'
+        'ghost-danger': 'btn-ghost text-error hover:bg-error/10'
       },
       size: {
         md: '',
@@ -31,7 +32,7 @@
   import { cn } from '../utils';
 
   interface Props {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger';
+    variant?: 'primary' | 'selected' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger';
     size?: 'md' | 'sm' | 'icon';
     type?: 'button' | 'submit';
     disabled?: boolean;

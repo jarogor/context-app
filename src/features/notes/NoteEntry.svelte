@@ -53,10 +53,10 @@
 {/snippet}
 
 <li
-  class="card group relative flex shrink-0 flex-col rounded-box px-3 py-2.5 text-base-content shadow-surface transition-shadow hover:shadow-panel {isStatic
+  class="card group relative flex shrink-0 flex-col rounded-box px-3 py-2.5 text-base-content border border-line transition-colors hover:bg-hover {isStatic
     ? 'bg-base-100'
     : selected
-      ? 'bg-primary/15 text-base-content'
+      ? 'bg-selected text-base-content'
       : 'bg-base-100'}"
   data-testid="notes-item"
   data-color={item.note.color}

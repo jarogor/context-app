@@ -51,7 +51,7 @@
     {id}
     aria-label={ariaLabel}
     class={cn(
-      'select w-full bg-base-200',
+      'select w-full bg-base-100 border border-line-strong',
       size === 'sm' && 'select-sm',
       className,
     )}
@@ -60,7 +60,7 @@
   </SelectPrimitive.Trigger>
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
-      class="dropdown-content shadow-popup bg-base-100 text-base-content z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-box"
+      class="dropdown-content border border-line bg-base-100 text-base-content z-50 max-h-[var(--bits-select-content-available-height)] min-w-[var(--bits-select-anchor-width)] overflow-hidden rounded-box"
       sideOffset={4}
     >
       <SelectPrimitive.Viewport class="menu p-1">
@@ -69,7 +69,7 @@
             value={item.value}
             label={item.label}
             disabled={item.disabled}
-            class="data-[highlighted]:bg-base-content/10 data-[selected]:bg-base-200 flex w-full cursor-pointer items-center gap-2 rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[selected]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+            class="data-[highlighted]:bg-hover data-[selected]:bg-selected flex w-full cursor-pointer items-center gap-2 rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[selected]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
           >
             {#snippet children({ selected })}
               <span class="flex-1 truncate text-left">{item.label}</span>

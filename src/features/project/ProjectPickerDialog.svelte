@@ -64,7 +64,7 @@
           <button
             type="button"
             data-testid="project-picker-item"
-            class="flex w-full cursor-pointer items-center gap-2 rounded-field bg-base-200 px-3 py-2 text-left role-body transition-colors [font-family:inherit] hover:bg-base-300"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-box bg-base-200 px-4 py-3 text-left role-body border border-line transition-colors [font-family:inherit] hover:bg-hover"
             title={item.name}
             onclick={() => onSelect(item.id)}
           >

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Icon, type IconName } from '@context/ui';
+  import { cn, Icon, type IconName } from '@context/ui';
   import { t } from '@context/i18n';
 
   interface Props {
@@ -73,9 +73,13 @@
   
   <button
     type="button"
-    class="btn min-w-0 shrink-0 items-center justify-start gap-2 px-2 {collapsed
-      ? 'w-10 justify-center self-center px-0'
-      : 'w-full'} {item.active ? 'btn-primary' : 'btn-ghost text-base-content/70 hover:bg-base-content/10 hover:text-base-content'}"
+    class={cn(
+      'btn btn-ghost min-w-0 shrink-0 items-center gap-2',
+      collapsed ? 'w-10 justify-center self-center px-0' : 'w-full justify-start px-2',
+      item.active
+        ? 'bg-selected text-base-content hover:bg-selected'
+        : 'text-base-content/70 hover:bg-hover hover:text-base-content',
+    )}
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -93,9 +97,9 @@
   
   <button
     type="button"
-    class="btn min-w-0 shrink items-center gap-2 px-2 tablet:px-3 {item.active
- ? 'btn-primary'
- : 'btn-ghost text-base-content/70 hover:text-base-content hover:bg-base-content/10'}"
+    class="btn btn-ghost min-w-0 shrink items-center gap-2 px-2 tablet:px-3 {item.active
+      ? 'bg-selected text-base-content hover:bg-selected'
+      : 'text-base-content/70 hover:bg-hover hover:text-base-content'}"
     aria-pressed={item.active}
     aria-label={item.label}
     title={item.label}
@@ -118,9 +122,9 @@
 })}
   <button
     type="button"
-    class="btn h-auto min-h-[var(--touch-target)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 {item.active
- ? 'btn-primary'
- : 'btn-ghost text-base-content/70 hover:text-base-content hover:bg-base-content/10'}"
+    class="btn btn-ghost h-auto min-h-[var(--touch-target)] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 {item.active
+      ? 'bg-selected text-base-content hover:bg-selected'
+      : 'text-base-content/70 hover:bg-hover hover:text-base-content'}"
     aria-pressed={item.active}
     aria-label={item.title}
     title={item.title}
@@ -158,7 +162,7 @@
 {:else if layout === 'mobile'}
   
   <nav
-    class="flex w-full flex-none items-stretch gap-1 rounded-t-box bg-base-100 px-1 pt-1 shadow-panel {className}"
+    class="flex w-full flex-none items-stretch gap-1 border-t border-line bg-base-100 px-1 pt-1 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

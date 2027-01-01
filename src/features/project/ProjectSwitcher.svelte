@@ -379,7 +379,7 @@
   {/snippet}
 
   {#snippet details(item)}
-    <div class="flex min-w-0 flex-none flex-col gap-3 px-3 py-3">
+    <div class="flex min-w-0 flex-none flex-col gap-3 px-5 py-4">
       <dl class="m-0 flex flex-col gap-2">
         {#if item.createdAtMillis}
           <div class="flex flex-col gap-0.5">
