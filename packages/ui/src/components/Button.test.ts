@@ -35,7 +35,7 @@ describe('Button', () => {
     render(Button, { props: { variant: 'secondary', children } });
 
     const classes = screen.getByRole('button').className;
-    expect(classes).toContain('hover:bg-hover');
+    expect(classes).toContain('hover:bg-control-hover');
     expect(classes).not.toContain('hover:bg-base-100');
   });
 });

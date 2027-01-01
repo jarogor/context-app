@@ -73,6 +73,7 @@
   --color-app: var(--app-background);
   --color-hover: var(--surface-hover);
   --color-control: var(--control-surface);
+  --color-control-hover: var(--control-hover);
   --color-selected: var(--surface-selected);
   --color-line: var(--border-subtle);
   --color-line-strong: var(--border-strong);
