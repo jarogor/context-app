@@ -54,7 +54,7 @@
   {/if}
   
   <div
-    class="flex min-w-0 items-start gap-1 whitespace-normal rounded-field bg-base-200 px-2 py-1.5 {tone ===
+    class="flex min-w-0 items-center gap-1 whitespace-normal rounded-field bg-base-200 px-2 py-1.5 {tone ===
     'danger'
       ? 'text-error'
       : ''}"

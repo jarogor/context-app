@@ -171,7 +171,7 @@
     {/if}
     
     {#if query.trim() === '' && recentQueries.length > 0}
-      <div class="flex flex-wrap items-center gap-1 px-1" data-testid="add-book-suggestions">
+      <div class="flex flex-wrap items-center gap-0 px-1" data-testid="add-book-suggestions">
         {#each recentQueries as suggestion (suggestion)}
           <Button
             variant="ghost"
@@ -255,7 +255,7 @@
 
   
   <div
-    class="flex flex-none flex-col gap-1.5 p-2"
+    class="flex flex-none flex-col gap-0 p-2"
     data-testid="add-book-deep"
   >
     <Button variant="secondary" class="w-full justify-start" onclick={onOpenLibrary}>

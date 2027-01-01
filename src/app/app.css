@@ -45,9 +45,9 @@
 
 :root[data-mode='dark'] {
   color-scheme: dark;
-  --color-base-100: #1f2224;
-  --color-base-200: #272b2f;
-  --color-base-300: #30363c;
+  --color-base-100: #181b1e;
+  --color-base-200: #30373d;
+  --color-base-300: #3c444c;
   --color-base-content: #eceef0;
   --color-primary: #a7bdd1;
   --color-primary-content: #14191d;
@@ -169,11 +169,6 @@ body,
 .btn:focus-visible {
   outline: none;
   box-shadow: none;
-}
-
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
 }
 
 .card {

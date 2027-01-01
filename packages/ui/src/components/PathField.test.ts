@@ -35,8 +35,7 @@ describe('PathField', () => {
     render(PathField, { props: { value: '/длинный/путь', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('items-start');
-    expect(row.className).not.toContain('items-center');
+    expect(row.className).toContain('items-center');
     expect(row.firstElementChild).toBe(screen.getByTestId('path-copy'));
   });
 });

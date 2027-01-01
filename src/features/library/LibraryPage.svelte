@@ -1089,7 +1089,7 @@
           >
             {t('app.library.page.status', { page: currentPage, total: totalPages })}
           </span>
-          <div class="ml-auto flex flex-none items-center gap-0.5 large-tablet:ml-3">
+          <div class="ml-auto flex flex-none items-center gap-0 large-tablet:ml-3">
             <Button
               variant="ghost"
               size="icon"

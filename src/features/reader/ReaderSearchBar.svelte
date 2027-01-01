@@ -71,7 +71,7 @@
   role="search"
   aria-label={t('app.search.title')}
 >
-  <div class="flex items-center gap-1">
+  <div class="flex items-center gap-0">
     <div class="min-w-0 flex-1">
       <SearchField
         value={query}
@@ -114,7 +114,7 @@
   </div>
 
   
-  <div class="flex flex-wrap items-center gap-1">
+  <div class="flex flex-wrap items-center gap-0">
     <Button
       variant={scope === 'book' ? 'selected' : 'ghost'}
       size="sm"
@@ -133,7 +133,7 @@
     >
       {t('app.search.scope.all')}
     </Button>
-    <span class="ml-auto flex items-center gap-1">
+    <span class="ml-auto flex items-center gap-0">
       <Button
         variant={options.caseSensitive ? 'selected' : 'ghost'}
         size="icon"

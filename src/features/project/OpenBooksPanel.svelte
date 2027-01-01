@@ -468,7 +468,7 @@
               >{tabBookTitle(tab)}</span
             >
           </span>
-          <RowActions class="pointer-events-auto gap-1">
+          <RowActions class="pointer-events-auto gap-0">
             
             {#if canAddPane(tab)}
               <PaneAddButtons
