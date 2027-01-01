@@ -769,7 +769,10 @@ function handlePointerDown(event: MouseEvent): void {
     percent: percentAt(event.clientY),
   });
   if (state.tool.type === 'text') {
-    post({ type: 'text-point', value: { anchor, color: state.tool.color } });
+    post({
+      type: 'text-point',
+      value: { anchor, color: state.tool.color, x: event.clientX, y: event.clientY },
+    });
     return;
   }
   const start = point;

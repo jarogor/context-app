@@ -72,9 +72,9 @@
     >
       
       <span
-        class="transition-[width,height,border-radius] duration-100 {color.selected
-          ? 'size-full rounded-selector'
-          : 'size-[60%] rounded-full group-hover:size-full'}"
+        class="block size-full transition-colors duration-100 {color.selected
+          ? 'color-swatch-selected rounded-full'
+          : ''}"
         style="background: {color.value}"
         aria-hidden="true"
       ></span>

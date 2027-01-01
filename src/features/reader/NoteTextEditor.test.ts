@@ -65,4 +65,26 @@ describe('редактор текстовой заметки', () => {
 
     expect(onCancel).toHaveBeenCalled();
   });
+  it('ставит форму по центру по горизонтали и ниже точки клика', () => {
+    render(NoteTextEditor, {
+      props: { point: { x: 120, y: 300 }, onConfirm: vi.fn(), onCancel: vi.fn() },
+    });
+
+    const editor = screen.getByTestId('text-card-editor');
+    expect(editor.className).toContain('left-1/2');
+    expect(editor.className).toContain('-translate-x-1/2');
+    expect(editor.style.top).toBe('308px');
+    const anchor = screen.getByTestId('text-card-anchor');
+    expect(anchor.style.left).toBe('120px');
+    expect(anchor.style.top).toBe('300px');
+  });
+
+  it('поднимает форму выше точки клика, если ниже не хватает места', () => {
+    render(NoteTextEditor, {
+      props: { point: { x: 120, y: 740 }, onConfirm: vi.fn(), onCancel: vi.fn() },
+    });
+
+    const editor = screen.getByTestId('text-card-editor');
+    expect(editor.style.top).toBe('542px');
+  });
 });

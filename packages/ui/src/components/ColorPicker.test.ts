@@ -60,14 +60,13 @@ describe('ColorPicker', () => {
     }
   });
 
-  it('рисует невыбранный цвет кругом, который при наведении заполняет слот', () => {
+  it('рисует невыбранный цвет квадратом во весь слот', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const shape = figure('green');
-    expect(shape.className).toContain('rounded-full');
-    expect(shape.className).toContain('size-[60%]');
-    expect(shape.className).toContain('group-hover:size-full');
-    expect(shape.className).not.toContain('group-hover:size-[80%]');
+    expect(shape.className).toContain('size-full');
+    expect(shape.className).not.toContain('rounded-full');
+    expect(shape.className).not.toContain('size-[60%]');
   });
 
   it('берёт фон палитры из самой светлой ступени палитры', () => {
@@ -77,13 +76,14 @@ describe('ColorPicker', () => {
     expect(picker.className).toContain('bg-base-200');
   });
 
-  it('делает выбранный цвет квадратом с закруглёнными углами', () => {
+  it('делает выбранный цвет круглым того же размера', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const shape = figure('yellow');
-    expect(shape.className).toContain('rounded-selector');
+    expect(shape.className).toContain('color-swatch-selected');
+    expect(shape.className).toContain('rounded-full');
     expect(shape.className).toContain('size-full');
-    expect(shape.className).not.toContain('rounded-full');
+    expect(shape.className).not.toContain('rounded-selector');
   });
 
   it('имеет высоту базового контрола, чтобы стоять вровень с кнопками', () => {

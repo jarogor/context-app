@@ -32,6 +32,7 @@ async function createProject(page: import('@playwright/test').Page, name: string
   await page.getByPlaceholder('Новый проект').fill(name);
   await page.getByTestId('project-composer-create').click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
+  await expect(page.getByTestId('project-switcher')).toHaveCount(0);
 }
 
 async function openProject(page: import('@playwright/test').Page, name: string) {

@@ -118,6 +118,10 @@
   border-radius: 0 !important;
 }
 
+.color-swatch-selected {
+  border-radius: 9999px !important;
+}
+
 html,
 body,
 #app {

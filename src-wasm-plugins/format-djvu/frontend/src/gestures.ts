@@ -307,7 +307,12 @@ export function finishGesture(event: PointerEvent): void {
     const point = pointFraction(pageEl, event.clientX, event.clientY);
     post({
       type: 'text-point',
-      value: { anchor: pointAnchor(pageEl, point.x, point.y), color: state.tool.color },
+      value: {
+        anchor: pointAnchor(pageEl, point.x, point.y),
+        color: state.tool.color,
+        x: event.clientX,
+        y: event.clientY,
+      },
     });
   }
 }

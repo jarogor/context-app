@@ -1581,6 +1581,11 @@ test('текстовая карточка создаётся кликом по �
 
   const editor = page.getByTestId('text-card-editor');
   await expect(editor).toBeVisible();
+  await expect(page.getByTestId('text-card-anchor')).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const editorBox = await editor.boundingBox();
+  expect(editorBox).not.toBeNull();
+  expect(Math.abs(editorBox!.x + editorBox!.width / 2 - viewport.width / 2)).toBeLessThan(2);
   await editor.getByLabel('Текст заметки').fill('Мысль о странице');
   await editor.getByRole('button', { name: 'Сохранить' }).click();
 
@@ -1643,7 +1648,8 @@ test('текст карточки правится из её контекстн�
   const editBox = await edit.boundingBox();
   expect(editBox).not.toBeNull();
   expect(Math.abs(editBox!.y - cardBox!.y)).toBeLessThan(120);
-  expect(Math.abs(editBox!.x - cardBox!.x)).toBeLessThan(120);
+  const viewport = page.viewportSize()!;
+  expect(Math.abs(editBox!.x + editBox!.width / 2 - viewport.width / 2)).toBeLessThan(2);
   await expect(edit.getByLabel('Текст заметки')).toHaveValue('Первая мысль');
   await edit.getByLabel('Текст заметки').fill('Уточнённая мысль');
   await edit.getByRole('button', { name: 'синий' }).click();
@@ -1698,6 +1704,16 @@ test('фигура рисуется протяжкой по странице', a
     .first()
     .evaluate((element) => getComputedStyle(element).mixBlendMode);
   expect(blend).toBe('multiply');
+
+  await page.getByTestId('reader-theme-toggle').click();
+  await expect
+    .poll(() =>
+      content(page)
+        .locator('.note-shape')
+        .first()
+        .evaluate((element) => getComputedStyle(element).mixBlendMode),
+    )
+    .toBe('screen');
 });
 
 test('на узком окне строка книги не переносится: всё в одной линии', async ({ page }) => {

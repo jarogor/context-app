@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '@context/i18n';
   import { untrack } from 'svelte';
-  import { Button, ColorPicker, Textarea, type ColorSwatch } from '@context/ui';
+  import { Button, ColorPicker, Icon, Textarea, type ColorSwatch } from '@context/ui';
   import {
     DEFAULT_NOTE_COLOR,
     NOTE_COLORS,
@@ -50,20 +50,32 @@
     if (!point) {
       return { class: 'absolute inset-x-0 bottom-4 mx-auto', style: '' };
     }
-    const width = 420;
-    const height = 170;
+    const height = 190;
     const margin = 8;
-    const maxX = typeof window === 'undefined' ? Infinity : window.innerWidth - width - margin;
-    const maxY = typeof window === 'undefined' ? Infinity : window.innerHeight - height - margin;
-    const left = Math.max(margin, Math.min(point.x + 8, maxX));
-    const top = Math.max(margin, Math.min(point.y + 8, maxY));
+    const gap = 8;
+    const viewportHeight =
+      typeof window === 'undefined' ? height + margin * 2 : window.innerHeight;
+    const below = point.y + gap + height + margin <= viewportHeight;
+    const rawTop = below ? point.y + gap : point.y - gap - height;
+    const top = Math.max(margin, Math.min(rawTop, viewportHeight - height - margin));
     return {
-      class: 'fixed',
-      style: `left: ${Math.round(left)}px; top: ${Math.round(top)}px;`,
+      class: 'fixed left-1/2 -translate-x-1/2',
+      style: `top: ${Math.round(top)}px;`,
     };
   });
 </script>
 
+
+{#if point}
+  <span
+    class="overlay-surface pointer-events-none fixed z-[var(--layer-popup)] flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-base-content"
+    style="left: {Math.round(point.x)}px; top: {Math.round(point.y)}px;"
+    data-testid="text-card-anchor"
+    aria-hidden="true"
+  >
+    <Icon name="plus" class="size-3.5" />
+  </span>
+{/if}
 
 <div
   class="overlay-surface z-[var(--layer-popup)] w-[26.25rem] max-w-[90%] rounded-box p-3 {placement.class}"

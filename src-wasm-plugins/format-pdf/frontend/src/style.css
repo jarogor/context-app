@@ -98,6 +98,9 @@ body {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+html[data-reader-theme='dark'] .overlay .note-shape {
+  mix-blend-mode: screen;
+}
 .overlay .note-shape line,
 .overlay .note-shape rect,
 .overlay .note-shape ellipse {

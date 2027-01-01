@@ -67,6 +67,7 @@ const BASE_STYLE = [
   '.context-note-card[data-color="purple"]{background:var(--note-mark-purple-fill);color:var(--note-mark-purple-ink);}',
   '.context-note-shape{position:absolute;pointer-events:none;overflow:visible;',
   'mix-blend-mode:multiply;}',
+  'html[data-reader-theme="dark"] .context-note-shape{mix-blend-mode:screen;}',
   '.context-note-shape rect,.context-note-shape ellipse{stroke:none;fill-opacity:0.5;',
   'vector-effect:non-scaling-stroke;pointer-events:none;}',
   '.context-note-shape line{fill:none;stroke-width:4;stroke-opacity:0.6;',
