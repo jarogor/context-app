@@ -7,7 +7,7 @@
       variant: {
         primary: 'btn-primary',
         selected: 'bg-selected text-base-content hover:bg-selected',
-        secondary: 'btn-soft bg-base-200 text-base-content hover:bg-hover',
+        secondary: 'btn-soft bg-base-300 text-base-content hover:bg-hover',
         ghost: 'btn-ghost hover:bg-hover',
         danger: 'btn-error',
         'ghost-danger': 'btn-ghost text-error hover:bg-error/10'

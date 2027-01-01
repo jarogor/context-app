@@ -45,9 +45,9 @@
 
 :root[data-mode='dark'] {
   color-scheme: dark;
-  --color-base-100: #181b1e;
-  --color-base-200: #2f363c;
-  --color-base-300: #3b434a;
+  --color-base-100: #1f2224;
+  --color-base-200: #272b2f;
+  --color-base-300: #30363c;
   --color-base-content: #eceef0;
   --color-primary: #a7bdd1;
   --color-primary-content: #14191d;

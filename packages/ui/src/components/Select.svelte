@@ -51,7 +51,7 @@
     {id}
     aria-label={ariaLabel}
     class={cn(
-      'select w-full bg-base-200',
+      'select w-full bg-base-300',
       size === 'sm' && 'select-sm',
       className,
     )}

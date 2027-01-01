@@ -120,14 +120,14 @@
 }
 
 :root[data-mode='dark'] {
-  --app-background: #181b1e;
-  --surface-hover: #333e48;
-  --surface-selected: #4a6a8a;
-  --border-subtle: #3a424a;
-  --border-strong: #55626f;
-  --overlay-backdrop: rgb(4 7 10 / 0.68);
-  --surface-overlay: #24292e;
-  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.65);
+  --app-background: #1f2224;
+  --surface-hover: #303a44;
+  --surface-selected: #354352;
+  --border-subtle: #30363d;
+  --border-strong: #46515d;
+  --overlay-backdrop: rgb(4 7 10 / 0.65);
+  --surface-overlay: #1f2224;
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.75);
 
   --accent-fill-yellow-tint: #c4a452;
   --accent-fill-yellow-soft: #e3b843;
