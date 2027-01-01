@@ -44,7 +44,7 @@
 
   const buttonClass = $derived(
     cn(
-      'btn min-w-0 shrink-0 items-center gap-2',
+      'btn h-auto min-h-[calc(var(--spacing)*12)] min-w-0 shrink-0 items-center gap-2 py-3',
       collapsed ? 'w-full justify-center px-0' : 'w-full justify-start px-3',
     ),
   );
