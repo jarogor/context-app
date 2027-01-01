@@ -42,7 +42,7 @@
 </script>
 
 <header
-  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 bg-base-100 px-3 tablet:gap-4"
+  class="flex min-h-[var(--context-bar-height)] flex-none items-center gap-2 border-b border-base-content/10 bg-base-100 px-3 tablet:gap-4"
   style="padding-top: var(--safe-top);"
   data-testid="app-bar"
 >

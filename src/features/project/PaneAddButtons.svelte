@@ -10,7 +10,7 @@
     onAdd?: (direction: PaneDirection) => void;
   }
 
-  let { layout, limitReached = false, limit = 0, onAdd }: Props = $props();
+  let { layout, limitReached = false, onAdd }: Props = $props();
 
   const directions: {
     direction: PaneDirection;
@@ -28,9 +28,6 @@
         ],
   );
 
-  function titleFor(label: string): string {
-    return limitReached ? t('app.project.pane.limitReached', { count: limit }) : label;
-  }
 </script>
 
 
@@ -39,18 +36,19 @@
   testId="open-books-pane-buttons"
   class="h-7 gap-0 overflow-hidden p-0 pointer-coarse:h-11"
 >
-  {#each directions as item (item.direction)}
-    <Button
-      variant="secondary"
-      size="icon"
-      class="join-item size-7 [&_svg]:size-3.5 pointer-coarse:size-11"
-      title={titleFor(item.label)}
-      ariaLabel={item.label}
-      testId="open-books-pane-{item.direction}"
-      disabled={limitReached}
-      onclick={() => onAdd?.(item.direction)}
-    >
-      <Icon name={item.icon} />
-    </Button>
-  {/each}
+  {#if !limitReached}
+    {#each directions as item (item.direction)}
+      <Button
+        variant="secondary"
+        size="icon"
+        class="join-item size-7 [&_svg]:size-3.5 pointer-coarse:size-11"
+        title={item.label}
+        ariaLabel={item.label}
+        testId="open-books-pane-{item.direction}"
+        onclick={() => onAdd?.(item.direction)}
+      >
+        <Icon name={item.icon} />
+      </Button>
+    {/each}
+  {/if}
 </ActionGroup>

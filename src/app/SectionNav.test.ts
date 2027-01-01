@@ -7,13 +7,11 @@ function props(overrides: Record<string, unknown> = {}) {
   return {
     projectActive: false,
     libraryActive: false,
-    notesActive: false,
     settingsOpen: false,
     theme: 'light' as const,
     mobile: false,
     onProject: vi.fn(),
     onLibrary: vi.fn(),
-    onNotes: vi.fn(),
     onSettings: vi.fn(),
     onTheme: vi.fn(),
     ...overrides,
@@ -26,7 +24,7 @@ describe('SectionNav', () => {
 
     expect(screen.getByLabelText('Проекты')).toBeTruthy();
     expect(screen.getByLabelText('Библиотеки')).toBeTruthy();
-    expect(screen.getByLabelText('Заметки')).toBeTruthy();
+    expect(screen.queryByLabelText('Заметки')).toBeNull();
     expect(screen.getByTestId('section-nav').getAttribute('data-mobile')).toBe('false');
   });
 
@@ -70,9 +68,10 @@ describe('SectionNav', () => {
     const nav = screen.getByTestId('section-nav');
     expect(nav.getAttribute('data-mobile')).toBe('true');
 
-    for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
+    for (const label of ['Проекты', 'Библиотеки', 'Настройки']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
+    expect(screen.queryByLabelText('Заметки')).toBeNull();
     expect(screen.getByTestId('nav-theme')).toBeTruthy();
     expect(screen.getByTestId('nav-library').getAttribute('aria-pressed')).toBe('true');
   });

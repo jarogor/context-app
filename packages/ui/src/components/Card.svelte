@@ -11,7 +11,7 @@
 </script>
 
 <div
-  class={cn('card bg-base-100 p-4', className)}
+  class={cn('card rounded-box border border-base-content/10 bg-base-100 p-4', className)}
 >
   {@render children()}
 </div>

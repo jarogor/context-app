@@ -4,6 +4,8 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export type UnsubscribeTheme = () => void;
 
+export const APP_THEME = 'mist';
+
 export function isThemePreference(value: unknown): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system';
 }
@@ -31,7 +33,7 @@ export function applyTheme(
   const apply = () => {
     const resolved = resolveTheme(preference, media.matches);
     root.dataset.mode = resolved;
-    root.dataset.theme = resolved === 'dark' ? 'dracula' : 'cmyk';
+    root.dataset.theme = APP_THEME;
   };
   apply();
   if (preference !== 'system') {

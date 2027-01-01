@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="cmyk" data-mode="light">
+<html lang="ru" data-theme="mist" data-mode="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -22,7 +22,7 @@
           (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         var root = document.documentElement;
         root.dataset.mode = dark ? 'dark' : 'light';
-        root.dataset.theme = dark ? 'dracula' : 'cmyk';
+        root.dataset.theme = 'mist';
         var locale = 'ru';
         try {
           locale = localStorage.getItem('context.locale') === 'en' ? 'en' : 'ru';
@@ -36,15 +36,15 @@
     <style>
       :root {
         color-scheme: light;
-        --boot-background: #eeeeee;
-        --boot-foreground: #161616;
-        --boot-muted-foreground: #4e4e4e;
+        --boot-background: #f1f1ef;
+        --boot-foreground: #171717;
+        --boot-muted-foreground: #666666;
       }
       :root[data-mode='dark'] {
         color-scheme: dark;
-        --boot-background: #232530;
-        --boot-foreground: #f8f8f3;
-        --boot-muted-foreground: #b2b2b3;
+        --boot-background: #121214;
+        --boot-foreground: #ededed;
+        --boot-muted-foreground: #a3a3a3;
       }
       html,
       body {

@@ -48,8 +48,8 @@ export function applyReaderTheme(id: unknown, root: HTMLElement = document.docum
 export function readerThemeTokens(id: ReaderThemeId): ReaderThemeTokens {
   const base = id === 'dark' ? DARK_READER_TOKENS : LIGHT_READER_TOKENS;
   return id === 'dark'
-    ? { ...base, search: 'rgba(139, 233, 253, 0.4)', searchActive: 'rgba(139, 233, 253, 0.45)' }
-    : { ...base, search: 'rgba(238, 129, 52, 0.55)', searchActive: 'rgba(238, 129, 52, 0.7)' };
+    ? { ...base, search: 'rgba(240, 240, 240, 0.32)', searchActive: 'rgba(240, 240, 240, 0.48)' }
+    : { ...base, search: 'rgba(23, 23, 23, 0.14)', searchActive: 'rgba(23, 23, 23, 0.24)' };
 }
 
 const LIGHT_NOTE_TONES: ReaderNoteTones = {
@@ -155,8 +155,8 @@ export interface ReaderPageColors {
 }
 
 const DARK_PAGE: ReaderPageColors = {
-  paper: '#1f202a',
-  ink: '#f8f8f3',
+  paper: '#171718',
+  ink: '#f0f0f0',
 };
 
 export function readerPageColors(): ReaderPageColors {
@@ -168,20 +168,20 @@ type ReaderBaseTokens = Omit<ReaderThemeTokens, 'search' | 'searchActive'>;
 const LIGHT_READER_TOKENS: ReaderBaseTokens = {
   background: '#ffffff',
   text: '#161616',
-  muted: '#4e4e4e',
-  link: '#45aeee',
-  selection: 'rgba(69, 174, 238, 0.25)',
-  selectionEdge: 'rgba(69, 174, 238, 0.9)',
+  muted: '#666666',
+  link: '#161616',
+  selection: 'rgba(23, 23, 23, 0.18)',
+  selectionEdge: 'rgba(23, 23, 23, 0.85)',
   selectionEdgeWidth: 1,
 };
 
 const DARK_READER_TOKENS: ReaderBaseTokens = {
-  background: '#282a36',
-  text: '#f8f8f3',
-  muted: '#b2b2b3',
-  link: '#ff79c6',
-  selection: 'rgba(255, 121, 198, 0.3)',
-  selectionEdge: 'rgba(255, 121, 198, 0.9)',
+  background: '#171718',
+  text: '#f0f0f0',
+  muted: '#a3a3a3',
+  link: '#f0f0f0',
+  selection: 'rgba(240, 240, 240, 0.22)',
+  selectionEdge: 'rgba(240, 240, 240, 0.9)',
   selectionEdgeWidth: 1,
 };
 

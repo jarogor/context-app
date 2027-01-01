@@ -231,17 +231,18 @@
                 {/if}
               </span>
             </span>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={blocked}
-              title={blocked ? blockedTitle : t('app.project.area.addPanel.addAsTab')}
-              ariaLabel={t('app.project.area.addPanel.addAsTab')}
-              testId="add-book-add"
-              onclick={() => add(choice)}
-            >
-              {t('app.project.area.addPanel.addAsTab')}
-            </Button>
+            {#if !blocked}
+              <Button
+                variant="primary"
+                size="sm"
+                title={t('app.project.area.addPanel.addAsTab')}
+                ariaLabel={t('app.project.area.addPanel.addAsTab')}
+                testId="add-book-add"
+                onclick={() => add(choice)}
+              >
+                {t('app.project.area.addPanel.addAsTab')}
+              </Button>
+            {/if}
           </li>
         {/each}
       </ul>

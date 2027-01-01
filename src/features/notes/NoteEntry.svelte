@@ -53,11 +53,11 @@
 {/snippet}
 
 <li
-  class="card group relative flex shrink-0 flex-col px-3 py-2.5 text-base-content transition-[background-color,color] {isStatic
+  class="card group relative flex shrink-0 flex-col rounded-box border border-base-content/10 px-3 py-2.5 text-base-content transition-[background-color,color] {isStatic
     ? 'bg-base-100'
     : selected
       ? 'bg-primary/15 text-base-content'
-      : 'bg-base-100 hover:bg-base-content/10'}"
+      : 'bg-base-100 hover:bg-base-200'}"
   data-testid="notes-item"
   data-color={item.note.color}
   data-selected={selected ? 'true' : 'false'}

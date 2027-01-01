@@ -89,13 +89,13 @@ describe('панель добавления книги', () => {
     expect((screen.getByTestId('add-book-add') as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('при достигнутом лимите вкладок добавление заблокировано', async () => {
+  it('при достигнутом лимите вкладок кнопка добавления скрыта', async () => {
     render(AddBookPanel, {
       props: { ...handlers(), tabCount: 50, openTabsLimit: 50 },
     });
 
     await waitFor(() => expect(screen.getByTestId('add-book-limit')).toBeTruthy());
-    expect((screen.getByTestId('add-book-add') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('add-book-add')).toBeNull();
   });
 
   it('при ошибке каталога показывает сообщение, а не пустой список', async () => {

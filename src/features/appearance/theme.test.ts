@@ -103,7 +103,7 @@ describe('applyAppTheme', () => {
     applyAppTheme('dark', root, fakeMedia(false));
 
     expect(root.dataset.mode).toBe('dark');
-    expect(root.dataset.theme).toBe('dracula');
+    expect(root.dataset.theme).toBe('mist');
   });
 
   it('разрешает system по теме ОС и следит за ней', () => {

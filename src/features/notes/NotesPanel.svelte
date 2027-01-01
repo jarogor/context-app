@@ -2,9 +2,7 @@
   import { t } from '@context/i18n';
   import {
     ActionMenu,
-    Button,
     EmptyState,
-    Icon,
     Input,
     SidePanel,
     Skeleton,
@@ -32,7 +30,6 @@
     onRenameSet?: (setId: string, name: string) => void;
     onRemoveSet?: (setId: string) => void;
     onClose?: () => void;
-    onOpenRegistry?: () => void;
   }
 
   let {
@@ -51,7 +48,6 @@
     onRenameSet,
     onRemoveSet,
     onClose,
-    onOpenRegistry,
   }: Props = $props();
 
   let query = $state('');
@@ -123,22 +119,6 @@
   class="w-[var(--notes-panel-width)]"
   {onClose}
 >
-  {#snippet headerActions()}
-    
-    {#if onOpenRegistry}
-      <Button
-        variant="ghost"
-        size="icon"
-        title={t('app.notes.panel.registry')}
-        ariaLabel={t('app.notes.panel.registry')}
-        testId="notes-open-registry"
-        onclick={onOpenRegistry}
-      >
-        <Icon name="layers" />
-      </Button>
-    {/if}
-  {/snippet}
-
   {#snippet search()}
     <Input
         bind:value={query}

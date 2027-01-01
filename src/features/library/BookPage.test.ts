@@ -150,6 +150,15 @@ describe('страница книги', () => {
     expect(screen.getByTestId('book-read-epub')).toBeTruthy();
   });
 
+  it('скрывает кнопку добавления вкладкой, когда лимит проекта достигнут', () => {
+    render(BookPage, {
+      props: pageProps({ addingToProject: true, addBlocked: true }),
+    });
+
+    expect(screen.queryByTestId('book-read-epub')).toBeNull();
+    expect(screen.getByTestId('book-open-epub')).toBeTruthy();
+  });
+
   it('показывает заглушку, пока форматы чтения грузятся', () => {
     render(BookPage, {
       props: pageProps({ formats: [], canRead: true, formatsLoading: true }),

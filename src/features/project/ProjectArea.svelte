@@ -82,7 +82,6 @@
     onAddFromPanel?: (book: { path: string; title: string; format: string }) => void;
     onOpenLibrary?: () => void;
     onCloseAddBook?: () => void;
-    onOpenNotesRegistry?: () => void;
     onOpenSearchPanel?: () => void;
     onCloseSearch?: () => void;
     propertiesTab?: PropertiesTabId | null;
@@ -156,7 +155,6 @@
     onAddFromPanel,
     onOpenLibrary,
     onCloseAddBook,
-    onOpenNotesRegistry,
     onOpenSearchPanel,
     onCloseSearch,
     propertiesTab = null,
@@ -970,13 +968,13 @@
   {#if project && !focusMode}
     
     <div
-      class="tabs flex-none overflow-x-auto bg-base-100 px-2 py-1 large-tablet:hidden"
+      class="tabs flex-none overflow-x-auto border-b border-base-content/10 bg-base-100 px-2 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
         <button
           type="button"
-          class="tab shrink-0 gap-1.5 px-2 {item.id === project.activeTabId ? 'tab-active bg-base-100 text-base-content' : ''}"
+          class="tab shrink-0 gap-1.5 bg-transparent px-2 text-base-content/70 hover:bg-base-content/10"
           title={tabTooltip(item)}
           style={item.color ? tabMarkStyle(item.color) : undefined}
           data-testid="mobile-tab"
@@ -992,16 +990,18 @@
           <span class="max-w-[9rem] truncate role-caption">{tabStripLabel(item)}</span>
         </button>
       {/each}
-      <button
-        type="button"
-        class="btn btn-ghost btn-sm btn-square shrink-0 hover:bg-base-content/10"
-        title={t('app.project.area.mobileAdd')}
-        aria-label={t('app.project.area.mobileAdd')}
-        data-testid="mobile-tab-add"
-        onclick={onAddBook}
-      >
-        <Icon name="plus" />
-      </button>
+      {#if project.tabs.length < openTabsLimit}
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-square shrink-0 hover:bg-base-content/10"
+          title={t('app.project.area.mobileAdd')}
+          aria-label={t('app.project.area.mobileAdd')}
+          data-testid="mobile-tab-add"
+          onclick={onAddBook}
+        >
+          <Icon name="plus" />
+        </button>
+      {/if}
     </div>
     {/if}
   
@@ -1142,10 +1142,7 @@
                 {#if shown}
                   
                   <div
-                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 p-0.5 {item.id ===
-                    project.activeTabId
-                      ? 'rounded-t-field bg-base-100 text-base-content'
-                      : 'bg-transparent text-base-content/70 hover:bg-base-content/10'}">
+                    class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-base-content/70 hover:bg-base-content/10">
                     
                     <button
                       type="button"
@@ -1186,10 +1183,10 @@
                   </div>
                 {/if}
                 <div
-                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden {item.id ===
+                  class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-field bg-base-100 {item.id ===
                   project.activeTabId
-                    ? 'rounded-b-field'
-                    : 'rounded-field'}"
+                    ? 'outline outline-1 -outline-offset-1 outline-base-content/25'
+                    : ''}"
                   class:hidden={!shown}
                   data-testid="project-tab-page"
                   data-active={item.id === project.activeTabId ? 'true' : 'false'}
@@ -1325,7 +1322,6 @@
             onRenameSet={onRenameSet}
             onRemoveSet={onRemoveSet}
             onClose={onCloseNotes}
-            onOpenRegistry={onOpenNotesRegistry}
           />
         {/if}
       </div>

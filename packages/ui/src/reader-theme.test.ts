@@ -113,18 +113,15 @@ describe('readerThemeTokens', () => {
     expect(dark.selectionEdge).not.toBe(light.selectionEdge);
   });
 
-  it('подсветка найденного различима на обеих сторонах и отличается оттенком', () => {
+  it('подсветка найденного различима на обеих сторонах и остаётся нейтральной', () => {
     const channels = (value: string): number[] =>
       (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
 
     const light = readerThemeTokens('light');
     const dark = readerThemeTokens('dark');
-    const lightChannels = channels(light.search);
-    expect(lightChannels[0]).toBeGreaterThan(lightChannels[2]);
-    const darkChannels = channels(dark.search);
-    expect(darkChannels[2]).toBeGreaterThan(darkChannels[0]);
-
     for (const tokens of [light, dark]) {
+      const [red, , blue] = channels(tokens.search);
+      expect(red).toBe(blue);
       expect(visibility(tokens.search, tokens.background)).toBeGreaterThan(20);
       expect(overBackground(tokens.search, tokens.background)).not.toEqual(
         parseColor(tokens.background).slice(0, 3),

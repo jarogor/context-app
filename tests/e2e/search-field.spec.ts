@@ -31,8 +31,4 @@ test('счётчик поиска стоит внутри поля в каждо
 
   await showLibraryBookList(page);
   await expectInsideField('library-counter', 'input[placeholder="Название или автор"]');
-
-  await page.getByTestId('nav-notes').click();
-  await page.getByTestId('notes-library').waitFor();
-  await expectInsideField('notes-filter-counter', 'input[placeholder="Поиск по заметкам"]');
 });

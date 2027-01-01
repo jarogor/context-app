@@ -31,7 +31,7 @@
 >
   {#if icon}
     <span
-      class="text-base-content/70 flex size-12 items-center justify-center rounded-full bg-base-100"
+      class="text-base-content/70 flex size-12 items-center justify-center rounded-full border border-base-content/10 bg-base-100"
       aria-hidden="true"
     >
       <Icon name={icon} class="h-6 w-6" />

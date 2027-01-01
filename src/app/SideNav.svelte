@@ -7,14 +7,12 @@
   interface Props {
     projectActive: boolean;
     libraryActive: boolean;
-    notesActive: boolean;
     settingsOpen: boolean;
     settingsAlert?: boolean;
     theme: ResolvedTheme;
     collapsed: boolean;
     onProject: () => void;
     onLibrary: () => void;
-    onNotes: () => void;
     onSettings: () => void;
     onTheme: () => void;
     onToggleCollapsed: () => void;
@@ -23,14 +21,12 @@
   let {
     projectActive,
     libraryActive,
-    notesActive,
     settingsOpen,
     settingsAlert = false,
     theme,
     collapsed,
     onProject,
     onLibrary,
-    onNotes,
     onSettings,
     onTheme,
     onToggleCollapsed,
@@ -55,7 +51,7 @@
 </script>
 
 <aside
-  class="flex flex-none flex-col gap-1 bg-base-100 px-2 text-base-content {widthClass}"
+  class="flex flex-none flex-col gap-1 border-r border-base-content/10 bg-base-100 px-2 text-base-content {widthClass}"
   data-testid="side-nav"
   data-collapsed={collapsed ? 'true' : 'false'}
   style="padding-left: max(0.5rem, var(--safe-left)); padding-bottom: max(calc(var(--spacing) * 3), var(--safe-bottom));"
@@ -81,11 +77,9 @@
     layout="sidebar"
     {projectActive}
     {libraryActive}
-    {notesActive}
     {collapsed}
     {onProject}
     {onLibrary}
-    {onNotes}
   />
 
   <div class="flex-1"></div>

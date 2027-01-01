@@ -29,7 +29,7 @@ test('на телефоне нижняя навигация даёт все ра
     await page.goto('/');
     await page.getByTestId('section-nav').waitFor();
 
-    for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
+    for (const label of ['Проекты', 'Библиотеки', 'Настройки']) {
       await expect(
         page.getByTestId('section-nav').getByLabel(label, { exact: true }),
       ).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('сенсорный экран', () => {
       .getByTestId('section-nav')
       .getByRole('button')
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
-    expect(heights.length).toBeGreaterThanOrEqual(5);
+    expect(heights.length).toBeGreaterThanOrEqual(4);
     for (const height of heights) {
       expect(height).toBeGreaterThanOrEqual(43.5);
     }
@@ -84,10 +84,6 @@ test('на телефоне разделы открываются из нижн�
   await expect(nav.getByTestId('nav-library')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  await nav.getByTestId('nav-notes').click();
-  await expect(nav.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByTestId('notes-library')).toBeVisible();
-
   await nav.getByTestId('nav-project').click();
   await expect(nav.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('project-area')).toBeVisible();
@@ -114,7 +110,7 @@ test('на телефоне нет горизонтальной прокрутк
   for (const name of ['iPhone SE', 'iPad Mini']) {
     const device = devices[name];
     await page.setViewportSize({ width: device.viewport.width, height: device.viewport.height });
-    for (const section of ['project', 'library', 'notes', 'settings']) {
+    for (const section of ['project', 'library', 'settings']) {
       await page.goto('/');
       await page.getByTestId('section-nav').waitFor();
       if (section !== 'project') {

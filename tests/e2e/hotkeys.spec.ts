@@ -42,9 +42,6 @@ test('разделы переключаются с клавиатуры', async 
   await page.keyboard.press('Control+2');
   await expect(page.getByTestId('library-page')).toBeVisible();
 
-  await page.keyboard.press('Control+3');
-  await expect(page.getByTestId('notes-library')).toBeVisible();
-
   await page.keyboard.press('Control+1');
   await expect(page.getByTestId('project-area')).toBeVisible();
 });

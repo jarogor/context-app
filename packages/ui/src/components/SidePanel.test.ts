@@ -47,13 +47,13 @@ describe('SidePanel', () => {
     expect(screen.getByText('поиск')).toBeTruthy();
   });
 
-  it('ставит левую панель на фон без обводки', () => {
+  it('отделяет левую панель от содержимого линией и фоном', () => {
     render(SidePanel, { props: { title: 'Панель', side: 'left', testId: 'panel' } });
 
     const panel = screen.getByTestId('panel');
     expect(panel.getAttribute('data-side')).toBe('left');
     expect(panel.className).toContain('bg-base-100');
-    expect(panel.className).not.toContain('border');
+    expect(panel.className).toContain('border-r');
   });
 
   it('показывает кнопку закрытия на узком окне, когда задан обработчик', () => {

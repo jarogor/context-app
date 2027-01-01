@@ -47,14 +47,6 @@ export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
     bindings: ['Ctrl+2'],
   },
   {
-    id: 'app.section.notes',
-    title: 'app.hotkey.app.section.notes.title',
-    description: 'app.hotkey.app.section.notes.description',
-    group: 'sections',
-    scope: 'app',
-    bindings: ['Ctrl+3'],
-  },
-  {
     id: 'app.settings',
     title: 'app.hotkey.app.settings.title',
     description: 'app.hotkey.app.settings.description',

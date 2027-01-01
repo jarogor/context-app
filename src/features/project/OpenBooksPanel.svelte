@@ -87,14 +87,6 @@
 
   const overLimit = $derived(availability === 'over-limit');
 
-  const openBlockedTitle = $derived(
-    overLimit ? t('app.project.area.limitExceeded') : t('app.project.area.limitReached'),
-  );
-
-  function openButtonTitle(base: string): string {
-    return openBlocked ? openBlockedTitle : base;
-  }
-
   const paneLimitReached = $derived(paneTabIds.length >= paneLimit);
 
   const paneSplit = $derived(layout !== 'single');
@@ -395,32 +387,28 @@
 >
   {#snippet headerActions()}
     <Badge variant={overLimit ? 'warning' : 'muted'}>{tabs.length} / {openTabsLimit}</Badge>
-    
-    <span class="flex" title={openButtonTitle(t('app.project.area.addBook'))}>
-      <Button
-        size="icon"
-        variant={overLimit ? 'ghost-danger' : 'ghost'}
-        ariaLabel={t('app.project.area.addBook')}
-        disabled={openBlocked}
-        onclick={onAddBook}
-      >
-        <Icon name="plus" />
-      </Button>
-    </span>
-    <span
-      class="flex"
-      title={openButtonTitle(hotkeyHint('project.add.book', t('app.project.area.addFile')))}
-    >
-      <Button
-        size="icon"
-        variant={overLimit ? 'ghost-danger' : 'ghost'}
-        ariaLabel={t('app.project.area.addFile')}
-        disabled={openBlocked}
-        onclick={onAddFile}
-      >
-        <Icon name="folder" />
-      </Button>
-    </span>
+    {#if !openBlocked}
+      <span class="flex" title={t('app.project.area.addBook')}>
+        <Button
+          size="icon"
+          variant="ghost"
+          ariaLabel={t('app.project.area.addBook')}
+          onclick={onAddBook}
+        >
+          <Icon name="plus" />
+        </Button>
+      </span>
+      <span class="flex" title={hotkeyHint('project.add.book', t('app.project.area.addFile'))}>
+        <Button
+          size="icon"
+          variant="ghost"
+          ariaLabel={t('app.project.area.addFile')}
+          onclick={onAddFile}
+        >
+          <Icon name="folder" />
+        </Button>
+      </span>
+    {/if}
   {/snippet}
 
   {#snippet search()}

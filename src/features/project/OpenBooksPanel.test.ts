@@ -704,6 +704,20 @@ describe('панель открытых книг: лимит открытых в
     expect(duplicate.getAttribute('data-disabled')).not.toBeNull();
   });
 
+  it('скрывает кнопки добавления при достижении лимита вкладок', () => {
+    const { rerender } = render(OpenBooksPanel, {
+      props: { ...handlers(), tabs: [tab('t1')], activeTabId: 't1', openTabsLimit: 2 },
+    });
+
+    expect(screen.getByLabelText('Добавить книгу')).toBeTruthy();
+    expect(screen.getByLabelText('Открыть файл с диска')).toBeTruthy();
+
+    rerender({ ...handlers(), tabs: [tab('t1'), tab('t2')], activeTabId: 't1', openTabsLimit: 2 });
+
+    expect(screen.queryByLabelText('Добавить книгу')).toBeNull();
+    expect(screen.queryByLabelText('Открыть файл с диска')).toBeNull();
+  });
+
   it('подсвечивает триггер меню при превышении лимита и снимает подсветку в пределе', async () => {
     const { rerender } = render(OpenBooksPanel, {
       props: {

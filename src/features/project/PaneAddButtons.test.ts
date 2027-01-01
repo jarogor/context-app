@@ -53,11 +53,10 @@ describe('кнопки добавления области', () => {
     expect(onAdd).toHaveBeenCalledWith('after');
   });
 
-  it('гасит кнопки на пределе областей и объясняет причину', () => {
+  it('скрывает кнопки на пределе областей', () => {
     render(PaneAddButtons, { props: { layout: 'columns', limitReached: true, limit: 3 } });
 
-    const button = screen.getByTestId('open-books-pane-after');
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(button.getAttribute('title')).toBe('Больше 3 областей не помещается');
+    expect(screen.queryByTestId('open-books-pane-before')).toBeNull();
+    expect(screen.queryByTestId('open-books-pane-after')).toBeNull();
   });
 });

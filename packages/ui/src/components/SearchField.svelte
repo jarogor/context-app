@@ -49,7 +49,7 @@
 
 <div
  class={cn(
- 'input flex w-full min-w-0 items-center gap-2 bg-base-200',
+ 'input flex w-full min-w-0 items-center gap-2 border-base-content/15 bg-base-100',
  disabled && 'cursor-not-allowed opacity-50',
  className,
  )}

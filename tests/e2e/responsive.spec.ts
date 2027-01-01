@@ -46,7 +46,7 @@ test('на узком окне разделы в нижней навигации
     }
 
     const chrome = page.locator('[data-testid="side-nav"], [data-testid="section-nav"]');
-    for (const label of ['Проекты', 'Библиотеки', 'Заметки', 'Настройки']) {
+    for (const label of ['Проекты', 'Библиотеки', 'Настройки']) {
       await expect(chrome.getByLabel(label, { exact: true })).toHaveCount(1);
     }
   }
@@ -71,10 +71,6 @@ test('все основные экраны без горизонтальной �
 
     await showLibraryBookList(page);
     expect(await hasHorizontalScroll(page), `библиотека ${width}`).toBe(false);
-
-    await page.getByTestId('nav-notes').click();
-    await expect(page.getByTestId('notes-library')).toBeVisible();
-    expect(await hasHorizontalScroll(page), `заметки ${width}`).toBe(false);
 
     await page.getByTestId('nav-settings').click();
     await expect(page.getByTestId('settings-page')).toBeVisible();
@@ -159,6 +155,5 @@ test('горизонтальная ориентация телефона ост�
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await expect(page.getByTestId('project-area')).toBeVisible();
-  await expect(page.getByTestId('nav-notes')).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 });

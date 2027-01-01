@@ -20,6 +20,7 @@
     openError: string | null;
     targetProjectName?: string | null;
     addingToProject?: boolean;
+    addBlocked?: boolean;
     onOpenFolder: () => void;
     onSaveProperties: (entry: BookPropertyEntry) => void;
     onResetProperties: () => void;
@@ -41,6 +42,7 @@
     openError,
     targetProjectName = null,
     addingToProject = false,
+    addBlocked = false,
     onOpenFolder,
     onSaveProperties,
     onResetProperties,
@@ -747,7 +749,7 @@
           {:else if formats.length > 0}
             
             <div
-              class="card flex flex-col bg-base-100"
+              class="card flex flex-col divide-y divide-base-content/10 overflow-hidden rounded-box border border-base-content/10 bg-base-100"
               role="list"
               data-testid="book-formats"
             >
@@ -767,7 +769,7 @@
                     {entry.format.toUpperCase()}
                   </button>
                   <span class="flex shrink-0 items-center gap-2">
-                    {#if entry.readable}
+                    {#if entry.readable && !addBlocked}
                       
                       <Button
                         variant="primary"

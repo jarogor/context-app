@@ -114,18 +114,3 @@ test('уход в «Библиотеки» и возврат не перечит
   ).toBeVisible();
   expect(await bookChunks(page)).toBe(1);
 });
-
-test('уход в «Заметки» и возврат не перечитывает книгу', async ({ page }) => {
-  await page.goto('/');
-  await addBook(page);
-
-  await page.getByTestId('nav-notes').click();
-  await expect(page.getByTestId('notes-library')).toBeVisible();
-
-  await page.getByTestId('nav-project').click();
-
-  await expect(page.getByTestId('project-tabs')).toBeVisible();
-  await expect(page.getByTestId('project-tab-page')).toBeAttached();
-  expect(await bookChunks(page)).toBe(1);
-  await expect(page.getByTestId('reader-loading')).toHaveCount(0);
-});

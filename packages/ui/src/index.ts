@@ -69,6 +69,7 @@ export { default as Popover } from './components/Popover.svelte';
 export { default as UiRenderer } from './declarative/UiRenderer.svelte';
 export { collectValues } from './declarative/values';
 export {
+  APP_THEME,
   applyTheme,
   isThemePreference,
   normalizeThemePreference,

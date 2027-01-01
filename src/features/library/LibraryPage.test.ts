@@ -131,6 +131,26 @@ describe('страница библиотеки', () => {
     expect(screen.getByTestId('book-read-epub')).toBeTruthy();
   });
 
+  it('скрывает добавление вкладкой в библиотеке при заполненном лимите проекта', async () => {
+    render(LibraryPage, {
+      props: {
+        initialActiveLibrary: null,
+        targetProjectName: 'Исследование',
+        addTargetName: 'Исследование',
+        addBlocked: true,
+        onOpenInProject: vi.fn(),
+      },
+    });
+
+    await waitFor(() => expect(catalogChanged).toBeTruthy());
+    await catalogChanged?.({ path: '/demo-library', provider_name: 'books-source' });
+    await screen.findByText('Демо-книга');
+    expect(screen.queryByTestId('library-quick-add')).toBeNull();
+    await fireEvent.click(screen.getByRole('button', { name: /Демо-книга/ }));
+
+    expect(screen.queryByTestId('book-read-epub')).toBeNull();
+  });
+
   it('показывает заглушку форматов, пока плагины чтения грузятся', async () => {
     let releaseFormats: (value: string[]) => void = () => {};
     invoke.mockImplementation(async (command) => {

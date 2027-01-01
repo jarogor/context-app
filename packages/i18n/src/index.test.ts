@@ -49,9 +49,7 @@ describe('перевод', () => {
   });
 
   it('подставляет параметры', () => {
-    expect(translate('app.notes.library.changed', { date: '01.02.2024' }, 'ru')).toBe(
-      'Изменён 01.02.2024',
-    );
+    expect(translate('app.theme.title', { theme: 'светлая' }, 'ru')).toBe('Тема: светлая');
     expect(interpolate('a {b} c', { b: 1 })).toBe('a 1 c');
     expect(interpolate('a {missing} c')).toBe('a {missing} c');
   });

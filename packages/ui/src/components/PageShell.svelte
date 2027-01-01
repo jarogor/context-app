@@ -78,7 +78,7 @@
   {#if hasHeader}
     
     <header
-      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 bg-base-100 px-3 py-1.5 tablet:gap-x-4"
+      class="flex min-h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/10 bg-base-100 px-3 py-1.5 tablet:gap-x-4"
       data-testid="page-header"
     >
       <div class="flex min-w-0 flex-1 items-center gap-2">
@@ -105,7 +105,7 @@
   {#if controls}
     
     <div
-      class="flex flex-none flex-wrap items-center gap-3 bg-base-100 px-4 py-2 tablet:px-6"
+      class="flex flex-none flex-wrap items-center gap-3 border-b border-base-content/10 bg-base-100 px-4 py-2 tablet:px-6"
       data-testid="page-controls"
     >
       {@render controls()}

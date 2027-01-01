@@ -74,10 +74,10 @@
 {:else}
   <Card class="p-5">
     
-    <ul class="flex list-none flex-col p-0">
+    <ul class="flex list-none flex-col divide-y divide-base-content/10 p-0">
       {#each info.paths as path (path.key)}
         <li
-          class="flex flex-col gap-[0.125rem] py-3 [&:not(:first-child)]:"
+          class="flex flex-col gap-[0.125rem] py-3"
           data-testid={`app-path-${path.key}`}
         >
           <span class="flex flex-wrap items-baseline gap-x-2">

@@ -5,7 +5,6 @@
   interface Props {
     projectActive: boolean;
     libraryActive: boolean;
-    notesActive: boolean;
     settingsOpen?: boolean;
     settingsAlert?: boolean;
     theme?: 'light' | 'dark';
@@ -14,7 +13,6 @@
     collapsed?: boolean;
     onProject: () => void;
     onLibrary: () => void;
-    onNotes: () => void;
     onSettings?: () => void;
     onTheme?: () => void;
     class?: string;
@@ -23,7 +21,6 @@
   let {
     projectActive,
     libraryActive,
-    notesActive,
     settingsOpen = false,
     settingsAlert = false,
     theme = 'light',
@@ -32,7 +29,6 @@
     collapsed = false,
     onProject,
     onLibrary,
-    onNotes,
     onSettings,
     onTheme,
     class: className = '',
@@ -54,13 +50,6 @@
         icon: 'library',
         active: libraryActive,
       },
-      {
-        id: 'notes',
-        label: t('app.section.notes'),
-        short: t('app.section.notes.short'),
-        icon: 'note',
-        active: notesActive,
-      },
     ]);
 
   const themeIcon: IconName = $derived(theme === 'dark' ? 'moon' : 'sun');
@@ -76,8 +65,6 @@
       onProject();
     } else if (id === 'library') {
       onLibrary();
-    } else if (id === 'notes') {
-      onNotes();
     }
   }
 </script>
@@ -171,7 +158,7 @@
 {:else if layout === 'mobile'}
   
   <nav
-    class="flex w-full flex-none items-stretch gap-1 bg-base-100 px-1 pt-1 {className}"
+    class="flex w-full flex-none items-stretch gap-1 border-t border-base-content/10 bg-base-100 px-1 pt-1 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="true"

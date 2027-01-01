@@ -7,7 +7,6 @@
   import SettingsPage from '../features/settings/SettingsPage.svelte';
   import StorePage from '../features/store/StorePage.svelte';
   import LibraryPage from '../features/library/LibraryPage.svelte';
-  import NotesLibraryPage from '../features/notes-library/NotesLibraryPage.svelte';
   import UpdateDialog from '../features/update/UpdateDialog.svelte';
   import {
     applyCoreUpdate,
@@ -23,7 +22,6 @@
     updatePluginFromStore,
     type PluginUpdate,
   } from '../features/store/plugin-store';
-  import { bookTitleOf } from '../features/notes-library/notes-library';
   import ProjectArea from '../features/project/ProjectArea.svelte';
   import ProjectPickerDialog from '../features/project/ProjectPickerDialog.svelte';
   import {
@@ -32,7 +30,6 @@
     duplicateTab,
     moveTab,
     openBook,
-    openOrActivateBook,
     replaceTabBook,
     setTabNoteSet,
     updateTab,
@@ -68,9 +65,7 @@
   import {
     allowedNoteTypes,
     bookKey,
-    listAllSets,
     type Note,
-    type NoteSet,
     type NoteType,
   } from '../features/notes/notes';
   import { createNotesController } from '../features/notes/notes-controller.svelte';
@@ -162,21 +157,6 @@
   let settingsPage: { save: () => void } | undefined = $state();
 
   let librariesOpen = $state(false);
-
-  let notesLibraryOpen = $state(false);
-
-  let notesLibrarySets: NoteSet[] = $state([]);
-
-  let notesLibraryError: string = $state('');
-
-  let notesLibraryLoading = $state(false);
-
-  let notesLibraryLoaded = $state(false);
-
-  let notesLibraryLoadToken = 0;
-
-  let pendingNoteTarget: { bookKey: string; setId: string; noteId: string | null } | null =
-    $state(null);
 
   let mobileWindow = $state(false);
 
@@ -346,13 +326,11 @@
       }
     | undefined = $state();
 
-  const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen && !notesLibraryOpen);
+  const projectVisible = $derived(projectOpen && !settingsOpen && !librariesOpen);
 
   const projectSectionActive = $derived(projectVisible);
 
-  const librariesVisible = $derived(librariesOpen && !settingsOpen && !notesLibraryOpen);
-
-  const notesLibraryVisible = $derived(notesLibraryOpen && !settingsOpen && !librariesOpen);
+  const librariesVisible = $derived(librariesOpen && !settingsOpen);
 
   const sectionTitle = $derived(
     settingsOpen
@@ -361,9 +339,7 @@
         : t('app.settings')
       : librariesOpen
         ? t('app.section.library')
-        : notesLibraryOpen
-          ? t('app.section.notes')
-          : t('app.section.project'),
+        : t('app.section.project'),
   );
 
   const appContext = $derived.by(() => {
@@ -403,54 +379,14 @@
 
   function toggleLibraries() {
     settingsOpen = false;
-    notesLibraryOpen = false;
     librariesOpen = true;
     clearAddTarget();
     libraryPage?.resetBook();
   }
 
-  function toggleNotesLibrary() {
-    settingsOpen = false;
-    librariesOpen = false;
-    clearAddTarget();
-    notesLibraryOpen = true;
-    void ensureNotesLibrary();
-  }
-
-  function ensureNotesLibrary() {
-    if (notesLibraryLoaded || notesLibraryLoading) {
-      return;
-    }
-    void loadNotesLibrary();
-  }
-
-  async function loadNotesLibrary() {
-    const token = ++notesLibraryLoadToken;
-    notesLibraryLoading = notesLibrarySets.length === 0;
-    try {
-      const sets = await listAllSets();
-      if (token !== notesLibraryLoadToken) {
-        return;
-      }
-      notesLibrarySets = sets;
-      notesLibraryError = '';
-      notesLibraryLoaded = true;
-    } catch (error) {
-      if (token !== notesLibraryLoadToken) {
-        return;
-      }
-      notesLibraryError = String(error);
-    } finally {
-      if (token === notesLibraryLoadToken) {
-        notesLibraryLoading = false;
-      }
-    }
-  }
-
   function toggleProject() {
     settingsOpen = false;
     librariesOpen = false;
-    notesLibraryOpen = false;
     clearAddTarget();
     projectOpen = true;
   }
@@ -691,43 +627,6 @@
   }
 
 
-  $effect(() => {
-    const marker = notesRevision;
-    if (marker === 0) {
-      return;
-    }
-    untrack(() => {
-      if (notesLibraryLoaded) {
-        void loadNotesLibrary();
-      }
-    });
-  });
-
-  $effect(() => {
-    const target = pendingNoteTarget;
-    if (!target) {
-      return;
-    }
-    if (notesBookKey !== target.bookKey) {
-      return;
-    }
-    if (notesController.setId !== target.setId) {
-      return;
-    }
-    if (!target.noteId) {
-      pendingNoteTarget = null;
-      notesPanelOpen = true;
-      return;
-    }
-    const note = notesController.findNote(target.noteId);
-    if (!note) {
-      return;
-    }
-    pendingNoteTarget = null;
-    notesPanelOpen = true;
-    goToNote(note);
-  });
-
   function createNewProject(name: string) {
     flushPendingTabStates();
     registry = createProject(registry, name);
@@ -783,26 +682,24 @@
     addBookPanelOpen = false;
   }
 
-  function openNotesRegistryFromProject() {
-    notesLibraryOpen = true;
-    librariesOpen = false;
-    settingsOpen = false;
-    void ensureNotesLibrary();
-  }
-
   function openLibraryFromAddPanel() {
     addBookPanelOpen = false;
     addTargetProjectId = registry.currentProjectId;
     addedToProjectCount = 0;
     projectOpen = false;
     settingsOpen = false;
-    notesLibraryOpen = false;
     librariesOpen = true;
   }
 
   const addTargetProjectName = $derived(
     registry.projects.find((item) => item.id === addTargetProjectId)?.name ?? null,
   );
+
+  const addTargetBlocked = $derived.by(() => {
+    const projectId = addTargetProjectId ?? registry.currentProjectId;
+    const target = registry.projects.find((item) => item.id === projectId);
+    return target ? target.tabs.length >= openTabsLimit : false;
+  });
 
   function addBookToProjectFromLibrary(book: {
     path: string;
@@ -866,7 +763,6 @@
     projectOpen = true;
     settingsOpen = false;
     librariesOpen = false;
-    notesLibraryOpen = false;
   }
 
   async function chooseBookFile() {
@@ -929,44 +825,6 @@
     if (placeBook(book)) {
       showProjectArea();
     }
-  }
-
-  function openNotesLibrarySet(set: NoteSet, projectId: string) {
-    openNotesSetInProject(set, null, projectId);
-  }
-
-  function createProjectForNotes(set: NoteSet, name: string) {
-    registry = createProject(registry, name);
-    const id = registry.currentProjectId;
-    if (id) {
-      openNotesSetInProject(set, null, id);
-    }
-  }
-
-  function openNotesSetInProject(set: NoteSet, noteId: string | null, projectId: string) {
-    const key = set.bookKey.trim();
-    if (!key || key === 'no-library') {
-      notesLibraryError = t('app.error.notesBookUnavailable');
-      return;
-    }
-    const target = registry.projects.find((item) => item.id === projectId);
-    if (!target) {
-      return;
-    }
-    notesController.rememberActiveSet(key, set.id);
-    pendingNoteTarget = { bookKey: key, setId: set.id, noteId };
-    showNotesPanel();
-    booksPanelOpen = false;
-    const book = { path: key, title: bookTitleOf(set), format: formatFromPath(key) };
-    registry = rememberSetProject(
-      selectProject(registry, projectId),
-      set.id,
-      projectId,
-    );
-    registry = updateProjectTabs(registry, projectId, (state) =>
-      openOrActivateBook(state, book, openTabsLimit),
-    );
-    showProjectArea();
   }
 
   function rememberShownSetProject(setId: string) {
@@ -1231,7 +1089,6 @@
   const APP_HOTKEYS = {
     'app.section.project': hotkeyProjectSection,
     'app.section.library': toggleLibraries,
-    'app.section.notes': toggleNotesLibrary,
     'app.settings': toggleSettings,
     'app.theme': hotkeyTheme,
     'app.dismiss': dismissTop,
@@ -1260,14 +1117,12 @@
     <SideNav
       projectActive={projectSectionActive}
       libraryActive={librariesVisible}
-      notesActive={notesLibraryVisible}
       {settingsOpen}
       settingsAlert={settingsNeedsAttention}
       theme={resolvedTheme}
       collapsed={navCollapsed}
       onProject={toggleProject}
       onLibrary={toggleLibraries}
-      onNotes={toggleNotesLibrary}
       onSettings={toggleSettings}
       onTheme={toggleTheme}
       onToggleCollapsed={toggleNavCollapsed}
@@ -1283,11 +1138,7 @@
       detail={appContext.detail}
       sectionIsContext={appContext.sectionIsContext}
       mobile={mobileWindow}
-      sectionIcon={librariesVisible && libraryBookTitle
-        ? (libraryContext?.icon ?? 'library')
-        : notesLibraryVisible
-          ? 'note'
-          : (libraryContext?.icon ?? 'library')}
+      sectionIcon={libraryContext?.icon ?? 'library'}
       sectionColor={librariesVisible ? libraryColor : undefined}
       onSection={
         librariesVisible && libraryContext && !libraryBookTitle
@@ -1317,19 +1168,6 @@
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <div class="relative flex min-h-0 flex-1 overflow-hidden">
       <main class="flex min-w-0 flex-1">
-      {#if notesLibraryVisible}
-        <div class="flex min-h-0 min-w-0 flex-1">
-          <NotesLibraryPage
-            sets={notesLibrarySets}
-            projects={registry.projects}
-            projectHistory={registry.noteSetProjects}
-            loading={notesLibraryLoading}
-            error={notesLibraryError}
-            onOpenSet={openNotesLibrarySet}
-            onCreateProject={createProjectForNotes}
-          />
-        </div>
-      {/if}
       <div class="flex min-h-0 min-w-0 flex-1" class:hidden={!projectVisible}>
         <ProjectArea
           bind:this={reader}
@@ -1373,7 +1211,6 @@
           onAddFromPanel={addBookFromPanel}
           onOpenLibrary={openLibraryFromAddPanel}
           onCloseAddBook={closeAddBookPanel}
-          onOpenNotesRegistry={openNotesRegistryFromProject}
           onToggleBooks={toggleBooksPanel}
           onChangeLayout={changeProjectLayout}
           onToggleNotes={toggleNotesPanel}
@@ -1417,6 +1254,7 @@
             onActiveLibrary={(entry) => (libraryContext = entry)}
             addTargetName={addTargetProjectName}
             addedCount={addedToProjectCount}
+            addBlocked={addTargetBlocked}
             onReturnToProject={returnToAddTarget}
           />
         </div>
@@ -1549,14 +1387,12 @@
       <SectionNav
         projectActive={projectSectionActive}
         libraryActive={librariesVisible}
-        notesActive={notesLibraryVisible}
         {settingsOpen}
         settingsAlert={settingsNeedsAttention}
         theme={resolvedTheme}
         mobile
         onProject={toggleProject}
         onLibrary={toggleLibraries}
-        onNotes={toggleNotesLibrary}
         onSettings={toggleSettings}
         onTheme={toggleTheme}
       />

@@ -27,15 +27,3 @@ test('панель заметок стоит справа от книги и п�
 
   await expect(page.getByTestId('notes-panel-shared')).toHaveCount(0);
 });
-
-test('из панели заметок открывается реестр всех наборов', async ({ page }) => {
-  await page.goto('/');
-  await openCurrentProject(page);
-  await addBookToProject(page, 'Демо-книга');
-  await page.getByTestId('project-notes-toggle').click();
-  await expect(page.getByTestId('notes-panel')).toBeVisible();
-
-  await page.getByTestId('notes-open-registry').click();
-
-  await expect(page.getByTestId('notes-library')).toBeVisible();
-});

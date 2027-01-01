@@ -226,18 +226,12 @@ test('раздел остаётся открытым при повторном �
   await openCurrentProject(page);
 
   const libraries = page.getByTestId('nav-library');
-  const notes = page.getByTestId('nav-notes');
   const project = page.getByRole('button', { name: 'Проекты', exact: true });
 
   await libraries.click();
   await expect(page.getByTestId('library-page')).toBeVisible();
   await libraries.click();
   await expect(page.getByTestId('library-page')).toBeVisible();
-
-  await notes.click();
-  await expect(page.getByTestId('notes-library')).toBeVisible();
-  await notes.click();
-  await expect(page.getByTestId('notes-library')).toBeVisible();
 
   await project.click();
   await expect(page.getByTestId('project-tabs')).toBeVisible();
@@ -275,28 +269,17 @@ test('окно библиотек одно на узком и широком о�
   }
 });
 
-test('реестр заметок и библиотеки используют общую полосу управления', async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 800 });
-  await page.goto('/');
-
-  await page.getByTestId('nav-library').click();
-  await ensureLibraryRail(page);
-
-  await page.getByTestId('nav-notes').click();
-  await expect(page.getByTestId('notes-library').getByTestId('page-controls')).toBeVisible();
-});
-
 test('меню разделов показывает разделы левого меню с подписями', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 800 });
   await page.goto('/');
 
   const nav = page.getByTestId('section-nav');
   await expect(nav).toHaveAttribute('data-mobile', 'false');
-  await expect(nav.getByText('Заметки')).toBeVisible();
-  await expect(page.getByTestId('nav-notes')).toHaveAttribute('aria-label', 'Заметки');
+  await expect(nav.getByText('Библиотеки')).toBeVisible();
+  await expect(page.getByTestId('nav-library')).toHaveAttribute('aria-label', 'Библиотеки');
 
-  await page.getByTestId('nav-notes').click();
-  await expect(page.getByTestId('nav-notes')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('nav-library').click();
+  await expect(page.getByTestId('nav-library')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('nav-project')).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -390,8 +373,8 @@ test('левое меню держит разделы и действия вну
     .evaluateAll((nodes) =>
       nodes.map((node) => (node as HTMLElement).getAttribute('aria-label') ?? ''),
     );
-  const sections = order.filter((label) => ['Проекты', 'Библиотеки', 'Заметки'].includes(label));
-  expect(sections).toEqual(['Проекты', 'Библиотеки', 'Заметки']);
+  const sections = order.filter((label) => ['Проекты', 'Библиотеки'].includes(label));
+  expect(sections).toEqual(['Проекты', 'Библиотеки']);
 });
 
 test('на узком окне шапка показывает только имя выбранного, без раздела', async ({ page }) => {

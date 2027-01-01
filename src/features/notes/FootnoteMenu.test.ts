@@ -55,8 +55,7 @@ describe('меню сноски', () => {
     renderMenu();
 
     const menu = screen.getByTestId('footnote-menu');
-    expect(menu.className).toContain('rounded-box bg-base-100');
-    expect(menu.className).toContain('shadow-lg');
+    expect(menu.className).toContain('rounded-box surface-popup bg-base-100');
     expect(menu.getAttribute('data-reader-theme')).toBeNull();
   });
 });

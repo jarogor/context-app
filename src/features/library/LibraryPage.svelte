@@ -79,6 +79,7 @@
     onBookChange?: (title: string | null) => void;
     addTargetName?: string | null;
     addedCount?: number;
+    addBlocked?: boolean;
     onReturnToProject?: () => void;
     onRailChange?: (open: boolean) => void;
     onActiveLibrary?: (entry: ActiveLibraryEntry | null) => void;
@@ -92,6 +93,7 @@
     onBookChange,
     addTargetName = null,
     addedCount = 0,
+    addBlocked = false,
     onReturnToProject,
     onRailChange,
     onActiveLibrary,
@@ -723,6 +725,7 @@
     {openError}
     {targetProjectName}
     {addingToProject}
+    {addBlocked}
     userEntry={properties[bookPath(openedBook)] ?? {}}
     onOpenFolder={() => void openBookFolder(bookPath(openedBook as BookWithCover))}
     onSaveProperties={(entry) => void saveProperties(entry)}
@@ -785,7 +788,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 bg-base-100 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 border-b border-base-content/10 bg-base-100 px-4 py-3 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 tablet:px-6 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -987,7 +990,7 @@
               
               <li class="flex flex-col">
                 <button
-                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 bg-base-100 p-2 text-left hover:bg-base-content/10"
+                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box border border-base-content/10 bg-base-100 p-2 text-left transition-colors hover:bg-base-200"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1006,7 +1009,7 @@
                   </div>
                 </button>
                 
-                {#if addingToProject}
+                {#if addingToProject && !addBlocked}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -1023,7 +1026,7 @@
           </ul>
         {:else}
           <ul
-            class="card m-0 flex list-none flex-col overflow-hidden bg-base-100 p-0"
+            class="card m-0 flex list-none flex-col divide-y divide-base-content/10 overflow-hidden rounded-box border border-base-content/10 bg-base-100 p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1045,7 +1048,7 @@
                   </span>
                   <Icon name="chevron-right" class="h-4 w-4 shrink-0 text-base-content/70" />
                 </button>
-                {#if addingToProject}
+                {#if addingToProject && !addBlocked}
                   <div class="px-2 pb-2">
                     <Button
                       variant="secondary"
@@ -1070,7 +1073,7 @@
       
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 bg-base-100 px-4 tablet:px-6"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-base-content/10 bg-base-100 px-4 tablet:px-6"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

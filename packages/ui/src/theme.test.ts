@@ -73,7 +73,7 @@ describe('applyTheme', () => {
     applyTheme('dark', root, media);
 
     expect(root.dataset.mode).toBe('dark');
-    expect(root.dataset.theme).toBe('dracula');
+    expect(root.dataset.theme).toBe('mist');
   });
 
   it('следит за темой ОС для system и снимает подписку', () => {
@@ -82,12 +82,12 @@ describe('applyTheme', () => {
 
     const unsubscribe = applyTheme('system', root, media);
     expect(root.dataset.mode).toBe('light');
-    expect(root.dataset.theme).toBe('cmyk');
+    expect(root.dataset.theme).toBe('mist');
     expect(media.size).toBe(1);
 
     media.emit(true);
     expect(root.dataset.mode).toBe('dark');
-    expect(root.dataset.theme).toBe('dracula');
+    expect(root.dataset.theme).toBe('mist');
 
     unsubscribe();
     expect(media.size).toBe(0);
@@ -100,7 +100,7 @@ describe('applyTheme', () => {
     applyTheme('light', root, media);
 
     expect(root.dataset.mode).toBe('light');
-    expect(root.dataset.theme).toBe('cmyk');
+    expect(root.dataset.theme).toBe('mist');
     expect(media.size).toBe(0);
   });
 });

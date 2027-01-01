@@ -45,10 +45,10 @@ describe('экран загрузки', () => {
 
   it('повторяет цвета установленной темы без расхождений', () => {
     const dark = ruleBody(indexHtml, ":root[data-mode='dark'] {");
-    expect(dark).toContain('--boot-background: #232530;');
-    expect(dark).toContain('--boot-muted-foreground: #b2b2b3;');
+    expect(dark).toContain('--boot-background: #121214;');
+    expect(dark).toContain('--boot-muted-foreground: #a3a3a3;');
     const light = ruleBody(indexHtml, '      :root {');
-    expect(light).toContain('--boot-background: #eeeeee;');
-    expect(light).toContain('--boot-muted-foreground: #4e4e4e;');
+    expect(light).toContain('--boot-background: #f1f1ef;');
+    expect(light).toContain('--boot-muted-foreground: #666666;');
   });
 });

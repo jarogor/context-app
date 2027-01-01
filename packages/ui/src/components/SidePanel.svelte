@@ -50,7 +50,7 @@
 
   const positionClass = $derived(
     overlay
-      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] shadow-lg'
+      ? 'absolute inset-y-0 left-0 z-[var(--layer-panel)] surface-popup'
       : responsive
         ? 'max-large-tablet:absolute max-large-tablet:inset-0 max-large-tablet:z-[var(--layer-panel)] max-large-tablet:w-auto'
         : '',
@@ -59,7 +59,8 @@
 
   const panelClass = $derived(
     cn(
-      'flex h-full min-w-0 flex-none flex-col',
+      'flex h-full min-w-0 flex-none flex-col border-base-content/10',
+      side === 'left' ? 'border-r' : 'border-l',
       'bg-base-100',
       flush ? 'text-base-content' : '',
       positionClass,
@@ -80,7 +81,7 @@
   
   {#if header}
     <div
-      class="flex min-h-[var(--panel-header-height)] flex-none items-stretch {headerStyle
+      class="flex min-h-[var(--panel-header-height)] flex-none items-stretch border-b border-base-content/10 {headerStyle
         ? 'bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]'
         : ''}"
       style={headerStyle || undefined}
@@ -105,7 +106,7 @@
     </div>
   {:else}
     <div
-      class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-3 {headerStyle
+      class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-base-content/10 px-3 {headerStyle
         ? 'bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]'
         : ''}"
       style={headerStyle || undefined}

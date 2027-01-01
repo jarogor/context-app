@@ -9,7 +9,7 @@
         secondary: 'btn-soft',
         ghost: 'btn-ghost',
         danger: 'btn-error',
-        'ghost-danger': 'btn-ghost text-error hover:bg-error/10'
+        'ghost-danger': 'btn-ghost text-error hover:bg-base-content/10'
       },
       size: {
         md: '',

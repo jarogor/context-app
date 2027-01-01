@@ -2,11 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import App from './App.svelte';
-import {
-  emptyRegistry,
-  createProject,
-  type ProjectRegistry,
-} from '../features/project/project-registry';
+import { emptyRegistry, type ProjectRegistry } from '../features/project/project-registry';
 
 vi.mock('../shared/app-bridge', () => ({
   invokeCommand: vi.fn(async () => null),
@@ -19,26 +15,9 @@ import { invokeCommand, listenEvent } from '../shared/app-bridge';
 const invoke = vi.mocked(invokeCommand);
 const listen = vi.mocked(listenEvent);
 
-let notesChanged: ((value: unknown) => void) | undefined;
-
 let settingsChanged: ((value: unknown) => void) | undefined;
 
-let notesSets: Array<Record<string, unknown>> = [];
-
-function aggregateSet(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'ns-1',
-    book_key: '/lib/a.epub',
-    book_title: 'Книга A',
-    name: 'Основные',
-    created_at_millis: 1,
-    notes: [],
-    ...overrides,
-  };
-}
-
-function appProps(sets: Array<Record<string, unknown>> = []) {
-  notesSets = sets;
+function appProps() {
   return {
     initialRegistry: emptyRegistry() as ProjectRegistry,
     initialLibrary: null,
@@ -57,20 +36,10 @@ function appProps(sets: Array<Record<string, unknown>> = []) {
 }
 
 beforeEach(() => {
-  notesChanged = undefined;
   settingsChanged = undefined;
-  notesSets = [];
   invoke.mockReset();
   listen.mockReset();
-  invoke.mockImplementation(async (command: string, args?: unknown) => {
-    const payload = (args ?? {}) as { capability?: string; operation?: string };
-    if (
-      command === 'invoke_base_plugin_operation' &&
-      payload.capability === 'notes.store@1' &&
-      payload.operation === 'list_all_sets'
-    ) {
-      return { sets: notesSets };
-    }
+  invoke.mockImplementation(async (command: string) => {
     if (command === 'reader_plugin_for_format') {
       return { plugin_id: 'format-epub', flowing: true };
     }
@@ -86,258 +55,10 @@ beforeEach(() => {
     return null;
   });
   listen.mockImplementation(async (event, handler) => {
-    if (event === 'notes:changed') {
-      notesChanged = handler;
-    }
     if (event === 'settings:changed') {
       settingsChanged = handler;
     }
     return () => {};
-  });
-});
-
-describe('раздел «Заметки» в оболочке', () => {
-  it('не читает реестр, пока раздел не открыт', async () => {
-    render(App, { props: appProps([aggregateSet()]) });
-
-    expect(
-      invoke.mock.calls.some(
-        ([command, args]) =>
-          command === 'invoke_base_plugin_operation' &&
-          (args as { operation?: string })?.operation === 'list_all_sets',
-      ),
-    ).toBe(false);
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-
-    await waitFor(() =>
-      expect(
-        invoke.mock.calls.some(
-          ([command, args]) =>
-            command === 'invoke_base_plugin_operation' &&
-            (args as { operation?: string })?.operation === 'list_all_sets',
-        ),
-      ).toBe(true),
-    );
-  });
-
-  it('открывается кнопкой-иконкой, показывает раздел в навигационном тексте', async () => {
-    render(App, { props: appProps() });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-
-    expect(screen.getByTestId('app-context').textContent).toContain('Заметки');
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
-  });
-
-  it('показывает реестр, прочитанный при открытии раздела', async () => {
-    render(App, { props: appProps([aggregateSet()]) });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-
-    await waitFor(() => expect(screen.getByTestId('notes-library-book')).toBeTruthy());
-    expect(screen.getByTestId('notes-library-book').textContent).toContain('a.epub');
-  });
-
-  it('перечитывает реестр по событию notes:changed', async () => {
-    render(App, { props: appProps([]) });
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library')).toBeTruthy());
-    expect(screen.getByTestId('notes-library-empty')).toBeTruthy();
-
-    notesSets = [aggregateSet({ book_key: '/lib/updated.epub' })];
-    notesChanged?.({ book_key: '/lib/a.epub', set_id: 'ns-1' });
-
-    await waitFor(() =>
-      expect(screen.getByTestId('notes-library-book').textContent).toContain('updated.epub'),
-    );
-  });
-
-  it('передаёт интенты перехода в реестр', async () => {
-    render(App, { props: appProps([aggregateSet()]) });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    const registry = screen.getByTestId('notes-library');
-    const section = within(registry).getByTestId('notes-library-set');
-    await fireEvent.click(within(section).getByTestId('notes-library-set-toggle'));
-    expect(within(section).getByTestId('notes-library-set-empty')).toBeTruthy();
-  });
-
-  it('открывает книгу набора в выбранном проекте и запоминает проект', async () => {
-    const registry = createProject(emptyRegistry(), 'Мой проект');
-    const calls: Array<Record<string, unknown>> = [];
-    const saved: Array<Record<string, unknown>> = [];
-    invoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === 'save_projects') {
-        saved.push((args ?? {}) as Record<string, unknown>);
-        return { ok: true };
-      }
-      if (command === 'invoke_base_plugin_operation') {
-        const payload = (args ?? {}) as { capability?: string; operation?: string };
-        calls.push(payload as Record<string, unknown>);
-        if (payload.capability === 'notes.store@1' && payload.operation === 'list_all_sets') {
-          return { sets: [aggregateSet()] };
-        }
-      }
-      return null;
-    });
-
-    render(App, { props: { ...appProps(), initialRegistry: registry } });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    const panel = screen.getByTestId('notes-set-panel');
-    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
-    await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
-
-    await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('project-area')).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('notes-panel')).toBeTruthy());
-    expect(screen.queryByTestId('open-books-panel')).toBeNull();
-    expect(screen.getByTestId('project-notes-toggle').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('project-books-toggle').getAttribute('aria-pressed')).toBe('false');
-    expect(
-      within(screen.getByTestId('project-area')).getAllByText('Книга A').length,
-    ).toBeGreaterThan(0);
-    await waitFor(() =>
-      expect(
-        calls.some(
-          (call) =>
-            call.operation === 'set_active' &&
-            (call.payload as { book_key?: string })?.book_key === '/lib/a.epub',
-        ),
-      ).toBe(true),
-    );
-    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
-    const stored = saved.at(-1)?.projects as {
-      note_set_projects?: Record<string, string[]>;
-    };
-    expect(stored.note_set_projects?.['ns-1']).toEqual([registry.currentProjectId]);
-  });
-
-  function recordedProjectRegistry(): ProjectRegistry {
-    return {
-      projects: [
-        {
-          id: 'ws-1',
-          name: 'Текущее',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [],
-          activeTabId: null,
-        },
-        {
-          id: 'ws-2',
-          name: 'Исследование',
-          createdAtMillis: 0,
-          openedAtMillis: 0,
-          tabs: [
-            {
-              id: 't1',
-              path: '/lib/a.epub',
-              title: 'Книга A',
-              format: 'epub',
-              zoom: 100,
-              position: 0,
-              mode: 'scroll',
-            },
-          ],
-          activeTabId: 't1',
-        },
-      ],
-      currentProjectId: 'ws-1',
-      noteSetProjects: { 'ns-1': ['ws-2'] },
-    };
-  }
-
-  function recordedSetCalls() {
-    const calls: Array<Record<string, unknown>> = [];
-    invoke.mockImplementation(async (command: string, args?: unknown) => {
-      if (command === 'invoke_base_plugin_operation') {
-        const payload = (args ?? {}) as { capability?: string; operation?: string };
-        calls.push(payload as Record<string, unknown>);
-        if (payload.capability === 'notes.store@1' && payload.operation === 'list_all_sets') {
-          return { sets: [aggregateSet()] };
-        }
-      }
-      return null;
-    });
-    return calls;
-  }
-
-  it('ставит места из истории первыми и открывает набор по выбору', async () => {
-    recordedSetCalls();
-    render(App, { props: { ...appProps(), initialRegistry: recordedProjectRegistry() } });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-
-    const panel = screen.getByTestId('notes-set-panel');
-    expect(within(panel).getByTestId('notes-set-history-item').textContent).toContain(
-      'Исследование',
-    );
-    expect(within(panel).queryByTestId('notes-set-project-item')).toBeNull();
-    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
-    expect(within(panel).getByTestId('notes-set-project-item').textContent).toContain('Текущее');
-
-    await fireEvent.click(within(panel).getByTestId('notes-set-history-item'));
-    await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getAllByTestId('project-tab')).toHaveLength(1);
-    expect(screen.getByTestId('project-tab').textContent).toContain('Книга');
-  });
-
-  it('открывает набор в другом проекте, выбранном пользователем', async () => {
-    recordedSetCalls();
-    render(App, { props: { ...appProps(), initialRegistry: recordedProjectRegistry() } });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    const panel = screen.getByTestId('notes-set-panel');
-    await fireEvent.click(within(panel).getByTestId('notes-set-others-toggle'));
-    await fireEvent.click(within(panel).getByTestId('notes-set-project-item'));
-
-    await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('project-tab').textContent).toContain('Книга A');
-  });
-
-  it('создаёт проект из панели и открывает в нём набор', async () => {
-    recordedSetCalls();
-    render(App, { props: appProps() });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    expect(screen.queryByPlaceholderText('Новый проект')).toBeNull();
-    await fireEvent.click(screen.getByTestId('notes-set-create-project'));
-    await fireEvent.input(screen.getByPlaceholderText('Новый проект'), {
-      target: { value: 'Новый проект' },
-    });
-    await fireEvent.click(screen.getByLabelText('Создать'));
-
-    await waitFor(() => expect(screen.queryByTestId('notes-library')).toBeNull());
-    expect(screen.getByTestId('project-area')).toBeTruthy();
-    expect(screen.getByTestId('project-tab').textContent).toContain('Книга A');
-  });
-
-  it('сообщает о книге набора без файла', async () => {
-    render(App, {
-      props: {
-        ...appProps([aggregateSet({ book_key: 'no-library', book_title: 'Без книги' })]),
-        initialRegistry: createProject(emptyRegistry(), 'Мой проект'),
-      },
-    });
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    await waitFor(() => expect(screen.getByTestId('notes-library-set')).toBeTruthy());
-    await fireEvent.click(screen.getByTestId('notes-library-set-toggle'));
-    await fireEvent.click(screen.getByTestId('notes-set-others-toggle'));
-    await fireEvent.click(screen.getByTestId('notes-set-project-item'));
-
-    expect(screen.getByTestId('notes-library-error').textContent).toContain('недоступна');
   });
 });
 
@@ -392,20 +113,15 @@ describe('тема области чтения в оболочке', () => {
     render(App, { props: { ...appProps(), initialRegistry: registry } });
     await waitFor(() => expect(settingsChanged).toBeTypeOf('function'));
     const addButton = () =>
-      within(screen.getByTestId('open-books-panel')).getByLabelText(
-        'Добавить книгу',
-      ) as HTMLButtonElement;
-    expect(addButton().disabled).toBe(false);
+      within(screen.getByTestId('open-books-panel')).queryByLabelText('Добавить книгу');
+    expect(addButton()).toBeTruthy();
 
     settingsChanged?.({
       section: 'app.general',
       values: { 'window.open_tabs_limit': 0 },
     });
 
-    await waitFor(() => expect(addButton().disabled).toBe(true));
-    expect((addButton().closest('[title]') as HTMLElement).getAttribute('title')).toBe(
-      'Превышен лимит открытых вкладок',
-    );
+    await waitFor(() => expect(addButton()).toBeNull());
   });
 });
 
@@ -431,19 +147,19 @@ describe('состав меню разделов', () => {
     const labels = navLabels();
     expect(labels).toContain('Проекты');
     expect(labels).toContain('Библиотеки');
-    expect(labels).toContain('Заметки');
+    expect(labels).not.toContain('Заметки');
     const service = serviceLabels();
     expect(service).toContain('Настройки');
     expect(service).not.toContain('Уведомления');
   });
 
-  it('разделы идут в порядке: проекты, библиотека, заметки', async () => {
+  it('разделы идут в порядке: проекты, библиотека', async () => {
     render(App, { props: appProps() });
 
     const labels = navLabels().filter((label) =>
-      ['Проекты', 'Библиотеки', 'Заметки'].includes(label),
+      ['Проекты', 'Библиотеки'].includes(label),
     );
-    expect(labels).toEqual(['Проекты', 'Библиотеки', 'Заметки']);
+    expect(labels).toEqual(['Проекты', 'Библиотеки']);
   });
 });
 
@@ -513,11 +229,6 @@ describe('активность кнопки проекта', () => {
     expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-library'));
     expect(screen.getByTestId('library-page').closest('.hidden')).toBeNull();
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
   });
 });
 
@@ -560,12 +271,12 @@ describe('раздел настроек как обычная страница',
   it('возвращает область, из которой настройки открывали', async () => {
     render(App, { props: appProps() });
 
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
+    await fireEvent.click(screen.getByTestId('nav-library'));
+    expect(screen.getByTestId('library-page')).toBeTruthy();
     await fireEvent.click(screen.getByTestId('nav-settings'));
     await fireEvent.click(screen.getByLabelText('Закрыть настройки'));
 
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
+    expect(screen.getByTestId('library-page')).toBeTruthy();
   });
 });
 
@@ -615,20 +326,6 @@ describe('текущий проект остаётся загруженным п
     expect(screen.getByTestId('project-tab-page')).toBeTruthy();
     expect(contentReads()).toBe(1);
     expect(screen.queryByTestId('reader-loading')).toBeNull();
-  });
-
-  it('не перечитывает книгу после ухода в раздел «Заметки»', async () => {
-    render(App, { props: { ...appProps(), initialRegistry: registryWithTab() } });
-
-    await waitFor(() => expect(contentReads()).toBe(1));
-
-    await fireEvent.click(screen.getByTestId('nav-notes'));
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
-    await fireEvent.click(screen.getByTestId('nav-project'));
-    expect(screen.getByTestId('project-tabs')).toBeTruthy();
-
-    expect(screen.getByTestId('project-tab-page')).toBeTruthy();
-    expect(contentReads()).toBe(1);
   });
 
   it('не перечитывает книгу после открытия и закрытия настроек', async () => {
@@ -752,14 +449,11 @@ describe('комбинации клавиш в оболочке', () => {
     );
   });
 
-  it('Ctrl+2 открывает библиотеку, Ctrl+3 — заметки, Ctrl+1 — проект', async () => {
+  it('Ctrl+2 открывает библиотеку, Ctrl+1 — проект', async () => {
     render(App, { props: appProps() });
 
     await fireEvent.keyDown(window, { key: '2', code: 'Digit2', ctrlKey: true });
     expect(screen.getByTestId('library-page')).toBeTruthy();
-
-    await fireEvent.keyDown(window, { key: '3', code: 'Digit3', ctrlKey: true });
-    expect(screen.getByTestId('notes-library')).toBeTruthy();
 
     await fireEvent.keyDown(window, { key: '1', code: 'Digit1', ctrlKey: true });
     expect(screen.getByTestId('project-area')).toBeTruthy();

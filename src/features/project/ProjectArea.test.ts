@@ -729,3 +729,69 @@ describe('область проекта: свойства файла', () => {
     expect(await screen.findByTestId('properties-empty')).toBeTruthy();
   });
 });
+
+describe('область проекта: вид вкладок и лимит добавления', () => {
+  it('делает заголовки вкладок одинаковыми, а активную область чтения обводит', () => {
+    render(ProjectArea, {
+      props: {
+        ...projectProps(),
+        project: {
+          id: 'ws-1',
+          name: 'Первое',
+          createdAtMillis: 0,
+          openedAtMillis: 0,
+          tabs: [
+            {
+              id: 't1',
+              path: '/lib/book-1.epub',
+              title: 'Первая',
+              format: 'epub',
+              zoom: 100,
+              position: 0,
+              mode: 'scroll',
+            },
+            {
+              id: 't2',
+              path: '/lib/book-2.epub',
+              title: 'Вторая',
+              format: 'epub',
+              zoom: 100,
+              position: 0,
+              mode: 'scroll',
+            },
+          ],
+          activeTabId: 't1',
+          layout: 'columns',
+          paneTabIds: ['t1', 't2'],
+        },
+        booksOpen: true,
+      },
+    });
+
+    const heads = screen.getAllByTestId('project-pane-head');
+    expect(heads).toHaveLength(2);
+    for (const head of heads) {
+      expect(head.parentElement?.className).toContain('bg-transparent');
+      expect(head.parentElement?.className).not.toContain('bg-base-100');
+    }
+
+    const pages = screen.getAllByTestId('project-tab-page');
+    expect(pages[0].className).toContain('outline');
+    expect(pages[1].className).not.toContain('outline');
+  });
+
+  it('скрывает кнопку добавления на мобильной полосе при лимите вкладок', () => {
+    const { rerender } = render(ProjectArea, {
+      props: { ...projectProps(), openTabsLimit: 2 },
+    });
+
+    expect(screen.getByTestId('mobile-tab-add')).toBeTruthy();
+
+    rerender({
+      ...projectProps(),
+      openTabsLimit: 1,
+    });
+
+    expect(screen.queryByTestId('mobile-tab-add')).toBeNull();
+  });
+});
