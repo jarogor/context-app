@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PluginKind {
     #[serde(alias = "base")]
@@ -10,13 +10,8 @@ pub enum PluginKind {
     Notes,
     #[serde(alias = "project")]
     Format,
+    #[default]
     Extension,
-}
-
-impl Default for PluginKind {
-    fn default() -> Self {
-        Self::Extension
-    }
 }
 
 impl PluginKind {

@@ -1,17 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PluginScope {
     Application,
+    #[default]
     Session,
     Book,
-}
-
-impl Default for PluginScope {
-    fn default() -> Self {
-        Self::Session
-    }
 }
 
 impl PluginScope {
