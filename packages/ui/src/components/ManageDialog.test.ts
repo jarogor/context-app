@@ -356,7 +356,8 @@ describe('окно вместо панели', () => {
     expect(activeOpen.className).not.toContain('hover:bg-hover');
 
     const activeProperties = within(active).getByTestId('properties');
-    expect(activeProperties.className).toContain('btn-soft');
+    expect(activeProperties.className).toContain('btn-ghost');
+    expect(activeProperties.className).toContain('self-stretch');
 
     const otherOpen = within(other).getByTestId('open');
     expect(otherOpen.className).toContain('hover:bg-hover');
@@ -387,7 +388,8 @@ describe('окно вместо панели', () => {
     render(ManageDialog, { props: { ...dialogProps(), active: (item: Item) => item.id === 'a' } });
 
     const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
-    expect(properties.className).toContain('btn-soft');
+    expect(properties.className).toContain('btn-ghost');
+    expect(properties.className).toContain('self-stretch');
     expect(properties.className).not.toContain('border');
   });
 

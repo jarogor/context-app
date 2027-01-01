@@ -338,7 +338,7 @@
 {/snippet}
 
 {#snippet bookEditActions()}
-  <div class="flex flex-none items-center gap-0">
+  <div class="flex flex-none items-center gap-2">
     {#if editing && hasOverrides}
       <Button variant="ghost" testId="book-edit-reset" onclick={resetToFile}>
         <Icon name="refresh" />
@@ -772,7 +772,7 @@
                   >
                     {entry.format.toUpperCase()}
                   </button>
-                  <span class="flex shrink-0 items-center gap-0">
+                  <span class="flex shrink-0 items-center gap-2">
                     {#if entry.readable && !addBlocked}
                       
                       <Button

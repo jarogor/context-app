@@ -396,7 +396,7 @@
         {@const itemProgress = progress?.(item) ?? null}
         
         <li
-          class="relative flex items-stretch gap-0 {isActive
+          class="relative flex items-stretch gap-1 {isActive
             ? 'text-base-content [--meta-ink:var(--color-base-content)] [--meta-strong-ink:var(--color-base-content)]'
             : ''}"
           data-testid={itemTestId}
@@ -449,7 +449,7 @@
           </button>
           
           <Button
-            variant="secondary"
+            variant="ghost"
             size="icon"
             title={propertiesTitle}
             ariaLabel={propertiesTitle}
