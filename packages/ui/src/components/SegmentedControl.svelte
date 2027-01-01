@@ -27,7 +27,7 @@
 
 <div
   class={cn(
-    'join shrink-0',
+    'join shrink-0 gap-0',
     className,
   )}
   role="group"

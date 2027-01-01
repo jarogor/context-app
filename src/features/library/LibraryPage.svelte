@@ -1113,8 +1113,8 @@
             {#each pageItems as item (item)}
               <Button
                 variant={item === currentPage ? 'selected' : 'ghost'}
-                size="sm"
-                class="w-[2.25rem] px-0 {item === currentPage ? '' : 'hidden phone:inline-flex'}"
+                size="icon"
+                class="w-9 px-0 {item === currentPage ? '' : 'hidden phone:inline-flex'}"
                 title={t('app.library.page.go', { page: item })}
                 ariaLabel={t('app.library.page.go', { page: item })}
                 ariaCurrent={item === currentPage ? 'page' : undefined}

@@ -96,14 +96,14 @@
 </script>
 
 <div
-  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-2 border-t border-line bg-base-100 px-2 text-sm [font-variant-numeric:tabular-nums]"
+  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 border-t border-line bg-base-100 px-2 text-sm [font-variant-numeric:tabular-nums]"
   data-testid="book-bar"
   role="toolbar"
   aria-label={t('app.bookBar.label')}
 >
   
   {#if lead}
-    <span class="flex shrink-0 items-center gap-0.5" data-testid="book-bar-lead">
+    <span class="flex shrink-0 items-center gap-0" data-testid="book-bar-lead">
       {@render lead()}
     </span>
   {/if}
@@ -138,7 +138,7 @@
       
       <Input
         bind:element={pageInput}
-        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-base-content transition-colors hover:bg-hover focus:cursor-text focus-visible:bg-selected"
+        class="h-8 cursor-pointer bg-transparent px-1.5 py-0 text-right text-sm text-base-content transition-colors hover:bg-hover focus:cursor-text"
         ariaLabel={t('app.reader.currentPage')}
         value={pageValue}
         style="width: {pageInputWidth}"

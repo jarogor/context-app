@@ -1338,7 +1338,7 @@
           {#snippet lead()}
             {#if onChangeLayout}
               <span
-                class="flex items-center gap-0.5 max-large-tablet:hidden"
+                class="flex items-center gap-0 max-large-tablet:hidden"
                 data-testid="project-layout"
               >
                 {#each LAYOUT_BUTTONS as item (item.layout)}

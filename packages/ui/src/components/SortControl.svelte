@@ -49,7 +49,7 @@
 
 
 <div
-  class={cn('join min-w-0 shrink-0', className)}
+  class={cn('join min-w-0 shrink-0 gap-0', className)}
   data-testid={testId}
 >
   <Select
