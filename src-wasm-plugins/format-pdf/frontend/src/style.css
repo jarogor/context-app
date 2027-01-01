@@ -40,8 +40,6 @@ body {
   --scale-round-x: 1px;
   --scale-round-y: 1px;
   background: var(--page-background, #fff);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  isolation: isolate;
 }
 .page canvas {
   position: absolute;

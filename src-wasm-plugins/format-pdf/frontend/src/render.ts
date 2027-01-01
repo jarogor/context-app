@@ -334,11 +334,12 @@ export function refreshWindows(): void {
       continue;
     }
     const entry = state.rendered.get(pageEl);
-    const stalePaint = entry ? entry.paint !== state.paintKey : false;
-    if (!entry || stalePaint) {
-      const stale = entry ? detachForRerender(pageEl) : null;
-      void renderPage(pageEl, stale);
+    if (!entry) {
+      void renderPage(pageEl);
       continue;
+    }
+    if (entry.paint !== state.paintKey) {
+      paintEntry(pageEl, entry);
     }
     const visTop = interTop - rect.top;
     const visBottom = interBottom - rect.top;
@@ -358,7 +359,7 @@ export function refreshWindows(): void {
 }
 
 export function scheduleWindowRefresh(): void {
-  if (state.windowScheduled) {
+  if (state.windowScheduled || state.resizePending) {
     return;
   }
   state.windowScheduled = true;
@@ -385,10 +386,13 @@ export function repaintForTheme(): void {
   if (!state.doc) {
     return;
   }
-  for (const node of pagesEl.children) {
-    const pageEl = node as HTMLElement;
-    const entry = state.rendered.get(pageEl);
-    if (!entry) {
+  const viewerRect = viewer.getBoundingClientRect();
+  if (viewerRect.width <= 0 || viewerRect.height <= 0) {
+    return;
+  }
+  for (const [pageEl, entry] of state.rendered) {
+    const rect = pageEl.getBoundingClientRect();
+    if (rect.bottom <= viewerRect.top || rect.top >= viewerRect.bottom) {
       continue;
     }
     const source = sideCanvas(entry);
@@ -409,8 +413,21 @@ export function repaintDirtyPages(): void {
     return;
   }
   repaintForTheme();
-  refreshWindows();
   scheduleWindowRefresh();
+}
+
+function paintEntry(pageEl: HTMLElement, entry: RenderedEntry): void {
+  const source = sideCanvas(entry);
+  const context = entry.canvas.getContext('2d');
+  if (!source.width || !source.height || !context) {
+    entry.paint = '';
+    return;
+  }
+  context.globalCompositeOperation = 'source-over';
+  context.clearRect(0, 0, entry.canvas.width, entry.canvas.height);
+  context.drawImage(source, 0, 0);
+  entry.paint = state.paintKey;
+  drawNotes(pageEl, state.notes);
 }
 
 export function wakeViewerScroll(): void {

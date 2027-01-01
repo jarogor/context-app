@@ -69,6 +69,15 @@
 
 @source '../../packages/ui/src';
 
+@theme inline {
+  --color-app: var(--app-background);
+  --color-hover: var(--surface-hover);
+  --color-selected: var(--surface-selected);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-backdrop: var(--overlay-backdrop);
+}
+
 :root[data-theme] {
   --border: 0px;
   --depth: 0;

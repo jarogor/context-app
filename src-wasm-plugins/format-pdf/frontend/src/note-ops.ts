@@ -8,8 +8,23 @@ import { post } from './protocol';
 import type { NoteAnchor, ViewerNote } from './types';
 
 export function redrawAllNotes(notes: ViewerNote[]): void {
+  const byPage = new Map<number, ViewerNote[]>();
+  for (const note of notes) {
+    const anchor = anchorOf(note);
+    const page = anchor?.page;
+    if (typeof page !== 'number') {
+      continue;
+    }
+    const list = byPage.get(page);
+    if (list) {
+      list.push(note);
+    } else {
+      byPage.set(page, [note]);
+    }
+  }
   for (const pageEl of pagesEl.children) {
-    drawNotes(pageEl as HTMLElement, notes);
+    const index = Number((pageEl as HTMLElement).dataset.page);
+    drawNotes(pageEl as HTMLElement, byPage.get(index) ?? []);
   }
 }
 

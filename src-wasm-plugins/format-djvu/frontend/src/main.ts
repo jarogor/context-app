@@ -118,6 +118,8 @@ function handleRatioChange(): void {
   scheduleWindowRefresh();
 }
 
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+
 function handleViewerResize(): void {
   if (
     viewer.clientWidth === state.lastViewerWidth &&
@@ -127,7 +129,15 @@ function handleViewerResize(): void {
   }
   state.lastViewerWidth = viewer.clientWidth;
   state.lastViewerHeight = viewer.clientHeight;
-  scheduleWindowRefresh();
+  state.resizePending = true;
+  if (resizeTimer !== null) {
+    clearTimeout(resizeTimer);
+  }
+  resizeTimer = setTimeout(() => {
+    resizeTimer = null;
+    state.resizePending = false;
+    scheduleWindowRefresh();
+  }, 150);
 }
 
 async function handleMessage(event: MessageEvent): Promise<void> {

@@ -1124,11 +1124,10 @@
               
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="min-h-0 min-w-0 overflow-hidden bg-base-100 {item.id === project.activeTabId
+                class="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5 overflow-hidden bg-base-100 {item.id ===
+                project.activeTabId
                   ? 'ring-2 ring-primary/70 ring-inset'
-                  : ''} {shown
-                  ? 'relative flex flex-1 flex-col gap-0.5'
-                  : 'invisible pointer-events-none absolute inset-0'}"
+                  : ''} {shown ? 'relative' : 'invisible pointer-events-none absolute inset-0'}"
                 style={paneIndex >= 0 ? `order: ${paneIndex};` : undefined}
                 data-testid="project-pane"
                 data-tab-id={item.id}

@@ -20,7 +20,7 @@ import {
   serializeGeometry,
 } from './overlay';
 import { chapterAt, charOffset, clamp01, pointFraction, rangeHandleRect } from './geometry';
-import { applyZoom, captureAnchor, restoreAnchor } from './zoom-anchor';
+import { applyZoom } from './zoom-anchor';
 import { anchorTarget, parseBookLink } from './book-link';
 import {
   FOOTNOTE_BACK_CLASS,
@@ -440,12 +440,19 @@ function handleMessage(event: MessageEvent): void {
       applyToolMessage(message.value);
       break;
     case 'reader-theme': {
+      const previousFont = state.theme?.fontId ?? state.theme?.font ?? '';
+      const nextFont = message.value.fontId ?? message.value.font ?? '';
+      const progress = state.progress;
       state.theme = message.value;
-      const root = bookDocument().documentElement;
-      applyReaderTheme(root, message.value);
+      applyReaderTheme(bookDocument().documentElement, message.value);
       state.selectionStyle = selectionStyleOf(message.value.tokens ?? {});
-      forceRepaint(root);
-      drawNotes();
+      if (previousFont !== nextFont) {
+        const root = scrollRoot();
+        const max = root.scrollHeight - root.clientHeight;
+        if (max > 0) {
+          root.scrollTop = (max * Math.max(0, Math.min(100, progress))) / 100;
+        }
+      }
       break;
     }
     case 'reader-locale':
@@ -789,7 +796,36 @@ function handlePointerDown(event: MouseEvent): void {
   window.addEventListener('mouseup', up);
 }
 
-let zoomAnchor = captureAnchor(bookDocument());
+let scrollFrame: number | null = null;
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+let resizing = false;
+
+function scheduleScrollRefresh(): void {
+  if (resizing || scrollFrame !== null) {
+    return;
+  }
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = null;
+    reportProgress();
+  });
+}
+
+function handleViewerResize(): void {
+  resizing = true;
+  if (resizeTimer !== null) {
+    clearTimeout(resizeTimer);
+  }
+  resizeTimer = setTimeout(() => {
+    resizeTimer = null;
+    const root = scrollRoot();
+    const max = root.scrollHeight - root.clientHeight;
+    if (max > 0) {
+      root.scrollTop = (max * Math.max(0, Math.min(100, state.progress))) / 100;
+    }
+    resizing = false;
+    reportProgress();
+  }, 150);
+}
 
 let resizeEditing: { noteId: string; anchor: QuoteAnchor; marker: Element | null } | null = null;
 
@@ -960,10 +996,7 @@ function finishResize(): void {
 
 function start(): void {
   status.textContent = viewerText('opening');
-  addEventListener('scroll', () => {
-    reportProgress();
-    zoomAnchor = captureAnchor(bookDocument());
-  }, { passive: true });
+  addEventListener('scroll', scheduleScrollRefresh, { passive: true });
   document.addEventListener('mouseup', handleSelectionEnd);
   document.addEventListener('mousedown', handlePointerDown);
   document.addEventListener('selectionchange', () => {
@@ -979,11 +1012,7 @@ function start(): void {
   });
   chaptersEl.addEventListener('click', handleClick);
   addEventListener('keydown', handleKeyDown);
-  addEventListener('resize', () => {
-    restoreAnchor(bookDocument(), zoomAnchor);
-    zoomAnchor = captureAnchor(bookDocument());
-    reportProgress();
-  });
+  addEventListener('resize', handleViewerResize);
   addEventListener('message', handleMessage);
   document.body.dataset.tool = state.tool.type;
   post({ type: 'capabilities', value: { zoom: true, pages: false, selection: true, flowing: true } });

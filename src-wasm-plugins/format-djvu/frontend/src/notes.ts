@@ -502,7 +502,9 @@ const paintedSignature = new WeakMap<HTMLCanvasElement, string>();
 
 function highlightSignature(pageEl: HTMLElement, notes: ViewerNote[]): string {
   const index = Number(pageEl.dataset.page);
-  const parts: string[] = [String(state.readerTheme), JSON.stringify(selectionBandsOf(pageEl))];
+  const selection = selectionBandsOf(pageEl);
+  const search = searchBandsOf(pageEl);
+  const quotes: string[] = [];
   for (const note of notes) {
     if ((note.type || 'quote') !== 'quote') {
       continue;
@@ -514,11 +516,20 @@ function highlightSignature(pageEl: HTMLElement, notes: ViewerNote[]): string {
     if (!anchor || anchor.page !== index) {
       continue;
     }
-    parts.push(
+    quotes.push(
       `${note.id}:${note.color ?? ''}:${isFlashHidden(note.id) ? 'hidden' : 'shown'}:${JSON.stringify(anchor.rects || [])}`,
     );
   }
-  return parts.join('|');
+  if (quotes.length === 0 && selection.length === 0 && search.length === 0) {
+    return 'none';
+  }
+  return [
+    state.paintKey,
+    state.readerTheme,
+    JSON.stringify(selection),
+    JSON.stringify(search),
+    quotes.join('|'),
+  ].join('~');
 }
 
 export function repaintQuote(pageEl: HTMLElement, note: ViewerNote, visible: boolean): void {
@@ -561,8 +572,11 @@ export function drawNotes(
   const entry = state.rendered.get(pageEl);
   if (canvas && entry) {
     const signature = highlightSignature(pageEl, notes);
-    if (paintedSignature.get(canvas) !== signature) {
-      paintHighlights(canvas, entry, pageEl, notes, region);
+    const previous = paintedSignature.get(canvas);
+    if (signature !== previous) {
+      if (region !== null || !(signature === 'none' && previous === undefined)) {
+        paintHighlights(canvas, entry, pageEl, notes, region);
+      }
       paintedSignature.set(canvas, signature);
     }
   }

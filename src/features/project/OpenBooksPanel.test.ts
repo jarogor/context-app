@@ -172,20 +172,20 @@ describe('панель открытых книг: оформление', () => {
     expect(items[0].className).toContain('bg-transparent');
     expect(items[0].className).toContain('text-base-content/70');
     expect(items[0].className).not.toContain('bg-base-200');
-    expect(items[1].className).toContain('bg-primary/15');
+    expect(items[1].className).toContain('bg-selected');
     expect(items[1].className).toContain('text-base-content');
     for (const item of items) {
       expect(item.className).not.toContain('border');
     }
   });
 
-  it('отвечает на наведение обводкой внутрь, а не сменой фона', () => {
+  it('отвечает на наведение мягкой заливкой', () => {
     render(OpenBooksPanel, {
       props: { tabs: [tab('t1'), tab('t2')], activeTabId: 't1', ...handlers() },
     });
 
     const row = screen.getAllByTestId('open-books-item')[1];
-    expect(row.className).toContain('hover:bg-base-content/10');
+    expect(row.className).toContain('hover:bg-hover');
     expect(row.className).not.toContain('outline');
   });
 
@@ -199,7 +199,7 @@ describe('панель открытых книг: оформление', () => {
     });
 
     const items = screen.getAllByTestId('open-books-item');
-    expect(items[0].className).toContain('bg-primary/15');
+    expect(items[0].className).toContain('bg-selected');
     expect(items[0].className).not.toContain('bg-[var(--item-fill-active)]');
     expect(items[1].className).toContain('bg-transparent');
     expect(items[1].className).not.toContain('bg-base-200');

@@ -100,7 +100,7 @@ describe('ProjectContent: тема области чтения', () => {
     expect(readBook).toHaveBeenCalledTimes(1);
   });
 
-  it('просит плагин довести отрисовку по возврате видимости', async () => {
+  it('не шлёт тяжёлый показ и не перезапускает книгу при возврате видимости', async () => {
     const result = render(ProjectContent, {
       props: {
         pluginId: 'pdf',
@@ -148,11 +148,13 @@ describe('ProjectContent: тема области чтения', () => {
       visible: true,
     });
 
-    await waitFor(() => {
-      expect(post.mock.calls.some((call) => (call[0] as { type?: string })?.type === 'show')).toBe(
-        true,
-      );
-    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(post.mock.calls.some((call) => (call[0] as { type?: string })?.type === 'show')).toBe(
+      false,
+    );
+    expect(post.mock.calls.some((call) => (call[0] as { type?: string })?.type === 'open')).toBe(
+      false,
+    );
   });
 
   it('отправляет плагину запрос поиска и передаёт результат наружу', async () => {

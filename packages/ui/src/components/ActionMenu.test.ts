@@ -140,7 +140,7 @@ describe('ActionMenu', () => {
     const separators = Array.from(document.querySelectorAll('div.h-px')) as HTMLElement[];
     expect(separators.length).toBeGreaterThan(0);
     for (const separator of separators) {
-      expect(separator.classList.contains('bg-base-200')).toBe(true);
+      expect(separator.classList.contains('bg-line')).toBe(true);
     }
   });
 

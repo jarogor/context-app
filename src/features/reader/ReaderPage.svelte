@@ -62,6 +62,7 @@
     initialZoom?: number;
     initialPosition?: number;
     visible?: boolean;
+    onScreen?: boolean;
     panel?: 'books' | 'notes' | 'properties' | 'search' | null;
     notes?: Note[];
     tool?: NoteTool;
@@ -108,6 +109,7 @@
     initialZoom = 100,
     initialPosition = 0,
     visible = true,
+    onScreen = visible,
     panel = null,
     notes = [],
     tool = DEFAULT_NOTE_TOOL,
@@ -994,7 +996,7 @@
           {readerTheme}
           {readerFont}
           flowing={project.flowing}
-          {visible}
+          visible={onScreen}
           onCapabilities={(value) => {
             projectZoom = value.zoom !== false;
             projectPages = value.pages === true;

@@ -542,6 +542,42 @@ export function repaintQuote(pageEl: HTMLElement, note: ViewerNote, visible: boo
   paintHighlights(canvas, entry, pageEl, visible ? [note, ...others] : others, unionOf(rects));
 }
 
+const paintedSignature = new WeakMap<HTMLCanvasElement, string>();
+
+function highlightSignature(pageEl: HTMLElement, notes: ViewerNote[]): string {
+  const index = Number(pageEl.dataset.page);
+  const selection = selectionBandsOf(pageEl);
+  const search = searchBandsOf(pageEl);
+  const annotations = visibleHighlightRects(index);
+  const quotes: string[] = [];
+  for (const note of notes) {
+    if ((note.type || 'quote') !== 'quote') {
+      continue;
+    }
+    if (editor.resizeDrag && editor.resizeDrag.note.id === note.id) {
+      continue;
+    }
+    const anchor = anchorOf(note);
+    if (!anchor || anchor.page !== index) {
+      continue;
+    }
+    quotes.push(
+      `${note.id}:${note.color ?? ''}:${isFlashHidden(note.id) ? 'hidden' : 'shown'}:${JSON.stringify(anchor.rects || [])}`,
+    );
+  }
+  if (quotes.length === 0 && selection.length === 0 && search.length === 0 && annotations.length === 0) {
+    return 'none';
+  }
+  return [
+    state.paintKey,
+    state.readerTheme,
+    JSON.stringify(selection),
+    JSON.stringify(search),
+    JSON.stringify(annotations),
+    quotes.join('|'),
+  ].join('~');
+}
+
 export function drawNotes(
   pageEl: HTMLElement,
   notes: ViewerNote[],
@@ -554,7 +590,14 @@ export function drawNotes(
   const canvas = pageEl.querySelector('canvas') as HTMLCanvasElement | null;
   const entry = state.rendered.get(pageEl);
   if (canvas && entry) {
-    paintHighlights(canvas, entry, pageEl, notes, region);
+    const signature = highlightSignature(pageEl, notes);
+    const previous = paintedSignature.get(canvas);
+    if (signature !== previous) {
+      if (region !== null || !(signature === 'none' && previous === undefined)) {
+        paintHighlights(canvas, entry, pageEl, notes, region);
+      }
+      paintedSignature.set(canvas, signature);
+    }
   }
   overlay
     .querySelectorAll(

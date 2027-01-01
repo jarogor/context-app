@@ -48,6 +48,7 @@ export interface ViewerState {
   lastRatio: number;
   lastViewerWidth: number;
   lastViewerHeight: number;
+  resizePending: boolean;
   bindings: ViewerBinding[];
 }
 
@@ -73,5 +74,6 @@ export const state: ViewerState = {
   lastRatio: 1,
   lastViewerWidth: 0,
   lastViewerHeight: 0,
+  resizePending: false,
   bindings: [],
 };

@@ -34,7 +34,7 @@ export function pageIndexAtOffset(top: number): number {
 }
 
 export function handleScroll(): void {
-  if (!state.doc || state.scrollScheduled) {
+  if (!state.doc || state.scrollScheduled || state.resizePending) {
     return;
   }
   state.scrollScheduled = true;

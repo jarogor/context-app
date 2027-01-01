@@ -180,13 +180,6 @@
   --container-field: 18rem;
   --container-columns: 34rem;
   --container-spread: 56rem;
-
-  --color-app: var(--app-background);
-  --color-hover: var(--surface-hover);
-  --color-selected: var(--surface-selected);
-  --color-line: var(--border-subtle);
-  --color-line-strong: var(--border-strong);
-  --color-backdrop: var(--overlay-backdrop);
 }
 
 @utility role-display {
@@ -246,8 +239,8 @@
 
 @utility drag-draft {
   background-image: repeating-linear-gradient(135deg, transparent 0 3px, transparent 3px 6px);
-  background-color: var(--surface-selected);
-  color: var(--color-base-content);
-  outline: 2px dashed color-mix(in oklab, var(--color-primary) 55%, transparent);
+  background-color: var(--color-base-300);
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  outline: 2px dashed color-mix(in oklab, var(--color-base-content) 50%, transparent);
   outline-offset: -1px;
 }

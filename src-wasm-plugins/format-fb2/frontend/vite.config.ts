@@ -8,12 +8,10 @@ const ENTRY_TEMPLATE = fileURLToPath(new URL('./index.html', import.meta.url));
 
 const STYLE_SOURCE = fileURLToPath(new URL('./src/style.css', import.meta.url));
 
-const STYLE_MARKER = '<!--context-viewer-style-->';
-
 function entryTemplate(): Plugin {
   const style = readFileSync(STYLE_SOURCE, 'utf8');
   const template = readFileSync(ENTRY_TEMPLATE, 'utf8');
-  const source = template.replace(STYLE_MARKER, `<style>\n${style}\n    </style>`);
+  const source = template.replace('</head>', `<style>\n${style}\n    </style>\n  </head>`);
   return {
     name: 'format-fb2-viewer-entry-template',
     generateBundle() {

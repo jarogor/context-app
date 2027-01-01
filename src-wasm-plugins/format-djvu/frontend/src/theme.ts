@@ -175,20 +175,31 @@ export function clampByte(value: number): number {
 
 export function recolorImageData(data: Uint8ClampedArray, colors: PageColors): void {
   const { paper, ink } = colors;
+  const kr = (paper.r - ink.r) / 255 - 1;
+  const kg = (paper.g - ink.g) / 255 - 1;
+  const kb = (paper.b - ink.b) / 255 - 1;
+  const rr = 1 + kr * 0.299;
+  const rg = kr * 0.587;
+  const rb = kr * 0.114;
+  const gr = kg * 0.299;
+  const gg = 1 + kg * 0.587;
+  const gb = kg * 0.114;
+  const br = kb * 0.299;
+  const bg = kb * 0.587;
+  const bb = 1 + kb * 0.114;
+  const or = ink.r;
+  const og = ink.g;
+  const ob = ink.b;
   for (let offset = 0; offset < data.length; offset += 4) {
-    const luminance =
-      0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2];
-    const inkWeight = 1 - luminance / 255;
-    const paperWeight = luminance / 255;
-    data[offset] = clampByte(
-      ink.r * inkWeight + paper.r * paperWeight + (data[offset] - luminance),
-    );
-    data[offset + 1] = clampByte(
-      ink.g * inkWeight + paper.g * paperWeight + (data[offset + 1] - luminance),
-    );
-    data[offset + 2] = clampByte(
-      ink.b * inkWeight + paper.b * paperWeight + (data[offset + 2] - luminance),
-    );
+    const r = data[offset];
+    const g = data[offset + 1];
+    const b = data[offset + 2];
+    const nr = or + rr * r + rg * g + rb * b;
+    const ng = og + gr * r + gg * g + gb * b;
+    const nb = ob + br * r + bg * g + bb * b;
+    data[offset] = nr <= 0 ? 0 : nr >= 255 ? 255 : (nr + 0.5) | 0;
+    data[offset + 1] = ng <= 0 ? 0 : ng >= 255 ? 255 : (ng + 0.5) | 0;
+    data[offset + 2] = nb <= 0 ? 0 : nb >= 255 ? 255 : (nb + 0.5) | 0;
   }
 }
 

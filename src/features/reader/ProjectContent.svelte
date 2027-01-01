@@ -169,7 +169,6 @@
       sendAnnotations();
       return;
     }
-    post({ type: 'show' });
   }
 
   async function loadBook() {
@@ -399,6 +398,9 @@
   $effect(() => {
     void readerTheme;
     void activeFont;
+    if (!visible) {
+      return;
+    }
     sendReaderTheme();
   });
 

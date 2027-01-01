@@ -351,15 +351,15 @@ describe('окно вместо панели', () => {
     expect(active.getAttribute('data-active')).toBe('true');
 
     const activeOpen = within(active).getByTestId('open');
-    expect(activeOpen.className).toContain('bg-base-200');
-    expect(activeOpen.className).toContain('border-primary');
-    expect(activeOpen.className).not.toContain('hover:bg-base-200');
+    expect(activeOpen.className).toContain('bg-selected');
+    expect(activeOpen.className).toContain('border-line-strong');
+    expect(activeOpen.className).not.toContain('hover:bg-hover');
 
     const activeProperties = within(active).getByTestId('properties');
     expect(activeProperties.className).toContain('btn-soft');
 
     const otherOpen = within(other).getByTestId('open');
-    expect(otherOpen.className).toContain('hover:bg-base-200');
+    expect(otherOpen.className).toContain('hover:bg-hover');
   });
 
   it('элемент и свойства — две отдельные кнопки с разными действиями', async () => {

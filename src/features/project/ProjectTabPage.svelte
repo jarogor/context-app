@@ -109,6 +109,7 @@
   {readerTheme}
   {readerFont}
   visible={visible && active}
+  onScreen={visible}
   {panel}
   {onStateChange}
   {onFooter}
