@@ -72,6 +72,7 @@
 @theme inline {
   --color-app: var(--app-background);
   --color-hover: var(--surface-hover);
+  --color-control: var(--control-surface);
   --color-selected: var(--surface-selected);
   --color-line: var(--border-subtle);
   --color-line-strong: var(--border-strong);
@@ -163,6 +164,7 @@ body,
   outline: none;
   border-color: transparent;
   box-shadow: none;
+  background-color: var(--surface-focus);
 }
 
 .btn:focus,

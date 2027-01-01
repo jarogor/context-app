@@ -159,7 +159,7 @@
   {:else}
     {#each visible as item, index (item.declaration?.id ?? index)}
       {#if item.declaration}
-        <Card class="p-5">
+        <Card class="border border-line bg-base-100 p-5">
           <section data-testid="settings-section">
             <UiRenderer
               declaration={item.declaration}

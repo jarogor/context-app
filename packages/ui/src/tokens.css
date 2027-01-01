@@ -42,6 +42,8 @@
 
   --app-background: #ffffff;
   --surface-hover: #e8eef5;
+  --surface-focus: #d7e2ee;
+  --control-surface: #eef1f4;
   --surface-selected: #d6e2ef;
   --border-subtle: #d9e0e7;
   --border-strong: #c2ccd6;
@@ -122,6 +124,8 @@
 :root[data-mode='dark'] {
   --app-background: #1f2224;
   --surface-hover: #303a44;
+  --surface-focus: #3b4654;
+  --control-surface: #30363c;
   --surface-selected: #354352;
   --border-subtle: #30363d;
   --border-strong: #46515d;

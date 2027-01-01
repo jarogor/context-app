@@ -68,11 +68,11 @@
 {#if error}
   <ErrorState message={error} />
 {:else if !info}
-  <Card class="p-5">
+  <Card class="border border-line bg-base-100 p-5">
     <Skeleton rows={2} rowClass="h-16" />
   </Card>
 {:else}
-  <Card class="p-5">
+  <Card class="border border-line bg-base-100 p-5">
     
     <ul class="flex list-none flex-col divide-y divide-line p-0">
       {#each info.paths as path (path.key)}

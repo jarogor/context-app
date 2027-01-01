@@ -156,7 +156,7 @@
         onblur={commitPage}
       />
       <span
-        class="inline-block shrink-0 whitespace-nowrap text-left text-sm text-base-content/70"
+        class="inline-block shrink-0 whitespace-nowrap px-1 text-left text-sm text-base-content/70"
         data-testid="reader-page-count"
         >/ {pageCount ?? '?'}</span
       >

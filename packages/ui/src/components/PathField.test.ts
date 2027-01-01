@@ -27,7 +27,7 @@ describe('PathField', () => {
     render(PathField, { props: { value: '/библиотека/книга.fb2', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('bg-base-300');
+    expect(row.className).toContain('bg-control');
     expect(row.className).not.toContain('border');
   });
 

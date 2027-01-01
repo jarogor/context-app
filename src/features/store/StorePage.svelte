@@ -383,7 +383,7 @@
 
 <div class="flex w-full flex-col gap-5" data-testid="store-page">
     
-    <Card class="p-5">
+    <Card class="border border-line bg-base-100 p-5">
       <SectionHeading title={t('app.update.application')}>
         {#snippet aside()}
           
@@ -454,7 +454,7 @@
     </Card>
 
     
-    <Card class="p-5">
+    <Card class="border border-line bg-base-100 p-5">
       <SectionHeading title={t('app.update.plugins')}>
         {#snippet aside()}
           
