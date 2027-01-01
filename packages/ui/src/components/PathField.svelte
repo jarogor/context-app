@@ -54,7 +54,7 @@
   {/if}
   
   <div
-    class="flex min-w-0 items-center gap-1 whitespace-normal rounded-field bg-control px-2 py-1.5 {tone ===
+    class="flex min-w-0 items-start gap-1 whitespace-normal rounded-field bg-control px-1 py-1 {tone ===
     'danger'
       ? 'text-error'
       : ''}"
@@ -62,7 +62,7 @@
     <Button
       variant="ghost"
       size="icon"
-      class="size-7 shrink-0 gap-0 rounded-field p-0 {tone === 'danger'
+      class="size-5 shrink-0 gap-0 rounded-field p-0 {tone === 'danger'
         ? 'text-error hover:text-error'
         : ''}"
       title={copied ? t('app.library.book.pathCopied') : t('app.library.book.copyPath')}
@@ -73,7 +73,7 @@
       <Icon name={copied ? 'check' : 'copy'} class="size-[calc(var(--spacing)*3.5)]" />
     </Button>
     <span
-      class="min-w-0 pr-1 text-xs font-mono leading-[1.5] {nowrap
+      class="min-w-0 pr-1 text-xs font-mono leading-5 {nowrap
         ? 'truncate'
         : 'break-all whitespace-pre-wrap'} {fit ? 'flex-1' : ''}"
       title={value}

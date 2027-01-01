@@ -31,11 +31,14 @@ describe('PathField', () => {
     expect(row.className).not.toContain('border');
   });
 
-  it('держит кнопку копирования у начала строки', () => {
+  it('держит кнопку копирования у начала первой строки', () => {
     render(PathField, { props: { value: '/длинный/путь', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('items-center');
+    expect(row.className).toContain('items-start');
+    expect(row.className).not.toContain('items-center');
     expect(row.firstElementChild).toBe(screen.getByTestId('path-copy'));
+    expect(screen.getByTestId('path-copy').className).toContain('size-5');
+    expect(screen.getByTestId('path').className).toContain('leading-5');
   });
 });

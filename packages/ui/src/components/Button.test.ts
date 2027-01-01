@@ -29,4 +29,13 @@ describe('Button', () => {
     expect(classes).toContain('btn-ghost');
     expect(classes).not.toContain('btn-outline');
   });
+  it('подсвечивает вторичную кнопку hover-цветом, не сливающимся с фоном', () => {
+    const children = createRawSnippet(() => ({ render: () => '<span>К списку</span>' }));
+
+    render(Button, { props: { variant: 'secondary', children } });
+
+    const classes = screen.getByRole('button').className;
+    expect(classes).toContain('hover:bg-hover');
+    expect(classes).not.toContain('hover:bg-base-100');
+  });
 });

@@ -41,7 +41,7 @@
   --ui-scale: 1;
 
   --app-background: #ffffff;
-  --surface-hover: #dbe5ef;
+  --surface-hover: #c9d7e5;
   --surface-focus: #d7e2ee;
   --control-surface: #eef1f4;
   --surface-selected: #d6e2ef;
@@ -123,7 +123,7 @@
 
 :root[data-mode='dark'] {
   --app-background: #1f2224;
-  --surface-hover: #303a44;
+  --surface-hover: #3e4c5b;
   --surface-focus: #3b4654;
   --control-surface: #30363c;
   --surface-selected: #354352;

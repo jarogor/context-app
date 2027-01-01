@@ -84,7 +84,7 @@
       
       <Button
         variant="ghost"
-        class="h-auto min-h-0 max-w-full gap-1.5 rounded-soft px-2 py-1"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-full px-2 py-1"
         title={section}
         ariaLabel={sectionActionLabel ?? section}
         testId="app-context-name"
@@ -100,7 +100,7 @@
     {:else}
       
       <span
-        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-soft px-2 py-1"
+        class="flex max-w-full min-w-0 items-center gap-1.5 rounded-full px-2 py-1"
         data-testid="app-context-name"
         title={section}
       >

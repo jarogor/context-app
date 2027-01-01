@@ -227,7 +227,8 @@
         {#if !required}
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
+            class="btn-square min-h-8"
             title={t('app.sidePanel.close')}
             ariaLabel={t('app.sidePanel.close')}
             testId={closeTestId}

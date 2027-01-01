@@ -55,6 +55,7 @@ test.describe('общее оформление разделов', () => {
     const library = await measure('app-context-name');
 
     expect(library).toEqual(project);
+    expect(library.radius).toBe('9999px');
   });
 
   test('пустые страницы проекта и библиотеки стоят одинаково', async ({ page }) => {

@@ -293,7 +293,7 @@ test('полоса вкладки стоит на фоне панелей и п�
   expect(active.head).not.toBe(colors.panel);
 });
 
-test('номер вкладки — квадратная метка с равными отступами в полосе', async ({ page }) => {
+test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {
   await projectWithTabs(page);
 
   await page.getByTestId('project-layout-columns').click();
@@ -329,7 +329,7 @@ test('номер вкладки — квадратная метка с равн�
   });
 
   expect(Math.round(metrics.number.width)).toBe(Math.round(metrics.number.height));
-  expect(metrics.numberRadius).toBe(0);
+  expect(metrics.numberRadius).toBeGreaterThanOrEqual(metrics.number.width / 2);
   expect(metrics.numberFont).toBeGreaterThan(0);
   expect(metrics.numberFont).toBeLessThanOrEqual(metrics.labelFont);
   expect(metrics.padding.right).toBe(metrics.padding.left);

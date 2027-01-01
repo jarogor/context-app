@@ -52,7 +52,7 @@
     >
       <Button
         variant="ghost"
-        class="h-auto min-h-0 max-w-full gap-1.5 rounded-soft px-2 py-1"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-full px-2 py-1"
         title={t('app.project.switcher.title')}
         ariaLabel={t('app.project.switcher.open')}
         testId="project-switcher-open"
@@ -98,7 +98,7 @@
     >
       <Button
         variant="ghost"
-        class="h-auto min-h-0 max-w-full gap-1.5 rounded-soft px-2 py-1"
+        class="h-auto min-h-0 max-w-full gap-1.5 rounded-full px-2 py-1"
         title={projectName}
         ariaLabel={t('app.project.switcher.open')}
         testId="project-switcher-open"
