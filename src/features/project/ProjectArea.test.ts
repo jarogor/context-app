@@ -770,22 +770,21 @@ describe('область проекта: вид вкладок и лимит д�
 
     const heads = screen.getAllByTestId('project-pane-head');
     expect(heads).toHaveLength(2);
+    const activePane = screen
+      .getAllByTestId('project-pane')
+      .find((pane) => pane.getAttribute('data-active') === 'true');
+    const inactivePane = screen
+      .getAllByTestId('project-pane')
+      .find((pane) => pane.getAttribute('data-active') !== 'true');
+    expect(activePane).toBeTruthy();
+    expect(inactivePane).toBeTruthy();
+    expect(activePane?.className).toContain('border-2');
+    expect(activePane?.className).toContain('border-primary/60');
+    expect(inactivePane?.className).toContain('border-transparent');
     for (const head of heads) {
       expect(head.parentElement?.className).toContain('bg-transparent');
       expect(head.parentElement?.className).not.toContain('bg-base-100');
       expect(head.parentElement?.className).not.toContain('hover:bg');
-    }
-
-    const activePane = screen
-      .getAllByTestId('project-pane')
-      .find((pane) => pane.getAttribute('data-active') === 'true');
-    expect(activePane).toBeTruthy();
-    expect(activePane?.className).toContain('ring-2');
-    expect(activePane?.className).toContain('ring-primary');
-    for (const pane of screen.getAllByTestId('project-pane')) {
-      if (pane.getAttribute('data-active') !== 'true') {
-        expect(pane.className).not.toContain('ring-2');
-      }
     }
   });
 
