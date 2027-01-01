@@ -194,6 +194,14 @@
   let readerArea: HTMLDivElement | undefined = $state();
   let readerAreaWidth = $state(0);
   let readerAreaHeight = $state(0);
+  const readerAreaRect = $derived.by(() => {
+    void readerAreaWidth;
+    void readerAreaHeight;
+    const box = readerArea?.getBoundingClientRect();
+    return box
+      ? { left: box.left, top: box.top, width: box.width, height: box.height }
+      : null;
+  });
   let searchOpen = $state(false);
   let searchQuery = $state('');
   let searchState: SearchState = $state(EMPTY_SEARCH_STATE);
@@ -1115,6 +1123,8 @@
           <NoteTextEditor
             initialColor={tool.color}
             point={pendingTextPoint}
+            area={readerAreaRect}
+            {readerTheme}
             onConfirm={commitTextCard}
             onCancel={cancelTextCard}
           />
@@ -1124,6 +1134,8 @@
             initialText={editingTextNote.text}
             initialColor={editingTextNote.color}
             point={editingTextNote.point}
+            area={readerAreaRect}
+            {readerTheme}
             onConfirm={commitEditNoteText}
             onCancel={cancelEditNoteText}
           />

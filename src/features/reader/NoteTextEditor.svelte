@@ -1,7 +1,15 @@
 <script lang="ts">
   import { t } from '@context/i18n';
   import { untrack } from 'svelte';
-  import { Button, ColorPicker, Icon, Textarea, type ColorSwatch } from '@context/ui';
+  import {
+    Button,
+    ColorPicker,
+    Icon,
+    Textarea,
+    readerThemeTokens,
+    type ColorSwatch,
+    type ReaderThemeId,
+  } from '@context/ui';
   import {
     DEFAULT_NOTE_COLOR,
     NOTE_COLORS,
@@ -14,6 +22,8 @@
     initialText?: string;
     initialColor?: NoteColor;
     point?: { x: number; y: number } | null;
+    readerTheme?: ReaderThemeId;
+    area?: { left: number; top: number; width: number; height: number } | null;
     onConfirm: (text: string, color: NoteColor) => void;
     onCancel: () => void;
   }
@@ -22,6 +32,8 @@
     initialText = '',
     initialColor = DEFAULT_NOTE_COLOR,
     point = null,
+    readerTheme = 'light',
+    area = null,
     onConfirm,
     onCancel,
   }: Props = $props();
@@ -29,6 +41,8 @@
   let draft = $state(untrack(() => initialText));
 
   let color = $state<NoteColor>(untrack(() => initialColor));
+
+  const markerColors = $derived(readerThemeTokens(readerTheme));
 
   const colorSwatches = $derived<ColorSwatch[]>(
     NOTE_COLORS.map((value) => ({
@@ -52,15 +66,21 @@
     }
     const height = 190;
     const margin = 8;
-    const gap = 8;
-    const viewportHeight =
-      typeof window === 'undefined' ? height + margin * 2 : window.innerHeight;
-    const below = point.y + gap + height + margin <= viewportHeight;
+    const gap = 24;
+    const bounds =
+      area ??
+      (typeof window === 'undefined'
+        ? { left: 0, top: 0, width: 420 + margin * 2, height: height + margin * 2 }
+        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
+    const minTop = bounds.top + margin;
+    const maxTop = Math.max(minTop, bounds.top + bounds.height - height - margin);
+    const below = point.y + gap + height + margin <= bounds.top + bounds.height;
     const rawTop = below ? point.y + gap : point.y - gap - height;
-    const top = Math.max(margin, Math.min(rawTop, viewportHeight - height - margin));
+    const top = Math.max(minTop, Math.min(rawTop, maxTop));
+    const maxWidth = Math.max(240, Math.min(420, bounds.width - margin * 2));
     return {
-      class: 'fixed left-1/2 -translate-x-1/2',
-      style: `top: ${Math.round(top)}px;`,
+      class: 'fixed -translate-x-1/2',
+      style: `left: ${Math.round(bounds.left + bounds.width / 2)}px; top: ${Math.round(top)}px; max-width: ${Math.round(maxWidth)}px;`,
     };
   });
 </script>
@@ -68,12 +88,12 @@
 
 {#if point}
   <span
-    class="overlay-surface pointer-events-none fixed z-[var(--layer-popup)] flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-base-content"
-    style="left: {Math.round(point.x)}px; top: {Math.round(point.y)}px;"
+    class="pointer-events-none fixed z-[var(--layer-popup)] flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+    style="left: {Math.round(point.x)}px; top: {Math.round(point.y)}px; color: {markerColors.text}; filter: drop-shadow(0 0 1px {markerColors.background}) drop-shadow(0 0 2px {markerColors.background});"
     data-testid="text-card-anchor"
     aria-hidden="true"
   >
-    <Icon name="plus" class="size-3.5" />
+    <Icon name="crosshair" class="size-6" />
   </span>
 {/if}
 

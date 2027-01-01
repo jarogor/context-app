@@ -71,7 +71,7 @@ describe('ActionMenu', () => {
     );
   });
 
-  it('ставит кнопку сброса в плашку своей палитры', async () => {
+  it('ставит кнопку сброса в общий ряд своей палитры', async () => {
     const oncolorreset = vi.fn();
     const oniconreset = vi.fn();
     render(ActionMenu, {
@@ -91,7 +91,7 @@ describe('ActionMenu', () => {
     const iconReset = screen.getByTestId('menu-icon-reset');
     expect(colorReset.parentElement).toBe(screen.getByTestId('menu-color-picker').parentElement);
     expect(iconReset.parentElement).toBe(screen.getByTestId('menu-icon-picker').parentElement);
-    expect(colorReset.parentElement?.className).toContain('bg-base-200');
+    expect(colorReset.parentElement?.className).not.toContain('bg-base-200');
 
     await fireEvent.click(colorReset);
     await fireEvent.click(iconReset);
@@ -164,6 +164,6 @@ describe('ActionMenu', () => {
     expect(colorRow?.parentElement?.className).not.toContain('gap-');
     expect(colorRow?.className).toContain('rounded-b-none');
     expect(iconRow?.className).toContain('rounded-t-none');
-    expect(colorRow?.className).toContain('bg-base-200');
+    expect(colorRow?.className).not.toContain('bg-base-200');
   });
 });

@@ -48,7 +48,7 @@
 
 <div
   class={cn(
-    'inline-flex h-10 items-center gap-[calc(var(--spacing)*1)] rounded-field bg-base-200 px-2 py-1',
+    'inline-flex h-10 items-center gap-[calc(var(--spacing)*1)] rounded-field px-2 py-1',
     size === 'sm' && 'h-8 gap-[calc(var(--spacing)*0.75)] py-[0.1875rem]',
     className,
   )}

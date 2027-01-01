@@ -69,11 +69,12 @@ describe('ColorPicker', () => {
     expect(shape.className).not.toContain('size-[60%]');
   });
 
-  it('берёт фон палитры из самой светлой ступени палитры', () => {
+  it('не рисует собственную подложку и живёт на фоне меню', () => {
     render(ColorPicker, { props: { colors: COLORS, onpick: vi.fn() } });
 
     const picker = screen.getByTestId('color-picker');
-    expect(picker.className).toContain('bg-base-200');
+    expect(picker.className).not.toContain('bg-base-200');
+    expect(picker.className).not.toContain('bg-base-100');
   });
 
   it('делает выбранный цвет круглым того же размера', () => {

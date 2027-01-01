@@ -157,7 +157,7 @@
         <div class="flex w-fit flex-col">
           {#if colors.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-field bg-base-200 {icons.length >
+              class="flex items-stretch overflow-hidden rounded-field {icons.length >
               0
                 ? 'rounded-b-none'
                 : ''}"
@@ -186,7 +186,7 @@
           {/if}
           {#if icons.length > 0}
             <div
-              class="flex items-stretch overflow-hidden rounded-field bg-base-200 {colors.length >
+              class="flex items-stretch overflow-hidden rounded-field {colors.length >
               0
                 ? 'rounded-t-none'
                 : ''}"

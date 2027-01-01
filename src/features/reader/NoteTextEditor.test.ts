@@ -71,9 +71,9 @@ describe('редактор текстовой заметки', () => {
     });
 
     const editor = screen.getByTestId('text-card-editor');
-    expect(editor.className).toContain('left-1/2');
     expect(editor.className).toContain('-translate-x-1/2');
-    expect(editor.style.top).toBe('308px');
+    expect(editor.style.left).toBe(`${window.innerWidth / 2}px`);
+    expect(editor.style.top).toBe('324px');
     const anchor = screen.getByTestId('text-card-anchor');
     expect(anchor.style.left).toBe('120px');
     expect(anchor.style.top).toBe('300px');
@@ -85,6 +85,24 @@ describe('редактор текстовой заметки', () => {
     });
 
     const editor = screen.getByTestId('text-card-editor');
-    expect(editor.style.top).toBe('542px');
+    expect(editor.style.top).toBe('526px');
+  });
+  it('центрирует форму по области чтения, а не по окну', () => {
+    render(NoteTextEditor, {
+      props: {
+        point: { x: 300, y: 300 },
+        area: { left: 200, top: 50, width: 600, height: 600 },
+        onConfirm: vi.fn(),
+        onCancel: vi.fn(),
+      },
+    });
+
+    const editor = screen.getByTestId('text-card-editor');
+    expect(editor.style.left).toBe('500px');
+    expect(editor.style.top).toBe('324px');
+    expect(editor.style.maxWidth).toBe('420px');
+    const anchor = screen.getByTestId('text-card-anchor');
+    expect(anchor.style.left).toBe('300px');
+    expect(anchor.style.top).toBe('300px');
   });
 });
