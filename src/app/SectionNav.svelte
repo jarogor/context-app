@@ -75,7 +75,7 @@
     type="button"
     class={cn(
       'btn btn-ghost min-w-0 shrink-0 items-center gap-2',
-      collapsed ? 'w-10 justify-center self-center px-0' : 'w-full justify-start px-2',
+      collapsed ? 'w-full justify-center px-0' : 'w-full justify-start px-3',
       item.active
         ? 'bg-selected text-base-content hover:bg-selected'
         : 'text-base-content/70 hover:bg-hover hover:text-base-content',

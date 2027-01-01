@@ -778,13 +778,18 @@ describe('область проекта: вид вкладок и лимит д�
       .find((pane) => pane.getAttribute('data-active') !== 'true');
     expect(activePane).toBeTruthy();
     expect(inactivePane).toBeTruthy();
-    expect(activePane?.className).toContain('border-2');
-    expect(activePane?.className).toContain('border-primary/60');
-    expect(inactivePane?.className).toContain('border-transparent');
+    const activeHead = within(activePane as HTMLElement).getByTestId('project-pane-head');
+    const inactiveHead = within(inactivePane as HTMLElement).getByTestId('project-pane-head');
+    expect(activeHead.parentElement?.className).toContain('bg-selected');
+    expect(activeHead.parentElement?.className).toContain('text-base-content');
+    expect(inactiveHead.parentElement?.className).toContain('bg-transparent');
+    expect(inactiveHead.parentElement?.className).toContain('text-base-content/70');
     for (const head of heads) {
-      expect(head.parentElement?.className).toContain('bg-transparent');
       expect(head.parentElement?.className).not.toContain('bg-base-100');
       expect(head.parentElement?.className).not.toContain('hover:bg');
+    }
+    for (const pane of screen.getAllByTestId('project-pane')) {
+      expect(pane.className).not.toContain('border-2');
     }
   });
 

@@ -40,7 +40,7 @@
 
   --ui-scale: 1;
 
-  --app-background: #f2f4f6;
+  --app-background: #ffffff;
   --surface-hover: #e8eef5;
   --surface-selected: #d6e2ef;
   --border-subtle: #d9e0e7;
@@ -117,7 +117,7 @@
 }
 
 :root[data-mode='dark'] {
-  --app-background: #16181a;
+  --app-background: #1f2224;
   --surface-hover: #2a323b;
   --surface-selected: #354352;
   --border-subtle: #30363d;

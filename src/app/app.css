@@ -142,6 +142,28 @@ body,
   --input-color: var(--border-strong);
 }
 
+.input,
+.select,
+.textarea {
+  --input-color: var(--border-strong);
+  box-shadow: none;
+}
+
+.input:focus,
+.input:focus-within,
+.input:focus-visible,
+.select:focus,
+.select:focus-within,
+.select:focus-visible,
+.textarea:focus,
+.textarea:focus-within,
+.textarea:focus-visible {
+  --input-color: var(--border-strong);
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+
 .modal-box,
 .card,
 .menu,

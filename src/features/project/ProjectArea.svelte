@@ -1124,10 +1124,7 @@
               
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5 overflow-hidden border-2 bg-base-100 {item.id ===
-                project.activeTabId
-                  ? 'border-primary/60'
-                  : 'border-transparent'} {shown
+                class="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5 overflow-hidden bg-base-100 {shown
                   ? 'relative'
                   : 'invisible pointer-events-none absolute inset-0'}"
                 style={paneIndex >= 0 ? `order: ${paneIndex};` : undefined}
@@ -1136,7 +1133,10 @@
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
                 <div
-                  class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field bg-transparent p-0.5 text-base-content/70">
+                  class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field p-0.5 {item.id ===
+                  project.activeTabId
+                    ? 'bg-selected text-base-content'
+                    : 'bg-transparent text-base-content/70'}">
                   {#if shown}
                     <button
                       type="button"

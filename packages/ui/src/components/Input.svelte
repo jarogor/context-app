@@ -56,7 +56,7 @@
  <div class={cn('relative', className)}>
  <Icon
  name={icon}
- class="text-base-content/70 pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2"
+ class="text-base-content/70 pointer-events-none absolute top-1/2 left-2.5 z-[1] h-4 w-4 -translate-y-1/2"
  />
  <input
  bind:this={element}
@@ -69,7 +69,7 @@
  {oninput}
  {onkeydown}
  {onblur}
- class={cn(fieldClass, clearable && value ? 'pr-10 pl-10': 'pl-9')}
+ class={cn(fieldClass, clearable && value ? 'pr-10 pl-8': 'pl-8')}
  {style}
  />
  {#if clearable && value}
