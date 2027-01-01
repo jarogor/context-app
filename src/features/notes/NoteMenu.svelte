@@ -51,7 +51,7 @@
   <ActionGroup
     ariaLabel={t('app.note.menu.label')}
     testId="note-menu-actions"
-    class="rounded-field bg-base-100 border border-line"
+    class="overlay-surface rounded-field"
   >
     {#if type === 'quote'}
       <Button

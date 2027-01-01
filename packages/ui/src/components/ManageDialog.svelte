@@ -281,7 +281,7 @@
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <button
         type="button"
-        class="mx-5 mb-3 flex min-w-0 flex-none items-start gap-2 border border-line bg-base-200 px-4 py-4 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
+        class="mx-5 mb-3 flex min-w-0 flex-none items-start gap-2 bg-base-200 px-4 py-4 text-left text-[var(--row-ink-selected,inherit)] transition-colors [font-family:inherit] {disabled?.(selected)
           ? 'cursor-not-allowed opacity-60'
           : 'cursor-pointer hover:bg-hover hover:text-[var(--row-ink-hover,var(--color-base-content))]'}"
         style={cardStyle?.(selected) ?? ''}
@@ -417,9 +417,9 @@
           
           <button
             type="button"
-            class="relative flex min-w-0 flex-1 items-center gap-2 border border-line px-3 py-2.5 text-left transition-colors [font-family:inherit] {isActive
-              ? 'border-line-strong bg-selected'
-              : 'bg-base-100'} {isDisabled
+            class="relative flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left transition-colors [font-family:inherit] {isActive
+              ? 'bg-selected'
+              : 'bg-transparent'} {isDisabled
               ? 'cursor-not-allowed opacity-60'
               : isActive
                 ? 'cursor-pointer'

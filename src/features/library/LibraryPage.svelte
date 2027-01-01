@@ -763,7 +763,7 @@
       {#if addingToProject}
         
         <div
-          class="mx-4 mt-4 flex flex-none flex-wrap items-center gap-x-3 gap-y-2 rounded-box border border-line bg-selected px-4 py-2 text-base-content"
+          class="mx-4 mt-4 flex flex-none flex-wrap items-center gap-x-3 gap-y-2 rounded-box bg-selected px-4 py-2 text-base-content"
           data-testid="library-add-target"
         >
           <Icon name="tabs" class="h-4 w-4 shrink-0" />
@@ -788,7 +788,7 @@
         </div>
       {/if}
       <div
-        class="flex flex-none flex-col gap-3 border-b border-line px-4 py-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 large-tablet:flex-nowrap"
+        class="flex flex-none flex-col gap-3 border-b border-line px-2 py-2 tablet:flex-row tablet:flex-wrap tablet:items-center tablet:gap-2 large-tablet:flex-nowrap"
         data-testid="library-controls"
       >
         <div class="flex min-w-0 items-center gap-2 tablet:min-w-0 tablet:flex-1">
@@ -990,7 +990,7 @@
               
               <li class="flex flex-col">
                 <button
-                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box bg-base-100 p-2 text-left border border-line transition-colors hover:bg-hover"
+                  class="card group flex w-full flex-1 cursor-pointer flex-col gap-2 rounded-box bg-base-200 p-2 text-left transition-colors hover:bg-hover"
                   type="button"
                   title={book.title}
                   onclick={() => openBook(book)}
@@ -1026,7 +1026,7 @@
           </ul>
         {:else}
           <ul
-            class="card m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-box bg-base-100 p-0 border border-line"
+            class="card m-0 flex list-none flex-col divide-y divide-line overflow-hidden rounded-box bg-base-200 p-0"
             data-testid="library-list"
           >
             {#each pageBooksWithCovers as book (book.id)}
@@ -1073,7 +1073,7 @@
       
       {#if totalPages > 1}
         <nav
-          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-line bg-base-100 px-4"
+          class="flex h-[var(--book-bar-height)] flex-none items-center gap-2 border-t border-line bg-base-100 px-2"
           aria-label={t('app.library.page.label')}
           data-testid="library-pagination"
         >

@@ -88,7 +88,7 @@
       data-testid="side-panel-header"
     >
       {#if onClose && showClose}
-        <span class="flex shrink-0 pl-3 {overlay ? '' : 'large-tablet:hidden'}">
+        <span class="flex shrink-0 pl-2 {overlay ? '' : 'large-tablet:hidden'}">
           <button
             type="button"
             class="btn btn-ghost btn-sm btn-square pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-hover"
@@ -105,7 +105,7 @@
     </div>
   {:else}
     <div
-      class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-3 {headerStyle
+      class="flex h-[var(--panel-header-height)] flex-none flex-nowrap items-center gap-2 overflow-hidden px-2 {headerStyle
         ? 'bg-[var(--row-fill-selected,transparent)] text-[var(--row-ink-selected,inherit)]'
         : ''}"
       style={headerStyle || undefined}
@@ -145,12 +145,10 @@
     <div class="flex-none px-2 pt-2">{@render banner()}</div>
   {/if}
   {#if tabs}
-    <div class="px-2 py-1.5">
-      {@render tabs()}
-    </div>
+    <div class="px-2 pt-2">{@render tabs()}</div>
   {/if}
   {#if search && showSearch}
-    <div class="px-2 pb-2 {tabs ? '' : 'pt-2'}">{@render search()}</div>
+    <div class="px-2 pt-2 pb-2">{@render search()}</div>
   {/if}
   <div class="flex min-h-0 flex-1 flex-col">{@render children?.()}</div>
 </aside>

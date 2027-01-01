@@ -85,7 +85,7 @@
   <div class="flex-1"></div>
 
   
-  <div class="flex flex-col gap-1.5" data-testid="side-nav-actions">
+  <div class="flex flex-col gap-0" data-testid="side-nav-actions">
     <button
       type="button"
       class="{buttonClass} btn-ghost text-base-content/70 hover:bg-hover hover:text-base-content"

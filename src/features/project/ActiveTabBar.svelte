@@ -40,7 +40,7 @@
 
 
 <div
-  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden border-b border-line px-4 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
+  class="flex h-[var(--context-bar-height)] flex-none flex-wrap items-center gap-x-2 gap-y-1 overflow-hidden border-b border-line px-2 large-tablet:flex-nowrap large-tablet:gap-x-3 tablet:gap-x-4 max-large-tablet:grid max-large-tablet:h-[calc(var(--context-bar-height)*2)] max-large-tablet:grid-cols-[auto_1fr_auto] max-large-tablet:grid-rows-2 max-large-tablet:gap-y-0 max-large-tablet:content-start {focusMode
     ? 'max-large-tablet:h-[var(--context-bar-height)] max-large-tablet:grid-rows-1'
     : ''}"
   data-testid="project-tabs"
@@ -73,7 +73,7 @@
   {#if projectName !== null && !focusMode}
   
   <div
-    class="flex flex-none items-center gap-0.5 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
+    class="flex flex-none items-center gap-0 py-2.5 max-large-tablet:col-start-1 max-large-tablet:row-start-2"
     data-testid="project-open-actions"
   >
     <Button
@@ -124,7 +124,7 @@
   {#if projectName !== null}
   
   <div
-    class="ml-auto flex flex-none items-center gap-0.5 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
+    class="ml-auto flex flex-none items-center gap-0 py-2.5 large-tablet:ml-0 max-large-tablet:col-start-3 max-large-tablet:row-start-1 max-large-tablet:ml-0"
     data-testid="project-tabs-actions"
   >
     {#if !focusMode}

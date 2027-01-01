@@ -28,7 +28,7 @@
 </script>
 
 <div
-  class="absolute z-[var(--layer-popup)] flex flex-col gap-1 rounded-box bg-base-100 p-1 text-base-content border border-line"
+  class="overlay-surface absolute z-[var(--layer-popup)] flex flex-col gap-1 rounded-box p-1 text-base-content"
   data-testid="footnote-menu"
   {style}
 >

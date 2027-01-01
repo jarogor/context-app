@@ -383,7 +383,7 @@
         class="contents @min-spread:flex @min-spread:w-[14rem] @min-spread:shrink-0 @min-spread:flex-col @min-spread:gap-4 desktop:w-[16rem] large-desktop:w-[18rem]"
       >
         <div class="w-full [grid-area:cover] @min-spread:w-[14rem] desktop:w-[16rem] large-desktop:w-[18rem]">
-          <BookCover src={book.coverUri ?? null} class="rounded-field border border-line" />
+          <BookCover src={book.coverUri ?? null} class="rounded-field" />
         </div>
 
         
@@ -749,7 +749,7 @@
           {:else if formats.length > 0}
             
             <div
-              class="flex flex-col divide-y divide-line border border-line bg-base-200"
+              class="flex flex-col divide-y divide-line bg-base-200"
               role="list"
               data-testid="book-formats"
             >

@@ -23,19 +23,19 @@ describe('PathField', () => {
     expect(writeText).toHaveBeenCalledWith('/библиотека/книга.fb2');
   });
 
-  it('лежит на своей подложке, чтобы путь с пробелами читался одним блоком', () => {
+  it('лежит на своей подложке без рамки', () => {
     render(PathField, { props: { value: '/библиотека/книга.fb2', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('bg-base-100');
-    expect(row.className).toContain('border');
+    expect(row.className).toContain('bg-base-200');
+    expect(row.className).not.toContain('border');
   });
 
-  it('держит кнопку копирования у начала строки, а не по центру блока', () => {
+  it('держит текст и кнопку копирования по центру строки', () => {
     render(PathField, { props: { value: '/длинный/путь', testId: 'path' } });
 
     const row = screen.getByTestId('path').parentElement as HTMLElement;
-    expect(row.className).toContain('items-start');
-    expect(row.className).not.toContain('items-center');
+    expect(row.className).toContain('items-center');
+    expect(row.firstElementChild).toBe(screen.getByTestId('path'));
   });
 });

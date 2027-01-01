@@ -352,7 +352,7 @@ describe('окно вместо панели', () => {
 
     const activeOpen = within(active).getByTestId('open');
     expect(activeOpen.className).toContain('bg-selected');
-    expect(activeOpen.className).toContain('border-line-strong');
+    expect(activeOpen.className).not.toContain('border');
     expect(activeOpen.className).not.toContain('hover:bg-hover');
 
     const activeProperties = within(active).getByTestId('properties');
@@ -388,7 +388,7 @@ describe('окно вместо панели', () => {
 
     const properties = within(screen.getAllByTestId('item')[0]).getByTestId('properties');
     expect(properties.className).toContain('btn-soft');
-    expect(properties.className).toContain('border');
+    expect(properties.className).not.toContain('border');
   });
 
   it('Escape в поле поиска снимает фокус, а не закрывает окно', async () => {

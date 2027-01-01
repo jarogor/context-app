@@ -2,12 +2,12 @@
   import { type VariantProps, tv } from 'tailwind-variants';
 
   export const buttonVariants = tv({
-    base: 'btn',
+    base: 'btn font-medium',
     variants: {
       variant: {
         primary: 'btn-primary',
-        selected: 'bg-selected text-base-content border border-line-strong hover:bg-selected',
-        secondary: 'btn-soft bg-base-100 text-base-content border border-line-strong hover:bg-hover',
+        selected: 'bg-selected text-base-content hover:bg-selected',
+        secondary: 'btn-soft bg-base-200 text-base-content hover:bg-hover',
         ghost: 'btn-ghost hover:bg-hover',
         danger: 'btn-error',
         'ghost-danger': 'btn-ghost text-error hover:bg-error/10'
@@ -42,6 +42,8 @@
     testId?: string;
     ariaPressed?: boolean;
     ariaCurrent?: 'page';
+    ariaSelected?: boolean;
+    role?: string;
     ariaExpanded?: boolean;
     onclick?: (event: MouseEvent) => void;
     children: Snippet;
@@ -58,6 +60,8 @@
     testId,
     ariaPressed,
     ariaCurrent,
+    ariaSelected,
+    role,
     ariaExpanded,
     onclick,
     children
@@ -71,6 +75,8 @@
   aria-label={ariaLabel}
   aria-pressed={ariaPressed}
   aria-current={ariaCurrent}
+  aria-selected={ariaSelected}
+  {role}
   aria-expanded={ariaExpanded}
   data-testid={testId}
   {onclick}

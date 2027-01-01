@@ -968,7 +968,7 @@
   {#if project && !focusMode}
     
     <div
-      class="tabs flex-none overflow-x-auto border-b border-line px-4 py-1 large-tablet:hidden"
+      class="tabs flex-none overflow-x-auto border-b border-line px-2 py-1 large-tablet:hidden"
       data-testid="mobile-tab-strip"
     >
       {#each project.tabs as item, index (item.id)}
@@ -1124,7 +1124,7 @@
               
               {@const paneIndex = paneTabs.findIndex((pane) => pane.id === item.id)}
               <div
-                class="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5 overflow-hidden bg-base-100 {shown
+                class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-base-100 {shown
                   ? 'relative'
                   : 'invisible pointer-events-none absolute inset-0'}"
                 style={paneIndex >= 0 ? `order: ${paneIndex};` : undefined}

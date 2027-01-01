@@ -35,7 +35,7 @@
   }: Props = $props();
 
   const windowClass =
-    'modal-box rounded-box bg-base-100 opacity-100 border border-line scale-100 flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] max-w-none flex-col gap-4 overflow-y-auto p-4 role-body outline-none tablet:p-5';
+    'modal-box overlay-surface rounded-box opacity-100 scale-100 flex max-h-full w-[min(32.5rem,calc(100vw_-_1.5rem))] max-w-none flex-col gap-4 overflow-y-auto p-4 role-body outline-none tablet:p-5';
 
   const fixedClass = 'fixed max-h-[85dvh]';
 

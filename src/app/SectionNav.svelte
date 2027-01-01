@@ -149,7 +149,7 @@
 {#if layout === 'sidebar'}
   
   <nav
-    class="flex w-full flex-none flex-col gap-1.5 {className}"
+    class="flex w-full flex-none flex-col gap-0 {className}"
     aria-label={t('app.sections.label')}
     data-testid="section-nav"
     data-mobile="false"

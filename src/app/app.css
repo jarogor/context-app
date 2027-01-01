@@ -164,12 +164,17 @@ body,
   box-shadow: none;
 }
 
-.modal-box,
-.card,
-.menu,
-.dropdown-content,
-.popover {
+.card {
   box-shadow: none;
+}
+
+.overlay-surface {
+  background-color: var(--surface-overlay);
+  box-shadow: var(--shadow-overlay);
+}
+
+.btn {
+  font-weight: 500;
 }
 
 html {

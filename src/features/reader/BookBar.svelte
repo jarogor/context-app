@@ -96,7 +96,7 @@
 </script>
 
 <div
-  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 border-t border-line bg-base-100 px-4 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5"
+  class="flex h-[var(--book-bar-height)] flex-none flex-nowrap items-center gap-1 border-t border-line bg-base-100 px-2 text-sm [font-variant-numeric:tabular-nums] large-tablet:gap-1.5"
   data-testid="book-bar"
   role="toolbar"
   aria-label={t('app.bookBar.label')}

@@ -313,25 +313,22 @@
   {#snippet tabsSnippet()}
     
     <div
-      class="flex flex-wrap gap-0.5"
+      class="flex flex-wrap gap-1"
       role="tablist"
       aria-label={t('app.properties.tabs')}
       data-testid="properties-tabs"
     >
       {#each tabs as item (item)}
-        <button
-          type="button"
+        <Button
+          variant={activeTab === item ? 'selected' : 'ghost'}
+          size="sm"
           role="tab"
-          aria-selected={activeTab === item}
-          class="cursor-pointer rounded-field px-2 py-1 role-caption transition-colors {activeTab ===
- item
- ? 'bg-selected text-base-content'
- : 'text-base-content/70 hover:bg-hover hover:text-base-content'}"
-          data-testid="properties-tab-{item}"
+          ariaSelected={activeTab === item}
+          testId="properties-tab-{item}"
           onclick={() => onSelectTab?.(item)}
         >
           {TAB_TITLES[item]}
-        </button>
+        </Button>
       {/each}
     </div>
   {/snippet}

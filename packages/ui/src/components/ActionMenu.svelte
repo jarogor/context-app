@@ -149,7 +149,7 @@
     <DropdownMenu.Content
       sideOffset={4}
       align="end"
-      class="bg-base-100 text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1 border border-line"
+      class="overlay-surface text-base-content z-50 min-w-[calc(var(--spacing)*45)] overflow-hidden rounded-box p-1"
     >
       {#if colors.length > 0 || icons.length > 0}
         
@@ -223,7 +223,7 @@
           disabled={item.disabled}
           onSelect={() => onselect?.(item.id)}
           class={cn(
-            'data-[highlighted]:bg-hover flex cursor-pointer items-center rounded-field px-2 py-[calc(var(--spacing)*1.5)] text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+            'data-[highlighted]:bg-hover flex cursor-pointer items-center rounded-field px-2 py-2 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
             item.destructive &&
               'text-error data-[highlighted]:bg-error/10 data-[highlighted]:text-error',
           )}

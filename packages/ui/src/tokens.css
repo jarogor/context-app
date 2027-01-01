@@ -46,6 +46,8 @@
   --border-subtle: #d9e0e7;
   --border-strong: #c2ccd6;
   --overlay-backdrop: rgb(20 29 38 / 0.28);
+  --surface-overlay: #ffffff;
+  --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.14);
 
   --spacing: calc(0.25rem * var(--ui-scale));
   --text-xs: calc(0.75rem * var(--ui-scale));
@@ -123,6 +125,8 @@
   --border-subtle: #30363d;
   --border-strong: #46515d;
   --overlay-backdrop: rgb(4 7 10 / 0.58);
+  --surface-overlay: #272b2f;
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.55);
 
   --accent-fill-yellow-tint: #c4a452;
   --accent-fill-yellow-soft: #e3b843;

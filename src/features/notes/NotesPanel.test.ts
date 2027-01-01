@@ -345,7 +345,7 @@ describe('панель заметок-цитат', () => {
     expect(onRemoveSet).toHaveBeenCalledWith('ns-1');
   });
 
-  it('отвечает на курсор сменой фона, а не контуром', () => {
+  it('отвечает на курсор сменой фона без контура', () => {
     render(NotesPanel, {
       props: {
         items: items({ id: '1', quote: 'Мысль', percent: 1, created_at_millis: 1 }),
@@ -357,7 +357,8 @@ describe('панель заметок-цитат', () => {
     });
 
     const row = screen.getByTestId('notes-item');
-    expect(row.className).toContain('border');
+    expect(row.className).not.toContain('border');
+    expect(row.className).toContain('bg-base-200');
     expect(row.className).toContain('hover:bg-hover');
     expect(row.className).not.toContain('shadow');
   });
