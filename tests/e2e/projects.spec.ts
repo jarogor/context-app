@@ -213,7 +213,7 @@ test('переименование проекта отражается в пан
   await ensureRail(page);
   await page.getByTestId('project-properties-open').click();
   await page.getByLabel('Действия с проектом').click();
-  await page.getByRole('menuitem', { name: 'Редактировать название' }).click();
+  await page.getByRole('menuitem', { name: 'Название' }).click();
   await page.getByRole('textbox', { name: 'Название проекта' }).fill('Основное');
   await page.getByLabel('Сохранить').click();
 

@@ -73,8 +73,8 @@
       
       <span
         class="block size-full transition-colors duration-100 {color.selected
-          ? 'color-swatch-selected rounded-full'
-          : ''}"
+          ? ''
+          : 'color-swatch-round rounded-full'}"
         style="background: {color.value}"
         aria-hidden="true"
       ></span>

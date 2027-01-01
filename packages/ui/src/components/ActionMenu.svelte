@@ -154,7 +154,7 @@
     >
       {#if colors.length > 0 || icons.length > 0}
         
-        <div class="flex w-fit flex-col">
+        <div class="flex w-full flex-col">
           {#if colors.length > 0}
             <div
               class="flex items-stretch overflow-hidden rounded-field {icons.length >
@@ -183,6 +183,9 @@
                 </Button>
               {/if}
             </div>
+          {/if}
+          {#if colors.length > 0 && icons.length > 0}
+            <div class="my-1 h-px bg-line" aria-hidden="true"></div>
           {/if}
           {#if icons.length > 0}
             <div

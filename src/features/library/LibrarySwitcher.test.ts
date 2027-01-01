@@ -177,7 +177,7 @@ describe('окно библиотек', () => {
 
     await fireEvent.click(screen.getAllByTestId('library-properties-open')[0]);
     await fireEvent.click(screen.getByLabelText('Действия с библиотекой'));
-    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Добавить название' }));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Название' }));
     await fireEvent.input(
       within(screen.getByTestId('library-appearance-editor')).getByRole('textbox'),
       { target: { value: 'Домашняя' } },
