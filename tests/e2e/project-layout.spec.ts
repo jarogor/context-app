@@ -293,6 +293,38 @@ test('полоса вкладки стоит на фоне панелей и п�
   expect(active.head).not.toBe(colors.panel);
 });
 
+test('активная область чтения обведена цветом активной шапки', async ({ page }) => {
+  await projectWithTabs(page);
+
+  await page.getByTestId('project-layout-columns').click();
+  await addPane(page, 'Демо-книга', 'after');
+
+  const panes = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid="project-pane"]')]
+      .filter((pane) => pane.getBoundingClientRect().width > 0)
+      .map((pane) => {
+        const head = pane.querySelector('[data-testid="project-pane-head"]')?.parentElement ?? null;
+        const outline = pane.querySelector('[data-testid="project-pane-outline"]');
+        const style = outline ? getComputedStyle(outline) : null;
+        return {
+          active: pane.getAttribute('data-active'),
+          width: style ? Number.parseFloat(style.borderTopWidth) : 0,
+          color: style?.borderTopColor ?? '',
+          head: head ? getComputedStyle(head).backgroundColor : '',
+          outlined: Boolean(outline),
+        };
+      }),
+  );
+
+  const active = panes.find((pane) => pane.active === 'true')!;
+  const inactive = panes.find((pane) => pane.active === 'false')!;
+
+  expect(active.outlined).toBe(true);
+  expect(active.width).toBeGreaterThanOrEqual(3);
+  expect(active.color).toBe(active.head);
+  expect(inactive.outlined).toBe(false);
+});
+
 test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {
   await projectWithTabs(page);
 

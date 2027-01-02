@@ -1253,6 +1253,13 @@
                     {/if}
                   {/if}
                 </div>
+                {#if shown && item.id === project.activeTabId}
+                  <span
+                    class="pointer-events-none absolute inset-0 z-10 border-[3px] border-selected"
+                    data-testid="project-pane-outline"
+                    aria-hidden="true"
+                  ></span>
+                {/if}
               </div>
             {/each}
           </div>
