@@ -45,7 +45,7 @@
   --surface-focus: #d7e2ee;
   --control-surface: #eef1f4;
   --control-hover: #d5dde6;
-  --surface-selected: #b3c7dc;
+  --surface-selected: #c9d4df;
   --border-subtle: #d9e0e7;
   --border-strong: #c2ccd6;
   --overlay-backdrop: rgb(20 29 38 / 0.28);
@@ -126,9 +126,9 @@
   --app-background: #1f2224;
   --surface-hover: #272b2f;
   --surface-focus: #3b4654;
-  --control-surface: #30363c;
-  --control-hover: #3b4249;
-  --surface-selected: #3f5266;
+  --control-surface: #2a2e32;
+  --control-hover: #343b40;
+  --surface-selected: #3d4a57;
   --border-subtle: #30363d;
   --border-strong: #46515d;
   --overlay-backdrop: rgb(4 7 10 / 0.65);
