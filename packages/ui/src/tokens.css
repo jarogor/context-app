@@ -44,8 +44,8 @@
   --surface-hover: #eef1f4;
   --surface-focus: #d7e2ee;
   --control-surface: #eef1f4;
-  --control-hover: #e1e6ec;
-  --surface-selected: #d6e2ef;
+  --control-hover: #d5dde6;
+  --surface-selected: #b3c7dc;
   --border-subtle: #d9e0e7;
   --border-strong: #c2ccd6;
   --overlay-backdrop: rgb(20 29 38 / 0.28);
@@ -127,8 +127,8 @@
   --surface-hover: #272b2f;
   --surface-focus: #3b4654;
   --control-surface: #30363c;
-  --control-hover: #272b2f;
-  --surface-selected: #354352;
+  --control-hover: #3b4249;
+  --surface-selected: #3f5266;
   --border-subtle: #30363d;
   --border-strong: #46515d;
   --overlay-backdrop: rgb(4 7 10 / 0.65);
