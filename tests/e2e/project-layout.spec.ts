@@ -301,17 +301,26 @@ test('активная область чтения обведена цветом
 
   const panes = await page.evaluate(() =>
     [...document.querySelectorAll('[data-testid="project-pane"]')]
-      .filter((pane) => pane.getBoundingClientRect().width > 0)
+      .filter(
+        (pane) =>
+          pane.getBoundingClientRect().width > 0 &&
+          pane.querySelector('[data-testid="project-pane-head"]'),
+      )
       .map((pane) => {
         const head = pane.querySelector('[data-testid="project-pane-head"]')?.parentElement ?? null;
         const outline = pane.querySelector('[data-testid="project-pane-outline"]');
+        const headLine = pane.querySelector('[data-testid="project-pane-head-line"]');
         const style = outline ? getComputedStyle(outline) : null;
+        const lineStyle = headLine ? getComputedStyle(headLine) : null;
         return {
           active: pane.getAttribute('data-active'),
           width: style ? Number.parseFloat(style.borderTopWidth) : 0,
           color: style?.borderTopColor ?? '',
           head: head ? getComputedStyle(head).backgroundColor : '',
+          headLineHeight: lineStyle ? Number.parseFloat(lineStyle.height) : 0,
+          headLineColor: lineStyle?.backgroundColor ?? '',
           outlined: Boolean(outline),
+          hasHeadLine: Boolean(headLine),
         };
       }),
   );
@@ -322,7 +331,12 @@ test('активная область чтения обведена цветом
   expect(active.outlined).toBe(true);
   expect(active.width).toBeGreaterThanOrEqual(3);
   expect(active.color).toBe(active.head);
+  expect(active.hasHeadLine).toBe(true);
+  expect(active.headLineHeight).toBe(1);
   expect(inactive.outlined).toBe(false);
+  expect(inactive.hasHeadLine).toBe(true);
+  expect(inactive.headLineHeight).toBe(1);
+  expect(inactive.headLineColor).toBe(active.headLineColor);
 });
 
 test('номер вкладки — круглая метка с равными отступами в полосе', async ({ page }) => {

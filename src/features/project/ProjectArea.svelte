@@ -1134,10 +1134,17 @@
                 data-active={item.id === project.activeTabId ? 'true' : 'false'}
                 role="presentation">
                 <div
-                  class="flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field p-0.5 {item.id ===
+                  class="relative flex h-[var(--pane-strip-height)] flex-none items-center gap-1 rounded-t-field p-0.5 {item.id ===
                   project.activeTabId
                     ? 'bg-selected text-base-content'
                     : 'bg-transparent text-base-content/70'}">
+                  {#if shown}
+                    <span
+                      class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-line"
+                      data-testid="project-pane-head-line"
+                      aria-hidden="true"
+                    ></span>
+                  {/if}
                   {#if shown}
                     <button
                       type="button"
